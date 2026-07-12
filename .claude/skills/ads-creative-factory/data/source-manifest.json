@@ -10,8 +10,7 @@
     "status": "blocked_pending_rights",
     "verdict": "HOLD",
     "requiredApprovals": [
-      "code redistribution",
-      "font license notices"
+      "code redistribution"
     ]
   },
   "publicAllowList": [
@@ -25,6 +24,7 @@
     "fonts/InstrumentSerif-Regular.ttf",
     "fonts/InterTight.ttf",
     "fonts/JetBrainsMono.ttf",
+    "licenses/OFL-1.1.txt",
     "schemas/brand-pack.v1.schema.json",
     "schemas/persona-pack.v1.schema.json",
     "scripts/alib.py",
@@ -59,10 +59,11 @@
     { "path": "data/archetypes.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
     { "path": "data/hooks-library.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
     { "path": "data/variation-axes.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "fonts/InstrumentSerif-Italic.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument Serif Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/InstrumentSerif-Regular.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument Serif Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/InterTight.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Inter Tight Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/JetBrainsMono.ttf", "package": "public", "kind": "binary", "origin": { "repository": "JetBrains Mono Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
+    { "path": "fonts/InstrumentSerif-Italic.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument/instrument-serif", "commit": "40e3baa2b74836077f1fe1430089143f5b4dba1c" }, "license": { "spdx": "OFL-1.1", "status": "verified" }, "redistribution": { "status": "cleared", "reason": "Copyright notice and complete OFL-1.1 text are bundled." } },
+    { "path": "fonts/InstrumentSerif-Regular.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument/instrument-serif", "commit": "40e3baa2b74836077f1fe1430089143f5b4dba1c" }, "license": { "spdx": "OFL-1.1", "status": "verified" }, "redistribution": { "status": "cleared", "reason": "Copyright notice and complete OFL-1.1 text are bundled." } },
+    { "path": "fonts/InterTight.ttf", "package": "public", "kind": "binary", "origin": { "repository": "rsms/inter-tight", "commit": "402edb741211e70993dbd4648e36c4cd9b7f0f69" }, "license": { "spdx": "OFL-1.1", "status": "verified" }, "redistribution": { "status": "cleared", "reason": "Copyright notice and complete OFL-1.1 text are bundled." } },
+    { "path": "fonts/JetBrainsMono.ttf", "package": "public", "kind": "binary", "origin": { "repository": "JetBrains/JetBrainsMono", "commit": "61cf0cedc2d9d29efcab968e97707d6899133e68" }, "license": { "spdx": "OFL-1.1", "status": "verified" }, "redistribution": { "status": "cleared", "reason": "Copyright notice and complete OFL-1.1 text are bundled." } },
+    { "path": "licenses/OFL-1.1.txt", "package": "public", "kind": "license", "origin": { "repository": "SIL Open Font License", "commit": "1.1-2007-02-26" }, "license": { "spdx": "OFL-1.1", "status": "verified" }, "redistribution": { "status": "cleared", "reason": "Canonical license text bundled for the font software." } },
     { "path": "schemas/brand-pack.v1.schema.json", "package": "public", "kind": "schema", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
     { "path": "schemas/persona-pack.v1.schema.json", "package": "public", "kind": "schema", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
     { "path": "scripts/alib.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },

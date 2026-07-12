@@ -9,7 +9,7 @@
     {
       "wave_id": "W1",
       "name": "Direitos e provenance",
-      "status": "ready",
+      "status": "waiting_decision",
       "parallel_groups": [
         {
           "group_id": "W1-G1",
@@ -21,7 +21,7 @@
         {
           "story_id": "13.W1.1",
           "title": "Licencas e provenance verificaveis das fontes",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "VALIDAR",
           "executor": "@dev",
           "quality_gate": "@qa",
