@@ -2,7 +2,8 @@
   "schema_version": "epic-state-v1",
   "epic_id": "12",
   "title": "Motor agnostico da Ads Creative Factory",
-  "status": "InProgress",
+  "status": "Done",
+  "publication_verdict": "HOLD_RIGHTS",
   "created": "2026-07-12",
   "autonomy_level": "AL2",
   "waves": [
@@ -83,7 +84,7 @@
     {
       "wave_id": "W3",
       "name": "Prova de publicacao",
-      "status": "ready",
+      "status": "done",
       "parallel_groups": [
         {
           "group_id": "W3-G1",
@@ -95,7 +96,7 @@
         {
           "story_id": "12.W3.1",
           "title": "Gate de publicacao com E2E multibrand e leak scan",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "cli": "codex",

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-07-12T00:00:00.000Z",
+  "lane": "python-engine-cli-and-real-panel",
+  "codexPolicy": "local CLI session only; OPENAI_API_KEY and CODEX_API_KEY removed",
+  "brands": [
+    {
+      "id": "brand-alpha",
+      "displayName": "Synthetic Alpha",
+      "caption": "Synthetic Alpha: clear and measured. Próximo passo: revisar a peça e registrar a decisão humana.",
+      "image": "dist/ads-creative-factory/evidence/assets/brand-alpha.png",
+      "captionPath": "dist/ads-creative-factory/evidence/assets/brand-alpha-legenda.md",
+      "imageSha256": "4ad9e9d448cb0ffd1787ddcbc18a62eab5173b5a60af599b6fd5e5b331b7a67b",
+      "bytes": 35720,
+      "doctorSha256": "556d1e8d9f18519649a2ebba3f2b59f35be802f49a00282f12ca2c1a80cfa767"
+    },
+    {
+      "id": "brand-beta",
+      "displayName": "Synthetic Beta",
+      "caption": "Synthetic Beta: warm and direct. Próximo passo: revisar a peça e registrar a decisão humana.",
+      "image": "dist/ads-creative-factory/evidence/assets/brand-beta.png",
+      "captionPath": "dist/ads-creative-factory/evidence/assets/brand-beta-legenda.md",
+      "imageSha256": "0c6cee7d8787dcb444e339d398d397a11138db67158b4eeb17c775c58212ea3e",
+      "bytes": 36201,
+      "doctorSha256": "1cba76257f26de527f74b699377608c9b5e3bd551b5e14e038149831943c76da"
+    }
+  ],
+  "panel": [
+    {
+      "brand": "brand-alpha",
+      "viewport": "desktop",
+      "screenshot": "dist/ads-creative-factory/evidence/brand-alpha-desktop.png",
+      "manifestBatchId": "aaaaaaaaaaaaaaaa",
+      "catalog": {
+        "brands": 3,
+        "personas": 3,
+        "pathsExposed": false
+      },
+      "imageComplete": true,
+      "naturalWidth": 1080,
+      "naturalHeight": 1350,
+      "horizontalOverflow": false,
+      "hasReview": true,
+      "hasAutoPublish": false,
+      "consoleErrors": [],
+      "requestFailures": []
+    },
+    {
+      "brand": "brand-alpha",
+      "viewport": "mobile",
+      "screenshot": "dist/ads-creative-factory/evidence/brand-alpha-mobile.png",
+      "manifestBatchId": "aaaaaaaaaaaaaaaa",
+      "catalog": {
+        "brands": 3,
+        "personas": 3,
+        "pathsExposed": false
+      },
+      "imageComplete": true,
+      "naturalWidth": 1080,
+      "naturalHeight": 1350,
+      "horizontalOverflow": false,
+      "hasReview": true,
+      "hasAutoPublish": false,
+      "consoleErrors": [],
+      "requestFailures": []
+    },
+    {
+      "brand": "brand-beta",
+      "viewport": "desktop",
+      "screenshot": "dist/ads-creative-factory/evidence/brand-beta-desktop.png",
+      "manifestBatchId": "bbbbbbbbbbbbbbbb",
+      "catalog": {
+        "brands": 3,
+        "personas": 3,
+        "pathsExposed": false
+      },
+      "imageComplete": true,
+      "naturalWidth": 1080,
+      "naturalHeight": 1350,
+      "horizontalOverflow": false,
+      "hasReview": true,
+      "hasAutoPublish": false,
+      "consoleErrors": [],
+      "requestFailures": []
+    },
+    {
+      "brand": "brand-beta",
+      "viewport": "mobile",
+      "screenshot": "dist/ads-creative-factory/evidence/brand-beta-mobile.png",
+      "manifestBatchId": "bbbbbbbbbbbbbbbb",
+      "catalog": {
+        "brands": 3,
+        "personas": 3,
+        "pathsExposed": false
+      },
+      "imageComplete": true,
+      "naturalWidth": 1080,
+      "naturalHeight": 1350,
+      "horizontalOverflow": false,
+      "hasReview": true,
+      "hasAutoPublish": false,
+      "consoleErrors": [],
+      "requestFailures": []
+    }
+  ]
+}

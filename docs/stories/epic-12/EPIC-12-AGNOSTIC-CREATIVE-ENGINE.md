@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+Done (implementation) / HOLD_RIGHTS (public release)
 
 ## Objetivo
 
@@ -59,7 +59,7 @@ pendencia juridica produz HOLD, nunca um falso PASS.
 | 12.W1.2 | Schemas e loader de packs | Done |
 | 12.W2.1 | Runtime sem hardcodes | Done |
 | 12.W2.2 | Paridade CLI/painel e doctor | Done |
-| 12.W3.1 | E2E multibrand e release gate | Ready |
+| 12.W3.1 | E2E multibrand e release gate | Done |
 
 ## Gate final
 
@@ -69,3 +69,12 @@ pendencia juridica produz HOLD, nunca um falso PASS.
 3. O pack privado preserva a operacao existente no app sem ser empacotado.
 4. Testes Python, Node, typecheck, lint, build e E2E aplicaveis passam.
 5. O artefato de release lista arquivos, hashes, licencas e verdict objetivo.
+
+## Resultado final
+
+Os cinco gates tecnicos foram atendidos. O motor aceita packs externos,
+mantem o pack privado fora do candidato publico e opera pelo mesmo contrato no
+CLI e no painel. O release publico permanece bloqueado por direitos de
+redistribuicao e notices de fontes, com verdict `HOLD_RIGHTS` fail-closed.
+
+Evidencias: `docs/stories/epic-12/EPIC-12-EVIDENCE.md`.

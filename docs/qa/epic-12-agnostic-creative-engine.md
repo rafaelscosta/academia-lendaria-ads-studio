@@ -24,7 +24,16 @@ runtime. O builder recebe uma allow-list fechada e o verifier nunca copia
 
 ## Evidência
 
-Esta seção é preenchida após a execução do verifier. Os arquivos de evidência
-ficam em `dist/ads-creative-factory/evidence/` e o manifesto final em
-`dist/ads-creative-factory/evidence/release-verdict.json`.
+Execucao final em 2026-07-12:
 
+- verdict: `HOLD_RIGHTS`;
+- 36 arquivos allow-listed e 37 arquivos no inventario final;
+- duas builds limpas com inventario SHA-256
+  `ed8895b687b6c65b2749ec36ed00b3bb005b482c3dd0e0b32a63b921695cb6ae`;
+- public runtime, private runtime, Codex CLI e E2E: passaram;
+- leak, secret, path absoluto e EXIF scans: zero achados;
+- Playwright: duas marcas em desktop/mobile, sem erros ou overflow;
+- geracao real: dois candidatos produzidos por `codex exec` local.
+
+O pacote duravel de evidencia esta em `docs/qa/evidence/epic-12/`. O resultado
+completo dos gates esta em `docs/stories/epic-12/EPIC-12-EVIDENCE.md`.

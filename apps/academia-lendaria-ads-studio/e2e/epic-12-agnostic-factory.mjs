@@ -159,6 +159,18 @@ async function validatePanel(browser, fixture, brand, viewportName, viewport) {
     await route.fulfill({ status: 200, contentType: 'image/png', body: brand.image });
   });
   await authenticate(page);
+  const catalogs = await page.evaluate(async () => {
+    const load = async (type) => {
+      const response = await fetch(`/api/local/creative-factory/packs?type=${type}`);
+      return { status: response.status, payload: await response.json() };
+    };
+    return { brand: await load('brand'), persona: await load('persona') };
+  });
+  assert.equal(catalogs.brand.status, 200);
+  assert.equal(catalogs.persona.status, 200);
+  assert.ok(catalogs.brand.payload.packs.some((pack) => pack.id === brand.id));
+  assert.ok(catalogs.brand.payload.packs.every((pack) => !('path' in pack)));
+  assert.ok(catalogs.persona.payload.packs.every((pack) => !('path' in pack)));
   await page.goto(campaignUrl, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: '1 criativos gerados' }).waitFor({ timeout: 30_000 });
   await page.getByText(`Pack: ${brand.id}`, { exact: false }).waitFor();
@@ -187,7 +199,16 @@ async function validatePanel(browser, fixture, brand, viewportName, viewport) {
   const screenshot = resolve(evidenceDir, `${brand.id}-${viewportName}.png`);
   await page.screenshot({ path: screenshot, fullPage: true });
   await context.close();
-  return { brand: brand.id, viewport: viewportName, screenshot: repoRelative(screenshot), manifestBatchId: manifest.batchId, ...state, consoleErrors, requestFailures };
+  return {
+    brand: brand.id,
+    viewport: viewportName,
+    screenshot: repoRelative(screenshot),
+    manifestBatchId: manifest.batchId,
+    catalog: { brands: catalogs.brand.payload.packs.length, personas: catalogs.persona.payload.packs.length, pathsExposed: false },
+    ...state,
+    consoleErrors,
+    requestFailures,
+  };
 }
 
 await mkdir(resolve(evidenceDir, 'assets'), { recursive: true });

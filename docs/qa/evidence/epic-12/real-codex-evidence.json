@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-07-12T16:44:36.000Z",
+  "execution": {
+    "provider": "codex-cli-local",
+    "commandSurface": "codex exec --ephemeral with image_gen",
+    "authentication": "ChatGPT local session",
+    "apiKeysRemoved": ["OPENAI_API_KEY", "CODEX_API_KEY", "ANTHROPIC_API_KEY"],
+    "automaticPublication": false
+  },
+  "outputs": [
+    {
+      "brandPack": "brand-alpha",
+      "path": "docs/qa/evidence/epic-12/brand-alpha-ai.png",
+      "width": 1122,
+      "height": 1402,
+      "bytes": 1539991,
+      "sha256": "9b3f2e0c2c59b2fba4c47b234a16b413e0ed61585fe056276571f157cf1622a1",
+      "metadataStripped": true
+    },
+    {
+      "brandPack": "brand-beta",
+      "path": "docs/qa/evidence/epic-12/brand-beta-ai.png",
+      "width": 1003,
+      "height": 1254,
+      "bytes": 1905473,
+      "sha256": "1877f8977496bb5d0dd3bb92f528008f4b0c9517b154622aebd8f5a392e48a34",
+      "metadataStripped": true
+    }
+  ],
+  "note": "These are raw AI candidates. The deterministic production renderer normalizes final feed assets to 1080x1350."
+}
