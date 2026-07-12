@@ -36,6 +36,7 @@ export const PUBLIC_ALLOWLIST = Object.freeze([
   'fonts/InstrumentSerif-Regular.ttf',
   'fonts/InterTight.ttf',
   'fonts/JetBrainsMono.ttf',
+  'licenses/OFL-1.1.txt',
   'schemas/brand-pack.v1.schema.json',
   'schemas/persona-pack.v1.schema.json',
   'scripts/alib.py',

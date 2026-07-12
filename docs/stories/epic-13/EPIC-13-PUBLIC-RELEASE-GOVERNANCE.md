@@ -39,7 +39,7 @@ sintetica por CLI; o repositorio publico nao contem termos ou ativos privados.
 
 | Story | Entrega | Status |
 |---|---|---|
-| 13.W1.1 | Font licenses, notices e provenance | Ready |
+| 13.W1.1 | Font licenses, notices e provenance | Done |
 | 13.W1.2 | Decisao de licenca e redistribuicao do codigo | Draft |
 | 13.W2.1 | Publicacao e validacao externa | Draft |
 
@@ -47,3 +47,8 @@ sintetica por CLI; o repositorio publico nao contem termos ou ativos privados.
 
 A story 13.W1.2 depende de uma declaracao explicita do accountable sobre a
 licenca escolhida e a autorizacao para redistribuir os arquivos do motor.
+
+## Estado atual
+
+As fontes estao liberadas tecnicamente sob OFL-1.1. O verifier continua em
+`HOLD_RIGHTS` somente porque a story 13.W1.2 ainda requer decisao do accountable.
