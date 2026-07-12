@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "pack_type": "brand",
+  "id": "brand-alpha",
+  "identity": {
+    "display_name": "Synthetic Alpha",
+    "description": "A contract-test brand with an intentionally distinct identity."
+  },
+  "palette": {
+    "primary": "#102030",
+    "secondary": "#203040",
+    "background": "#0A1018",
+    "foreground": "#F4F7FA",
+    "accent": "#39D98A"
+  },
+  "typography": {"heading": "Alpha Sans", "body": "Alpha Text"},
+  "formats": {
+    "feed": {"width": 1080, "height": 1350, "aspect": "4:5"},
+    "story": {"width": 1080, "height": 1920, "aspect": "9:16"},
+    "square": {"width": 1080, "height": 1080, "aspect": "1:1"}
+  },
+  "voice": {
+    "tone": "clear and measured",
+    "principles": ["specificity", "usefulness"],
+    "avoid": ["hype", "unfounded claims"]
+  },
+  "assets": {
+    "files": [{"id": "alpha-reference", "path": "assets/reference.txt", "kind": "reference", "rights_id": "fixture-only"}]
+  },
+  "rights": {
+    "redistributable": false,
+    "notice": "Synthetic fixture only; no redistribution grant is made.",
+    "licenses": [{
+      "id": "fixture-only",
+      "name": "Synthetic fixture terms",
+      "spdx": "LicenseRef-Fixture-Only",
+      "redistributable": false,
+      "notice": "Use only for local contract tests."
+    }]
+  }
+}
