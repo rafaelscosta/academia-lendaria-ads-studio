@@ -9,7 +9,7 @@
     {
       "wave_id": "W1",
       "name": "Boundary e contratos",
-      "status": "ready",
+      "status": "done",
       "parallel_groups": [
         {
           "group_id": "W1-G1",
@@ -21,7 +21,7 @@
         {
           "story_id": "12.W1.1",
           "title": "Boundary publico/privado e manifest de redistribuicao",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "CRIAR",
           "deploy_type": "none",
           "cli": "codex",
@@ -32,7 +32,7 @@
         {
           "story_id": "12.W1.2",
           "title": "Schemas e loader fail-closed de packs",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "CRIAR",
           "deploy_type": "none",
           "cli": "codex",
