@@ -1,13 +1,13 @@
 # Third-party notices and redistribution gate
 
-Status: **HOLD — private evaluation only**.
+Status: **CLEARED FOR DISTRIBUTION** with the license boundaries below.
 
 The public candidate is produced by
 `scripts/build-public-creative-factory.mjs`. It copies only the exact
 allow-list recorded in `data/source-manifest.json`; it does not copy client
 packs, people, photos, logos, generated references, campaign examples or
-secrets. The generated `source-manifest.json` keeps the verdict `HOLD`
-until rights evidence is recorded.
+secrets. The generated `source-manifest.json` reports the rights verdict
+computed from the reviewed source manifest.
 
 Client identity and people assets remain in external packs. Those packs are
 not a grant of redistribution rights. Local execution must opt into one
@@ -18,8 +18,8 @@ ACF_BRAND_PACK="$PWD/client-packs/example/pack.json" \
   python3 .claude/skills/ads-creative-factory/scripts/factory.py campaign.yaml
 ```
 
-The remaining publication blocker is redistribution permission for the source
-code from the private upstream.
+The public code is distributed under the MIT License included at `LICENSE`.
+Font software remains under OFL-1.1 and is not relicensed by MIT.
 
 ## Font software
 
@@ -53,4 +53,4 @@ complete license is included at `licenses/OFL-1.1.txt`.
 
 The names above acknowledge the copyright holders and do not imply endorsement.
 
-No item in this file declares a release, sublicense, or ownership transfer.
+No client pack or private asset is covered by the public code license.
