@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "source": {
+    "repository": "sinkra-hub",
+    "visibility": "private",
+    "subtree": "squads/design-ops/ads-creative-factory",
+    "latestSourceCommit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+  },
+  "publication": {
+    "status": "blocked_pending_rights",
+    "requiredApprovals": [
+      "code redistribution",
+      "Academia Lendaria marks",
+      "Alan Nicolas photo",
+      "generated reference images",
+      "font OFL texts"
+    ]
+  },
+  "assets": [
+    {
+      "path": "assets/brand/team/alan-nicolas/46_midiakit_editorial-bw-profile-avatar.jpg",
+      "sha256": "966cdbb23f53f65568b564668bba0b8fa19b176b7383c67f32d5b9d69ea44a81",
+      "metadataStripped": true,
+      "rights": "pending"
+    }
+  ],
+  "fonts": [
+    { "path": "fonts/InstrumentSerif-Italic.ttf", "sha256": "08939b8bdf534afec24ae0ef5e03f948940cd9a8fe08e7fecbad040e62327385", "license": "OFL-1.1" },
+    { "path": "fonts/InstrumentSerif-Regular.ttf", "sha256": "498efd461f6ddfcb7a111bf9a565709d2085d48201d501ead960d93e84ffbb88", "license": "OFL-1.1" },
+    { "path": "fonts/InterTight.ttf", "sha256": "b81b73dcb64df3c230cabade7df6c5773bf863233f24c9ee51087519f1f88b6f", "license": "OFL-1.1" },
+    { "path": "fonts/JetBrainsMono.ttf", "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda", "license": "OFL-1.1" }
+  ]
+}

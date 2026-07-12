@@ -1,0 +1,42 @@
+# Operating systems and editors
+.DS_Store
+._*
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+secrets.json
+
+# JavaScript
+node_modules/
+dist/
+dist-ssr/
+*.log
+npm-debug.log*
+.cache/
+.tanstack/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local runtimes and generated project state
+projetos/
+.aiox/
+.codegraph/
+.claude/worktrees/
+apps/academia-lendaria-ads-studio/supabase/.temp/
+apps/academia-lendaria-ads-studio/test-results/
+apps/academia-lendaria-ads-studio/playwright-report/
+scripts/lib/.test-out/
+
+# Deployment state
+.vercel/

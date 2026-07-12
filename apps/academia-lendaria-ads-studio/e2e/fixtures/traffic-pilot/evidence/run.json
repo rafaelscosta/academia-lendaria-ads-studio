@@ -1,0 +1,382 @@
+{
+  "story": "8.W3.1",
+  "base": "4f05847f6d172cadf2e83befe69fed0d74d55f6c",
+  "startedAt": "2026-07-12T03:37:52.921Z",
+  "fixture": {
+    "workspaceId": "81000000-0000-0000-0000-000000000031",
+    "projectId": "82000000-0000-0000-0000-000000000031",
+    "campaignId": "84000000-0000-0000-0000-000000000031",
+    "projectSlug": "story-8-w3-1-traffic-pilot",
+    "demoAuth": false,
+    "seededFromFilesystem": true,
+    "projectRoot": "projetos/story-8-w3-1-traffic-pilot"
+  },
+  "stages": [
+    {
+      "skillId": "zelador",
+      "title": "Zelador",
+      "runId": "edff2a75-080a-48d3-925f-86d2299b0257",
+      "jobId": "d269e1b5-0038-410f-8907-4ebf5dc4415f",
+      "status": "done",
+      "durationMs": 19726,
+      "proposalHash": "efa42df09ad88465501b24bb46ac80c946903860f040869e9afd5141f080f597",
+      "proposal": {
+        "summaryHash": "00793097316b28f75763f52538e95eb8e3b978a9d2c1d0a7e08699a6462f63c6",
+        "artifactTypes": [
+          "trafficTrackingAudit"
+        ],
+        "fieldKeys": [
+          "status_geral",
+          "tracking_confirmado",
+          "meta_alterada"
+        ],
+        "questionCount": 0,
+        "warningCount": 1
+      },
+      "approvals": [
+        {
+          "decision": "approve",
+          "state": "done",
+          "outcome": "written",
+          "proposalHash": "efa42df09ad88465501b24bb46ac80c946903860f040869e9afd5141f080f597",
+          "proposalRevision": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "b8f571ee-0217-4e7e-bbb7-f997ab270b73",
+          "path": "PAINEL-DA-SEMANA.yaml",
+          "contentHash": "9d85a8dd2d70159fe5b0e9650d2ed1eb877c08f66a4612e47a1c0eb297567ac6",
+          "filesystemHash": "9d85a8dd2d70159fe5b0e9650d2ed1eb877c08f66a4612e47a1c0eb297567ac6",
+          "state": "confirmed",
+          "verification": "confirmed"
+        }
+      ],
+      "job": {
+        "id": "d269e1b5-0038-410f-8907-4ebf5dc4415f",
+        "status": "succeeded",
+        "attempt": 1,
+        "skillId": "zelador"
+      }
+    },
+    {
+      "skillId": "briefista",
+      "title": "Briefista",
+      "runId": "fdcaf1f5-0ecd-47a7-9be7-807a9aea7689",
+      "jobId": "d7e6b3b4-5cc3-4af1-9513-f286e18b0cab",
+      "status": "done",
+      "durationMs": 39254,
+      "proposalHash": "22654968dc5ad941942075c809eb6620e24008c71d942c30982679b81ebbf1fb",
+      "proposal": {
+        "summaryHash": "3873522a126e85c48eb473dd33ff71e5e6b0b6b3a50457ba70b6f0b0638ebe65",
+        "artifactTypes": [
+          "trafficCreativeBattery"
+        ],
+        "fieldKeys": [
+          "status_curadoria",
+          "angulo_recusado"
+        ],
+        "questionCount": 0,
+        "warningCount": 2
+      },
+      "approvals": [
+        {
+          "decision": "approve",
+          "state": "done",
+          "outcome": "written",
+          "proposalHash": "22654968dc5ad941942075c809eb6620e24008c71d942c30982679b81ebbf1fb",
+          "proposalRevision": 2
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "2601f7e8-c690-4409-96be-3d1bd616f96f",
+          "path": "PAINEL-DA-SEMANA.yaml",
+          "contentHash": "7de4e06ddb7bc2350b0da2ec15ca1e1877fc789e060eaa4441977846d8b35dd7",
+          "filesystemHash": "7de4e06ddb7bc2350b0da2ec15ca1e1877fc789e060eaa4441977846d8b35dd7",
+          "state": "confirmed",
+          "verification": "confirmed"
+        }
+      ],
+      "job": {
+        "id": "d7e6b3b4-5cc3-4af1-9513-f286e18b0cab",
+        "status": "succeeded",
+        "attempt": 1,
+        "skillId": "briefista"
+      }
+    },
+    {
+      "skillId": "estruturador",
+      "title": "Estruturador",
+      "runId": "4cc8e2cb-7f10-46d3-b438-c2cc7dbe0d5a",
+      "jobId": "8690a42f-f0cb-4586-a102-43c6978d262d",
+      "status": "done",
+      "durationMs": 27216,
+      "proposalHash": "3dc668c66b6fb66616b65d6c07ec45aa6b964ab9abba8db802391c1b9afeb25a",
+      "proposal": {
+        "summaryHash": "5523a716a8c2b4523d3d019086c97529c30ed64612d20f83e70277bdf89085c0",
+        "artifactTypes": [
+          "trafficCampaignPlan"
+        ],
+        "fieldKeys": [
+          "tipo_campanha",
+          "otimizacao",
+          "estrutura",
+          "verba",
+          "status"
+        ],
+        "questionCount": 0,
+        "warningCount": 1
+      },
+      "approvals": [
+        {
+          "decision": "approve",
+          "state": "done",
+          "outcome": "written",
+          "proposalHash": "3dc668c66b6fb66616b65d6c07ec45aa6b964ab9abba8db802391c1b9afeb25a",
+          "proposalRevision": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "078fabe7-3fef-44e5-8b12-8c1e171cd4ba",
+          "path": "PAINEL-DA-SEMANA.yaml",
+          "contentHash": "a377851385273488bdcddf7ea84b027dbf157a00f76a16242f897c1eb8cccac7",
+          "filesystemHash": "a377851385273488bdcddf7ea84b027dbf157a00f76a16242f897c1eb8cccac7",
+          "state": "confirmed",
+          "verification": "confirmed"
+        }
+      ],
+      "job": {
+        "id": "8690a42f-f0cb-4586-a102-43c6978d262d",
+        "status": "succeeded",
+        "attempt": 1,
+        "skillId": "estruturador"
+      }
+    },
+    {
+      "skillId": "leitor-de-metricas",
+      "title": "Leitor de Metricas",
+      "runId": "e0f00cd3-3a44-4c10-a9c3-22b962456adf",
+      "jobId": "995b8ee3-57de-46bf-8f50-043b6011da92",
+      "status": "done",
+      "durationMs": 35097,
+      "proposalHash": "5e7ec3dc2f38a849325bc96b8a623dab8051e8ebd6016e2e4200e680902a066f",
+      "proposal": {
+        "summaryHash": "badc276e4be8e8a1fbae6bcc836344a4b91aeb5f411f37d998943cc6d6e64d29",
+        "artifactTypes": [
+          "trafficMetricReading"
+        ],
+        "fieldKeys": [
+          "janela_atribuicao",
+          "amostra_suficiente_para_cpa",
+          "roas_status"
+        ],
+        "questionCount": 0,
+        "warningCount": 1
+      },
+      "approvals": [
+        {
+          "decision": "approve",
+          "state": "done",
+          "outcome": "written",
+          "proposalHash": "5e7ec3dc2f38a849325bc96b8a623dab8051e8ebd6016e2e4200e680902a066f",
+          "proposalRevision": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "5bed8b05-799a-4554-8650-182bf0f1bdc5",
+          "path": "PAINEL-DA-SEMANA.yaml",
+          "contentHash": "b43ca57eb9f2b8317dc883901947c09063348f1a503fe45310278c8e7cbcebf5",
+          "filesystemHash": "b43ca57eb9f2b8317dc883901947c09063348f1a503fe45310278c8e7cbcebf5",
+          "state": "confirmed",
+          "verification": "confirmed"
+        }
+      ],
+      "job": {
+        "id": "995b8ee3-57de-46bf-8f50-043b6011da92",
+        "status": "succeeded",
+        "attempt": 1,
+        "skillId": "leitor-de-metricas"
+      }
+    },
+    {
+      "skillId": "diagnosticador",
+      "title": "Diagnosticador",
+      "runId": "38358afe-e0af-4e96-9b98-fde4fa658d5a",
+      "jobId": "fdec50fd-c5fd-4f3d-b4fe-15f4cbc3a4b9",
+      "status": "done",
+      "durationMs": 49600,
+      "proposalHash": "ca9d5044425e9d8bbb21dd78f0424e6146f6cfed03d4db2fba1116f799e47d51",
+      "proposal": {
+        "summaryHash": "68ea2e9d8c3f7907aeca501e872a4c64692ff486007933c57eafeea4bd9647c7",
+        "artifactTypes": [
+          "trafficDiagnosis"
+        ],
+        "fieldKeys": [],
+        "questionCount": 0,
+        "warningCount": 3
+      },
+      "approvals": [
+        {
+          "decision": "approve",
+          "state": "done",
+          "outcome": "written",
+          "proposalHash": "ca9d5044425e9d8bbb21dd78f0424e6146f6cfed03d4db2fba1116f799e47d51",
+          "proposalRevision": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "6cf16650-c17d-4e50-b0f7-3d1b93153332",
+          "path": "PAINEL-DA-SEMANA.yaml",
+          "contentHash": "17199c25003496e2c4a49616f533911be686f2200c8a1d5c6b72542b09c7f562",
+          "filesystemHash": "17199c25003496e2c4a49616f533911be686f2200c8a1d5c6b72542b09c7f562",
+          "state": "confirmed",
+          "verification": "confirmed"
+        }
+      ],
+      "job": {
+        "id": "fdec50fd-c5fd-4f3d-b4fe-15f4cbc3a4b9",
+        "status": "succeeded",
+        "attempt": 1,
+        "skillId": "diagnosticador"
+      }
+    }
+  ],
+  "retries": [
+    {
+      "jobId": "93f5cf68-12bf-406f-8d1a-fa854e199e31",
+      "attempt": 2,
+      "status": "cancelled",
+      "retryHttpStatus": 202,
+      "cancelAfterRetry": true
+    }
+  ],
+  "refusals": [
+    {
+      "skillId": "zelador",
+      "runId": "0af910cc-b011-4cea-9681-99e9acc36dbf",
+      "durationMs": 50688,
+      "reason": "Revisão humana recusou proposta com CAPI/deduplicação não confirmadas."
+    }
+  ],
+  "reloads": [
+    {
+      "label": "Zelador crítico pronto para decisão humana",
+      "at": "2026-07-12T03:38:18.348Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Zelador continuado após checkpoint 1",
+      "at": "2026-07-12T03:38:31.288Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Zelador continuado após checkpoint 2",
+      "at": "2026-07-12T03:38:46.483Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "recusa do Zelador persistida",
+      "at": "2026-07-12T03:38:49.363Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "após recusa e retry do Zelador",
+      "at": "2026-07-12T03:38:52.447Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Zelador pronto para decisão humana",
+      "at": "2026-07-12T03:39:10.096Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Zelador materializado",
+      "at": "2026-07-12T03:39:13.804Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Briefista pronto para decisão humana",
+      "at": "2026-07-12T03:39:51.124Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Briefista materializado após curadoria",
+      "at": "2026-07-12T03:39:54.725Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Estruturador pronto para decisão humana",
+      "at": "2026-07-12T03:40:20.331Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Estruturador materializado",
+      "at": "2026-07-12T03:40:23.467Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Leitor de Metricas pronto para decisão humana",
+      "at": "2026-07-12T03:40:56.949Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Leitor materializado",
+      "at": "2026-07-12T03:41:00.278Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    },
+    {
+      "label": "Diagnosticador pronto para decisão humana",
+      "at": "2026-07-12T03:41:47.799Z",
+      "url": "http://127.0.0.1:5178/projects/82000000-0000-0000-0000-000000000031/journey",
+      "hydrated": true
+    }
+  ],
+  "visual": {
+    "desktop": "traffic-pilot-desktop.png",
+    "mobile": "traffic-pilot-mobile.png",
+    "sameState": true,
+    "overlaps": [],
+    "consoleErrors": [],
+    "networkFailures": [],
+    "desktopViewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "mobileViewport": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "guards": [
+    "Runner autorizado no BFF por token local; Codex child em sandbox read-only.",
+    "Nenhuma publicação, pausa, escala ou kill foi enviada à Meta."
+  ],
+  "noMetaMutation": true,
+  "finalCampaign": {
+    "id": "84000000-0000-0000-0000-000000000031",
+    "workspace_id": "81000000-0000-0000-0000-000000000031",
+    "project_id": "82000000-0000-0000-0000-000000000031",
+    "name": "Validação A3 · fixture isolada",
+    "status": "draft",
+    "step_current": 1,
+    "created_at": "2026-07-10T09:00:00+00:00"
+  },
+  "finishedAt": "2026-07-12T03:41:55.322Z"
+}

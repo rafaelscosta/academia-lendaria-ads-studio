@@ -1,0 +1,33 @@
+title = "Academia Lendaria Ads Studio secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Literal CAPI status text in the traffic health checklist"
+regexTarget = "line"
+paths = [
+  '''^\.claude/skills/zelador/SKILL\.md$''',
+  '''^\.agents/skills/zelador/SKILL\.md$'''
+]
+regexes = ['''CAPI "Ativo"''']
+condition = "AND"
+
+[[allowlists]]
+description = "Public local Supabase anon key documented by Supabase"
+regexTarget = "line"
+regexes = ['''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE2NDE3NjkyMDAsImV4cCI6MTc5OTUzNTYwMH0\.dc_X5iR_VP_qT0zsiyj_I_OZ2T9FtRU2BBNWN8Bu4GE''']
+
+[[allowlists]]
+description = "Synthetic Apify token used by the bootstrap redaction test"
+regexTarget = "line"
+paths = ['''^apps/academia-lendaria-ads-studio/server/environment-bootstrap/service\.test\.ts$''']
+regexes = ['''apify_api_1234567890abcdefghijkl''']
+condition = "AND"
+
+[[allowlists]]
+description = "Synthetic Meta token used by the project intake rejection test"
+regexTarget = "line"
+paths = ['''^apps/academia-lendaria-ads-studio/server/project-intake\.test\.ts$''']
+regexes = ['''META_ACCESS_TOKEN=EAAB012345678901234567890123456789''']
+condition = "AND"

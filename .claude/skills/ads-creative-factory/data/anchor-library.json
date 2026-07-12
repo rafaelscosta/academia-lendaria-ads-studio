@@ -1,0 +1,385 @@
+{
+  "version": "1.0",
+  "anchors": [
+    {
+      "file": "refs/anchors/opositor__WB1__cand1.png",
+      "mechanism": "opositor",
+      "source": "campaign:semana-sa",
+      "gate": {
+        "img": "out/semana-sa/WB1__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 0.312,
+            "min": 0.3,
+            "max": 8.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 88.615,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 5.673,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/pioneiro__WB3__cand1.png",
+      "mechanism": "pioneiro",
+      "source": "campaign:semana-sa",
+      "gate": {
+        "img": "out/semana-sa/WB3__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 0.541,
+            "min": 0.3,
+            "max": 8.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 94.973,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 4.605,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/professor__WB4__cand1.png",
+      "mechanism": "professor",
+      "source": "campaign:semana-sa",
+      "gate": {
+        "img": "out/semana-sa/WB4__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 0.622,
+            "min": 0.3,
+            "max": 8.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 93.378,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 4.326,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/popular__WB5__cand1.png",
+      "mechanism": "popular",
+      "source": "campaign:semana-sa",
+      "gate": {
+        "img": "out/semana-sa/WB5__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 0.674,
+            "min": 0.3,
+            "max": 8.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 95.32,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 3.574,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/instrument_dial__AX-metal__cand1.png",
+      "mechanism": "instrument_dial",
+      "source": "campaign:auto-diverso",
+      "gate": {
+        "img": "out/auto-diverso/AX-metal__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 6.269,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 94.576,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 3.655,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/instrument_dial__AX-glass__cand1.png",
+      "mechanism": "instrument_dial",
+      "source": "campaign:auto-diverso",
+      "gate": {
+        "img": "out/auto-diverso/AX-glass__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 6.212,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 92.808,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 4.241,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/instrument_dial__AX-paper__cand1.png",
+      "mechanism": "instrument_dial",
+      "source": "campaign:auto-diverso",
+      "gate": {
+        "img": "out/auto-diverso/AX-paper__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 12.037,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 88.198,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 4.481,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/instrument_dial__AX-liquid__cand1.png",
+      "mechanism": "instrument_dial",
+      "source": "campaign:auto-diverso",
+      "gate": {
+        "img": "out/auto-diverso/AX-liquid__cand1.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 11.43,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 88.31,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 4.168,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/listicle_number__WB2__logo.png",
+      "mechanism": "listicle_number",
+      "source": "campaign:escala-semana",
+      "gate": {
+        "img": "out/escala-semana/WB2__typeset.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 20.211,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 81.724,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 5.958,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    },
+    {
+      "file": "refs/anchors/system_network__WB4__logo.png",
+      "mechanism": "system_network",
+      "source": "campaign:escala-semana",
+      "gate": {
+        "img": "out/escala-semana/WB4__typeset.png",
+        "checks": {
+          "gold_coverage": {
+            "value_pct": 5.812,
+            "min": 0.3,
+            "max": 35.0,
+            "pass": true
+          },
+          "dark_first": {
+            "dark_pct": 89.516,
+            "pass": true
+          },
+          "neon_violation": {
+            "purple_blue_sat_pct": 0.0,
+            "pass": true
+          },
+          "richness": {
+            "edge_variance": 8.939,
+            "pass": true
+          },
+          "contrast_proxy": {
+            "value": 16.894,
+            "pass": true
+          }
+        },
+        "ai_slop_score": 0.0,
+        "brand_adherence_pct": 100.0,
+        "verdict": "pass",
+        "reasons": [
+          "OK: respeita o brand-pack em todas as checagens objetivas"
+        ]
+      }
+    }
+  ]
+}

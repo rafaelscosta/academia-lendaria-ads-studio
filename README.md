@@ -1,0 +1,66 @@
+# Academia Lendaria Ads Studio
+
+Repositorio privado do painel operacional de marketing e da Ads Creative Factory da Academia Lendaria.
+
+O produto unifica briefing, mapa de skills, jornada de campanha, squad de trafego, geracao de criativos e operacao das 31 skills por painel ou Codex CLI local. A publicacao final em plataformas de anuncios continua sendo uma decisao humana.
+
+## Estrutura
+
+- `apps/academia-lendaria-ads-studio/`: interface, BFF, Supabase, testes e evidencias.
+- `.claude/skills/`: fonte canonica das skills.
+- `.agents/skills/`: espelho literal para Codex.
+- `data/`: catalogo, contratos, regras de desbloqueio e fixtures controladas.
+- `scripts/`: launcher local e validadores.
+- `docs/stories/epic-8` a `epic-11`: historias e evidencias de implementacao.
+- `briefing.html` e `mapa-skills.html`: interfaces standalone integradas ao produto.
+
+## Requisitos
+
+- Node.js 22
+- Docker Desktop
+- Supabase CLI
+- Codex CLI autenticado com a assinatura ChatGPT
+
+Nao e necessaria uma chave da OpenAI.
+
+## Primeira execucao
+
+```bash
+cd apps/academia-lendaria-ads-studio
+npm ci
+npm run studio
+```
+
+O launcher prepara o Supabase local, inicia o BFF e abre a interface em `http://127.0.0.1:5177`.
+
+Para criar os dados locais de demonstracao:
+
+```bash
+npm run studio:seed-demo
+```
+
+Credenciais locais de demonstracao:
+
+- Email: `demo@academialendaria.local`
+- Senha: `adsfactory`
+
+## Verificacao
+
+```bash
+npm run studio:status
+npm run catalog:validate
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run build:server
+npm run test:launcher
+uv run --with-requirements ../../.claude/skills/ads-creative-factory/requirements.txt \
+  python -m unittest discover -s ../../.claude/skills/ads-creative-factory/scripts/__tests__ -p 'test_*.py'
+```
+
+Os testes E2E especializados estao documentados em `apps/academia-lendaria-ads-studio/package.json`.
+
+## Propriedade intelectual
+
+Este repositorio e privado. Consulte `.claude/skills/ads-creative-factory/THIRD_PARTY_NOTICES.md` antes de redistribuir codigo, marcas, fontes, imagens de referencia ou fotografias.
