@@ -11,6 +11,16 @@ vi.mock('@/lib/skill-runtime', () => ({
   retrySkillRun: vi.fn(),
 }));
 
+vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/creative-factory-runtime')>();
+  return {
+    ...original,
+    listCreativePacks: vi.fn(async (type: 'brand' | 'persona') => type === 'brand'
+      ? [{ id: 'academia-lendaria', label: 'Pack externo', type, source: 'external' }]
+      : [{ id: 'academia-lendaria', label: 'Personas externas', type, source: 'external' }]),
+  };
+});
+
 const plan = {
   schemaVersion: '1.0.0', id: 'plan-1', projectId: 'project-1', campaignId: 'campaign-1', revision: 1,
   sourceBrief: { id: 'brief-1', revision: 1 }, platform: 'meta', objective: 'sales',
@@ -35,7 +45,7 @@ function artifact(overrides: Partial<ProjectArtifact>): ProjectArtifact {
 describe('RealCreativeFactory', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('bloqueia a geração enquanto a curadoria não tiver dois finalistas', () => {
+  it('bloqueia a geração enquanto a curadoria não tiver dois finalistas', async () => {
     render(<RealCreativeFactory
       projectId="project-1"
       workspaceId="workspace-1"
@@ -47,6 +57,7 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Pack externo' })).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     expect(screen.getByRole('button', { name: 'Gerar lote real' })).toBeDisabled();
   });
@@ -67,6 +78,7 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Pack externo' })).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     fireEvent.change(screen.getByLabelText('CTA'), { target: { value: 'Quero conhecer' } });
     fireEvent.change(screen.getByLabelText('Descrição do link'), { target: { value: 'Veja os detalhes' } });

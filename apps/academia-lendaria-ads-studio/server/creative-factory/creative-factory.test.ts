@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { CreativeFactoryLocalRunner, type CreativeFactoryContext } from './runner.js';
+import { CreativeFactoryLocalRunner, listAvailableCreativePacks, type CreativeFactoryContext } from './runner.js';
 import { buildApp } from '../app.js';
 import { createInMemorySkillRunJobStore } from '../jobs/store.js';
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js';
@@ -72,6 +72,22 @@ async function stageBatch(outputDir: string) {
 }
 
 describe('CreativeFactoryLocalRunner', () => {
+  it('lista packs externos e fixtures sem expor paths absolutos', async () => {
+    const brands = await listAvailableCreativePacks(REPO_ROOT, 'brand');
+    const personas = await listAvailableCreativePacks(REPO_ROOT, 'persona');
+
+    expect(brands).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'academia-lendaria', source: 'external' }),
+      expect.objectContaining({ id: 'brand-alpha', source: 'fixture' }),
+      expect.objectContaining({ id: 'brand-beta', source: 'fixture' }),
+    ]));
+    expect(personas).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'persona-alpha', source: 'fixture' }),
+      expect.objectContaining({ id: 'persona-beta', source: 'fixture' }),
+    ]));
+    expect(JSON.stringify({ brands, personas })).not.toContain(REPO_ROOT);
+  });
+
   it('normaliza o manifesto e não expõe paths absolutos', async () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,

@@ -55,7 +55,7 @@ import {
 import { getBffHealth } from './index.js'
 import { getWorkerHealth } from './worker/index.js'
 import { createLocalSkillRunnerFromEnv, type LocalSkillRunner } from './local-skill-runner.js'
-import { CreativeFactoryLocalRunner } from './creative-factory/runner.js'
+import { CreativeFactoryLocalRunner, listAvailableCreativePacks } from './creative-factory/runner.js'
 import { RoutedLocalSkillRunner } from './routed-skill-runner.js'
 import { createDocumentPackApprovalDeriver } from './document-pack/approval-deriver.js'
 import {
@@ -834,6 +834,20 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   function factoryJobId(batchId: string): string {
     return batchId.replace(/-a\d+$/, '')
   }
+
+  app.get('/api/local/creative-factory/packs', async (req, reply) => {
+    if (!guardCreativeFactoryRequest(req, reply)) return reply
+    const parsed = z.object({ type: z.enum(['brand', 'persona']).default('brand') }).safeParse(req.query)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_CREATIVE_PACK_QUERY', issues: parsed.error.issues })
+    try {
+      const packs = await listAvailableCreativePacks(cohortRepoRoot, parsed.data.type)
+      reply.header('cache-control', 'private, no-store')
+      return reply.status(200).send({ schemaVersion: '1.0.0', packs })
+    } catch (error) {
+      req.log.warn(error, 'creative pack discovery failed')
+      return reply.status(500).send({ code: 'CREATIVE_PACK_DISCOVERY_FAILED', message: 'Não foi possível listar os packs disponíveis.' })
+    }
+  })
 
   app.get('/api/local/creative-factory/batches/:batchId/assets/:assetId', async (req, reply) => {
     if (!guardCreativeFactoryRequest(req, reply)) return reply
