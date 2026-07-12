@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "13.W2.1"
 title: "Publicacao e validacao externa da skill"
 epic: 13
