@@ -22,6 +22,22 @@ touched_paths:
   - ".claude/skills/ads-creative-factory/scripts/archetype_render.py"
   - ".claude/skills/ads-creative-factory/scripts/typeset.py"
   - ".claude/skills/ads-creative-factory/scripts/person.py"
+  - ".claude/skills/ads-creative-factory/scripts/generate.py"
+  - ".claude/skills/ads-creative-factory/scripts/gate.py"
+  - ".claude/skills/ads-creative-factory/scripts/review.py"
+  - ".claude/skills/ads-creative-factory/scripts/refine.py"
+  - ".claude/skills/ads-creative-factory/scripts/formats.py"
+  - ".claude/skills/ads-creative-factory/scripts/formats_hybrid.py"
+  - ".claude/skills/ads-creative-factory/scripts/prepare_assets.py"
+  - ".claude/skills/ads-creative-factory/scripts/ugc.py"
+  - ".claude/skills/ads-creative-factory/scripts/didactic.py"
+  - ".claude/skills/ads-creative-factory/brand/**"
+  - ".claude/skills/ads-creative-factory/assets/brand/**"
+  - ".claude/skills/ads-creative-factory/personas/**"
+  - ".claude/skills/ads-creative-factory/refs/**"
+  - ".claude/skills/ads-creative-factory/fonts/**"
+  - ".claude/skills/ads-creative-factory/data/personas.yaml"
+  - ".claude/skills/ads-creative-factory/campaign-*.yaml"
   - ".claude/skills/ads-creative-factory/scripts/__tests__/**"
 ---
 
@@ -53,4 +69,3 @@ touched_paths:
 | Data | Agente | Mudanca |
 |---|---|---|
 | 2026-07-12 | @po | Story materializada e validada para W2. |
-
