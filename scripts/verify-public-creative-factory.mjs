@@ -51,6 +51,7 @@ const PRIVATE_TERMS = Object.freeze([
 ]);
 const ABSOLUTE_PATH = /(?:\/Users\/|\/private\/var\/|\/tmp\/|(?:^|[\s\"'(])[A-Za-z]:[\\/])/i;
 const TEXT_EXTENSIONS = new Set(['.md', '.txt', '.json', '.yaml', '.yml', '.py', '.js', '.mjs', '.ts', '.tsx', '.css', '.html']);
+const TEXT_FILENAMES = new Set(['LICENSE', 'NOTICE', 'COPYING']);
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
   /(?:OPENAI|CODEX|ANTHROPIC|AWS)_API_KEY\s*[:=]\s*["']?[A-Za-z0-9_\-]{12,}/i,
@@ -116,14 +117,16 @@ function hasExif(content, relative) {
   return null;
 }
 
-async function scanArtifact(root, { excludeEvidence = true } = {}) {
+export async function scanArtifact(root, { excludeEvidence = true } = {}) {
   const findings = { leaks: [], secrets: [], absolutePaths: [], exif: [] };
   for (const relative of await listFiles(root)) {
     if (excludeEvidence && (relative === 'release-verdict.json' || relative.startsWith('evidence/'))) continue;
     const content = await fs.readFile(path.join(root, relative));
-    const isText = TEXT_EXTENSIONS.has(path.extname(relative).toLowerCase());
+    const isText = TEXT_EXTENSIONS.has(path.extname(relative).toLowerCase()) || TEXT_FILENAMES.has(path.basename(relative));
     const decoded = isText ? content.toString('utf8') : '';
-    const text = decoded.toLowerCase();
+    const text = relative === 'LICENSE'
+      ? decoded.toLowerCase().replace('copyright (c) 2026 rafael costa', '')
+      : decoded.toLowerCase();
     for (const term of PRIVATE_TERMS) if (text.includes(term)) findings.leaks.push({ path: relative, term });
     if (ABSOLUTE_PATH.test(decoded)) findings.absolutePaths.push(relative);
     for (const pattern of SECRET_PATTERNS) if (pattern.test(decoded)) findings.secrets.push(relative);
