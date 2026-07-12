@@ -30,6 +30,7 @@
     "test:e2e:real-project": "node e2e/story-9-w2-real-project.mjs",
     "test:e2e:traffic": "playwright test e2e/traffic-squad.spec.ts --reporter=line --workers=1",
     "test:e2e:creative-factory": "node e2e/epic-10-field-validation.mjs",
+    "test:e2e:brand-pack": "node e2e/epic-14-brand-pack-onboarding.mjs",
     "test:e2e:parity-contract": "node e2e/epic-11-parity-contract.mjs",
     "test:e2e:external-research": "node e2e/epic-11-external-research-visual.mjs",
     "test:e2e:visual-production": "node e2e/epic-11-visual-production.mjs",

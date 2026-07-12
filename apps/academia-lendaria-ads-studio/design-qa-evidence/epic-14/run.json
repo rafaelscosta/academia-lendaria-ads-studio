@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-07-12T20:25:23.694Z",
+  "fixture": {
+    "projectId": "82000000-0000-0000-0000-000000000031",
+    "campaignId": "84000000-0000-0000-0000-000000000031",
+    "projectSlug": "story-8-w3-1-traffic-pilot"
+  },
+  "scenarios": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "brand-pack-desktop.png",
+      "horizontalOverflow": false,
+      "builderVisible": true,
+      "builderInsideViewport": true,
+      "previewVisible": true,
+      "consoleErrors": []
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screenshot": "brand-pack-mobile.png",
+      "horizontalOverflow": false,
+      "builderVisible": true,
+      "builderInsideViewport": true,
+      "previewVisible": true,
+      "consoleErrors": []
+    }
+  ],
+  "gates": {
+    "cli": {
+      "status": "valid",
+      "id": "marca-piloto-epic-14",
+      "paletteMatches": true
+    },
+    "doctor": {
+      "status": "ready",
+      "packId": "marca-piloto-epic-14"
+    },
+    "runner": {
+      "status": "PASS",
+      "model": "codex-cli-image-gen",
+      "brandPack": "marca-piloto-epic-14",
+      "generatedItems": "1",
+      "absolutePathLeak": false
+    },
+    "filesystem": {
+      "packSha256": "9fde24e978f0af2866faeeda6c423bebcc860cfbde0462337939f36b77618dd2",
+      "previewSha256": "378097d44d85a0c09552b7a9642c4cee3cac51d87a96758e1abb412fd02fd38c",
+      "sourceSha256": "5e54a5bc0d3e6c4788abf346329a8ab200a0c3b8753bf75691f87e2ea7122580",
+      "absolutePathLeak": false
+    }
+  }
+}

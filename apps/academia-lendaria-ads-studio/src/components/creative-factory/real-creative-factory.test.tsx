@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RealCreativeFactory } from './real-creative-factory';
 import type { CampaignPlanRevision, ProjectArtifact } from '@/lib/project-domain';
 import { startSkillRun } from '@/lib/skill-runtime';
+import { previewBrandPack, saveBrandPack } from '@/lib/creative-factory-runtime';
 
 vi.mock('@/lib/skill-runtime', () => ({
   startSkillRun: vi.fn(async () => ({ jobId: 'job-1', status: 'queued' })),
@@ -15,6 +16,26 @@ vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/creative-factory-runtime')>();
   return {
     ...original,
+    previewBrandPack: vi.fn(async () => ({
+      summary: {
+        schemaVersion: '1.0.0', status: 'valid', id: 'marca-piloto', displayName: 'Marca Piloto',
+        description: 'Marca clara e direta.',
+        palette: { primary: '#D84C3F', secondary: '#2D6D68', background: '#FAFAF7', foreground: '#171719', accent: '#E9B33F' },
+        typography: { heading: 'Instrument Serif', body: 'Inter Tight' }, assetCount: 1,
+        redistributable: false, rightsNotice: 'Uso autorizado no projeto.',
+      },
+      previewHtml: '<html></html>',
+    })),
+    saveBrandPack: vi.fn(async () => ({
+      summary: {
+        schemaVersion: '1.0.0', status: 'valid', id: 'marca-piloto', displayName: 'Marca Piloto',
+        description: 'Marca clara e direta.',
+        palette: { primary: '#D84C3F', secondary: '#2D6D68', background: '#FAFAF7', foreground: '#171719', accent: '#E9B33F' },
+        typography: { heading: 'Instrument Serif', body: 'Inter Tight' }, assetCount: 1,
+        redistributable: false, rightsNotice: 'Uso autorizado no projeto.', projectPath: 'projetos/marca-piloto/brand-pack',
+      },
+      previewHtml: '<html></html>',
+    })),
     listCreativePacks: vi.fn(async (type: 'brand' | 'persona') => type === 'brand'
       ? [{ id: 'academia-lendaria', label: 'Pack externo', type, source: 'external' }]
       : [{ id: 'academia-lendaria', label: 'Personas externas', type, source: 'external' }]),
@@ -100,13 +121,59 @@ describe('RealCreativeFactory', () => {
         },
       },
     });
-    expect(onSave).toHaveBeenCalledWith({ creativeFactory: {
-      jobId: 'job-1',
-      status: 'queued',
-      selectedItemIds: [],
-      brandPackId: 'academia-lendaria',
-      personaPackId: undefined,
-      outputRoot: 'criativos/factory',
-    } });
+    expect(onSave).toHaveBeenCalledWith({
+      creativeFactory: {
+        jobId: 'job-1', status: 'queued', selectedItemIds: [], brandPackId: 'academia-lendaria',
+        brandPackPath: undefined, personaPackId: undefined, outputRoot: 'criativos/factory',
+      },
+      creativeFactorySelection: {
+        brandPackId: 'academia-lendaria', brandPackPath: undefined,
+        personaPackId: undefined, outputRoot: 'criativos/factory',
+      },
+    });
+  });
+
+  it('cria, revisa e ativa um Brand Pack do projeto sem JSON manual', async () => {
+    const onSave = vi.fn();
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-piloto' } }}
+      artifacts={[artifact({ content: `---
+name: Marca Piloto
+description: Marca clara e direta.
+colors: { primary: '#D84C3F', background: '#FAFAF7', text: '#171719' }
+typography: { display: 'Instrument Serif', body: 'Inter Tight' }
+---
+## Overview
+Marca aprovada.` })]}
+      plan={plan}
+      onSave={onSave}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Criar pack' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Criar pack' }));
+    expect(screen.getByText('DESIGN.md confirmado')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Confirmo que tenho direito/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar identidade' }));
+
+    await waitFor(() => expect(previewBrandPack).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText('Prévia do Brand Pack')).toHaveTextContent('Marca Piloto');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e ativar' }));
+
+    await waitFor(() => expect(saveBrandPack).toHaveBeenCalledOnce());
+    expect(screen.getByRole('option', { name: 'Marca Piloto (projeto)' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Brand pack')).toHaveValue('marca-piloto');
+    expect(onSave).toHaveBeenCalledWith({ creativeFactorySelection: {
+      brandPackId: 'marca-piloto', brandPackPath: 'projetos/marca-piloto/brand-pack',
+      personaPackId: undefined, outputRoot: 'criativos/factory',
+    } }, true);
+    expect(vi.mocked(saveBrandPack).mock.calls[0]?.[0]).toMatchObject({
+      projectId: 'project-1',
+      designMarkdown: expect.stringContaining('Marca Piloto'),
+      rightsNotice: expect.stringContaining('direito de uso'),
+    });
   });
 });

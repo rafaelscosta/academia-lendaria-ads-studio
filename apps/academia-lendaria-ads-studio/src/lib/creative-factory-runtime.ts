@@ -24,17 +24,82 @@ export interface CreativePackOption {
   id: string;
   label: string;
   type: 'brand' | 'persona';
-  source: 'external' | 'fixture';
+  source: 'external' | 'fixture' | 'project';
+  path?: string;
 }
 
-export async function listCreativePacks(type: 'brand' | 'persona'): Promise<CreativePackOption[]> {
-  const response = await fetch(`${baseUrl()}/api/local/creative-factory/packs?type=${type}`);
+export async function listCreativePacks(type: 'brand' | 'persona', projectId?: string): Promise<CreativePackOption[]> {
+  const query = new URLSearchParams({ type });
+  if (projectId) query.set('projectId', projectId);
+  const response = await fetch(`${baseUrl()}/api/local/creative-factory/packs?${query}`);
   if (!response.ok) throw new Error(await readError(response));
   const payload = await response.json() as { schemaVersion?: string; packs?: CreativePackOption[] };
   if (payload.schemaVersion !== '1.0.0' || !Array.isArray(payload.packs)) {
     throw new Error('Catálogo de packs incompatível.');
   }
   return payload.packs;
+}
+
+export interface BrandPackBuildInput {
+  projectId: string;
+  designMarkdown: string;
+  displayName?: string;
+  rightsNotice: string;
+  logo?: { fileName: string; mimeType: 'image/png' | 'image/jpeg' | 'image/webp'; base64: string };
+}
+
+export interface BrandPackSummary {
+  schemaVersion: '1.0.0';
+  status: 'valid';
+  id: string;
+  displayName: string;
+  description: string;
+  palette: { primary: string; secondary: string; background: string; foreground: string; accent: string };
+  typography: { heading: string; body: string };
+  assetCount: number;
+  redistributable: false;
+  rightsNotice: string;
+  projectPath?: string;
+}
+
+export interface BrandPackPreviewResponse {
+  summary: BrandPackSummary;
+  previewHtml: string;
+}
+
+async function sendBrandPack(path: string, input: BrandPackBuildInput): Promise<BrandPackPreviewResponse> {
+  const response = await fetch(`${baseUrl()}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return await response.json() as BrandPackPreviewResponse;
+}
+
+export function previewBrandPack(input: BrandPackBuildInput): Promise<BrandPackPreviewResponse> {
+  return sendBrandPack('/api/local/creative-factory/brand-packs/preview', input);
+}
+
+export function saveBrandPack(input: BrandPackBuildInput): Promise<BrandPackPreviewResponse> {
+  return sendBrandPack('/api/local/creative-factory/brand-packs', input);
+}
+
+export async function logoFilePayload(file: File): Promise<NonNullable<BrandPackBuildInput['logo']>> {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    throw new Error('Use um logo PNG, JPEG ou WebP.');
+  }
+  if (file.size > 4_000_000) throw new Error('O logo deve ter no máximo 4 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 32_768) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32_768));
+  }
+  return {
+    fileName: file.name,
+    mimeType: file.type as NonNullable<BrandPackBuildInput['logo']>['mimeType'],
+    base64: btoa(binary),
+  };
 }
 
 async function readError(response: Response): Promise<string> {

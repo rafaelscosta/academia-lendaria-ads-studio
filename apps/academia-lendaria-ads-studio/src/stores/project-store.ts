@@ -227,7 +227,7 @@ export interface ProjectCacheSnapshot {
 export interface ProjectPersistenceSink {
   onBriefFieldChange: (projectId: string, path: string, value: unknown, source: FieldSourceMeta['source']) => void;
   onFieldNotApplicable: (projectId: string, path: string) => void;
-  onCampaignPlanChange?: (plan: CampaignPlanRevision) => void;
+  onCampaignPlanChange?: (plan: CampaignPlanRevision, immediate?: boolean) => void;
   onWeeklyPanelChange?: (panel: WeeklyPanel) => void;
   onArtifactChange?: (artifact: ProjectArtifact) => void;
 }
@@ -265,7 +265,7 @@ export interface ProjectState {
   /** Atualiza o cache; `persist=false` é usado pelo controller após o write autoritativo. */
   upsertArtifact: (artifact: ProjectArtifact, persist?: boolean) => void;
   /** Atualiza o cache; `persist=false` é usado pelo controller após o write autoritativo. */
-  upsertCampaignPlan: (plan: CampaignPlanRevision, persist?: boolean) => void;
+  upsertCampaignPlan: (plan: CampaignPlanRevision, persist?: boolean, immediate?: boolean) => void;
   /** Atualiza o cache; `persist=false` é usado pelo controller após o write autoritativo. */
   upsertWeeklyPanel: (panel: WeeklyPanel, persist?: boolean) => void;
   resetDemo: () => void;
@@ -543,11 +543,11 @@ export function createProjectStore(
           }));
           if (persist) get().persistenceSink?.onArtifactChange?.(artifact);
         },
-        upsertCampaignPlan: (plan, persist = true) => {
+        upsertCampaignPlan: (plan, persist = true, immediate = false) => {
           set((state) => ({
             campaignPlans: [...state.campaignPlans.filter((candidate) => candidate.campaignId !== plan.campaignId), plan],
           }));
-          if (persist) get().persistenceSink?.onCampaignPlanChange?.(plan);
+          if (persist) get().persistenceSink?.onCampaignPlanChange?.(plan, immediate);
         },
         upsertWeeklyPanel: (panel, persist = true) => {
           set((state) => ({

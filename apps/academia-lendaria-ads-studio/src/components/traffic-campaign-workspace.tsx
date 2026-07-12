@@ -103,8 +103,8 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
       ? 'ready'
       : activePlan.manualSubmission.status;
 
-  function save(patch: Partial<CampaignPlanRevision>) {
-    upsertPlan({ ...activePlan, ...patch, id: activePlan.id, updatedAt: new Date().toISOString() });
+  function save(patch: Partial<CampaignPlanRevision>, immediate = false) {
+    upsertPlan({ ...activePlan, ...patch, id: activePlan.id, updatedAt: new Date().toISOString() }, true, immediate);
   }
 
   function go(stage: StageId) {

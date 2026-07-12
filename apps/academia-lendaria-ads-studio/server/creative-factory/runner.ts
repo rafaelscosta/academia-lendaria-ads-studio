@@ -265,6 +265,7 @@ function allowedPackRoots(repoRoot: string): string[] {
     .filter(Boolean);
   return [
     resolve(repoRoot, 'brand-packs'),
+    resolve(repoRoot, 'projetos'),
     resolve(repoRoot, '.claude/skills/ads-creative-factory/fixtures/packs'),
     ...configured.map((entry) => resolve(entry)),
   ];
@@ -274,12 +275,14 @@ export interface CreativePackOption {
   id: string;
   label: string;
   type: 'brand' | 'persona';
-  source: 'external' | 'fixture';
+  source: 'external' | 'fixture' | 'project';
+  path?: string;
 }
 
 export async function listAvailableCreativePacks(
   repoRoot: string,
   type: 'brand' | 'persona',
+  projectSlug?: string,
 ): Promise<CreativePackOption[]> {
   const discovered = new Map<string, CreativePackOption>();
   for (const configuredRoot of allowedPackRoots(repoRoot)) {
@@ -317,6 +320,26 @@ export async function listAvailableCreativePacks(
       discovered.set(entry.name, { id: entry.name, label, type, source });
     }
   }
+  if (type === 'brand' && projectSlug && /^[a-z0-9][a-z0-9._-]{0,119}$/.test(projectSlug)) {
+    const candidate = resolve(repoRoot, 'projetos', projectSlug, 'brand-pack');
+    const manifest = await readFile(resolve(candidate, 'pack.json'), 'utf8')
+      .then((content) => JSON.parse(content) as Record<string, unknown>)
+      .catch(() => null);
+    if (manifest?.pack_type === 'brand' && typeof manifest.id === 'string' && PACK_ID.test(manifest.id)) {
+      try {
+        const identity = requiredRecord(manifest.identity, 'identity');
+        discovered.set(manifest.id, {
+          id: manifest.id,
+          label: requiredString(identity.display_name, 'identity.display_name'),
+          type: 'brand',
+          source: 'project',
+          path: `projetos/${projectSlug}/brand-pack`,
+        });
+      } catch {
+        // Invalid project packs remain undiscoverable until rebuilt.
+      }
+    }
+  }
   return [...discovered.values()].sort((left, right) => left.label.localeCompare(right.label, 'pt-BR'));
 }
 
@@ -324,7 +347,7 @@ async function findPackRoot(repoRoot: string, ref: z.infer<typeof creativePackRe
   if (!PACK_ID.test(ref.id)) throw new Error(`Pack id inválido: ${ref.id}.`);
   const roots = await Promise.all(allowedPackRoots(repoRoot).map(async (root) => realpath(root).catch(() => null)));
   const candidates = ref.path
-    ? [resolve(ref.path)]
+    ? [resolve(repoRoot, ref.path)]
     : roots.filter((root): root is string => Boolean(root)).map((root) => resolve(root, ref.id));
   for (const candidate of candidates) {
     try {
