@@ -15,6 +15,11 @@
           "group_id": "W1-G1",
           "stories": ["13.W1.1"],
           "note": "Story tecnica executavel sem presumir autorizacao juridica."
+        },
+        {
+          "group_id": "W1-G2",
+          "stories": ["13.W1.2"],
+          "note": "Autorizacao MIT recebida; aplicar decisao em sequencia apos a prova das fontes."
         }
       ],
       "stories": [
