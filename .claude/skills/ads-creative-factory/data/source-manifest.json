@@ -1,10 +1,10 @@
 {
   "schemaVersion": "2.0.0",
   "source": {
-    "repository": "sinkra-hub",
+    "repository": "rafaelscosta/academia-lendaria-ads-studio",
     "visibility": "private",
-    "subtree": "squads/design-ops/ads-creative-factory",
-    "latestSourceCommit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+    "subtree": ".claude/skills/ads-creative-factory",
+    "latestSourceCommit": "26ec0a87f10cd139295b6d282b3b224665962790"
   },
   "publication": {
     "status": "released",
@@ -33,6 +33,7 @@
     "scripts/alib.py",
     "scripts/anchors.py",
     "scripts/archetype_render.py",
+    "scripts/build_brand_pack.py",
     "scripts/carousel.py",
     "scripts/carousel_copy_adapter.py",
     "scripts/collect_finals.py",
@@ -78,8 +79,8 @@
       "package": "public",
       "kind": "source",
       "origin": {
-        "repository": "academia-lendaria-ads-studio",
-        "commit": "epic-12"
+        "repository": "rafaelscosta/academia-lendaria-ads-studio",
+        "commit": "26ec0a87f10cd139295b6d282b3b224665962790"
       },
       "license": {
         "spdx": "MIT",
@@ -428,6 +429,23 @@
       "redistribution": {
         "status": "cleared",
         "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/build_brand_pack.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "rafaelscosta/academia-lendaria-ads-studio",
+        "commit": "26ec0a87f10cd139295b6d282b3b224665962790"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution; implementation merged in Epic 14."
       }
     },
     {
