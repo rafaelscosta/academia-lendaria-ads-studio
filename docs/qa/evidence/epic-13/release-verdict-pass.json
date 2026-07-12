@@ -12,7 +12,7 @@
     "deterministicBuild": {
       "status": "passed",
       "files": 39,
-      "inventorySha256": "ac150357c95b0e8803896df3d311291ce0d7b82be29e3ad5051fec73c8cbcff2"
+      "inventorySha256": "760b493ce2cd5d1598e03d483dee08abbd831dbb6fdcf49b23b99ad897dacdcb"
     },
     "publicArtifact": {
       "status": "passed",
@@ -65,7 +65,7 @@
     "finalInventory": {
       "status": "passed",
       "files": 39,
-      "inventorySha256": "ac150357c95b0e8803896df3d311291ce0d7b82be29e3ad5051fec73c8cbcff2"
+      "inventorySha256": "760b493ce2cd5d1598e03d483dee08abbd831dbb6fdcf49b23b99ad897dacdcb"
     },
     "rights": {
       "status": "cleared",
@@ -511,8 +511,8 @@
         "status": "cleared",
         "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
       },
-      "bytes": 6569,
-      "sha256": "3803e04b773d901eb7b7d89d050d416534472deb4ff4d63f2fa687a5bfe4f502"
+      "bytes": 6923,
+      "sha256": "19ae8ae60627af3b5123aa29b6dae928e77fc7d1522a04b6ee6d831a4dd81007"
     },
     {
       "path": "scripts/factory.py",

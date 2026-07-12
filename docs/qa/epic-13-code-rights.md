@@ -17,7 +17,7 @@
 - Builder negativo: recusa release com aprovacao pendente.
 - Inventario final: 39 arquivos.
 - Inventario SHA-256:
-  `ac150357c95b0e8803896df3d311291ce0d7b82be29e3ad5051fec73c8cbcff2`.
+  `760b493ce2cd5d1598e03d483dee08abbd831dbb6fdcf49b23b99ad897dacdcb`.
 - 90 testes Python passaram.
 - Catalogo: 31 skills, 41 edges, 31 full-parity; espelho verificado.
 - Runtime publico/privado, Codex CLI, E2E e scans passaram.

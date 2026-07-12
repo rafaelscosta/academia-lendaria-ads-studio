@@ -63,7 +63,7 @@ privados permanecem excluidos.
 ## Dev Agent Record
 
 - Verifier final: `PASS`; rights `cleared`; blockers 0.
-- Inventario final: 39 arquivos; hash `ac150357c95b0e8803896df3d311291ce0d7b82be29e3ad5051fec73c8cbcff2`.
+- Inventario final: 39 arquivos; hash final `760b493ce2cd5d1598e03d483dee08abbd831dbb6fdcf49b23b99ad897dacdcb`.
 - Testes: 3 builder, 90 Python, catalogo e E2E aprovados.
 
 ## Change Log

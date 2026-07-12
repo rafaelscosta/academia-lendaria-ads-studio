@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+Done
 
 ## Objetivo
 
@@ -41,7 +41,7 @@ sintetica por CLI; o repositorio publico nao contem termos ou ativos privados.
 |---|---|---|
 | 13.W1.1 | Font licenses, notices e provenance | Done |
 | 13.W1.2 | Decisao de licenca e redistribuicao do codigo | Done |
-| 13.W2.1 | Publicacao e validacao externa | Ready |
+| 13.W2.1 | Publicacao e validacao externa | Done |
 
 ## Dependencia externa
 
@@ -52,3 +52,9 @@ licenca escolhida e a autorizacao para redistribuir os arquivos do motor.
 
 As fontes estao liberadas sob OFL-1.1 e o codigo publico foi autorizado sob
 MIT. O verifier emite `PASS`, liberando a Wave 2 para publicacao externa.
+
+## Resultado final
+
+A release 2.0.0 foi mergeada em `marketingLendario/cohort-de-marketing` pelo
+PR #4 e revalidada a partir da `main` remota. Evidencias em
+`docs/stories/epic-13/EPIC-13-EVIDENCE.md`.

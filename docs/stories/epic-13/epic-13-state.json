@@ -2,7 +2,9 @@
   "schema_version": "epic-state-v1",
   "epic_id": "13",
   "title": "Governanca da publicacao da Ads Creative Factory",
-  "status": "InProgress",
+  "status": "Done",
+  "publication_verdict": "PASS",
+  "public_merge_commit": "053f04289bbffea5c245f04433e965dd8f4a2f6a",
   "created": "2026-07-12",
   "autonomy_level": "AL2",
   "waves": [
@@ -46,7 +48,7 @@
     {
       "wave_id": "W2",
       "name": "Release publico",
-      "status": "ready",
+      "status": "done",
       "parallel_groups": [
         {
           "group_id": "W2-G1",
@@ -58,7 +60,7 @@
         {
           "story_id": "13.W2.1",
           "title": "Publicacao e validacao externa da skill",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "PUBLICAR",
           "executor": "@devops",
           "quality_gate": "@qa",
