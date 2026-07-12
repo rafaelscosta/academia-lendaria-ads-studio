@@ -4,9 +4,14 @@ import type { CampaignPlanRevision, ProjectArtifact } from '@/lib/project-domain
 import {
   creativeAssetUrl,
   listCreativePacks,
+  logoFilePayload,
   makeCreativeFactoryContract,
   manifestFromProposal,
+  previewBrandPack,
   promoteCreativeBatch,
+  saveBrandPack,
+  type BrandPackBuildInput,
+  type BrandPackPreviewResponse,
   type CreativePromotionResponse,
   type CreativePackOption,
 } from '@/lib/creative-factory-runtime';
@@ -29,7 +34,7 @@ const ARCHETYPES = [
 
 type CreativeArchetype = (typeof ARCHETYPES)[number][0];
 type CreativeFormat = 'feed' | 'story' | 'square';
-type PersistedFactorySelection = { brandPackId?: string; personaPackId?: string; outputRoot?: string };
+type PersistedFactorySelection = { brandPackId?: string; brandPackPath?: string; personaPackId?: string; outputRoot?: string };
 
 export function RealCreativeFactory(props: {
   projectId: string;
@@ -38,20 +43,27 @@ export function RealCreativeFactory(props: {
   brief: Record<string, unknown>;
   artifacts: ProjectArtifact[];
   plan: CampaignPlanRevision;
-  onSave: (patch: Partial<CampaignPlanRevision>) => void;
+  onSave: (patch: Partial<CampaignPlanRevision>, immediate?: boolean) => void;
   onPromoted: (response: CreativePromotionResponse) => string;
 }) {
   const [formats, setFormats] = useState<CreativeFormat[]>(['feed', 'story']);
   const [archetypes, setArchetypes] = useState<CreativeArchetype[]>(['dark_editorial', 'didactic_compare']);
   const [variants, setVariants] = useState(1);
-  const persistedSelection = (props.plan.creativeFactory ?? {}) as PersistedFactorySelection;
+  const persistedSelection = (props.plan.creativeFactorySelection ?? props.plan.creativeFactory ?? {}) as PersistedFactorySelection;
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
+  const [brandPackPath, setBrandPackPath] = useState(persistedSelection.brandPackPath ?? '');
   const [personaPackId, setPersonaPackId] = useState(persistedSelection.personaPackId ?? '');
   const [brandPacks, setBrandPacks] = useState<CreativePackOption[]>([]);
   const [personaPacks, setPersonaPacks] = useState<CreativePackOption[]>([]);
   const [outputRoot] = useState(persistedSelection.outputRoot ?? 'criativos/factory');
   const [cta, setCta] = useState('Saiba mais');
   const [linkDescription, setLinkDescription] = useState('');
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [builderBusy, setBuilderBusy] = useState(false);
+  const [brandName, setBrandName] = useState('');
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [rightsAccepted, setRightsAccepted] = useState(false);
+  const [brandPreview, setBrandPreview] = useState<BrandPackPreviewResponse | null>(null);
   const [steps, setSteps] = useState<SkillRunStepView[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(props.plan.creativeFactory?.error ?? null);
@@ -68,17 +80,19 @@ export function RealCreativeFactory(props: {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listCreativePacks('brand'), listCreativePacks('persona')])
+    Promise.all([listCreativePacks('brand', props.projectId), listCreativePacks('persona', props.projectId)])
       .then(([brands, personas]) => {
         if (!active) return;
         setBrandPacks(brands);
         setPersonaPacks(personas);
+        const persisted = brands.find((pack) => pack.id === persistedSelection.brandPackId);
+        if (persisted?.path) setBrandPackPath(persisted.path);
       })
       .catch((caught) => {
         if (active) setError(caught instanceof Error ? caught.message : 'Não foi possível listar os packs.');
       });
     return () => { active = false; };
-  }, []);
+  }, [props.projectId, persistedSelection.brandPackId]);
 
   useEffect(() => {
     if (!jobId || !factoryStatus || !['queued', 'running'].includes(factoryStatus)) return;
@@ -129,6 +143,77 @@ export function RealCreativeFactory(props: {
   }, [jobId, factoryStatus]);
 
   const selected = useMemo(() => new Set(factory?.selectedItemIds ?? []), [factory?.selectedItemIds]);
+  const designArtifact = useMemo(() => props.artifacts.find((artifact) =>
+    artifact.state === 'confirmed'
+    && artifact.verification === 'confirmed'
+    && Boolean(artifact.content)
+    && (artifact.artifactType === 'design' || /(?:^|\/)DESIGN\.md$/i.test(artifact.path))), [props.artifacts]);
+
+  function selectBrandPack(id: string) {
+    const selectedPack = brandPacks.find((pack) => pack.id === id);
+    setBrandPackId(id);
+    setBrandPackPath(selectedPack?.path ?? '');
+    if (id) props.onSave({ creativeFactorySelection: {
+      brandPackId: id,
+      brandPackPath: selectedPack?.path,
+      personaPackId: personaPackId || undefined,
+      outputRoot,
+    } });
+  }
+
+  async function brandPackInput(): Promise<BrandPackBuildInput> {
+    if (!designArtifact?.content) throw new Error('Confirme um DESIGN.md antes de criar o pack.');
+    if (!rightsAccepted) throw new Error('Confirme o direito de uso dos ativos antes de continuar.');
+    return {
+      projectId: props.projectId,
+      designMarkdown: designArtifact.content,
+      ...(brandName.trim() ? { displayName: brandName.trim() } : {}),
+      rightsNotice: 'O operador declarou possuir direito de uso dos ativos neste projeto; redistribuição não autorizada.',
+      ...(logoFile ? { logo: await logoFilePayload(logoFile) } : {}),
+    };
+  }
+
+  async function previewProjectBrandPack() {
+    setBuilderBusy(true);
+    setError(null);
+    try {
+      setBrandPreview(await previewBrandPack(await brandPackInput()));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Não foi possível validar a identidade.');
+    } finally {
+      setBuilderBusy(false);
+    }
+  }
+
+  async function saveProjectBrandPack() {
+    setBuilderBusy(true);
+    setError(null);
+    try {
+      const saved = await saveBrandPack(await brandPackInput());
+      const option: CreativePackOption = {
+        id: saved.summary.id,
+        label: saved.summary.displayName,
+        type: 'brand',
+        source: 'project',
+        path: saved.summary.projectPath,
+      };
+      setBrandPacks((current) => [...current.filter((pack) => pack.id !== option.id), option]);
+      setBrandPackId(option.id);
+      setBrandPackPath(option.path ?? '');
+      setBrandPreview(saved);
+      setBuilderOpen(false);
+      props.onSave({ creativeFactorySelection: {
+        brandPackId: option.id,
+        brandPackPath: option.path,
+        personaPackId: personaPackId || undefined,
+        outputRoot,
+      } }, true);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Não foi possível salvar o Brand Pack.');
+    } finally {
+      setBuilderBusy(false);
+    }
+  }
 
   function toggleFormat(format: CreativeFormat) {
     setFormats((current) => current.includes(format) ? current.filter((item) => item !== format) : [...current, format]);
@@ -146,7 +231,7 @@ export function RealCreativeFactory(props: {
     try {
       const contract = makeCreativeFactoryContract({
         schema_version: '1.0.0',
-        brand_pack: { id: brandPackId },
+        brand_pack: { id: brandPackId, ...(brandPackPath ? { path: brandPackPath } : {}) },
         ...(personaPackId ? { persona_pack: { id: personaPackId } } : {}),
         output_root: outputRoot,
       });
@@ -175,7 +260,13 @@ export function RealCreativeFactory(props: {
         operatorInput: 'Gere as peças visuais e legendas dos finalistas curados. Não publique na Meta.',
       });
       props.onSave({ creativeFactory: {
-        jobId: started.jobId, status: 'queued', selectedItemIds: [], brandPackId, personaPackId: personaPackId || undefined, outputRoot,
+        jobId: started.jobId, status: 'queued', selectedItemIds: [], brandPackId,
+        brandPackPath: brandPackPath || undefined, personaPackId: personaPackId || undefined, outputRoot,
+      }, creativeFactorySelection: {
+        brandPackId,
+        brandPackPath: brandPackPath || undefined,
+        personaPackId: personaPackId || undefined,
+        outputRoot,
       } });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Não foi possível iniciar a geração.';
@@ -232,7 +323,11 @@ export function RealCreativeFactory(props: {
       <section className="cms-campaign-stage">
         <div className="cms-stage-intro"><span className="cms-kicker">Creative Factory real</span><h2>Gerar imagens e legendas</h2><p>Escolha a cobertura do lote. Cada peça passa pelo gate automático e depois pela sua revisão.</p></div>
         <div className="cms-factory-controls">
-          <fieldset><legend>Identidade (obrigatória)</legend><label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => setBrandPackId(event.target.value)}><option value="">Selecione um pack externo</option>{brandPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>O pack escolhido fica salvo no run e será reutilizado em retry e retomada.</small></fieldset>
+          <fieldset>
+            <legend>Identidade (obrigatória)</legend>
+            <label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => selectBrandPack(event.target.value)}><option value="">Selecione um pack</option>{brandPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : pack.source === 'project' ? ' (projeto)' : ''}</option>)}</select></label>
+            <Button type="button" variant="outline" onClick={() => setBuilderOpen((current) => !current)}><Icon name={builderOpen ? 'xmark' : 'plus'} size={13} /> {builderOpen ? 'Fechar' : 'Criar pack'}</Button>
+          </fieldset>
           <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => setPersonaPackId(event.target.value)}><option value="">Nenhum — sem likeness</option>{personaPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
           <label><span>Raiz de saída</span><input className="al-input" value={outputRoot} readOnly aria-label="Raiz de saída" /></label>
           <fieldset><legend>Formatos</legend><div>{(['feed', 'story', 'square'] as const).map((format) => <label key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /> <span>{format}</span></label>)}</div></fieldset>
@@ -244,6 +339,30 @@ export function RealCreativeFactory(props: {
           <label><span>CTA</span><input className="al-input" value={cta} maxLength={80} onChange={(event) => setCta(event.target.value)} /></label>
           <label><span>Descrição do link</span><input className="al-input" value={linkDescription} maxLength={180} onChange={(event) => setLinkDescription(event.target.value)} placeholder="Opcional" /></label>
         </div>
+        {builderOpen ? (
+          <section className="cms-brand-pack-builder" aria-label="Criar Brand Pack">
+            <div className="cms-brand-pack-builder__heading">
+              <div><span className="cms-kicker">Identidade do projeto</span><h3>Criar Brand Pack</h3></div>
+              <span className={`cms-verification is-${designArtifact ? 'confirmed' : 'missing'}`}>{designArtifact ? 'DESIGN.md confirmado' : 'DESIGN.md ausente'}</span>
+            </div>
+            <div className="cms-brand-pack-builder__fields">
+              <label><span>Nome da marca</span><input className="al-input" value={brandName} onChange={(event) => { setBrandName(event.target.value); setBrandPreview(null); }} placeholder="Usar nome do DESIGN.md" /></label>
+              <label><span>Logo (opcional)</span><input aria-label="Logo da marca" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { setLogoFile(event.target.files?.[0] ?? null); setBrandPreview(null); }} /></label>
+            </div>
+            <label className="cms-brand-pack-rights"><input type="checkbox" checked={rightsAccepted} onChange={(event) => { setRightsAccepted(event.target.checked); setBrandPreview(null); }} /><span>Confirmo que tenho direito de usar estes ativos neste projeto. O pack não será redistribuível.</span></label>
+            {brandPreview ? (
+              <div className="cms-brand-pack-preview" aria-label="Prévia do Brand Pack">
+                <div><strong>{brandPreview.summary.displayName}</strong><small>{brandPreview.summary.assetCount} fonte(s) e ativo(s) · não redistribuível</small></div>
+                <div className="cms-brand-pack-swatches">{Object.entries(brandPreview.summary.palette).map(([role, color]) => <span key={role} title={`${role}: ${color}`} style={{ backgroundColor: color }}><span className="sr-only">{role}: {color}</span></span>)}</div>
+                <dl><div><dt>Títulos</dt><dd>{brandPreview.summary.typography.heading}</dd></div><div><dt>Corpo</dt><dd>{brandPreview.summary.typography.body}</dd></div></dl>
+              </div>
+            ) : null}
+            <div className="cms-factory-actions">
+              <Button type="button" variant="outline" onClick={() => void previewProjectBrandPack()} disabled={builderBusy || !designArtifact || !rightsAccepted}><Icon name="eye" size={13} /> {builderBusy ? 'Validando...' : 'Revisar identidade'}</Button>
+              {brandPreview ? <Button type="button" onClick={() => void saveProjectBrandPack()} disabled={builderBusy}><Icon name="check" size={13} /> Salvar e ativar</Button> : null}
+            </div>
+          </section>
+        ) : null}
         {steps.length > 0 ? <div className="cms-factory-progress">{steps.map((step) => <span key={step.id} className={`is-${step.status}`}><Icon name={step.status === 'done' ? 'check' : 'refresh'} size={13} /> {step.label}</span>)}</div> : null}
         {error ? <div className="cms-inline-error">{error}</div> : null}
         <div className="cms-factory-actions">

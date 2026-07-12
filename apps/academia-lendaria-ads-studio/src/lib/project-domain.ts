@@ -132,9 +132,16 @@ export interface CampaignPlanRevision {
     checks: Record<string, { value: boolean | null; evidence: string; critical: boolean }>;
   };
   structure: Record<string, unknown> | null;
+  creativeFactorySelection?: {
+    brandPackId: string;
+    brandPackPath?: string;
+    personaPackId?: string;
+    outputRoot: string;
+  };
   creativeFactory?: {
     jobId: string;
     brandPackId: string;
+    brandPackPath?: string;
     personaPackId?: string;
     outputRoot: string;
     batchId?: string;

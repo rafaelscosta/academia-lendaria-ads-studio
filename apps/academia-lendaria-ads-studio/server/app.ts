@@ -56,6 +56,11 @@ import { getBffHealth } from './index.js'
 import { getWorkerHealth } from './worker/index.js'
 import { createLocalSkillRunnerFromEnv, type LocalSkillRunner } from './local-skill-runner.js'
 import { CreativeFactoryLocalRunner, listAvailableCreativePacks } from './creative-factory/runner.js'
+import {
+  brandPackBuildRequestSchema,
+  createBrandPackBuilderService,
+  type BrandPackBuilderService,
+} from './creative-factory/brand-pack-builder.js'
 import { RoutedLocalSkillRunner } from './routed-skill-runner.js'
 import { createDocumentPackApprovalDeriver } from './document-pack/approval-deriver.js'
 import {
@@ -165,6 +170,8 @@ export interface BuildAppOptions {
   creativeFactoryRuntimeRoot?: string
   /** Authoritative project slug resolver used by binary promotion. */
   resolveProjectSlug?: (projectId: string) => Promise<string | null>
+  /** CLI-first Brand Pack bridge; injectable for route tests. */
+  brandPackBuilderService?: BrandPackBuilderService | null
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -455,6 +462,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     if (error) throw new Error(`[creative-factory] project slug lookup failed: ${error.message}`)
     return typeof data?.slug === 'string' ? data.slug : null
   })
+  const brandPackBuilderService = options.brandPackBuilderService !== undefined
+    ? options.brandPackBuilderService
+    : createBrandPackBuilderService({ repoRoot: cohortRepoRoot, projectsRoot, resolveProjectSlug })
 
   /**
    * Boundary guard shared by every skill-run endpoint (STORY-8.W1.2 hardening
@@ -837,15 +847,54 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.get('/api/local/creative-factory/packs', async (req, reply) => {
     if (!guardCreativeFactoryRequest(req, reply)) return reply
-    const parsed = z.object({ type: z.enum(['brand', 'persona']).default('brand') }).safeParse(req.query)
+    const parsed = z.object({
+      type: z.enum(['brand', 'persona']).default('brand'),
+      projectId: z.string().min(1).max(200).optional(),
+    }).safeParse(req.query)
     if (!parsed.success) return reply.status(400).send({ code: 'INVALID_CREATIVE_PACK_QUERY', issues: parsed.error.issues })
     try {
-      const packs = await listAvailableCreativePacks(cohortRepoRoot, parsed.data.type)
+      const projectSlug = parsed.data.projectId ? await resolveProjectSlug(parsed.data.projectId) : undefined
+      const packs = await listAvailableCreativePacks(cohortRepoRoot, parsed.data.type, projectSlug ?? undefined)
       reply.header('cache-control', 'private, no-store')
       return reply.status(200).send({ schemaVersion: '1.0.0', packs })
     } catch (error) {
       req.log.warn(error, 'creative pack discovery failed')
       return reply.status(500).send({ code: 'CREATIVE_PACK_DISCOVERY_FAILED', message: 'Não foi possível listar os packs disponíveis.' })
+    }
+  })
+
+  const publicBrandPackError = (error: unknown): string => {
+    const message = error instanceof Error ? error.message : 'Falha desconhecida no Brand Pack.'
+    return message.replace(/\/(?:Users|private|tmp|var|home)\/[^\s:]+/g, '[path]').slice(0, 1_500)
+  }
+
+  app.post('/api/local/creative-factory/brand-packs/preview', { bodyLimit: 6_000_000 }, async (req, reply) => {
+    if (!guardCreativeFactoryRequest(req, reply)) return reply
+    if (!brandPackBuilderService) return reply.status(503).send({ code: 'BRAND_PACK_BUILDER_UNAVAILABLE', message: 'Builder de Brand Pack indisponível.' })
+    const body = brandPackBuildRequestSchema.safeParse(req.body)
+    if (!body.success) return reply.status(400).send({ code: 'INVALID_BRAND_PACK_INPUT', issues: body.error.issues })
+    try {
+      const preview = await brandPackBuilderService.preview(body.data)
+      reply.header('cache-control', 'private, no-store')
+      return reply.status(200).send(preview)
+    } catch (error) {
+      req.log.warn(error, 'brand pack preview rejected')
+      return reply.status(422).send({ code: 'BRAND_PACK_PREVIEW_REJECTED', message: publicBrandPackError(error) })
+    }
+  })
+
+  app.post('/api/local/creative-factory/brand-packs', { bodyLimit: 6_000_000 }, async (req, reply) => {
+    if (!guardCreativeFactoryRequest(req, reply)) return reply
+    if (!brandPackBuilderService) return reply.status(503).send({ code: 'BRAND_PACK_BUILDER_UNAVAILABLE', message: 'Builder de Brand Pack indisponível.' })
+    const body = brandPackBuildRequestSchema.safeParse(req.body)
+    if (!body.success) return reply.status(400).send({ code: 'INVALID_BRAND_PACK_INPUT', issues: body.error.issues })
+    try {
+      const saved = await brandPackBuilderService.save(body.data)
+      reply.header('cache-control', 'private, no-store')
+      return reply.status(201).send(saved)
+    } catch (error) {
+      req.log.warn(error, 'brand pack save rejected')
+      return reply.status(422).send({ code: 'BRAND_PACK_SAVE_REJECTED', message: publicBrandPackError(error) })
     }
   })
 

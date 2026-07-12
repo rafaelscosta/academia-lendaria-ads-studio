@@ -489,25 +489,34 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     if (!destroyed) store.getState().setHydrationError(messageFor(error));
   }
 
-  function schedulePlanPersist(plan: CampaignPlanRevision): void {
+  function enqueuePlanPersist(key: string): void {
+    const latest = pendingPlans.get(key);
+    pendingPlans.delete(key);
+    const previous = planPipelines.get(key) ?? Promise.resolve();
+    const next = previous
+      .catch(() => undefined)
+      .then(async () => {
+        if (latest) await persistCampaignPlan(latest);
+        if (pendingPlans.has(key)) enqueuePlanPersist(key);
+      })
+      .catch(reportPersistenceError);
+    planPipelines.set(key, next);
+  }
+
+  function schedulePlanPersist(plan: CampaignPlanRevision, immediate = false): void {
     if (demoEnabled || destroyed) return;
     const key = plan.campaignId;
     pendingPlans.set(key, plan);
     const existing = planTimers.get(key);
     if (existing) clearTimeout(existing);
+    if (immediate) {
+      planTimers.delete(key);
+      enqueuePlanPersist(key);
+      return;
+    }
     planTimers.set(key, setTimeout(() => {
       planTimers.delete(key);
-      const previous = planPipelines.get(key) ?? Promise.resolve();
-      const next = previous
-        .catch(() => undefined)
-        .then(async () => {
-          const latest = pendingPlans.get(key);
-          pendingPlans.delete(key);
-          if (latest) await persistCampaignPlan(latest);
-          if (pendingPlans.has(key)) schedulePlanPersist(pendingPlans.get(key)!);
-        })
-        .catch(reportPersistenceError);
-      planPipelines.set(key, next);
+      enqueuePlanPersist(key);
     }, AUTOSAVE_DEBOUNCE_MS));
   }
 
