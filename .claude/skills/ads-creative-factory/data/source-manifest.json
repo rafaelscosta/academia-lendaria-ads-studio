@@ -7,14 +7,16 @@
     "latestSourceCommit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
   },
   "publication": {
-    "status": "blocked_pending_rights",
-    "verdict": "HOLD",
-    "requiredApprovals": [
-      "code redistribution",
-      "font license notices"
-    ]
+    "status": "released",
+    "verdict": "PASS",
+    "requiredApprovals": [],
+    "license": "MIT",
+    "approvedBy": "Rafael Costa",
+    "approvedAt": "2026-07-12",
+    "decision": "docs/decisions/ads-creative-factory-code-license.md"
   },
   "publicAllowList": [
+    "LICENSE",
     "SKILL.md",
     "THIRD_PARTY_NOTICES.md",
     "requirements.txt",
@@ -25,6 +27,7 @@
     "fonts/InstrumentSerif-Regular.ttf",
     "fonts/InterTight.ttf",
     "fonts/JetBrainsMono.ttf",
+    "licenses/OFL-1.1.txt",
     "schemas/brand-pack.v1.schema.json",
     "schemas/persona-pack.v1.schema.json",
     "scripts/alib.py",
@@ -53,66 +56,1059 @@
     "scripts/variation.py"
   ],
   "files": [
-    { "path": "SKILL.md", "package": "public", "kind": "source", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "THIRD_PARTY_NOTICES.md", "package": "public", "kind": "notice", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Release notices are still under review." } },
-    { "path": "requirements.txt", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "data/archetypes.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "data/hooks-library.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "data/variation-axes.yaml", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "fonts/InstrumentSerif-Italic.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument Serif Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/InstrumentSerif-Regular.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Instrument Serif Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/InterTight.ttf", "package": "public", "kind": "binary", "origin": { "repository": "Inter Tight Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "fonts/JetBrainsMono.ttf", "package": "public", "kind": "binary", "origin": { "repository": "JetBrains Mono Project", "commit": "embedded-font-metadata" }, "license": { "spdx": "OFL-1.1", "status": "identified" }, "redistribution": { "status": "pending", "reason": "Exact upstream OFL text and copyright notice are not bundled." } },
-    { "path": "schemas/brand-pack.v1.schema.json", "package": "public", "kind": "schema", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "schemas/persona-pack.v1.schema.json", "package": "public", "kind": "schema", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/alib.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/anchors.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/archetype_render.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/carousel.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/carousel_copy_adapter.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/collect_finals.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/compose.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/didactic.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/doctor.py", "package": "public", "kind": "source", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/factory.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/finish.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/formats.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/formats_hybrid.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/gate.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/generate.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/pack_loader.py", "package": "public", "kind": "source", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "epic-12" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending", "reason": "Code-owner permission is not recorded." } },
-    { "path": "scripts/person.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/prepare_assets.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/refine.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/review.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/saturation.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/typeset.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/ugc.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-    { "path": "scripts/variation.py", "package": "public", "kind": "source", "origin": { "repository": "sinkra-hub", "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8" }, "license": { "spdx": "NOASSERTION", "status": "unverified" }, "redistribution": { "status": "pending" } },
-
-    { "path": "brand-packs/academia-lendaria/brand.yaml", "package": "private", "kind": "source", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "private" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria brand configuration is private." } },
-    { "path": "brand-packs/academia-lendaria/personas.yaml", "package": "private", "kind": "source", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "private" }, "redistribution": { "status": "not_for_distribution", "reason": "People and likeness configuration is private." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/logos/png/L-Academia-Lendaria-H.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria mark; owner permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/logos/png/Silhueta-AL-32.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria mark; owner permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/symbols/lemniscata.svg", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria symbol; owner permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/symbols/lentes-amarelas.svg", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria symbol; owner permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/symbols/oito.svg", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Academia Lendaria symbol; owner permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/assets/brand/team/alan-nicolas/46_midiakit_editorial-bw-profile-avatar.jpg", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Person likeness/photo; permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/personas/fran-martins/foto-fran-martins-1-triade.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Person likeness/photo; permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/personas/erica-souza/foto-erica-souza-1-triade.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Person likeness/photo; permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/personas/rafael-costa/foto-rafael-costa-1-triade.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Person likeness/photo; permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/personas/bruno-gentil/foto-bruno-gentil-1-triade.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Person likeness/photo; permission is not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchor-comparative.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchor-metaphor.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-glass__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-liquid__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-metal__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-paper__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/listicle_number__WB2__logo.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/opositor__WB1__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/pioneiro__WB3__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/popular__WB5__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/professor__WB4__cand1.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } },
-    { "path": "brand-packs/academia-lendaria/refs/anchors/system_network__WB4__logo.png", "package": "private", "kind": "binary", "origin": { "repository": "academia-lendaria-ads-studio", "commit": "local-private-pack" }, "license": { "spdx": "NOASSERTION", "status": "rights_pending" }, "redistribution": { "status": "not_for_distribution", "reason": "Generated reference image; source and redistribution permission are not recorded." } }
+    {
+      "path": "LICENSE",
+      "package": "public",
+      "kind": "license",
+      "origin": {
+        "repository": "rafaelscosta/academia-lendaria-ads-studio",
+        "commit": "747e9fe232d729157e0c172feb16677bb4f08ce5"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "SKILL.md",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "package": "public",
+      "kind": "notice",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "requirements.txt",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "data/archetypes.yaml",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "data/hooks-library.yaml",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "data/variation-axes.yaml",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "fonts/InstrumentSerif-Italic.ttf",
+      "package": "public",
+      "kind": "binary",
+      "origin": {
+        "repository": "Instrument/instrument-serif",
+        "commit": "40e3baa2b74836077f1fe1430089143f5b4dba1c"
+      },
+      "license": {
+        "spdx": "OFL-1.1",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Copyright notice and complete OFL-1.1 text are bundled."
+      }
+    },
+    {
+      "path": "fonts/InstrumentSerif-Regular.ttf",
+      "package": "public",
+      "kind": "binary",
+      "origin": {
+        "repository": "Instrument/instrument-serif",
+        "commit": "40e3baa2b74836077f1fe1430089143f5b4dba1c"
+      },
+      "license": {
+        "spdx": "OFL-1.1",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Copyright notice and complete OFL-1.1 text are bundled."
+      }
+    },
+    {
+      "path": "fonts/InterTight.ttf",
+      "package": "public",
+      "kind": "binary",
+      "origin": {
+        "repository": "rsms/inter-tight",
+        "commit": "402edb741211e70993dbd4648e36c4cd9b7f0f69"
+      },
+      "license": {
+        "spdx": "OFL-1.1",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Copyright notice and complete OFL-1.1 text are bundled."
+      }
+    },
+    {
+      "path": "fonts/JetBrainsMono.ttf",
+      "package": "public",
+      "kind": "binary",
+      "origin": {
+        "repository": "JetBrains/JetBrainsMono",
+        "commit": "61cf0cedc2d9d29efcab968e97707d6899133e68"
+      },
+      "license": {
+        "spdx": "OFL-1.1",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Copyright notice and complete OFL-1.1 text are bundled."
+      }
+    },
+    {
+      "path": "licenses/OFL-1.1.txt",
+      "package": "public",
+      "kind": "license",
+      "origin": {
+        "repository": "SIL Open Font License",
+        "commit": "1.1-2007-02-26"
+      },
+      "license": {
+        "spdx": "OFL-1.1",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Canonical license text bundled for the font software."
+      }
+    },
+    {
+      "path": "schemas/brand-pack.v1.schema.json",
+      "package": "public",
+      "kind": "schema",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "schemas/persona-pack.v1.schema.json",
+      "package": "public",
+      "kind": "schema",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/alib.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/anchors.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/archetype_render.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/carousel.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/carousel_copy_adapter.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/collect_finals.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/compose.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/didactic.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/doctor.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/factory.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/finish.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/formats.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/formats_hybrid.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/gate.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/generate.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/pack_loader.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "epic-12"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/person.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/prepare_assets.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/refine.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/review.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/saturation.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/typeset.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/ugc.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "scripts/variation.py",
+      "package": "public",
+      "kind": "source",
+      "origin": {
+        "repository": "sinkra-hub",
+        "commit": "2af6ec0102c8b20ac9397c919aa71c33c648bff8"
+      },
+      "license": {
+        "spdx": "MIT",
+        "status": "verified"
+      },
+      "redistribution": {
+        "status": "cleared",
+        "reason": "Accountable authorized MIT redistribution in Story 13.W1.2."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/brand.yaml",
+      "package": "private",
+      "kind": "source",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "private"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria brand configuration is private."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/personas.yaml",
+      "package": "private",
+      "kind": "source",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "private"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "People and likeness configuration is private."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/logos/png/L-Academia-Lendaria-H.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria mark; owner permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/logos/png/Silhueta-AL-32.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria mark; owner permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/symbols/lemniscata.svg",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria symbol; owner permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/symbols/lentes-amarelas.svg",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria symbol; owner permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/symbols/oito.svg",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Academia Lendaria symbol; owner permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/assets/brand/team/alan-nicolas/46_midiakit_editorial-bw-profile-avatar.jpg",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Person likeness/photo; permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/personas/fran-martins/foto-fran-martins-1-triade.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Person likeness/photo; permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/personas/erica-souza/foto-erica-souza-1-triade.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Person likeness/photo; permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/personas/rafael-costa/foto-rafael-costa-1-triade.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Person likeness/photo; permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/personas/bruno-gentil/foto-bruno-gentil-1-triade.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Person likeness/photo; permission is not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchor-comparative.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchor-metaphor.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-glass__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-liquid__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-metal__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/instrument_dial__AX-paper__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/listicle_number__WB2__logo.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/opositor__WB1__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/pioneiro__WB3__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/popular__WB5__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/professor__WB4__cand1.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    },
+    {
+      "path": "brand-packs/academia-lendaria/refs/anchors/system_network__WB4__logo.png",
+      "package": "private",
+      "kind": "binary",
+      "origin": {
+        "repository": "academia-lendaria-ads-studio",
+        "commit": "local-private-pack"
+      },
+      "license": {
+        "spdx": "NOASSERTION",
+        "status": "rights_pending"
+      },
+      "redistribution": {
+        "status": "not_for_distribution",
+        "reason": "Generated reference image; source and redistribution permission are not recorded."
+      }
+    }
   ]
 }

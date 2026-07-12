@@ -26,6 +26,7 @@ const DEFAULT_OUTPUT = path.join(REPO_ROOT, 'dist', 'ads-creative-factory');
 // Exact paths are intentional. New files are not public until they are
 // reviewed, classified and added to the manifest and this list.
 export const PUBLIC_ALLOWLIST = Object.freeze([
+  'LICENSE',
   'SKILL.md',
   'THIRD_PARTY_NOTICES.md',
   'requirements.txt',
@@ -36,6 +37,7 @@ export const PUBLIC_ALLOWLIST = Object.freeze([
   'fonts/InstrumentSerif-Regular.ttf',
   'fonts/InterTight.ttf',
   'fonts/JetBrainsMono.ttf',
+  'licenses/OFL-1.1.txt',
   'schemas/brand-pack.v1.schema.json',
   'schemas/persona-pack.v1.schema.json',
   'scripts/alib.py',
@@ -138,8 +140,8 @@ async function readManifest(manifestPath) {
     fail(`manifest is not valid JSON (${error.message})`);
   }
   if (manifest.schemaVersion !== '2.0.0') fail('manifest schemaVersion must be 2.0.0');
-  if (manifest.publication?.status !== 'blocked_pending_rights') {
-    fail('publication status must remain blocked_pending_rights until rights are evidenced');
+  if (!['blocked_pending_rights', 'released'].includes(manifest.publication?.status)) {
+    fail('publication status must be blocked_pending_rights or released');
   }
   const declaredAllowList = Array.isArray(manifest.publicAllowList)
     ? manifest.publicAllowList.map((entry) => normalizeRelative(entry, 'manifest allow-list')).sort()
@@ -147,6 +149,16 @@ async function readManifest(manifestPath) {
   const implementationAllowList = [...PUBLIC_ALLOWLIST].sort();
   if (JSON.stringify(declaredAllowList) !== JSON.stringify(implementationAllowList)) {
     fail('manifest publicAllowList differs from the builder allow-list');
+  }
+  if (manifest.publication.status === 'released') {
+    if ((manifest.publication.requiredApprovals ?? []).length > 0) {
+      fail('released manifest cannot have required approvals');
+    }
+    const unresolved = (manifest.files ?? []).filter((entry) => entry.package === 'public').filter((entry) => (
+      !['verified', 'approved', 'redistributable'].includes(entry.license?.status)
+      || !['cleared', 'approved', 'redistributable'].includes(entry.redistribution?.status)
+    ));
+    if (unresolved.length > 0) fail(`released manifest has ${unresolved.length} unresolved public file(s)`);
   }
   return manifest;
 }
@@ -236,8 +248,10 @@ export async function buildPublicCreativeFactory({
     artifact: 'ads-creative-factory',
     publication: {
       status: validated.manifest.publication.status,
-      verdict: 'HOLD',
-      reason: 'Redistribution rights are pending; this artifact is for private evaluation only.',
+      verdict: validated.manifest.publication.status === 'released' ? 'PASS' : 'HOLD',
+      reason: validated.manifest.publication.status === 'released'
+        ? 'All allow-listed files have verified licenses and redistribution clearance.'
+        : 'Redistribution rights are pending; this artifact is for private evaluation only.',
     },
     allowList: [...PUBLIC_ALLOWLIST],
     files: validated.files,
@@ -267,10 +281,10 @@ if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     if (!args) process.exit(0);
     if (args.check) {
       const result = await validatePublicBoundary({ manifestPath: args.manifestPath });
-      console.log(`OK: ${result.files.length} allow-listed files have provenance; verdict=HOLD`);
+      console.log(`OK: ${result.files.length} allow-listed files have provenance; verdict=${result.manifest.publication.verdict}`);
     } else {
       const result = await buildPublicCreativeFactory(args);
-      console.log(`OK: built ${result.manifest.files.length} files at ${result.output}; verdict=HOLD`);
+      console.log(`OK: built ${result.manifest.files.length} files at ${result.output}; verdict=${result.manifest.publication.verdict}`);
     }
   } catch (error) {
     console.error(error.message);

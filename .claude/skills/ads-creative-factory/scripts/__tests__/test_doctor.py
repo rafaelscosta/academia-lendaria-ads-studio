@@ -14,6 +14,15 @@ import doctor  # noqa: E402
 
 
 class DoctorTest(unittest.TestCase):
+    def test_pack_only_blocks_without_explicit_pack(self):
+        result = doctor.diagnose(pack_only=True)
+
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["required_blockers"], 1)
+        pack = next(check for check in result["checks"] if check["id"] == "pack")
+        self.assertIn("Nenhum pack explícito", pack["detail"])
+        self.assertIn("--pack", pack["action"])
+
     def test_pack_only_validates_contract_without_machine_preflight(self):
         result = doctor.diagnose(str(FIXTURE_PACK), "brand", pack_only=True)
 
