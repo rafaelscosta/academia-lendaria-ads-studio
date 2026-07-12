@@ -12,7 +12,7 @@ Instrument Serif Italic gold) / sub (sans dim) / CTA (pilula outline). Ancorado
 no terco superior; a cena fica na zona reservada (rodape/lateral).
 """
 from __future__ import annotations
-import sys, re, math
+import sys, re, math, contextvars
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
@@ -21,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alib
 
 FONTS = alib.ROOT / "fonts"
+_BRAND_CONTEXT: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
+    "acf_typeset_brand", default=None
+)
 # Paletas por TEMA — o mesmo typeset serve dark e light (arquétipos distintos).
 THEMES = {
     "dark": {                      # texto claro sobre fundo escuro
@@ -52,7 +55,15 @@ CODE_PUNCTUATION = ".,;:!?"
 
 
 def _font(path: str, size: int, weight: int | None = None) -> ImageFont.FreeTypeFont:
-    f = ImageFont.truetype(str(FONTS / path), size)
+    brand = _BRAND_CONTEXT.get()
+    if brand is not None:
+        role = ("emphasis" if "Italic" in path else
+                "heading" if "Instrument" in path else
+                "mono" if "Mono" in path else "body")
+        font_file = alib.font_path(brand, role)
+    else:
+        font_file = FONTS / path
+    f = ImageFont.truetype(str(font_file), size)
     if weight is not None:
         try:
             f.set_variation_by_axes([weight])
@@ -169,7 +180,24 @@ def render_creative(bg_path: str, copy: dict, out_path: str, *,
                     emphasis_color=None, layout: str = "editorial_top",
                     H: int = 1350, theme: str = "dark", photo_scrim: bool = False,
                     slide_index: int | None = None, slide_total: int | None = None,
-                    slide_role: str | None = None, safe_zone: dict | None = None) -> str:
+                    slide_role: str | None = None, safe_zone: dict | None = None,
+                    brand: dict | None = None) -> str:
+    token = _BRAND_CONTEXT.set(brand)
+    try:
+        return _render_creative_impl(
+            bg_path, copy, out_path, emphasis_color=emphasis_color, layout=layout,
+            H=H, theme=theme, photo_scrim=photo_scrim, slide_index=slide_index,
+            slide_total=slide_total, slide_role=slide_role, safe_zone=safe_zone,
+        )
+    finally:
+        _BRAND_CONTEXT.reset(token)
+
+
+def _render_creative_impl(bg_path: str, copy: dict, out_path: str, *,
+                          emphasis_color=None, layout: str = "editorial_top",
+                          H: int = 1350, theme: str = "dark", photo_scrim: bool = False,
+                          slide_index: int | None = None, slide_total: int | None = None,
+                          slide_role: str | None = None, safe_zone: dict | None = None) -> str:
     """copy: {eyebrow, headline, emphasis_word, sub, cta}. layout: chave de LAYOUTS.
     theme: 'dark' (texto claro) ou 'light' (texto escuro). Largura fixa 1080;
     altura H varia por formato. Espera bg 1080xH (use formats_hybrid.reframe_bg)."""
@@ -182,7 +210,8 @@ def render_creative(bg_path: str, copy: dict, out_path: str, *,
         )
 
     W = 1080
-    P = THEMES.get(theme, THEMES["dark"])
+    brand = _BRAND_CONTEXT.get()
+    P = alib.style_palette(brand, theme) if brand is not None else THEMES.get(theme, THEMES["dark"])
     if emphasis_color is None:
         emphasis_color = P["gold"]
     lay = LAYOUTS.get(layout, LAYOUTS["editorial_top"])
@@ -1955,7 +1984,8 @@ def _render_slide_creative(bg_path: str, copy: dict, out_path: str, *,
                            slide_index: int | None = None, slide_total: int | None = None,
                            slide_role: str = "body", safe_zone: dict | None = None) -> str:
     W = 1080
-    P = THEMES.get(theme, THEMES["dark"])
+    brand = _BRAND_CONTEXT.get()
+    P = alib.style_palette(brand, theme) if brand is not None else THEMES.get(theme, THEMES["dark"])
     if emphasis_color is None:
         emphasis_color = P["gold"]
     safe_zone = safe_zone or {}

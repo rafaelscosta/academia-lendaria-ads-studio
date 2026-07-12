@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+FIXTURE_PACK = SCRIPTS_DIR.parent / "fixtures/packs/brand-alpha"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import alib  # noqa: E402
@@ -26,10 +27,16 @@ import typeset  # noqa: E402
 
 def _brand() -> dict:
     return {
-        "name": "Academia Lendária Test",
+        "name": "Synthetic Carousel Test",
         "palette": {
-            "gold": "#c9b298",
-            "text": "#edebe6",
+            "primary": "#102030",
+            "secondary": "#203040",
+            "background": "#0a1018",
+            "foreground": "#f4f7fa",
+            "accent": "#39d98a",
+            "gold": "#39d98a",
+            "text": "#f4f7fa",
+            "surface": "#0a1018",
         },
         "rules": {
             "gold_min_coverage_pct": 0.0,
@@ -1385,7 +1392,10 @@ class FactoryCarouselTest(unittest.TestCase):
                 mock.patch.object(factory.arch_mod, "load_archetypes", return_value=[]),
                 mock.patch.object(factory, "render_job", side_effect=fake_render_job),
                 mock.patch.dict(sys.modules, {"collect_finals": fake_collect}),
-                mock.patch.dict(os.environ, {"ACF_CONCURRENCY": "1"}, clear=False),
+                mock.patch.dict(os.environ, {
+                    "ACF_CONCURRENCY": "1",
+                    "ACF_BRAND_PACK": str(FIXTURE_PACK),
+                }, clear=False),
             ]
 
             with ExitStack() as stack:

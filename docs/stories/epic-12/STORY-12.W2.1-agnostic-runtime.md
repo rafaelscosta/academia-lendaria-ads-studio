@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Done
 story_id: "12.W2.1"
 title: "Runtime agnostico sem hardcodes de marca e pessoa"
 epic: 12
@@ -54,18 +54,27 @@ touched_paths:
 
 ## Tasks
 
-- [ ] Mapear todos os defaults e constantes de dominio.
-- [ ] Injetar contexto validado no pipeline completo.
-- [ ] Remover fallback de marca, pessoa, cor, fonte e estilo.
-- [ ] Preservar compatibilidade via adapter privado explicito.
-- [ ] Ampliar testes de regressao e no-leak.
+- [x] Mapear todos os defaults e constantes de dominio.
+- [x] Injetar contexto validado no pipeline completo.
+- [x] Remover fallback de marca, pessoa, cor, fonte e estilo.
+- [x] Preservar compatibilidade via adapter privado explicito.
+- [x] Ampliar testes de regressao e no-leak.
 
 ## File List
 
-- A preencher pelo executor.
+- `.claude/skills/ads-creative-factory/scripts/{alib,archetype_render,carousel,didactic,factory,formats,formats_hybrid,gate,generate,person,prepare_assets,refine,review,typeset,ugc}.py`
+- `.claude/skills/ads-creative-factory/scripts/__tests__/{test_brand_pack,test_carousel,test_gate_refactor,test_parallel_retry,test_w2_hygiene}.py`
+- Removidos do core publicavel: `brand/`, `assets/brand/`, `personas/`, `refs/`, `data/personas.yaml` e exemplos privados `campaign-*.yaml`.
+
+## Dev Agent Record
+
+- Execucao: Sinkra Wave Mode 8 com Codex CLI local; fan-in validado pelo orquestrador.
+- Testes: `python3 -m compileall` e 88 testes `unittest` passando.
+- Evidencia: fail-closed sem `ACF_BRAND_PACK`, duas marcas sinteticas isoladas e scanner de defaults privados.
 
 ## Change Log
 
 | Data | Agente | Mudanca |
 |---|---|---|
 | 2026-07-12 | @po | Story materializada e validada para W2. |
+| 2026-07-12 | @dev/@qa | Runtime convertido para packs explicitos; defaults privados removidos; 88 testes verdes. |
