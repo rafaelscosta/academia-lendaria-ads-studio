@@ -9,7 +9,7 @@
     {
       "wave_id": "W1",
       "name": "Direitos e provenance",
-      "status": "waiting_decision",
+      "status": "ready",
       "parallel_groups": [
         {
           "group_id": "W1-G1",
@@ -30,7 +30,7 @@
         {
           "story_id": "13.W1.2",
           "title": "Decisao de licenca e redistribuicao do codigo",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "DECIDIR",
           "executor": "@po",
           "quality_gate": "@architect",

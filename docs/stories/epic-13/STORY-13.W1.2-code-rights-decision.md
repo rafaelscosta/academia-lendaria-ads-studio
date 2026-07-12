@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "13.W1.2"
 title: "Decisao de licenca e redistribuicao do codigo"
 epic: 13
@@ -27,7 +27,9 @@ touched_paths:
 3. A decisao registra escopo, data, aprovador e excecoes.
 4. O manifest so muda para `verified/cleared` depois da decisao assinada.
 
-## Pending Decision
+## Authorization Received
 
-Qual licenca deve reger o codigo da skill publica e o accountable autoriza sua
-redistribuicao em `marketingLendario/cohort-de-marketing`?
+Em 2026-07-12, Rafael Costa, accountable registrado, declarou nesta sessao:
+`Autorizo sob MIT`. A autorizacao cobre a redistribuicao do pacote publico da
+Ads Creative Factory em `marketingLendario/cohort-de-marketing`; ativos e packs
+privados permanecem excluidos.
