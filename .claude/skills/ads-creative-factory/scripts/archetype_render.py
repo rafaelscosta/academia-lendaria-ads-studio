@@ -42,7 +42,7 @@ def _emit_bg_formats(bg, hook, brand, formats, out_base, *,
         framed = fhyb.reframe_bg(bg, 1080, H)
         fp = f"{out_base}__{fmt}__bg.png"; framed.save(fp)
         ts = f"{out_base}__{fmt}__ts.png"
-        typeset_mod.render_creative(fp, hook, ts, layout=layout, H=H, theme=theme)
+        typeset_mod.render_creative(fp, hook, ts, layout=layout, H=H, theme=theme, brand=brand)
         lg = f"{out_base}__{fmt}__logo.png"
         if alib.has_logo_assets(brand):
             compose_mod.compose_logo(ts, lg, variant="icon", surface=surface)
@@ -59,12 +59,11 @@ def _hybrid(brand, hook, arch, out_base, formats):
     core = var_mod.mechanism_core(hook.get("mechanism", "")) or "a single elegant hero object"
     sel = {"material": "metal", "lighting": "chiaroscuro", "finish": "cinematic"}
     if theme == "light":
-        bgp = (f"Premium editorial advertising BACKGROUND, {brand['formats'][gen_fmt]['aspect']}. "
-               f"Bright airy LIGHT luxury minimalism on a warm off-white cream (#f3eee6) background "
-               f"with subtle paper texture and soft daylight. {core}, in warm brushed gold with soft "
-               f"realistic shadows, placed in the LOWER RIGHT. Keep the UPPER-LEFT clean empty cream "
-               f"space for text. Generous white space, refined. Gold (#c9b298) accent, cream dominant. "
-               f"NO text, no letters, no logo, no watermark.")
+        palette = brand["palette"]
+        bgp = (f"Premium advertising BACKGROUND, {brand['formats'][gen_fmt]['aspect']}. "
+               f"Use the pack background {palette['background']} with subtle texture and soft light. "
+               f"Use accent {palette['accent']} sparingly. {core}, placed in the LOWER RIGHT. "
+               f"Keep the UPPER-LEFT clean for text. NO text, no letters, no logo, no watermark.")
         surface = "light"
     else:
         bgp = gen.build_bg_prompt(brand, core, sel, var_mod.backdrop_fragment("atmospheric_fog"),
@@ -91,7 +90,7 @@ def _mockup(brand, hook, arch, out_base, formats, idx=0):
     device = _MOCKUP_DEVICES[idx % len(_MOCKUP_DEVICES)]
     bgp = (f"Premium product mockup BACKGROUND, {brand['formats'][gen_fmt]['aspect']}. {device}. "
            f"Keep the UPPER HALF dark and clear for text. Cinematic tech product photo, dark-first, "
-           f"warm gold (#c9b298) screen glow. On-screen UI abstract and blurred, NOT readable words. "
+           f"accent {brand['palette']['accent']} screen glow. On-screen UI abstract and blurred, NOT readable words. "
            f"NO headline text overlay, no caption, no logo, no watermark.")
     bg = out_base + "__bg.png"
     if not alib.codex_image(bgp, bg)["ok"]:
@@ -100,16 +99,21 @@ def _mockup(brand, hook, arch, out_base, formats, idx=0):
 
 
 def _person(brand, hook, arch, out_base, formats, persona):
-    p = person_mod.get(persona)
+    # A person archetype without a declared persona is intentionally personless.
+    if not persona:
+        return _hybrid(brand, hook, {**arch, "theme": "dark"}, out_base, formats)
+    p = person_mod.get(persona, brand)
     copy = dict(hook)
     copy["eyebrow"] = f"{p['name'].upper()} · AO VIVO"
-    photo = person_mod.pick_photo(persona)
+    photo = person_mod.pick_photo(p, brand)
+    if not photo:
+        return _hybrid(brand, hook, {**arch, "theme": "dark"}, out_base, formats)
     edited = person_mod.edit_to_scene(photo, out_base + "__edit.png")   # EDIT uma vez
     out = {}
     for fmt in formats:                                                 # compor por formato
         out[fmt] = person_mod.compose_person(edited, copy, f"{out_base}__{fmt}.png",
                                              brand["formats"][fmt]["h"],
-                                             logo=alib.has_logo_assets(brand))
+                                             logo=alib.has_logo_assets(brand), brand=brand)
     return out
 
 
@@ -131,29 +135,37 @@ def _ugc(brand, hook, arch, out_base, formats, idx=0):
     if not alib.codex_image(photo_prompt, photo)["ok"]:
         return None
     nat = hook.get("native_text") or (hook.get("headline", "") + " " + hook.get("sub", "")).strip()
-    p = ugc_mod.render_story(photo, {"native_text": nat, "cta": hook.get("cta", "saiba mais")},
-                             f"{out_base}__story.png")
+    identity = brand.get("identity", {})
+    p = ugc_mod.render_story(
+        photo, {"native_text": nat, "cta": hook.get("cta", ""),
+                "handle": identity.get("handle") or identity.get("display_name", "")},
+        f"{out_base}__story.png", brand=brand,
+    )
     return {"story": p}
 
 
 def _didactic(brand, hook, arch, out_base, formats, idx=0):
     style = didactic_mod.STYLES[idx % len(didactic_mod.STYLES)]   # variacao interna
-    cmp = hook.get("compare") or {
-        "eyebrow": hook.get("eyebrow", "MARKETING DE RECEITA COM IA"),
-        "title_left": "Achismo", "title_mid": " ou ", "title_right": "número?",
-        "left": ["Você acha que dá lucro", "Não sabe seu CAC", "Decide no escuro"],
-        "right": ["Você sabe se dá lucro", "Lê CAC, ROAS e LTV", "Decide com dado"],
-        "cta": hook.get("cta", "Quero aprender a ler")}
+    cmp = dict(hook.get("compare") or {})
+    cmp.setdefault("eyebrow", hook.get("eyebrow", ""))
+    cmp.setdefault("title_left", "")
+    cmp.setdefault("title_mid", "")
+    cmp.setdefault("title_right", hook.get("headline", ""))
+    cmp.setdefault("left", [])
+    cmp.setdefault("right", [])
+    cmp.setdefault("cta", hook.get("cta", ""))
     out = {}
     for fmt in formats:                                          # programatico por formato
-        out[fmt] = didactic_mod.render_compare(cmp, f"{out_base}__{fmt}.png",
-                                               H=brand["formats"][fmt]["h"], style=style)
+        out[fmt] = didactic_mod.render_compare(
+            cmp, f"{out_base}__{fmt}.png", H=brand["formats"][fmt]["h"],
+            style=style, brand=brand,
+        )
     return out
 
 
 def render_archetype(arch: dict, hook: dict, brand: dict, out_base: str,
                      fmt: str = "feed", formats: list | None = None,
-                     persona: str | None = None, arch_index: int = 0) -> dict:
+                     persona: dict | None = None, arch_index: int = 0) -> dict:
     """Multi-formato: cada modo gera o ativo pesado UMA vez e emite todos os formatos
     (mesma cena reenquadrada — consistente). arch_index dirige a variacao interna."""
     mode = arch["mode"]
@@ -164,7 +176,7 @@ def render_archetype(arch: dict, hook: dict, brand: dict, out_base: str,
         elif mode == "mockup":
             outs = _mockup(brand, hook, arch, out_base, formats, arch_index)
         elif mode == "person":
-            outs = _person(brand, hook, arch, out_base, formats, persona or "alan-nicolas")
+            outs = _person(brand, hook, arch, out_base, formats, persona)
         elif mode == "ugc":
             outs = _ugc(brand, hook, arch, out_base, formats, arch_index)
         elif mode == "didactic":

@@ -13,6 +13,7 @@ from unittest import mock
 
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+FIXTURE_PACK = SCRIPTS_DIR.parent / "fixtures/packs/brand-alpha"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import alib  # noqa: E402
@@ -112,7 +113,10 @@ class FactoryParallelTest(unittest.TestCase):
             mock.patch.object(factory.arch_mod, "load_archetypes", return_value=[]),
             mock.patch.object(factory, "render_job", side_effect=render_job),
             mock.patch.dict(sys.modules, {"anchors": fake_anchors, "collect_finals": fake_collect}),
-            mock.patch.dict(os.environ, {"ACF_CONCURRENCY": concurrency}, clear=False),
+            mock.patch.dict(os.environ, {
+                "ACF_CONCURRENCY": concurrency,
+                "ACF_BRAND_PACK": str(FIXTURE_PACK),
+            }, clear=False),
         ]
 
     def test_pool_concurrency_3_preserva_ordem_do_manifest(self):

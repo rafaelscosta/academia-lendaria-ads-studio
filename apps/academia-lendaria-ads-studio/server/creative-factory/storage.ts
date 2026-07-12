@@ -30,6 +30,7 @@ export const creativeFactoryPublicManifestSchema = z.object({
   productionSkillId: z.enum(['ads-creative-factory', 'criativos-funil', 'mockup-produto-funil']).default('ads-creative-factory'),
   status: z.literal('ready_for_review'),
   createdAt: z.string().datetime(),
+  outputRoot: z.string().regex(/^(?:[a-z0-9._-]+\/)*[a-z0-9._-]+$/i).max(240).optional(),
   items: z.array(z.object({
     id: segmentSchema,
     status: z.enum(['ready', 'flagged']),
@@ -126,7 +127,11 @@ export async function promoteCreativeFactoryBatch(input: {
     : manifest.productionSkillId === 'criativos-funil'
       ? 'criativos/banners'
       : 'criativos/factory';
-  const basePath = `${productionRoot}/${safePathSegment(manifest.campaignId, 'campaign')}/${manifest.batchId}/final`;
+  const requestedRoot = manifest.outputRoot || productionRoot;
+  if (requestedRoot.startsWith('/') || requestedRoot.split('/').includes('..')) {
+    throw new Error('Raiz de saída do manifesto é insegura.');
+  }
+  const basePath = `${requestedRoot}/${safePathSegment(manifest.campaignId, 'campaign')}/${manifest.batchId}/final`;
   const promotedAssets: CreativePromotionResult['promotedAssets'] = [];
   for (const item of items) {
     for (const asset of item.assets) {

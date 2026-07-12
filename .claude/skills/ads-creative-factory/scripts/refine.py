@@ -81,7 +81,7 @@ if __name__ == "__main__":
     ap.add_argument("--max-iter", type=int, default=3)
     ap.add_argument("-o", "--out", default=str(alib.OUT_DIR / "refined.png"))
     a = ap.parse_args()
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
     hook = {"headline": a.headline, "emphasis_word": a.emphasis,
             "eyebrow": a.eyebrow, "cta": a.cta, "visual_recipe": a.recipe}
     out = refine(brand, hook, a.out, max_iter=a.max_iter)

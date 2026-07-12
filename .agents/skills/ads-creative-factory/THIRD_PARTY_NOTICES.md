@@ -1,25 +1,32 @@
-# Third-party notices and publication gate
+# Third-party notices and redistribution gate
 
-Local integration source: private repository `sinkra-hub`, subtree
-`squads/design-ops/ads-creative-factory`, latest source change
-`2af6ec0102c8b20ac9397c919aa71c33c648bff8`.
+Status: **HOLD — private evaluation only**.
 
-This port is approved for local evaluation only. Publication remains blocked
-until the code owner records redistribution permission and the owners of the
-Academia Lendaria marks, photos and generated reference images record their
-corresponding usage permission.
+The public candidate is produced by
+`scripts/build-public-creative-factory.mjs`. It copies only the exact
+allow-list recorded in `data/source-manifest.json`; it does not copy client
+packs, people, photos, logos, generated references, campaign examples or
+secrets. The generated `source-manifest.json` keeps the verdict `HOLD`
+until rights evidence is recorded.
 
-The bundled fonts are distributed under the SIL Open Font License 1.1 by their
-respective projects:
+Client identity and people assets remain in external packs. Those packs are
+not a grant of redistribution rights. Local execution must opt into one
+explicitly, for example:
 
-- Instrument Serif
-- Inter Tight
-- JetBrains Mono
+```bash
+ACF_BRAND_PACK="$PWD/client-packs/example/pack.json" \
+  python3 .claude/skills/ads-creative-factory/scripts/factory.py campaign.yaml
+```
 
-Before public distribution, bundle the exact upstream OFL text for every font
-family and preserve the font copyright notices. This file does not replace
-those license texts.
+The following permissions are still absent and therefore block publication:
 
-The Alan Nicolas photo was stripped of EXIF metadata during the local port. Its
-content hash is recorded in `data/source-manifest.json`; permission remains a
-release gate.
+- redistribution permission for the source code from the private upstream;
+- exact upstream license notices and copyright texts for Instrument Serif,
+  Inter Tight and JetBrains Mono.
+
+The font files are present in the review candidate so the runtime can be tested
+as a self-contained package. The manifest records their license family as
+`OFL-1.1` where embedded metadata identifies it, but this is not a substitute
+for bundling the exact upstream texts and copyright notices before release.
+
+No item in this file declares a release, sublicense, or ownership transfer.

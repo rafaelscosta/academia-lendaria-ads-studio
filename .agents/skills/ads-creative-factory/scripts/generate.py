@@ -15,10 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alib
-import anchors as anchor_lib
 import variation as var_mod
-
-REFS_DIR = alib.ROOT / "refs"   # bootstrap: style anchors externos opcionais
 
 
 def build_bg_prompt(brand: dict, core: str, sel: dict, backdrop_frag: str,
@@ -26,10 +23,10 @@ def build_bg_prompt(brand: dict, core: str, sel: dict, backdrop_frag: str,
     """Prompt de FUNDO (sem texto) para o modo híbrido. Inclui backdrop com
     textura (anti-preto-liso), zona reservada por layout, e guarda de NO-TEXT."""
     aspect = brand["formats"][fmt]["aspect"]
-    # Cores da MARCA (paleta do brand pack do batch), com defaults da Academia p/ compat.
-    palette = brand.get("palette", {})
-    surface = palette.get("surface", "#070709")
-    accent = palette.get("gold", "#c9b298")
+    # Every visual value comes from the selected pack.
+    palette = brand["palette"]
+    surface = palette["surface"]
+    accent = palette["gold"]
     parts = [
         f"Premium editorial advertising BACKGROUND image, {aspect} aspect ratio. "
         f"Luxury minimalism, deep near-black surface ({surface}). Warm muted accent "
@@ -74,38 +71,31 @@ def build_prompt(brand: dict, hook: dict, fmt: str = "feed") -> str:
 
 def _style_refs(brand: dict, mechanism: str | None = None,
                 extra_refs: list[str] | None = None) -> list[str]:
-    """Prefere o ACERVO PROPRIO (anchors do mecanismo) — autonomia. So cai para
-    refs externos de bootstrap quando o acervo ainda nao cobre o mecanismo."""
-    refs = []
-    if mechanism:
-        refs += anchor_lib.anchors_for(mechanism, k=3)   # acervo proprio primeiro
-    if not refs and REFS_DIR.exists():                   # bootstrap externo
-        refs += [str(p) for p in sorted(REFS_DIR.glob("*"))
-                 if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+    """Use only references declared by the selected pack or request."""
+    refs = list(alib.reference_paths(brand))
     if extra_refs:
         refs += list(extra_refs)
-    return refs[:4]
+    return [ref for ref in refs if Path(ref).is_file()][:4]
 
 
-def _likeness_refs(brand: dict, n: int | None = None) -> list[str]:
-    fd = Path(alib.resolve_path(brand["founder"]["face_refs_dir"]))
-    n = n or brand["founder"].get("refs_for_gen", 3)
-    if not fd.exists():
-        return []
-    photos = sorted(fd.glob("*.jpg")) + sorted(fd.glob("*.jpeg")) + sorted(fd.glob("*.png"))
-    # selecao deterministica espacada (variedade de angulos do dataset)
-    if len(photos) <= n:
-        return [str(p) for p in photos]
-    step = len(photos) // n
-    return [str(photos[i * step]) for i in range(n)]
+def _likeness_refs(hook: dict, n: int | None = None) -> list[str]:
+    """Return likeness refs only when the request carries an explicit persona."""
+    persona = hook.get("_persona_data") or {}
+    photos = [Path(path) for path in persona.get("photos", [])]
+    photos = [path for path in photos if path.is_file()]
+    limit = n or int(persona.get("refs_for_gen", 3))
+    if len(photos) <= limit:
+        return [str(path) for path in photos]
+    step = max(1, len(photos) // limit)
+    return [str(photos[index * step]) for index in range(limit)]
 
 
 def generate_one(brand: dict, hook: dict, out_path: str, *, fmt: str = "feed",
                  use_style_anchors: bool = True, extra_refs: list[str] | None = None) -> dict:
     prompt = build_prompt(brand, hook, fmt)
     refs = []
-    if hook.get("needs_likeness"):
-        refs += _likeness_refs(brand)
+    if hook.get("needs_likeness") and hook.get("_persona_data"):
+        refs += _likeness_refs(hook)
     if use_style_anchors:
         refs += _style_refs(brand, hook.get("mechanism"), extra_refs)
     res = alib.codex_image(prompt, out_path, refs=refs)
@@ -142,7 +132,7 @@ if __name__ == "__main__":
     ap.add_argument("--n", type=int, default=1)
     ap.add_argument("-o", "--out", default=str(alib.OUT_DIR / "gen.png"))
     a = ap.parse_args()
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
     hook = {"mechanism": a.mechanism, "visual_recipe": a.recipe,
             "headline": a.headline, "emphasis_word": a.emphasis,
             "eyebrow": a.eyebrow, "cta": a.cta, "sub": a.sub,

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "pack_type": "brand",
+  "id": "brand-beta",
+  "identity": {
+    "display_name": "Synthetic Beta",
+    "description": "A second contract-test brand with no shared mutable state."
+  },
+  "palette": {
+    "primary": "#402010",
+    "secondary": "#604020",
+    "background": "#180D08",
+    "foreground": "#FFF4E8",
+    "accent": "#FFB14A"
+  },
+  "typography": {"heading": "Beta Serif", "body": "Beta Text"},
+  "formats": {
+    "feed": {"width": 1080, "height": 1350, "aspect": "4:5"},
+    "story": {"width": 1080, "height": 1920, "aspect": "9:16"},
+    "square": {"width": 1080, "height": 1080, "aspect": "1:1"}
+  },
+  "voice": {
+    "tone": "warm and direct",
+    "principles": ["context", "honesty"],
+    "avoid": ["vagueness", "pressure"]
+  },
+  "assets": {
+    "files": [{"id": "beta-reference", "path": "assets/reference.txt", "kind": "reference", "rights_id": "fixture-only"}]
+  },
+  "rights": {
+    "redistributable": false,
+    "notice": "Synthetic fixture only; no redistribution grant is made.",
+    "licenses": [{
+      "id": "fixture-only",
+      "name": "Synthetic fixture terms",
+      "spdx": "LicenseRef-Fixture-Only",
+      "redistributable": false,
+      "notice": "Use only for local contract tests."
+    }]
+  }
+}

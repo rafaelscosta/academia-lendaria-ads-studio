@@ -17,9 +17,6 @@ import alib
 ASSETS_OUT = alib.OUT_DIR / "brand_assets"
 
 # cor por superficie
-SURFACE_COLOR = {"dark": "#edebe6", "light": "#000000", "gold": "#c9b298"}
-
-
 def _rasterize_svg(svg: Path, dst: Path, width: int = 512) -> bool:
     if shutil_which("rsvg-convert"):
         r = subprocess.run(["rsvg-convert", "-w", str(width), str(svg), "-o", str(dst)],
@@ -36,8 +33,14 @@ def shutil_which(name: str):
     return which(name)
 
 
-def prepare(brand_id: str = "academia-lendaria") -> dict:
-    brand = alib.load_brand(brand_id)
+def prepare(brand: dict | None = None) -> dict:
+    brand = brand or alib.load_brand()
+    palette = brand["palette"]
+    surface_color = {
+        "dark": "#{:02x}{:02x}{:02x}".format(*alib.hex_to_rgb(palette["foreground"])),
+        "light": "#{:02x}{:02x}{:02x}".format(*alib.hex_to_rgb(palette["primary"])),
+        "gold": "#{:02x}{:02x}{:02x}".format(*alib.hex_to_rgb(palette["accent"])),
+    }
     ASSETS_OUT.mkdir(parents=True, exist_ok=True)
     made = {}
 
@@ -59,7 +62,7 @@ def prepare(brand_id: str = "academia-lendaria") -> dict:
         src = alib.asset_path(brand, key)
         if not src.exists():
             print(f"  ! ausente: {src}"); continue
-        for surf, color in SURFACE_COLOR.items():
+        for surf, color in surface_color.items():
             dst = ASSETS_OUT / f"{name}-{surf}.png"
             if alib.recolor_asset(src, color, dst):
                 made[f"{name}-{surf}"] = str(dst)
@@ -79,7 +82,7 @@ def prepare(brand_id: str = "academia-lendaria") -> dict:
         raster = ASSETS_OUT / f"_{name}-raw.png"
         if not _rasterize_svg(src, raster):
             print(f"  ! falha rasterizar {src}"); continue
-        for surf, color in (("dark", SURFACE_COLOR["dark"]), ("gold", SURFACE_COLOR["gold"])):
+        for surf, color in (("dark", surface_color["dark"]), ("gold", surface_color["gold"])):
             dst = ASSETS_OUT / f"sym-{name}-{surf}.png"
             if alib.recolor_asset(raster, color, dst):
                 made[f"sym-{name}-{surf}"] = str(dst)

@@ -15,6 +15,7 @@ from PIL import Image
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 SKILL_DIR = SCRIPTS_DIR.parent
+FIXTURE_PACK = SKILL_DIR / "fixtures/packs/brand-alpha"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import alib  # noqa: E402
@@ -101,7 +102,10 @@ class FactoryJobIdTest(unittest.TestCase):
                 mock.patch.object(factory, "render_job", side_effect=fake_render_job),
                 mock.patch.dict(sys.modules, {"anchors": fake_anchors,
                                               "collect_finals": fake_collect}),
-                mock.patch.dict(os.environ, {"ACF_CONCURRENCY": "1"}, clear=False),
+                mock.patch.dict(os.environ, {
+                    "ACF_CONCURRENCY": "1",
+                    "ACF_BRAND_PACK": str(FIXTURE_PACK),
+                }, clear=False),
             ]
             with ExitStack() as stack:
                 for patch in patches:
@@ -212,19 +216,18 @@ class FactoryGateWiringTest(unittest.TestCase):
 
 
 class GateAnchorRegressionTest(unittest.TestCase):
-    def test_anchor_verdicts_and_scores_remain_stable(self):
-        brand = alib.load_brand("academia-lendaria")
-        anchors_dir = SKILL_DIR / "refs/anchors"
-        anchors = sorted(anchors_dir.glob("*.png"))
+    def test_synthetic_pack_gate_is_deterministic(self):
+        with mock.patch.dict(os.environ, {"ACF_BRAND_PACK": str(FIXTURE_PACK)}, clear=False):
+            brand = alib.load_brand()
+        with tempfile.TemporaryDirectory() as td:
+            image_path = Path(td) / "synthetic.png"
+            Image.new("RGB", (1080, 1350), alib.hex_to_rgb(brand["palette"]["background"])).save(image_path)
+            first = gate.evaluate(str(image_path), brand)
+            second = gate.evaluate(str(image_path), brand)
 
-        self.assertEqual(len(anchors), 10)
-        for anchor in anchors:
-            with self.subTest(anchor=anchor.name):
-                res = gate.evaluate(str(anchor), brand)
-
-                self.assertEqual(res["verdict"], "pass")
-                self.assertLessEqual(abs(res["ai_slop_score"] - 0.0), 2.0)
-                self.assertLessEqual(abs(res["brand_adherence_pct"] - 100.0), 2.0)
+        self.assertEqual(first["verdict"], second["verdict"])
+        self.assertEqual(first["ai_slop_score"], second["ai_slop_score"])
+        self.assertEqual(first["brand_adherence_pct"], second["brand_adherence_pct"])
 
 
 if __name__ == "__main__":

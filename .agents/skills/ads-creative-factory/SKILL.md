@@ -1,14 +1,14 @@
 ---
 name: ads-creative-factory
-description: "Fábrica de criativos de performance da Academia Lendár[IA]. De 1 briefing → N criativos de ad em ARQUÉTIPOS distintos (espécies de peça diferentes — dark, light, pessoa, mockup, UGC, didático), brand-locked, multi-formato, com gate anti-AI-slop. Use para produzir criativos de captação/lead-gen em escala. Triggers: criativo de ad, anúncio Meta, lote de criativos, semana de lives, captação de leads, peças por arquétipo."
-version: "1.1.0"
+description: "Motor agnóstico de criativos de performance. De 1 briefing → N criativos em arquétipos distintos, usando packs externos versionados, multi-formato e gate anti-AI-slop."
+version: "2.0.0"
 user-invocable: true
-argument-hint: "[campaign.yaml]"
+argument-hint: "[request.json]"
 ---
 
 ## Invocação (slash command)
 
-`/ads-creative-factory [campaign.yaml]`
+`/ads-creative-factory [request.json]`
 
 Na interface, o adapter converte os finalistas curados pelo `briefista` em um
 `campaign.yaml` fechado. No terminal, a skill recebe esse arquivo diretamente.
@@ -19,44 +19,77 @@ Formatos, variações, arquétipos e personas são campos de `params:` no YAML:
 | `campaign.yaml` (posicional) | — | Campanha estruturada com hooks já curados |
 | `--formats` | `feed` | Formatos: `feed` (4:5) · `story` (9:16) · `square` (1:1) |
 | `--variants N` | `1` | Variantes (instâncias) por mensagem — N×hooks = total de criativos |
-| `--archetypes` | todos os 6 | Subconjunto de espécies a usar |
-| `--personas` | Alan + 4 professores | Personas (fotos reais) para o arquétipo Pessoa/UGC |
-| `brand_id` | `academia-lendaria` | Brand pack allowlisted |
+| `--archetypes` | declarados no request | Subconjunto de espécies a usar |
+| `--personas` | `[]` | IDs ou caminhos explicitamente declarados para Pessoa/UGC |
+| `brand_pack` | obrigatório | Brand pack v1 explícito |
+| `persona_pack` | opcional | Pack v1 de persona quando houver likeness |
+| `output_root` | obrigatório | Raiz relativa materializada em `projetos/{slug}/` após aprovação |
 
 O adapter preenche a copy de imagem e a copy de anúncio (`caption` +
 `link_description`) por hook; ambas viajam no manifesto sanitizado.
 
 # ads-creative-factory
 
-Fábrica de criativos de **performance** (lead-gen) para a Academia Lendár[IA]. A
+Motor agnóstico de criativos de **performance** (lead-gen). A
 diversidade é de **ARQUÉTIPO** (a *espécie* da peça) — é isso que faz o stop-scroll,
 não trocar objeto+copy dentro do mesmo molde.
 
-**Motor:** OpenAI GPT Image via Codex CLI (`image_gen`). Texto-a-imagem para
-fundos; **image-to-image EDIT** para preservar identidade de pessoas reais.
+**Motor:** Codex CLI local autenticado (`image_gen`). Texto-a-imagem para fundos;
+**image-to-image EDIT** somente com `persona_pack` e autorização explícitos.
+Nenhuma `OPENAI_API_KEY` ou `CODEX_API_KEY` é usada.
 
 ## Localização da implementação
 
-Esta skill é autocontida em `.claude/skills/ads-creative-factory/`. Scripts,
-fontes, brand pack, referências, logos e fotos permitidas viajam juntos. O
+Esta skill é autocontida em `.claude/skills/ads-creative-factory/`. Scripts e
+contratos genéricos viajam juntos; identidade, referências, logos e fotos entram
+somente por pack externo explícito. O
 espelho `.agents/skills/ads-creative-factory/` deve ser byte a byte idêntico.
 
 ```bash
 SKILL_DIR="$(git rev-parse --show-toplevel)/.claude/skills/ads-creative-factory"
-python3 "$SKILL_DIR/scripts/prepare_assets.py" # 1x: variantes de logo/símbolos
-ACF_OUT_DIR="$(mktemp -d)" python3 "$SKILL_DIR/scripts/factory.py" "$SKILL_DIR/campaign-archetypes-final.yaml"
+python3 "$SKILL_DIR/scripts/doctor.py" --json
+ACF_OUT_DIR="$(mktemp -d)" ACF_BRAND_PACK="/caminho/para/pack-v1" \
+  python3 "$SKILL_DIR/scripts/factory.py" campaign.yaml
 ```
 
 > **Segredos:** a geração usa exclusivamente a sessão autenticada do Codex CLI.
 > `OPENAI_API_KEY` e `CODEX_API_KEY` não são exigidas nem herdadas pelo runtime.
 > Outputs ficam fora da skill, sob a raiz indicada por `ACF_OUT_DIR`.
 
+## Contrato compartilhado CLI/painel
+
+O painel e o CLI enviam o mesmo objeto v1 dentro de `context.creativeFactory`.
+`brand_pack` é obrigatório, `persona_pack` só aparece quando necessário e
+`output_root` sempre é relativo:
+
+```json
+{
+  "schema_version": "1.0.0",
+  "brand_pack": { "id": "brand-alpha" },
+  "output_root": "criativos/factory",
+  "campaign_id": "campanha-01",
+  "production_skill_id": "ads-creative-factory",
+  "formats": ["feed", "story"],
+  "archetypes": ["dark_editorial", "light_clean"],
+  "variants": 1,
+  "personas": [],
+  "likeness_authorizations": [],
+  "cta": "Saiba mais",
+  "finalists": [{ "id": "hook-1", "hook": "Hook", "copy": "Copy", "format": "feed" }]
+}
+```
+
+Adapters de painel devem persistir o objeto `context.creativeFactory` acima e
+usar um `jobId` durável para retry, cancelamento, aprovação e retomada. No CLI
+standalone, `ACF_BRAND_PACK` e `ACF_OUT_DIR` materializam o mesmo boundary;
+falhas de pack, dependência ou path são bloqueantes e acionáveis.
+
 ## Os 6 arquétipos (eixo primário) — `data/archetypes.yaml`
 
 | Arquétipo | Modo | Linguagem |
 |---|---|---|
-| dark_editorial | hybrid (dark) | fundo preto + objeto dourado |
-| light_clean | hybrid (light) | fundo cream + texto escuro |
+| dark_editorial | hybrid (dark) | superfície escura e acento definidos pelo pack |
+| light_clean | hybrid (light) | superfície clara e contraste definidos pelo pack |
 | person_authority | person (EDIT) | rosto REAL do expert + cena temática |
 | mockup_product | mockup | tela/dashboard (devices variados) |
 | ugc_native | ugc | story nativo do Instagram (9:16) |
@@ -68,13 +101,13 @@ interna por instância (estilo/device/foto) → diversidade entre E dentro das e
 ## campaign.yaml
 
 ```yaml
-campaign: "semana"
-brand_id: "academia-lendaria"
+campaign: "campaign-example"
+brand_id: "brand-alpha"
 params:
   primary_axis: "archetype"
   variants_per_hook: 3
   formats: ["feed","story","square"]
-  personas: ["alan-nicolas","fran-martins","erica-souza","rafael-costa","bruno-gentil"]
+  personas: []
 hooks:
   - { id: H, mechanism: ..., eyebrow: "...", headline: "...", emphasis_word: "...",
       sub: "...", cta: "...", native_text: "...(ugc)", compare: {...(didactic)} }
@@ -132,14 +165,14 @@ acervo auto-curado. Pessoa = foto REAL via EDIT (nunca likeness gerada do zero).
 .claude/skills/ads-creative-factory/
   SKILL.md                       — este arquivo (entry point)
   scripts/                       — pipeline Python (factory, gate, person, archetype_render, ...)
-  data/                          — archetypes.yaml, hooks-library.yaml, personas.yaml, variation-axes.yaml, anchor-library.json
-  fonts/                         — InstrumentSerif, InterTight, JetBrainsMono
-  brand/                         — academia-lendaria.yaml (brand-pack, paths repo-relativos)
-  personas/                      — fotos reais autorizadas para Pessoa/UGC
-  assets/brand/                  — logos, símbolos e foto real do founder
-  refs/                          — âncoras visuais auto-curadas (anchors/)
-  campaign-archetypes-final.yaml — exemplo de campanha
+  schemas/                       — contratos v1 de brand e persona packs
+  data/                          — arquétipos, hooks e eixos de variação genéricos
+  fonts/                         — dependências tipográficas neutras do runtime
+  THIRD_PARTY_NOTICES.md         — gate de licença e redistribuição
 ```
+
+Identidade, logos, pessoas, referências e exemplos de campanha vivem somente
+em packs externos explicitamente selecionados; não existem defaults de cliente.
 
 Nunca versionar `out/`, `tmp/`, `__pycache__/`, `.last`, manifests de execução
 ou imagens geradas para projetos reais dentro da pasta da skill.

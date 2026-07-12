@@ -136,8 +136,10 @@ def render_job(hk: dict, brand: dict, params: dict, work: Path) -> dict:
     if hk.get("_archetype"):
         # EIXO PRIMÁRIO: roteia a geração pelo arquétipo (a espécie da peça)
         arch = hk["_archetype"]
-        res = arch_mod.render_archetype(arch, hk, brand, base, fmt=fmt, formats=targets,
-                                        persona=hk.get("_persona"), arch_index=hk.get("_arch_index", 0))
+        res = arch_mod.render_archetype(
+            arch, hk, brand, base, fmt=fmt, formats=targets,
+            persona=hk.get("_persona_data"), arch_index=hk.get("_arch_index", 0),
+        )
         final = res.get("final")
         if not final:
             entry.update({"archetype": arch["id"], "status": "FAILED_GENERATION",
@@ -252,17 +254,15 @@ def _render_jobs_ordered(jobs: list[dict], brand: dict, params: dict, work: Path
 def run_campaign(campaign_path: str) -> dict:
     with open(campaign_path) as f:
         cfg = yaml.safe_load(f)
-    brand_id = cfg.get("brand_id", "academia-lendaria")
-    # A identidade da marca vem do brand pack EXPLICITO do batch (ACF_BRAND_PACK),
-    # resolvido pelo runner por projeto (DESIGN.md do projeto ou fallback Academia).
-    # Sem pack explicito, load_brand so encontra o pack empacotado da Academia.
-    brand = alib.load_brand(brand_id)
+    # The campaign identifier is descriptive only; identity is loaded solely
+    # from the explicitly selected pack.
+    brand = alib.load_brand(cfg.get("brand_id"))
     params = cfg.get("params", {})
 
     # self-bootstrap somente quando o pack declara logo; DESIGN.md pode nao ter asset.
     if alib.has_logo_assets(brand) and not (alib.OUT_DIR / "brand_assets" / "logo_icon-dark.png").exists():
         import prepare_assets
-        prepare_assets.prepare(brand_id)
+        prepare_assets.prepare(brand)
 
     slug = _validate_segment(cfg.get("campaign", "campaign"), "campaign")
     for hook in cfg.get("hooks", []):
@@ -288,8 +288,9 @@ def run_campaign(campaign_path: str) -> dict:
         archs = [arch for arch in archs if arch.get("id") in selected]
         if not archs:
             raise ValueError("params.archetypes nao corresponde a nenhum arquetipo conhecido")
-    persona_pool = params.get("personas",
-                              ["alan-nicolas", "fran-martins", "erica-souza", "rafael-costa", "bruno-gentil"])
+    persona_pool = params.get("personas") or []
+    if not isinstance(persona_pool, list):
+        raise ValueError("params.personas precisa ser uma lista de packs ou ids explicitamente declarados")
     jobs, jobi, arch_count, job_ids = [], 0, {}, set()
     for hk in cfg["hooks"]:
         if carousel_mod.is_carousel_hook(hk, params):
@@ -322,7 +323,13 @@ def run_campaign(campaign_path: str) -> dict:
                 # EIXO PRIMÁRIO: arquétipo distinto por job (a "espécie" da peça)
                 arch = archs[jobi % len(archs)]
                 job["_archetype"] = arch
-                job["_persona"] = persona_pool[jobi % len(persona_pool)]
+                selected_persona = persona_pool[jobi % len(persona_pool)] if persona_pool else None
+                job["_persona"] = selected_persona
+                if selected_persona is not None:
+                    try:
+                        job["_persona_data"] = alib.load_persona(selected_persona, brand)
+                    except (KeyError, OSError, ValueError, alib.PackLoadError) as exc:
+                        raise ValueError(f"persona explicita invalida: {selected_persona} ({exc})") from exc
                 ai = arch_count.get(arch["id"], 0)          # variacao INTERNA do arquetipo
                 job["_arch_index"] = ai
                 arch_count[arch["id"]] = ai + 1

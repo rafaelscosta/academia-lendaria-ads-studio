@@ -11,6 +11,16 @@ vi.mock('@/lib/skill-runtime', () => ({
   retrySkillRun: vi.fn(),
 }));
 
+vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/creative-factory-runtime')>();
+  return {
+    ...original,
+    listCreativePacks: vi.fn(async (type: 'brand' | 'persona') => type === 'brand'
+      ? [{ id: 'academia-lendaria', label: 'Pack externo', type, source: 'external' }]
+      : [{ id: 'academia-lendaria', label: 'Personas externas', type, source: 'external' }]),
+  };
+});
+
 const plan = {
   schemaVersion: '1.0.0', id: 'plan-1', projectId: 'project-1', campaignId: 'campaign-1', revision: 1,
   sourceBrief: { id: 'brief-1', revision: 1 }, platform: 'meta', objective: 'sales',
@@ -35,7 +45,7 @@ function artifact(overrides: Partial<ProjectArtifact>): ProjectArtifact {
 describe('RealCreativeFactory', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('bloqueia a geração enquanto a curadoria não tiver dois finalistas', () => {
+  it('bloqueia a geração enquanto a curadoria não tiver dois finalistas', async () => {
     render(<RealCreativeFactory
       projectId="project-1"
       workspaceId="workspace-1"
@@ -47,6 +57,8 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Pack externo' })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     expect(screen.getByRole('button', { name: 'Gerar lote real' })).toBeDisabled();
   });
 
@@ -66,6 +78,8 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Pack externo' })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     fireEvent.change(screen.getByLabelText('CTA'), { target: { value: 'Quero conhecer' } });
     fireEvent.change(screen.getByLabelText('Descrição do link'), { target: { value: 'Veja os detalhes' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
@@ -75,13 +89,24 @@ describe('RealCreativeFactory', () => {
       context: {
         artifacts: [{ artifactType: 'design', path: 'DESIGN.md', content: '# Design confirmado' }],
         creativeFactory: {
-          campaignId: 'campaign-1',
+          schema_version: '1.0.0',
+          brand_pack: { id: 'academia-lendaria' },
+          output_root: 'criativos/factory',
+          campaign_id: 'campaign-1',
+          production_skill_id: 'ads-creative-factory',
           finalists: plan.finalists,
           cta: 'Quero conhecer',
-          linkDescription: 'Veja os detalhes',
+          link_description: 'Veja os detalhes',
         },
       },
     });
-    expect(onSave).toHaveBeenCalledWith({ creativeFactory: { jobId: 'job-1', status: 'queued', selectedItemIds: [] } });
+    expect(onSave).toHaveBeenCalledWith({ creativeFactory: {
+      jobId: 'job-1',
+      status: 'queued',
+      selectedItemIds: [],
+      brandPackId: 'academia-lendaria',
+      personaPackId: undefined,
+      outputRoot: 'criativos/factory',
+    } });
   });
 });
