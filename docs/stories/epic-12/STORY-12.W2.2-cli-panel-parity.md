@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Done
 story_id: "12.W2.2"
 title: "Paridade do motor agnostico entre CLI e painel"
 epic: 12
@@ -22,6 +22,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/creative-factory/**"
   - "apps/academia-lendaria-ads-studio/src/components/creative-factory/**"
   - "apps/academia-lendaria-ads-studio/src/lib/creative-factory-runtime.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
   - "data/skill-catalog.json"
 ---
 
@@ -38,19 +39,29 @@ touched_paths:
 
 ## Tasks
 
-- [ ] Formalizar request/response compartilhado.
-- [ ] Implementar doctor e bootstrap de dependencias.
-- [ ] Adaptar CLI e runner do painel.
-- [ ] Ajustar UI de selecao, erros e retomada.
-- [ ] Cobrir paridade e estados de erro.
+- [x] Formalizar request/response compartilhado.
+- [x] Implementar doctor e bootstrap de dependencias.
+- [x] Adaptar CLI e runner do painel.
+- [x] Ajustar UI de selecao, erros e retomada.
+- [x] Cobrir paridade e estados de erro.
 
 ## File List
 
-- A preencher pelo executor.
+- `.claude/skills/ads-creative-factory/{SKILL.md,scripts/doctor.py,scripts/__tests__/test_doctor.py}`
+- `apps/academia-lendaria-ads-studio/server/creative-factory/{contract,runner,storage,creative-factory.test}.ts`
+- `apps/academia-lendaria-ads-studio/src/components/creative-factory/{real-creative-factory,real-creative-factory.test}.tsx`
+- `apps/academia-lendaria-ads-studio/src/lib/{creative-factory-runtime,project-domain}.ts`
+- `data/skill-catalog.json`
+
+## Dev Agent Record
+
+- Execucao: Sinkra Wave Mode 8 com Codex CLI local; correcoes e fan-in pelo orquestrador.
+- Testes: typecheck app/server, ESLint sem warnings, 11 testes Vitest e 2 testes do doctor passando.
+- Evidencia: contrato v1 comum, packs confinados, path externo recusado, ausencia de pack sem rastro e preflight Codex sem API key.
 
 ## Change Log
 
 | Data | Agente | Mudanca |
 |---|---|---|
 | 2026-07-12 | @po | Story materializada e validada para W2. |
-
+| 2026-07-12 | @dev/@qa | Contrato compartilhado, doctor, runner e selecao persistente de pack implementados e validados. |

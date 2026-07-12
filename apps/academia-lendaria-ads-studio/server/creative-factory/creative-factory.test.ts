@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { CreativeFactoryLocalRunner } from './runner.js';
+import { CreativeFactoryLocalRunner, type CreativeFactoryContext } from './runner.js';
 import { buildApp } from '../app.js';
 import { createInMemorySkillRunJobStore } from '../jobs/store.js';
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js';
-import type { LocalSkillRunner } from '../local-skill-runner.js';
+import type { LocalSkillRunner, LocalSkillRunInput } from '../local-skill-runner.js';
 import {
   promoteCreativeFactoryBatch,
   readCreativeFactoryAsset,
@@ -31,51 +31,27 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-function input() {
+const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
+
+function input(brandPack = 'brand-alpha'): LocalSkillRunInput & { context: { creativeFactory: CreativeFactoryContext } } {
+  const creativeFactory: CreativeFactoryContext = {
+    schema_version: '1.0.0',
+    brand_pack: { id: brandPack },
+    output_root: 'criativos/factory',
+    campaign_id: 'campaign-1',
+    production_skill_id: 'ads-creative-factory',
+    formats: ['feed'],
+    archetypes: ['dark_editorial', 'light_clean', 'didactic_compare'],
+    variants: 1,
+    personas: [],
+    likeness_authorizations: [],
+    cta: 'Saiba mais',
+    finalists: [{ id: 'finalist-1', hook: 'Um hook real', copy: 'Legenda completa.', format: 'feed' }],
+  };
   return {
     projectId: 'project-1',
     brief: { project: { name: 'Teste' } as Record<string, unknown> },
-    context: {
-      creativeFactory: {
-        campaignId: 'campaign-1',
-        formats: ['feed'],
-        archetypes: ['dark_editorial', 'light_clean', 'didactic_compare'],
-        variants: 1,
-        personas: [] as string[],
-        cta: 'Saiba mais',
-        finalists: [{ id: 'finalist-1', hook: 'Um hook real', copy: 'Legenda completa.', format: 'feed' }],
-      },
-    },
-  };
-}
-
-function designMarkdown(name: string, surface: string, accent: string, display: string, body: string): string {
-  return [
-    '---',
-    `name: ${name}`,
-    'version: 1.0',
-    'colors:',
-    `  primary: "${accent}"`,
-    `  surface: "${surface}"`,
-    '  text: "#f4f2ee"',
-    '  text-muted: "#8a8a8a"',
-    'typography:',
-    `  display: ${display}`,
-    `  body: ${body}`,
-    '---',
-    `# Design System — ${name}`,
-    '',
-  ].join('\n');
-}
-
-function designInput(md: string) {
-  const base = input();
-  return {
-    ...base,
-    context: {
-      ...base.context,
-      artifacts: [{ artifactType: 'design', title: 'DESIGN', path: 'DESIGN.md', format: 'markdown', content: md }],
-    },
+    context: { creativeFactory },
   };
 }
 
@@ -98,10 +74,8 @@ async function stageBatch(outputDir: string) {
 describe('CreativeFactoryLocalRunner', () => {
   it('normaliza o manifesto e não expõe paths absolutos', async () => {
     const runner = new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
-      // Sem DESIGN.md, só o próprio projeto Academia Lendária cai no pack empacotado.
-      academiaProjectId: 'project-1',
       execute: async (execution) => {
         const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { variants_per_hook: number } };
         expect(campaign.params.variants_per_hook).toBe(3);
@@ -145,23 +119,24 @@ describe('CreativeFactoryLocalRunner', () => {
   it('recusa likeness sem foto e autorização explícita antes de gerar', async () => {
     let executed = false;
     const runner = new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async () => { executed = true; },
     });
     const personInput = input();
     personInput.context.creativeFactory.archetypes = ['person_authority'];
-    personInput.context.creativeFactory.personas = ['alan-nicolas'];
+    personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
+    personInput.context.creativeFactory.personas = ['persona-alpha'];
     await expect(runner.run('ads-creative-factory', personInput, { jobId: '0123456789abcdef' }))
       .rejects.toThrow('exige foto e autorização explícita');
     expect(executed).toBe(false);
   });
 
-  it('usa a marca do DESIGN.md e confina o brand pack por batch, sem hardcode academia', async () => {
+  it('usa somente o brand pack explícito e o confina por batch', async () => {
     let capturedEnv: NodeJS.ProcessEnv = {};
     let capturedCampaign: { brand_id?: string } = {};
     const runner = new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async (execution) => {
         capturedEnv = execution.env;
@@ -170,29 +145,28 @@ describe('CreativeFactoryLocalRunner', () => {
       },
     });
 
-    const md = designMarkdown('Marca Neon', '#101820', '#39ff14', 'Newsreader', 'Hanken Grotesk');
-    const result = await runner.run('ads-creative-factory', designInput(md), { jobId: '0123456789abcdef', attempt: 1 });
+    const result = await runner.run('ads-creative-factory', input('brand-alpha'), { jobId: '0123456789abcdef', attempt: 1 });
 
     const packPath = String(capturedEnv.ACF_BRAND_PACK);
     expect(packPath.startsWith(runtimeRoot)).toBe(true);                 // confinado ao batch
-    expect(packPath).toContain(join('brand', 'marca-neon.yaml'));
+    expect(packPath).toContain(join('packs', 'brand', 'brand-alpha', 'brand.yaml'));
     const packYaml = parseYaml(await readFile(packPath, 'utf8')) as { name: string; palette: { surface: string } };
-    expect(packYaml.name).toBe('Marca Neon');
-    expect(packYaml.palette.surface).toBe('#101820');
-    expect(capturedCampaign.brand_id).toBe('marca-neon');               // sem hardcode academia-lendaria
+    expect(packYaml.name).toBe('Synthetic Alpha');
+    expect(packYaml.palette.surface).toBe('#0A1018');
+    expect(capturedCampaign.brand_id).toBe('brand-alpha');
 
     const manifest = JSON.parse(result.proposal.artifacts[0]!.content) as Record<string, unknown>;
     const item = (manifest.items as Array<Record<string, unknown>>)[0]!;
-    expect(item.promptSanitized).toContain('brand=marca-neon');
+    expect(item.promptSanitized).toContain('brand=brand-alpha');
     expect(JSON.stringify(manifest)).not.toContain(packPath);           // o path do pack nunca vaza
     expect(JSON.stringify(manifest)).not.toContain(root);
     expect(JSON.stringify(manifest)).not.toContain('generated.png');
   });
 
-  it('gera brand packs distintos para marcas distintas', async () => {
+  it('mantém brand packs distintos isolados entre execuções', async () => {
     const captured: string[] = [];
     const makeRunner = () => new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async (execution) => {
         captured.push(await readFile(String(execution.env.ACF_BRAND_PACK), 'utf8'));
@@ -200,54 +174,45 @@ describe('CreativeFactoryLocalRunner', () => {
       },
     });
 
-    await makeRunner().run('ads-creative-factory',
-      designInput(designMarkdown('Marca Neon', '#101820', '#39ff14', 'Newsreader', 'Hanken Grotesk')),
+    await makeRunner().run('ads-creative-factory', input('brand-alpha'),
       { jobId: '0123456789abcdef', attempt: 1 });
-    await makeRunner().run('ads-creative-factory',
-      designInput(designMarkdown('Marca Sépia', '#2b1d12', '#c08a4a', 'Fraunces', 'Inter')),
+    await makeRunner().run('ads-creative-factory', input('brand-beta'),
       { jobId: '0123456789abcdef', attempt: 1 });
 
     expect(captured).toHaveLength(2);
     expect(captured[0]).not.toEqual(captured[1]);
-    expect(captured[0]).toContain('#101820');
-    expect(captured[0]).not.toContain('#2b1d12');
-    expect(captured[1]).toContain('#2b1d12');
-    expect(captured[1]).not.toContain('#101820');
+    expect(captured[0]).toContain('Synthetic Alpha');
+    expect(captured[0]).not.toContain('Synthetic Beta');
+    expect(captured[1]).toContain('Synthetic Beta');
+    expect(captured[1]).not.toContain('Synthetic Alpha');
   });
 
-  it('recusa projeto sem DESIGN.md e não deixa rastro de batch (fail closed)', async () => {
+  it('recusa pack ausente e não deixa rastro de batch', async () => {
     let executed = false;
     const runner = new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async () => { executed = true; },
     });
 
-    await expect(runner.run('ads-creative-factory', input(), { jobId: '0123456789abcdef' }))
-      .rejects.toThrow('exige um DESIGN.md');
+    await expect(runner.run('ads-creative-factory', input('brand-inexistente'), { jobId: '0123456789abcdef' }))
+      .rejects.toThrow('não foi encontrado');
     expect(executed).toBe(false);
     await expect(readCreativeFactoryManifest(runtimeRoot, '0123456789abcdef')).rejects.toThrow();
   });
 
-  it('faz fallback ao pack empacotado apenas no projeto Academia Lendária sem DESIGN', async () => {
-    let packPath = '';
+  it('recusa path explícito fora dos roots autorizados', async () => {
+    let executed = false;
     const runner = new CreativeFactoryLocalRunner({
-      repoRoot: resolve(import.meta.dirname, '../../../..'),
+      repoRoot: REPO_ROOT,
       runtimeRoot,
-      execute: async (execution) => {
-        packPath = String(execution.env.ACF_BRAND_PACK);
-        await stageBatch(String(execution.env.ACF_OUT_DIR));
-      },
+      execute: async () => { executed = true; },
     });
-
-    const academia = input();
-    academia.brief.project.slug = 'academia-lendaria';   // marcador do próprio projeto Academia
-    const result = await runner.run('ads-creative-factory', academia, { jobId: '0123456789abcdef', attempt: 1 });
-
-    expect(packPath.endsWith(join('brand', 'academia-lendaria.yaml'))).toBe(true);
-    const manifest = JSON.parse(result.proposal.artifacts[0]!.content) as Record<string, unknown>;
-    const item = (manifest.items as Array<Record<string, unknown>>)[0]!;
-    expect(item.promptSanitized).toContain('brand=academia-lendaria');
+    const unsafe = input();
+    unsafe.context.creativeFactory.brand_pack = { id: 'brand-alpha', path: tmpdir() };
+    await expect(runner.run('ads-creative-factory', unsafe, { jobId: '0123456789abcdef' }))
+      .rejects.toThrow('fora dos roots autorizados');
+    expect(executed).toBe(false);
   });
 });
 

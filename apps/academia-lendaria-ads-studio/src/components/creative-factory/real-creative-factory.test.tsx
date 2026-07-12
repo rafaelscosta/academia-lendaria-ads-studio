@@ -47,6 +47,7 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     expect(screen.getByRole('button', { name: 'Gerar lote real' })).toBeDisabled();
   });
 
@@ -66,6 +67,7 @@ describe('RealCreativeFactory', () => {
       onPromoted={vi.fn()}
     />);
 
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
     fireEvent.change(screen.getByLabelText('CTA'), { target: { value: 'Quero conhecer' } });
     fireEvent.change(screen.getByLabelText('Descrição do link'), { target: { value: 'Veja os detalhes' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
@@ -75,13 +77,24 @@ describe('RealCreativeFactory', () => {
       context: {
         artifacts: [{ artifactType: 'design', path: 'DESIGN.md', content: '# Design confirmado' }],
         creativeFactory: {
-          campaignId: 'campaign-1',
+          schema_version: '1.0.0',
+          brand_pack: { id: 'academia-lendaria' },
+          output_root: 'criativos/factory',
+          campaign_id: 'campaign-1',
+          production_skill_id: 'ads-creative-factory',
           finalists: plan.finalists,
           cta: 'Quero conhecer',
-          linkDescription: 'Veja os detalhes',
+          link_description: 'Veja os detalhes',
         },
       },
     });
-    expect(onSave).toHaveBeenCalledWith({ creativeFactory: { jobId: 'job-1', status: 'queued', selectedItemIds: [] } });
+    expect(onSave).toHaveBeenCalledWith({ creativeFactory: {
+      jobId: 'job-1',
+      status: 'queued',
+      selectedItemIds: [],
+      brandPackId: 'academia-lendaria',
+      personaPackId: undefined,
+      outputRoot: 'criativos/factory',
+    } });
   });
 });

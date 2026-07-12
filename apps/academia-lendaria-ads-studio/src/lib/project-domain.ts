@@ -134,6 +134,9 @@ export interface CampaignPlanRevision {
   structure: Record<string, unknown> | null;
   creativeFactory?: {
     jobId: string;
+    brandPackId: string;
+    personaPackId?: string;
+    outputRoot: string;
     batchId?: string;
     status: 'queued' | 'running' | 'review' | 'failed' | 'approved';
     manifest?: CreativeFactoryBatchManifest;
