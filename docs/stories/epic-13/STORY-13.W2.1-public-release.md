@@ -14,6 +14,9 @@ depends_on: ["13.W1.1", "13.W1.2"]
 consumes_artifacts_of: ["13.W1.1", "13.W1.2"]
 file_scope: exclusive
 touched_paths:
+  - ".claude/skills/ads-creative-factory/scripts/doctor.py"
+  - ".claude/skills/ads-creative-factory/scripts/__tests__/test_doctor.py"
+  - ".agents/skills/ads-creative-factory/**"
   - "dist/ads-creative-factory/**"
   - "docs/qa/epic-13-public-release.md"
 ---

@@ -124,6 +124,15 @@ def diagnose(pack: str | None = None, pack_type: str | None = None,
         })
 
     pack_check = _check_pack(pack, pack_type)
+    if pack_only and not pack_check:
+        pack_check = {
+            "id": "pack",
+            "label": "Pack selecionado",
+            "required": True,
+            "status": "blocked",
+            "detail": "Nenhum pack explícito foi informado.",
+            "action": "Informe --pack /caminho/para/pack.json e rode o doctor novamente.",
+        }
     if pack_check:
         checks.append(pack_check)
 
