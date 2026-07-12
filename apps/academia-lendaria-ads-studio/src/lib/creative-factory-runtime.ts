@@ -20,6 +20,23 @@ function baseUrl(): string {
   return import.meta.env.VITE_BFF_URL?.replace(/\/$/, '') ?? '';
 }
 
+export interface CreativePackOption {
+  id: string;
+  label: string;
+  type: 'brand' | 'persona';
+  source: 'external' | 'fixture';
+}
+
+export async function listCreativePacks(type: 'brand' | 'persona'): Promise<CreativePackOption[]> {
+  const response = await fetch(`${baseUrl()}/api/local/creative-factory/packs?type=${type}`);
+  if (!response.ok) throw new Error(await readError(response));
+  const payload = await response.json() as { schemaVersion?: string; packs?: CreativePackOption[] };
+  if (payload.schemaVersion !== '1.0.0' || !Array.isArray(payload.packs)) {
+    throw new Error('Catálogo de packs incompatível.');
+  }
+  return payload.packs;
+}
+
 async function readError(response: Response): Promise<string> {
   const payload = await response.json().catch(() => ({})) as { message?: string };
   return payload.message ?? `Creative Factory respondeu ${response.status}.`;

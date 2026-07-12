@@ -79,16 +79,10 @@ O painel e o CLI enviam o mesmo objeto v1 dentro de `context.creativeFactory`.
 }
 ```
 
-Execute pela mesma superfície durável do painel:
-
-```bash
-(cd apps/academia-lendaria-ads-studio && \
-  npm run skill:cli -- --skill ads-creative-factory --input request.json --output proposta.json)
-```
-
-O `request.json` contém `workspaceId`, `projectId`, `brief` e o objeto
-`context.creativeFactory` acima. Retry, cancelamento, aprovação e retomada usam
-o mesmo `jobId`; falhas de pack, dependência ou path são bloqueantes e acionáveis.
+Adapters de painel devem persistir o objeto `context.creativeFactory` acima e
+usar um `jobId` durável para retry, cancelamento, aprovação e retomada. No CLI
+standalone, `ACF_BRAND_PACK` e `ACF_OUT_DIR` materializam o mesmo boundary;
+falhas de pack, dependência ou path são bloqueantes e acionáveis.
 
 ## Os 6 arquétipos (eixo primário) — `data/archetypes.yaml`
 
@@ -171,14 +165,14 @@ acervo auto-curado. Pessoa = foto REAL via EDIT (nunca likeness gerada do zero).
 .claude/skills/ads-creative-factory/
   SKILL.md                       — este arquivo (entry point)
   scripts/                       — pipeline Python (factory, gate, person, archetype_render, ...)
-  data/                          — archetypes.yaml, hooks-library.yaml, personas.yaml, variation-axes.yaml, anchor-library.json
-  fonts/                         — InstrumentSerif, InterTight, JetBrainsMono
-  brand/                         — academia-lendaria.yaml (brand-pack, paths repo-relativos)
-  personas/                      — fotos reais autorizadas para Pessoa/UGC
-  assets/brand/                  — logos, símbolos e foto real do founder
-  refs/                          — âncoras visuais auto-curadas (anchors/)
-  campaign-archetypes-final.yaml — exemplo de campanha
+  schemas/                       — contratos v1 de brand e persona packs
+  data/                          — arquétipos, hooks e eixos de variação genéricos
+  fonts/                         — dependências tipográficas neutras do runtime
+  THIRD_PARTY_NOTICES.md         — gate de licença e redistribuição
 ```
+
+Identidade, logos, pessoas, referências e exemplos de campanha vivem somente
+em packs externos explicitamente selecionados; não existem defaults de cliente.
 
 Nunca versionar `out/`, `tmp/`, `__pycache__/`, `.last`, manifests de execução
 ou imagens geradas para projetos reais dentro da pasta da skill.

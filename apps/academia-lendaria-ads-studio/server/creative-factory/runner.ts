@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { cp, copyFile, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
@@ -268,6 +268,56 @@ function allowedPackRoots(repoRoot: string): string[] {
     resolve(repoRoot, '.claude/skills/ads-creative-factory/fixtures/packs'),
     ...configured.map((entry) => resolve(entry)),
   ];
+}
+
+export interface CreativePackOption {
+  id: string;
+  label: string;
+  type: 'brand' | 'persona';
+  source: 'external' | 'fixture';
+}
+
+export async function listAvailableCreativePacks(
+  repoRoot: string,
+  type: 'brand' | 'persona',
+): Promise<CreativePackOption[]> {
+  const discovered = new Map<string, CreativePackOption>();
+  for (const configuredRoot of allowedPackRoots(repoRoot)) {
+    const root = await realpath(configuredRoot).catch(() => null);
+    if (!root) continue;
+    const source = root.includes(`${sep}fixtures${sep}packs`) ? 'fixture' : 'external';
+    const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !PACK_ID.test(entry.name) || discovered.has(entry.name)) continue;
+      const candidate = resolve(root, entry.name);
+      const manifest = await readFile(resolve(candidate, 'pack.json'), 'utf8')
+        .then((content) => JSON.parse(content) as Record<string, unknown>)
+        .catch(() => null);
+      if (manifest) {
+        try {
+          if (manifest.pack_type !== type || manifest.id !== entry.name) continue;
+          const identity = requiredRecord(manifest.identity, 'identity');
+          discovered.set(entry.name, {
+            id: entry.name,
+            label: requiredString(identity.display_name, 'identity.display_name'),
+            type,
+            source,
+          });
+        } catch {
+          continue;
+        }
+        continue;
+      }
+      const legacyFile = type === 'brand' ? 'brand.yaml' : 'personas.yaml';
+      const legacy = await readFile(resolve(candidate, legacyFile), 'utf8')
+        .then((content) => parseYaml(content) as Record<string, unknown>)
+        .catch(() => null);
+      if (!legacy) continue;
+      const label = type === 'brand' ? requiredString(legacy.name, 'name') : entry.name;
+      discovered.set(entry.name, { id: entry.name, label, type, source });
+    }
+  }
+  return [...discovered.values()].sort((left, right) => left.label.localeCompare(right.label, 'pt-BR'));
 }
 
 async function findPackRoot(repoRoot: string, ref: z.infer<typeof creativePackRefSchema>): Promise<string> {

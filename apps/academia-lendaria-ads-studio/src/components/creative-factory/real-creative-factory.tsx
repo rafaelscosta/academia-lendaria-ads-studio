@@ -3,10 +3,12 @@ import { Button, Icon } from '@/lib/lendaria-ds';
 import type { CampaignPlanRevision, ProjectArtifact } from '@/lib/project-domain';
 import {
   creativeAssetUrl,
+  listCreativePacks,
   makeCreativeFactoryContract,
   manifestFromProposal,
   promoteCreativeBatch,
   type CreativePromotionResponse,
+  type CreativePackOption,
 } from '@/lib/creative-factory-runtime';
 import {
   cancelSkillRun,
@@ -24,9 +26,6 @@ const ARCHETYPES = [
   ['ugc_native', 'UGC nativo'],
   ['didactic_compare', 'Comparativo'],
 ] as const;
-
-const BRAND_PACKS = [['academia-lendaria', 'Pack externo Academia Lendária']] as const;
-const PERSONA_PACKS = [['academia-lendaria', 'Pack externo de personas Academia Lendária']] as const;
 
 type CreativeArchetype = (typeof ARCHETYPES)[number][0];
 type CreativeFormat = 'feed' | 'story' | 'square';
@@ -48,6 +47,8 @@ export function RealCreativeFactory(props: {
   const persistedSelection = (props.plan.creativeFactory ?? {}) as PersistedFactorySelection;
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
   const [personaPackId, setPersonaPackId] = useState(persistedSelection.personaPackId ?? '');
+  const [brandPacks, setBrandPacks] = useState<CreativePackOption[]>([]);
+  const [personaPacks, setPersonaPacks] = useState<CreativePackOption[]>([]);
   const [outputRoot] = useState(persistedSelection.outputRoot ?? 'criativos/factory');
   const [cta, setCta] = useState('Saiba mais');
   const [linkDescription, setLinkDescription] = useState('');
@@ -64,6 +65,20 @@ export function RealCreativeFactory(props: {
     factoryRef.current = factory;
     onSaveRef.current = props.onSave;
   }, [factory, props.onSave]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listCreativePacks('brand'), listCreativePacks('persona')])
+      .then(([brands, personas]) => {
+        if (!active) return;
+        setBrandPacks(brands);
+        setPersonaPacks(personas);
+      })
+      .catch((caught) => {
+        if (active) setError(caught instanceof Error ? caught.message : 'Não foi possível listar os packs.');
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!jobId || !factoryStatus || !['queued', 'running'].includes(factoryStatus)) return;
@@ -217,8 +232,8 @@ export function RealCreativeFactory(props: {
       <section className="cms-campaign-stage">
         <div className="cms-stage-intro"><span className="cms-kicker">Creative Factory real</span><h2>Gerar imagens e legendas</h2><p>Escolha a cobertura do lote. Cada peça passa pelo gate automático e depois pela sua revisão.</p></div>
         <div className="cms-factory-controls">
-          <fieldset><legend>Identidade (obrigatória)</legend><label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => setBrandPackId(event.target.value)}><option value="">Selecione um pack externo</option>{BRAND_PACKS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><small>O pack escolhido fica salvo no run e será reutilizado em retry e retomada.</small></fieldset>
-          <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => setPersonaPackId(event.target.value)}><option value="">Nenhum — sem likeness</option>{PERSONA_PACKS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
+          <fieldset><legend>Identidade (obrigatória)</legend><label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => setBrandPackId(event.target.value)}><option value="">Selecione um pack externo</option>{brandPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>O pack escolhido fica salvo no run e será reutilizado em retry e retomada.</small></fieldset>
+          <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => setPersonaPackId(event.target.value)}><option value="">Nenhum — sem likeness</option>{personaPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
           <label><span>Raiz de saída</span><input className="al-input" value={outputRoot} readOnly aria-label="Raiz de saída" /></label>
           <fieldset><legend>Formatos</legend><div>{(['feed', 'story', 'square'] as const).map((format) => <label key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /> <span>{format}</span></label>)}</div></fieldset>
           <fieldset><legend>Arquétipos</legend><div>{ARCHETYPES.map(([id, label]) => {
@@ -241,7 +256,7 @@ export function RealCreativeFactory(props: {
 
   return (
     <section className="cms-campaign-stage">
-      <div className="cms-stage-intro"><span className="cms-kicker">Revisão humana</span><h2>{factory.manifest.items.length} criativos gerados</h2><p>Itens sinalizados pelo gate ficam bloqueados. Selecione apenas o que realmente deve entrar no pacote final.</p></div>
+      <div className="cms-stage-intro"><span className="cms-kicker">Revisão humana</span><h2>{factory.manifest.items.length} criativos gerados</h2><p>Pack: <strong>{factory.brandPackId}</strong>. Itens sinalizados pelo gate ficam bloqueados; selecione apenas o que deve entrar no pacote final.</p></div>
       <div className="cms-factory-grid">
         {factory.manifest.items.map((item) => {
           const ready = item.status === 'ready';

@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "12.W3.1"
 title: "Gate de publicacao com E2E multibrand e leak scan"
 epic: 12
@@ -17,7 +17,15 @@ depends_on: ["12.W2.1", "12.W2.2"]
 consumes_artifacts_of: ["12.W2.1", "12.W2.2"]
 file_scope: exclusive
 touched_paths:
+  - ".claude/skills/ads-creative-factory/**"
+  - ".agents/skills/ads-creative-factory/**"
+  - "scripts/build-public-creative-factory.mjs"
   - "scripts/verify-public-creative-factory.mjs"
+  - "apps/academia-lendaria-ads-studio/server/app.ts"
+  - "apps/academia-lendaria-ads-studio/server/creative-factory/**"
+  - "apps/academia-lendaria-ads-studio/src/components/creative-factory/**"
+  - "apps/academia-lendaria-ads-studio/src/lib/creative-factory-runtime.ts"
+  - "apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts"
   - "apps/academia-lendaria-ads-studio/e2e/epic-12-agnostic-factory.mjs"
   - "docs/qa/epic-12-agnostic-creative-engine.md"
   - "docs/stories/epic-12/EPIC-12-EVIDENCE.md"
@@ -52,4 +60,3 @@ touched_paths:
 | Data | Agente | Mudanca |
 |---|---|---|
 | 2026-07-12 | @po | Story materializada e validada para W3. |
-

@@ -26,10 +26,18 @@ const DEFAULT_OUTPUT = path.join(REPO_ROOT, 'dist', 'ads-creative-factory');
 // Exact paths are intentional. New files are not public until they are
 // reviewed, classified and added to the manifest and this list.
 export const PUBLIC_ALLOWLIST = Object.freeze([
+  'SKILL.md',
+  'THIRD_PARTY_NOTICES.md',
   'requirements.txt',
   'data/archetypes.yaml',
   'data/hooks-library.yaml',
   'data/variation-axes.yaml',
+  'fonts/InstrumentSerif-Italic.ttf',
+  'fonts/InstrumentSerif-Regular.ttf',
+  'fonts/InterTight.ttf',
+  'fonts/JetBrainsMono.ttf',
+  'schemas/brand-pack.v1.schema.json',
+  'schemas/persona-pack.v1.schema.json',
   'scripts/alib.py',
   'scripts/anchors.py',
   'scripts/archetype_render.py',
@@ -38,12 +46,14 @@ export const PUBLIC_ALLOWLIST = Object.freeze([
   'scripts/collect_finals.py',
   'scripts/compose.py',
   'scripts/didactic.py',
+  'scripts/doctor.py',
   'scripts/factory.py',
   'scripts/finish.py',
   'scripts/formats.py',
   'scripts/formats_hybrid.py',
   'scripts/gate.py',
   'scripts/generate.py',
+  'scripts/pack_loader.py',
   'scripts/person.py',
   'scripts/prepare_assets.py',
   'scripts/refine.py',
@@ -89,6 +99,15 @@ function assertProvenance(entry, relative) {
   if (!entry.redistribution || typeof entry.redistribution !== 'object' || !entry.redistribution.status) {
     fail(`missing redistribution status for ${relative}`);
   }
+}
+
+function publicOrigin(origin) {
+  return {
+    ...origin,
+    repository: /academia[-_ ]lendaria/i.test(origin.repository)
+      ? 'private-upstream'
+      : origin.repository,
+  };
 }
 
 async function assertSafeSource(sourcePath, relative) {
@@ -173,8 +192,9 @@ export async function validatePublicBoundary({
     if (entry.package !== 'public') fail(`allow-list entry is not classified as public: ${normalized}`);
     files.push({
       path: normalized,
+      package: 'public',
       kind: entry.kind,
-      origin: entry.origin,
+      origin: publicOrigin(entry.origin),
       license: entry.license,
       redistribution: entry.redistribution,
       bytes: stat.size,
@@ -207,6 +227,7 @@ export async function buildPublicCreativeFactory({
   if (output === path.resolve(sourceRoot) || output.startsWith(`${path.resolve(sourceRoot)}${path.sep}`)) {
     fail('output must be outside the private source root');
   }
+  await fs.rm(output, { recursive: true, force: true });
   await fs.mkdir(output, { recursive: true });
   for (const entry of validated.files) await copyFile(sourceRoot, output, entry);
 

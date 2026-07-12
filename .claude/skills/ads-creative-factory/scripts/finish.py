@@ -8,7 +8,7 @@ Pega um criativo aprovado e entrega versao "veiculacao-ready":
   - grao de filme MUITO leve (premium, quase imperceptivel)
   - conversao para sRGB + strip de metadados
 
-Estetica: premium dark (Academia Lendaria). Deterministico.
+Estetica: composicao editorial premium. Deterministico.
 
 CLI:
   python finish.py <img> [-o out] [--width 1080] [--grain 0.012] [--no-sharpen]
