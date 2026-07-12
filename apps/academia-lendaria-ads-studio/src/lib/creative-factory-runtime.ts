@@ -1,6 +1,21 @@
 import type { CreativeFactoryBatchManifest, ProjectArtifact } from '@/lib/project-domain';
 import type { SkillProposal } from '@/lib/skill-runtime';
 
+export const CREATIVE_FACTORY_CONTRACT_VERSION = '1.0.0' as const;
+export interface CreativeFactoryExecutionContract {
+  schema_version: typeof CREATIVE_FACTORY_CONTRACT_VERSION;
+  brand_pack: { id: string; path?: string };
+  persona_pack?: { id: string; path?: string };
+  output_root: string;
+}
+
+export function makeCreativeFactoryContract(input: CreativeFactoryExecutionContract): CreativeFactoryExecutionContract {
+  if (!input.brand_pack.id || !input.output_root || input.output_root.startsWith('/') || input.output_root.split('/').includes('..')) {
+    throw new Error('Creative Factory exige brand_pack e output_root relativo e explícito.');
+  }
+  return { ...input, schema_version: CREATIVE_FACTORY_CONTRACT_VERSION };
+}
+
 function baseUrl(): string {
   return import.meta.env.VITE_BFF_URL?.replace(/\/$/, '') ?? '';
 }
