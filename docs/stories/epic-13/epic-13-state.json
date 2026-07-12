@@ -1,0 +1,58 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "13",
+  "title": "Governanca da publicacao da Ads Creative Factory",
+  "status": "InProgress",
+  "created": "2026-07-12",
+  "autonomy_level": "AL2",
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Direitos e provenance",
+      "status": "ready",
+      "parallel_groups": [
+        {
+          "group_id": "W1-G1",
+          "stories": ["13.W1.1"],
+          "note": "Story tecnica executavel sem presumir autorizacao juridica."
+        }
+      ],
+      "stories": [
+        {
+          "story_id": "13.W1.1",
+          "title": "Licencas e provenance verificaveis das fontes",
+          "status": "Ready",
+          "task_mode": "VALIDAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": []
+        },
+        {
+          "story_id": "13.W1.2",
+          "title": "Decisao de licenca e redistribuicao do codigo",
+          "status": "Draft",
+          "task_mode": "DECIDIR",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": []
+        }
+      ]
+    },
+    {
+      "wave_id": "W2",
+      "name": "Release publico",
+      "status": "blocked",
+      "stories": [
+        {
+          "story_id": "13.W2.1",
+          "title": "Publicacao e validacao externa da skill",
+          "status": "Draft",
+          "task_mode": "PUBLICAR",
+          "executor": "@devops",
+          "quality_gate": "@qa",
+          "depends_on": ["13.W1.1", "13.W1.2"]
+        }
+      ]
+    }
+  ]
+}
