@@ -47,6 +47,13 @@
       "wave_id": "W2",
       "name": "Release publico",
       "status": "ready",
+      "parallel_groups": [
+        {
+          "group_id": "W2-G1",
+          "stories": ["13.W2.1"],
+          "note": "Publicacao sequencial apos PASS e direitos liberados."
+        }
+      ],
       "stories": [
         {
           "story_id": "13.W2.1",
