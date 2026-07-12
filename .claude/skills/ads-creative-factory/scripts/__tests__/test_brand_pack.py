@@ -110,6 +110,32 @@ class BrandPackLoadTest(unittest.TestCase):
         self.assertTrue(alib.has_logo_assets(brand))
 
 
+class BrandPackPaletteTest(unittest.TestCase):
+    def test_light_origin_pack_derives_accessible_text_for_both_themes(self):
+        brand = {
+            "palette": {
+                "primary": "#d84c3f",
+                "secondary": "#2d6d68",
+                "background": "#fafaf7",
+                "foreground": "#171719",
+                "accent": "#e9b33f",
+            },
+        }
+
+        dark = alib.style_palette(brand, "dark")
+        light = alib.style_palette(brand, "light")
+
+        self.assertEqual(dark["ink"], alib.hex_to_rgb("#fafaf7"))
+        self.assertEqual(light["ink"], alib.hex_to_rgb("#171719"))
+        for theme, colors in (("dark", dark), ("light", light)):
+            for role in ("ink", "dim", "gold", "mono", "cta"):
+                with self.subTest(theme=theme, role=role):
+                    self.assertGreaterEqual(
+                        alib.contrast_ratio(colors[role], colors["surface"]),
+                        4.5,
+                    )
+
+
 class BrandPackFailClosedTest(unittest.TestCase):
     def test_missing_pack_path_raises(self):
         with mock.patch.dict("os.environ", {"ACF_BRAND_PACK": "/nao/existe/pack.yaml"}, clear=False):

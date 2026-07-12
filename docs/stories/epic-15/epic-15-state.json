@@ -1,0 +1,27 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "15",
+  "title": "Validacao integrada ao vivo da Creative Factory",
+  "status": "Done",
+  "verification_verdict": "PASS",
+  "created": "2026-07-12",
+  "autonomy_level": "AL2",
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Go-live integrado",
+      "status": "done",
+      "stories": [
+        {
+          "story_id": "15.W1.1",
+          "title": "Fluxo integrado Brand Pack ate promocao real",
+          "status": "Done",
+          "task_mode": "VALIDAR",
+          "executor": "@qa",
+          "quality_gate": "@qa",
+          "depends_on": ["14.W3.1", "13.W2.1"]
+        }
+      ]
+    }
+  ]
+}

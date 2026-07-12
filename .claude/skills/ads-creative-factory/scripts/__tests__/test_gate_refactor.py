@@ -144,6 +144,19 @@ class GateDecodeTest(unittest.TestCase):
         self.assertEqual(res["img"], "image.png")
         self.assertIn("contrast_proxy", res["checks"])
 
+    def test_contrast_below_minimum_is_blocking(self):
+        brand = _minimal_brand()
+        brand["palette"]["surface"] = "#777777"
+        brand["palette"]["foreground"] = "#ffffff"
+        arr = np.zeros((40, 40, 3), dtype=np.float32)
+        arr[:, :, :] = [119, 119, 119]
+
+        with mock.patch.object(gate, "_load_rgb", return_value=arr):
+            result = gate.evaluate("low-contrast.png", brand)
+
+        self.assertFalse(result["checks"]["contrast_proxy"]["pass"])
+        self.assertEqual(result["verdict"], "fail")
+
 
 class ReviewGateResultTest(unittest.TestCase):
     def test_review_final_uses_precomputed_gate_result(self):

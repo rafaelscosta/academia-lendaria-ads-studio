@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0.0",
+  "epic": "15",
+  "story": "15.W1.1",
+  "generatedAt": "2026-07-12T22:14:36.780Z",
+  "fixture": {
+    "projectId": "82000000-0000-0000-0000-000000000031",
+    "campaignId": "84000000-0000-0000-0000-000000000031",
+    "projectSlug": "story-8-w3-1-traffic-pilot"
+  },
+  "flow": {
+    "finalists": [
+      "Pare de operar aquisicao no escuro",
+      "A decisao semanal que protege sua verba"
+    ],
+    "brandPack": {
+      "id": "marca-integrada-epic-15",
+      "source": "project",
+      "path": "projetos/story-8-w3-1-traffic-pilot/brand-pack",
+      "sha256": "979deb54a46c9ce344cab9265bd3a31769c01b4038bfa8d2c2d2176ea95afbe6"
+    },
+    "coverage": {
+      "formats": [
+        "feed"
+      ],
+      "archetypes": [
+        "dark_editorial"
+      ],
+      "variants": 1,
+      "expectedItems": 2
+    }
+  },
+  "job": {
+    "id": "b2295c21-16db-4c81-8acd-033855ddd8e9",
+    "status": "succeeded",
+    "model": "codex-cli-image-gen",
+    "attempt": 1,
+    "brandPackId": "marca-integrada-epic-15",
+    "brandPackPath": "projetos/story-8-w3-1-traffic-pilot/brand-pack"
+  },
+  "review": {
+    "itemCount": 2,
+    "selectedCount": 2,
+    "blockedCount": 0,
+    "images": [
+      {
+        "complete": true,
+        "width": 1080,
+        "height": 1350
+      },
+      {
+        "complete": true,
+        "width": 1080,
+        "height": 1350
+      }
+    ],
+    "gateContrast": [
+      {
+        "itemId": "finalist-1783894478127-dark-editorial-0",
+        "value": 18.204,
+        "pass": true
+      },
+      {
+        "itemId": "finalist-1783894478211-dark-editorial-1",
+        "value": 16.391,
+        "pass": true
+      }
+    ]
+  },
+  "promotion": {
+    "planRevision": 5,
+    "status": "approved",
+    "artifactPath": "criativos/factory/84000000-0000-0000-0000-000000000031/b2295c21-16db-4c81-8acd-033855ddd8e9/final/manifest.json",
+    "artifactSha256": "f39f2cd2d468c774f69c4890fcad33ffe13d125d25edb819777926225771addc",
+    "captionsSha256": "9ac60b48820dbab977b760881b6a00c01f77ccd17e1e505004ae685d8de97a29",
+    "assets": [
+      {
+        "itemId": "finalist-1783894478127-dark-editorial-0",
+        "format": "feed",
+        "file": "generated/finalist-1783894478127-dark-editorial-0-feed.png",
+        "sha256": "d9f1ade958665d2705a79f7fc198c46a3606a9087af65fa9ac7b620eab154228",
+        "width": 1080,
+        "height": 1350
+      },
+      {
+        "itemId": "finalist-1783894478211-dark-editorial-1",
+        "format": "feed",
+        "file": "generated/finalist-1783894478211-dark-editorial-1-feed.png",
+        "sha256": "8b15592886332c0b488d656f8fbe2002e04d4e76ec3ef3abc07ad38e8010a03d",
+        "width": 1080,
+        "height": 1350
+      }
+    ]
+  },
+  "privacy": {
+    "absolutePathLeak": false,
+    "fixtureEmailLeak": false,
+    "passwordLeak": false
+  }
+}
