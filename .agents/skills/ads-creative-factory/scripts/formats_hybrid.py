@@ -59,7 +59,7 @@ def make_hybrid_formats(bg_path: str, copy: dict, brand: dict, targets: list[str
         framed_path = f"{out_base}__{t}__bg.png"
         framed.save(framed_path)
         ts = f"{out_base}__{t}__typeset.png"
-        typeset_mod.render_creative(framed_path, copy, ts, layout=layout, H=h)
+        typeset_mod.render_creative(framed_path, copy, ts, layout=layout, H=h, brand=brand)
         logoed = f"{out_base}__{t}__logo.png"
         if alib.has_logo_assets(brand):
             compose_mod.compose_logo(ts, logoed, variant=logo_variant, surface=surface)
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     ap.add_argument("--layout", default="editorial_top")
     ap.add_argument("--out", default="out/hybrid-fmt/demo")
     a = ap.parse_args()
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
     copy = {"eyebrow": "SEMANA DE MARKETING COM CLAUDE CODE",
             "headline": "Não é falta de tráfego. É falta de número.",
             "emphasis_word": "número",

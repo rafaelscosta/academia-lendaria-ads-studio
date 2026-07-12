@@ -37,12 +37,8 @@ import alib  # noqa: E402
 from PIL import Image  # noqa: E402
 
 DEFAULT_TARGETS = ["feed", "story", "square"]
-DEFAULT_SURFACE = "#070709"
-
-
 def _surface_rgb(brand: dict) -> tuple[int, int, int]:
-    hexv = brand.get("palette", {}).get("surface") or DEFAULT_SURFACE
-    return alib.hex_to_rgb(hexv)
+    return alib.hex_to_rgb(brand["palette"]["surface"])
 
 
 def _safe_zone(brand: dict, target: str) -> tuple[float, float]:
@@ -134,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     targets = _parse_targets(args.targets)
     out_dir = args.out or str(Path(img_path).resolve().parent)
 
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
 
     # valida targets contra o brand-pack
     valid = set(brand["formats"].keys()) - {"safe_zone"}

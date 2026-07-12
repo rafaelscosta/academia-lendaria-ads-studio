@@ -50,7 +50,6 @@ ALLOWED_TEMPLATES = {
 ALLOWED_CAROUSEL_FORMATS = {"narrative", "listicle"}
 ALLOWED_LISTICLE_TEMPLATES = {"item_banner", "item_card", "item_duo"}
 ALLOWED_THEMES = {"dark", "light"}
-DEFAULT_MATERIAL_FAMILY = "folded paper / origami, matte texture"
 ALLOWED_OBJECT_POSITIONS = {"top", "side"}
 ALLOWED_EMPHASIS_STYLES = {"serif", "box"}
 ALLOWED_TYPE_VOICES = {"sans", "serif"}
@@ -376,12 +375,12 @@ def _scene_core(hook: dict) -> str:
     for part in parts:
         if str(part or "").strip():
             return str(part).strip()
-    return "premium marketing system represented as one quiet editorial object"
+    return "one precise hero object with quiet editorial texture"
 
 
 def _material_family(hook: dict) -> str:
-    value = str(hook.get("material_family") or DEFAULT_MATERIAL_FAMILY).strip()
-    return value or DEFAULT_MATERIAL_FAMILY
+    value = str(hook.get("material_family") or "").strip()
+    return value or "the material requested by the campaign"
 
 
 def _object_position(slide: dict | None) -> str:
@@ -1118,6 +1117,7 @@ def _render_slide_format(bg_path: str, hook: dict, slide: dict, brand: dict,
         H=h,
         theme=slide_theme,
         emphasis_color=_theme_emphasis_color(brand, slide_theme),
+        brand=brand,
         slide_index=index,
         slide_total=total,
         slide_role=slide.get("role", "body"),

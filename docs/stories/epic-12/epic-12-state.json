@@ -45,7 +45,7 @@
     {
       "wave_id": "W2",
       "name": "Runtime e superficies",
-      "status": "ready",
+      "status": "done",
       "parallel_groups": [
         {
           "group_id": "W2-G1",
@@ -57,7 +57,7 @@
         {
           "story_id": "12.W2.1",
           "title": "Runtime agnostico sem hardcodes de marca e pessoa",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "CRIAR",
           "deploy_type": "local",
           "cli": "codex",
@@ -69,7 +69,7 @@
         {
           "story_id": "12.W2.2",
           "title": "Paridade do motor agnostico entre CLI e painel",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "CRIAR",
           "deploy_type": "local",
           "cli": "codex",

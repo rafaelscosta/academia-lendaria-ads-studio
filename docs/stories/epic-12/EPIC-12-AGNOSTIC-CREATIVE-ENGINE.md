@@ -57,8 +57,8 @@ pendencia juridica produz HOLD, nunca um falso PASS.
 |---|---|---|
 | 12.W1.1 | Boundary publico/privado e manifest | Done |
 | 12.W1.2 | Schemas e loader de packs | Done |
-| 12.W2.1 | Runtime sem hardcodes | Ready |
-| 12.W2.2 | Paridade CLI/painel e doctor | Ready |
+| 12.W2.1 | Runtime sem hardcodes | Done |
+| 12.W2.2 | Paridade CLI/painel e doctor | Done |
 | 12.W3.1 | E2E multibrand e release gate | Ready |
 
 ## Gate final

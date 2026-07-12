@@ -100,7 +100,7 @@ if __name__ == "__main__":
     ap.add_argument("finals", nargs="+")
     ap.add_argument("--variant", default="icon")
     a = ap.parse_args()
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
     for f in a.finals:
         r = review_final(f, brand, logo_variant=a.variant)
         print(f"{Path(f).name}: {r['verdict']:6s} | {r['logo']} | bleed={r['edge_bleed']}")
