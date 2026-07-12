@@ -43,6 +43,7 @@ export const PUBLIC_ALLOWLIST = Object.freeze([
   'scripts/alib.py',
   'scripts/anchors.py',
   'scripts/archetype_render.py',
+  'scripts/build_brand_pack.py',
   'scripts/carousel.py',
   'scripts/carousel_copy_adapter.py',
   'scripts/collect_finals.py',
