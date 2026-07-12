@@ -137,9 +137,20 @@ class BrandPackFailClosedTest(unittest.TestCase):
         env = dict(os.environ)
         env.pop("ACF_BRAND_PACK", None)
         with mock.patch.dict("os.environ", env, clear=True):
-            # Sem pack explicito, so a Academia tem pack empacotado; marca desconhecida falha.
-            with self.assertRaises(FileNotFoundError):
+            # Nenhuma marca possui fallback empacotado: a ausência do pack falha fechado.
+            with self.assertRaises(RuntimeError):
                 alib.load_brand("cliente-desconhecido")
+
+    def test_public_runtime_has_no_private_identity_defaults(self):
+        forbidden = ("academia-lendaria", "alan-nicolas", "rafael-costa", "/users/rafael")
+        runtime_sources = [
+            path for path in SCRIPTS_DIR.glob("*.py")
+            if path.name not in {"test_brand_pack.py"}
+        ]
+        combined = "\n".join(path.read_text(encoding="utf-8").lower() for path in runtime_sources)
+        for term in forbidden:
+            with self.subTest(term=term):
+                self.assertNotIn(term, combined)
 
 
 class RunCampaignExplicitPackTest(unittest.TestCase):

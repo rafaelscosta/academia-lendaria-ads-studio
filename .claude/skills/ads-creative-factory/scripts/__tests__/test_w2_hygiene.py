@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+FIXTURE_PACK = SCRIPTS_DIR.parent / "fixtures/packs/brand-alpha"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import alib  # noqa: E402
@@ -100,7 +101,8 @@ class PromoteAnchorsOptInTest(unittest.TestCase):
             fake_anchors = types.SimpleNamespace(promote_from_manifest=fake_promote)
             fake_collect = types.SimpleNamespace(collect=lambda path: {"ok": True})
 
-            with mock.patch.object(alib, "OUT_DIR", out_dir), \
+            with mock.patch.dict(os.environ, {"ACF_BRAND_PACK": str(FIXTURE_PACK)}, clear=False), \
+                    mock.patch.object(alib, "OUT_DIR", out_dir), \
                     mock.patch.object(factory.sat_mod, "load_used", return_value=set()), \
                     mock.patch.object(factory.sat_mod, "save_used"), \
                     mock.patch.object(factory, "render_job",
@@ -144,7 +146,8 @@ class PromoteAnchorsOptInTest(unittest.TestCase):
             fake_anchors = types.SimpleNamespace(promote_from_manifest=lambda path: 2)
             fake_collect = types.SimpleNamespace(collect=lambda path: {"ok": True})
 
-            with mock.patch.object(alib, "OUT_DIR", out_dir), \
+            with mock.patch.dict(os.environ, {"ACF_BRAND_PACK": str(FIXTURE_PACK)}, clear=False), \
+                    mock.patch.object(alib, "OUT_DIR", out_dir), \
                     mock.patch.object(factory.sat_mod, "load_used", return_value=set()), \
                     mock.patch.object(factory.sat_mod, "save_used"), \
                     mock.patch.object(factory, "render_job",

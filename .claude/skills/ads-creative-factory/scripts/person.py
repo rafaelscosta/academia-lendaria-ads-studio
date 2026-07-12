@@ -1,8 +1,9 @@
 """
 person.py — arquetipo Pessoa/Autoridade, persona-agnostico.
 
-Usa FOTOS REAIS (nunca likeness gerada) de qualquer persona em data/personas.yaml
-(Alan + professores). Escolhe a foto com mais espaco negativo (ou a preferred),
+Usa FOTOS REAIS (nunca likeness gerada) somente de uma persona explicitamente
+declarada pelo request e validada pelo pack loader. Escolhe a foto com mais
+espaco negativo (ou a preferred),
 faz cover-fit, e compoe o texto vetorial com scrim de foto (legibilidade).
 Tambem expoe pick_photo p/ o arquetipo UGC reusar a mesma persona.
 """
@@ -21,24 +22,25 @@ import finish as finish_mod
 EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def load_personas() -> dict:
-    import yaml
-    with open(alib.DATA_DIR / "personas.yaml") as f:
-        return yaml.safe_load(f)["personas"]
-
-
-def get(persona_id: str) -> dict:
-    p = load_personas().get(persona_id)
-    if not p:
-        raise KeyError(f"persona desconhecida: {persona_id}")
-    return p
+def get(persona_id: str | dict, brand: dict | None = None) -> dict:
+    if isinstance(persona_id, dict):
+        return persona_id
+    if brand is None:
+        raise KeyError(f"persona requer um brand pack e declaracao explicita: {persona_id}")
+    return alib.load_persona(persona_id, brand)
 
 
 def _photos(persona: dict) -> list[Path]:
-    d = Path(alib.resolve_path(persona["photos_dir"]))
-    if not d.exists():
+    declared = persona.get("photos")
+    if isinstance(declared, list):
+        return sorted(Path(path) for path in declared if Path(path).is_file())
+    directory = Path(str(persona.get("photos_dir", "")))
+    if not directory.is_absolute():
+        root = Path(str(persona.get("_pack_root", "")))
+        directory = (root / directory).resolve()
+    if not directory.exists():
         return []
-    return sorted([p for p in d.iterdir() if p.suffix.lower() in EXT])
+    return sorted(path for path in directory.iterdir() if path.suffix.lower() in EXT)
 
 
 def _negative_space_score(path: Path) -> float:
@@ -48,8 +50,8 @@ def _negative_space_score(path: Path) -> float:
     return float((arr < 60).mean())
 
 
-def pick_photo(persona_id: str) -> str | None:
-    persona = get(persona_id)
+def pick_photo(persona_id: str | dict, brand: dict | None = None) -> str | None:
+    persona = get(persona_id, brand)
     photos = _photos(persona)
     if not photos:
         return None
@@ -105,12 +107,14 @@ def edit_to_scene(photo: str, out_edit: str) -> str:
 
 
 def compose_person(src: str, copy: dict, out_path: str, H: int, *,
-                   layout: str = "editorial_left", logo: bool = True) -> str:
+                   layout: str = "editorial_left", logo: bool = True,
+                   brand: dict | None = None) -> str:
     base = out_path.rsplit(".png", 1)[0]
     bg = base + "__bg.png"
     _cover(Image.open(src).convert("RGB"), 1080, H).save(bg)
     ts = base + "__ts.png"
-    typeset_mod.render_creative(bg, copy, ts, layout=layout, H=H, theme="dark", photo_scrim=True)
+    typeset_mod.render_creative(bg, copy, ts, layout=layout, H=H, theme="dark",
+                                photo_scrim=True, brand=brand)
     if logo:
         lg = base + "__logo.png"
         compose_mod.compose_logo(ts, lg, variant="icon", surface="dark")
@@ -121,7 +125,7 @@ def compose_person(src: str, copy: dict, out_path: str, H: int, *,
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("persona")
+    ap.add_argument("persona", help="id ou caminho do pack de persona explicitamente selecionado")
     ap.add_argument("-o", "--out", default="out/archetype-test/person_persona.png")
     ap.add_argument("--cutout", metavar="PHOTO", help="recorte rembg (CLI) → stdout path")
     a = ap.parse_args()
@@ -130,13 +134,15 @@ if __name__ == "__main__":
         _cutout(a.cutout).save(out)
         print(out)
     else:
-        copy = {"eyebrow": f"{get(a.persona)['name'].upper()} · AO VIVO",
+        brand = alib.load_brand()
+        persona = get(a.persona, brand)
+        copy = {"eyebrow": f"{persona['name'].upper()} · AO VIVO",
                 "headline": "Vou abrir os bastidores da minha operação.",
                 "emphasis_word": "bastidores",
                 "sub": "Semana de lives gratuitas. O método de marketing com IA, ao vivo.",
                 "cta": "Quero participar grátis"}
-        photo = pick_photo(a.persona)
+        photo = pick_photo(persona, brand)
         if not photo:
             raise SystemExit(f"sem fotos para persona {a.persona}")
         edited = edit_to_scene(photo, a.out.rsplit(".png", 1)[0] + "__edit.png")
-        print(compose_person(edited, copy, a.out))
+        print(compose_person(edited, copy, a.out, H=1350, brand=brand))

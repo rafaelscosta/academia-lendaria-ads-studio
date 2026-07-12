@@ -1,6 +1,5 @@
 """
-gate.py — gate de qualidade programatico (alavanca 5) do pipeline de criativos
-de ads da Academia Lendar[IA].
+gate.py — deterministic quality gate for pack-driven creative output.
 
 Avalia UMA imagem PNG com medidas objetivas (sem OCR / typo-check, que e feito
 por visao/LLM fora deste script) e devolve checks + score + verdict.
@@ -24,7 +23,6 @@ import json
 # Importa a lib compartilhada de forma robusta (independente do cwd).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import alib  # noqa: E402
-import typeset as typeset_mod  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -83,10 +81,8 @@ def _theme_text_hex(brand: dict, theme: str) -> str:
         brand_ink = str(palette.get("cream_ink") or "").strip()
         if brand_ink:
             return brand_ink
-        ink = typeset_mod.THEMES.get("light", {}).get("ink")
-        if ink:
-            return "#{:02x}{:02x}{:02x}".format(*ink)
-    return str(palette.get("text") or "#edebe6").strip()
+        return str(palette["primary"]).strip()
+    return str(palette["foreground"] if palette.get("foreground") else palette["text"]).strip()
 
 
 # --------------------------------------------------------------------------- #
@@ -99,13 +95,14 @@ def evaluate(img_path: str, brand: dict, theme: str = "dark") -> dict:
     rules = brand.get("rules", {})
     palette = brand.get("palette", {})
 
-    gold_min = float(rules.get("gold_min_coverage_pct", 1.5))
-    gold_max = float(rules.get("gold_max_coverage_pct", 8.0))
+    gold_min = float(rules.get("gold_min_coverage_pct", 0.0))
+    gold_max = float(rules.get("gold_max_coverage_pct", 100.0))
     min_contrast = float(rules.get("min_text_contrast", 4.5))
 
     # --- Medidas programaticas (decode unico) --- #
     arr_rgb = _load_rgb(img_path)
-    gold_pct = alib.gold_coverage_from_rgb(arr_rgb)
+    accent_hex = palette["accent"] if palette.get("accent") else palette["gold"]
+    gold_pct = alib.accent_coverage_from_rgb(arr_rgb, accent_hex)
     dark_pct = alib.dark_pixel_pct_from_rgb(arr_rgb)
     edge_var = alib.edge_variance_from_rgb(arr_rgb)
     neon_pct = _purple_blue_sat_pct(arr_rgb)
@@ -250,7 +247,7 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 2
 
-    brand = alib.load_brand("academia-lendaria")
+    brand = alib.load_brand()
     results = []
     for img in imgs:
         res = evaluate(img, brand)

@@ -14,12 +14,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alib
 
-FONTS = alib.ROOT / "fonts"
 ASSETS = alib.OUT_DIR / "brand_assets"
 
 
-def _font(path, size, weight=None):
-    f = ImageFont.truetype(str(FONTS / path), size)
+def _font(role, size, brand, weight=None):
+    f = ImageFont.truetype(str(alib.font_path(brand, role)), size)
     if weight is not None:
         try: f.set_variation_by_axes([weight])
         except Exception: pass
@@ -34,8 +33,14 @@ def _cover(im, W, H):
 
 
 def render_story(photo_path: str, copy: dict, out_path: str, *,
-                 handle: str = "academia.lendaria") -> str:
-    W, H = 1080, 1920
+                 handle: str = "", brand: dict | None = None) -> str:
+    if brand is None:
+        raise ValueError("UGC requer brand pack explicito")
+    spec = brand["formats"]["story"]
+    W, H = int(spec["w"]), int(spec["h"])
+    identity = brand.get("identity", {})
+    handle = handle or str(identity.get("handle") or identity.get("display_name") or "")
+    palette = alib.style_palette(brand, "dark")
     img = _cover(Image.open(photo_path).convert("RGB"), W, H)
     # leve gradiente escuro topo+base p/ legibilidade da UI
     grad = Image.new("L", (1, H), 0)
@@ -58,20 +63,21 @@ def render_story(photo_path: str, copy: dict, out_path: str, *,
 
     # --- avatar (icone da marca em anel gold) + handle + tempo ---
     ay = 52
-    d.ellipse([m, ay, m + 64, ay + 64], outline=(201, 178, 152, 255), width=3)
+    gold = (*palette["gold"], 255)
+    d.ellipse([m, ay, m + 64, ay + 64], outline=gold, width=3)
     icon = ASSETS / "logo_icon-cream.png"
     if icon.exists():
         ic = Image.open(icon).convert("RGBA").resize((40, 40), Image.LANCZOS)
         img.paste(ic, (m + 12, ay + 12), ic)
-    f_handle = _font("InterTight.ttf", 30, 600)
-    f_time = _font("InterTight.ttf", 26, 400)
+    f_handle = _font("body", 30, brand, 600)
+    f_time = _font("body", 26, brand, 400)
     d.text((m + 80, ay + 6), handle, font=f_handle, fill=(255, 255, 255, 255))
     hw = d.textlength(handle, font=f_handle)
     d.text((m + 80 + hw + 14, ay + 12), "2 h", font=f_time, fill=(255, 255, 255, 170))
     d.text((W - m - 40, ay + 2), "·  ·  ·", font=f_time, fill=(255, 255, 255, 220))
 
     # --- texto casual estilo story (branco, sombra suave) ---
-    f_txt = _font("InterTight.ttf", 58, 600)
+    f_txt = _font("body", 58, brand, 600)
     text = copy.get("native_text", copy.get("headline", ""))
     words, lines, cur = text.split(), [], ""
     maxw = W - 2 * 56
@@ -94,8 +100,8 @@ def render_story(photo_path: str, copy: dict, out_path: str, *,
         ty += lh
 
     # --- link sticker nativo ---
-    f_link = _font("InterTight.ttf", 30, 700)
-    label = copy.get("cta", "saiba mais").upper()
+    f_link = _font("body", 30, brand, 700)
+    label = str(copy.get("cta", "")).upper()
     lw = d.textlength(label, font=f_link)
     lx, ly = 56, ty + 30
     d.rounded_rectangle([lx, ly, lx + lw + 78, ly + 64], radius=14, fill=(255, 255, 255, 240))
@@ -105,9 +111,9 @@ def render_story(photo_path: str, copy: dict, out_path: str, *,
     # --- barra de resposta (rodape, autenticidade) ---
     by = H - 96
     d.rounded_rectangle([m, by, W - m - 130, by + 60], radius=30, outline=(255, 255, 255, 150), width=2)
-    d.text((m + 28, by + 14), "Envie uma mensagem...", font=_font("InterTight.ttf", 28, 400),
+    d.text((m + 28, by + 14), "Envie uma mensagem...", font=_font("body", 28, brand, 400),
            fill=(255, 255, 255, 200))
-    d.text((W - m - 110, by + 10), "♡   ⤴", font=_font("InterTight.ttf", 34, 500),
+    d.text((W - m - 110, by + 10), "♡   ⤴", font=_font("body", 34, brand, 500),
            fill=(255, 255, 255, 230))
 
     img.save(out_path, "PNG")
@@ -120,6 +126,5 @@ if __name__ == "__main__":
     ap.add_argument("photo")
     ap.add_argument("-o", "--out", default="out/archetype-test/ugc_final.png")
     a = ap.parse_args()
-    copy = {"native_text": "essa semana eu vou abrir os bastidores da minha operação de marketing com IA. ao vivo e de graça.",
-            "cta": "saiba mais"}
-    print(render_story(a.photo, copy, a.out))
+    copy = {"native_text": "", "cta": ""}
+    print(render_story(a.photo, copy, a.out, brand=alib.load_brand()))
