@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "pack_type": "persona",
+  "id": "persona-beta",
+  "identity": {
+    "display_name": "Synthetic Speaker B",
+    "role": "field editor",
+    "description": "A second fictional persona with isolated contract data."
+  },
+  "voice": {
+    "tone": "practical and calm",
+    "topics": ["field notes", "decisions"],
+    "avoid": ["empty slogans"]
+  },
+  "assets": {
+    "files": [{"id": "beta-portrait", "path": "assets/portrait.txt", "kind": "photo", "rights_id": "fixture-only"}]
+  },
+  "rights": {
+    "redistributable": false,
+    "notice": "Synthetic fixture only; no redistribution grant is made.",
+    "licenses": [{
+      "id": "fixture-only",
+      "name": "Synthetic fixture terms",
+      "spdx": "LicenseRef-Fixture-Only",
+      "redistributable": false,
+      "notice": "Use only for local contract tests."
+    }]
+  }
+}
