@@ -17,7 +17,6 @@ async function start(): Promise<void> {
   try {
     await app.listen({ port: PORT, host: HOST })
     app.log.info(`ads-studio BFF/worker listening on ${HOST}:${PORT}`)
-    app.log.info(`tRPC endpoint: http://${HOST}:${PORT}/trpc`)
   } catch (err) {
     app.log.error(err, 'Failed to start ads-studio BFF/worker')
     process.exit(1)
