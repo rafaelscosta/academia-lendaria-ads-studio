@@ -57,6 +57,9 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
   const { store, runner, bus, ownerId, leaseMs } = deps
   const now = deps.now ?? (() => new Date().toISOString())
   const controllers = new Map<string, AbortController>()
+  // Jobs already durably cancelled by this worker but whose child has not unwound
+  // yet — keeps a repeated cancel from emitting a second terminal event.
+  const cancelling = new Set<string>()
 
   return {
     async run(jobId) {
@@ -114,11 +117,16 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           onLog,
         })
         await writes
-        await store.complete(jobId, {
+        // The runner resolved — but it may have IGNORED the abort, and the lease
+        // may have been reclaimed while it ran. Neither the proposal nor the
+        // `done` event may exist unless the store confirms we still own the run.
+        if (controller.signal.aborted) return // `cancel()` already made this terminal.
+        const completed = await store.complete(jobId, ownerId, {
           proposal: result.proposal,
           skillHash: result.skillHash,
           model: result.model,
         })
+        if (!completed) return // Lost the lease: another executor owns this job now.
         bus.publish(jobId, {
           type: 'done',
           payload: {
@@ -132,7 +140,12 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         })
       } catch (error) {
         await writes.catch(() => undefined)
-        if (isLocalSkillRunAbortError(error) || controller.signal.aborted) {
+        // `cancel()` owns the durable transition AND the single terminal event for
+        // an operator cancel — republishing here would double-emit on the stream.
+        if (controller.signal.aborted) return
+        if (isLocalSkillRunAbortError(error)) {
+          // Aborted by something other than `cancel()` (the runner raised it on its
+          // own): nobody has persisted a terminal yet, so close it here — once.
           await store.cancel(jobId, CANCEL_REASON)
           bus.publish(jobId, {
             type: 'error',
@@ -143,27 +156,45 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
               timestamp: now(),
             },
           })
-        } else {
-          const failure: SkillRunJobError = {
-            reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
-            capabilityUnavailable: false,
-          }
-          await store.fail(jobId, failure)
-          bus.publish(jobId, {
-            type: 'error',
-            payload: { jobId, status: 'failed', error: failure, timestamp: now() },
-          })
+          return
         }
+        const failure: SkillRunJobError = {
+          reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
+          capabilityUnavailable: false,
+        }
+        const failed = await store.fail(jobId, ownerId, failure)
+        if (!failed) return // Lost the lease: not ours to fail either.
+        bus.publish(jobId, {
+          type: 'error',
+          payload: { jobId, status: 'failed', error: failure, timestamp: now() },
+        })
       } finally {
         controllers.delete(jobId)
+        cancelling.delete(jobId)
       }
     },
 
     async cancel(jobId) {
       const controller = controllers.get(jobId)
       if (controller) {
-        // In-flight: abort the child. `run()` records the terminal cancel state.
+        // In-flight. The cancel must be DURABLE before we answer the operator: a
+        // runner that ignores its AbortSignal must not be able to resolve later and
+        // land a proposal the operator already rejected. So persist the terminal
+        // FIRST, then abort the child — after this, `store.complete` can no longer
+        // win (the job is no longer `running`), whatever the child does.
+        if (cancelling.has(jobId)) return { ok: true } // Already durably cancelled; do not re-emit.
+        cancelling.add(jobId)
+        await store.cancel(jobId, CANCEL_REASON)
         controller.abort()
+        bus.publish(jobId, {
+          type: 'error',
+          payload: {
+            jobId,
+            status: 'cancelled',
+            error: { reason: CANCEL_REASON, capabilityUnavailable: false },
+            timestamp: now(),
+          },
+        })
         return { ok: true }
       }
       const current = await store.get(jobId)

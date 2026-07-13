@@ -123,15 +123,31 @@ export function createSupabaseSkillRunJobStore(
     return (data as SkillRunJobRow | null) ?? undefined
   }
 
-  /** Persist a computed transition (unguarded — update by id). */
-  async function persist(next: SkillRunJobRecord): Promise<SkillRunJobRow | undefined> {
+  /**
+   * Persist a terminal transition under an owner-aware compare-and-swap.
+   *
+   * The read that built `next` is only a SNAPSHOT: between it and this UPDATE the
+   * operator may have cancelled the run, or a recovery worker may have reclaimed
+   * the lease. So the WHERE carries the live guard (`status = 'running' AND
+   * lease_owner = owner`) — a stale executor's UPDATE then matches ZERO rows and
+   * returns undefined instead of resurrecting a cancelled job as `succeeded` or
+   * stomping the attempt of the worker that now owns the lease. Same guard shape
+   * as claim()/cancel()/startRetry(); linearizable at the DB, not in the process.
+   */
+  async function persistTerminal(
+    next: SkillRunJobRecord,
+    owner: string,
+    op: string,
+  ): Promise<SkillRunJobRecord | undefined> {
     const { data, error } = await table()
       .update(mutableColumns(next))
       .eq('id', next.jobId)
+      .eq('status', 'running')
+      .eq('lease_owner', owner)
       .select(SELECT_COLUMNS)
       .maybeSingle()
-    if (error) throw new Error(`[skill-run-jobs] write failed: ${error.message}`)
-    return (data as SkillRunJobRow | null) ?? undefined
+    if (error) throw new Error(`[skill-run-jobs] ${op} failed: ${error.message}`)
+    return data ? rowToRecord(data as SkillRunJobRow) : undefined
   }
 
   return {
@@ -217,16 +233,22 @@ export function createSupabaseSkillRunJobStore(
       if (error) throw new Error(`[skill-run-jobs] log write failed: ${error.message}`)
     },
 
-    async complete(jobId, completion: SkillRunCompletion) {
+    async complete(jobId, owner, completion: SkillRunCompletion) {
+      // The read is still needed to carry the attempt journal forward; the guard
+      // that actually decides the winner lives in the UPDATE below.
       const row = await readRow(jobId)
-      if (!row) return
-      await persist(computeSkillRunComplete(rowToRecord(row), completion, now()))
+      if (!row) return undefined
+      const next = computeSkillRunComplete(rowToRecord(row), owner, completion, now())
+      if (!next) return undefined
+      return persistTerminal(next, owner, 'complete')
     },
 
-    async fail(jobId, error: SkillRunJobError) {
+    async fail(jobId, owner, error: SkillRunJobError) {
       const row = await readRow(jobId)
-      if (!row) return
-      await persist(computeSkillRunFail(rowToRecord(row), error, now()))
+      if (!row) return undefined
+      const next = computeSkillRunFail(rowToRecord(row), owner, error, now())
+      if (!next) return undefined
+      return persistTerminal(next, owner, 'fail')
     },
 
     async cancel(jobId, reason) {

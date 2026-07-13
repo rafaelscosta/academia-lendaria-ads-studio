@@ -358,7 +358,7 @@ describe('Creative Factory HTTP boundary', () => {
         assets: [{ id: 'asset-1', format: 'feed', width: 1, height: 1, sha256: sha256(PNG), bytes: PNG.length }] }],
     };
     await writeFile(join(batchRoot, 'manifest.json'), JSON.stringify(manifest));
-    await store.complete(job.jobId, { proposal: { summary: 'ok', resultMarkdown: '', artifacts: [], fields: [], questions: [], warnings: [] }, skillHash: 'hash', model: 'test' });
+    await store.complete(job.jobId, 'test-worker', { proposal: { summary: 'ok', resultMarkdown: '', artifacts: [], fields: [], questions: [], warnings: [] }, skillHash: 'hash', model: 'test' });
     const runner: LocalSkillRunner = { async run() { throw new Error('não deveria executar'); } };
     const app = await buildApp({
       campaignRepo: null, skillRunner: runner, skillJobStore: store, localRunnerToken: 'factory-test-token',
