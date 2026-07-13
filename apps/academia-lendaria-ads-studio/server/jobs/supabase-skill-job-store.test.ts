@@ -255,4 +255,39 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(new Map()), { now: () => TS })
     expect(await store.complete('nope', 'worker-a', COMPLETION)).toBeUndefined()
   })
+
+  it('cancel que perde o CAS devolve undefined — nunca o snapshot obsoleto `running`', async () => {
+    const rows = seedRunningRow('worker-a')
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    // complete e cancel correndo: ambos leem o job `running` e ambos computam sua
+    // transição, mas só UM UPDATE guardado casa. O perdedor NÃO pode devolver o
+    // snapshot pré-update — senão o worker publicaria `cancelled` para um job que
+    // o journal registra como `succeeded`.
+    const [completed, cancelled] = await Promise.all([
+      store.complete('job-1', 'worker-a', COMPLETION),
+      store.cancel('job-1', 'cancelado pelo operador'),
+    ])
+
+    const winners = [completed, cancelled].filter(
+      (result): result is SkillRunJobRecord => result !== undefined,
+    )
+    expect(winners).toHaveLength(1)
+    // O cancel jamais devolve um registro não-terminal (o bug: devolvia `running`).
+    expect(cancelled?.status).not.toBe('running')
+    // O estado persistido é exatamente o do vencedor.
+    expect(rows.get('job-1')?.status).toBe(winners[0]?.status)
+  })
+
+  it('cancel de um job já terminal devolve o registro real, sem ressuscitar nem re-rotular', async () => {
+    const rows = seedTerminalRow('succeeded')
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    const result = await store.cancel('job-1', 'cancelado pelo operador')
+
+    // Devolve o que o job REALMENTE é — o chamador vê `succeeded` e não trata isso
+    // como um cancelamento bem-sucedido.
+    expect(result?.status).toBe('succeeded')
+    expect(rows.get('job-1')?.status).toBe('succeeded')
+  })
 })
