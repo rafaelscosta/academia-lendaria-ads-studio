@@ -1,17 +1,15 @@
 /**
  * Fastify app factory for the Ads Studio BFF (+ co-located worker surface).
  *
- * Mirrors the squad-engine topology (Fastify + `@trpc/server` fastify adapter,
- * REUSE — arch §9). In the MVP container (deploy-topology §1: "um container só")
- * the BFF, the SSE progress endpoint and the worker coabit one process.
+ * In the MVP container (deploy-topology §1: "um container só") the BFF, the SSE
+ * progress endpoint and the worker coabit one process.
  *
  * Boundary: this is ONLINE but it is the BFF/worker, NOT the public web host.
- * The Vercel frontend only speaks tRPC/SSE here (AC9); secrets stay backend-only
- * (AC4/NFR10). The public host never executes skills nor holds secrets.
+ * Secrets stay backend-only (AC4/NFR10). The public host never executes skills
+ * nor holds secrets. Toda superfície de job exposta aqui passa pelo boundary
+ * loopback+token de `/api/local/*` (Plano 005).
  *
  * Endpoints:
- *   POST/GET /trpc/*                          → `jobs.*` contract (arch §6.2)
- *   GET      /jobs/:id/stream                 → ads SSE skeleton `job:{jobId}`
  *   POST     /api/local/skills/:id/run        → start durable async skill run → 202+jobId
  *   GET      /api/local/skill-runs/:jobId     → poll projection (fallback)
  *   GET      /api/local/skill-runs/:jobId/stream → SSE snapshot|progress|done|error
@@ -24,14 +22,9 @@
 import Fastify from 'fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import cors from '@fastify/cors'
-import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
-import { appRouter } from './trpc/router.js'
-import { makeCreateContext } from './trpc/context.js'
 import { randomUUID } from 'node:crypto'
 import {
-  createInMemoryJobStore,
   createInMemorySkillRunJobStore,
-  type JobStore,
   type SkillRunJobStore,
 } from './jobs/store.js'
 import { createSupabaseSkillRunJobStore } from './jobs/supabase-skill-job-store.js'
@@ -49,7 +42,6 @@ import {
 import { resolve as resolvePath } from 'node:path'
 import {
   createBackendSupabaseClient,
-  createSupabaseCampaignRepo,
   type CampaignEconomicsRepo,
 } from './lib/campaign-economics-repo.js'
 import { getBffHealth } from './index.js'
@@ -108,13 +100,12 @@ import {
 } from './creative-factory/storage.js'
 
 export interface BuildAppOptions {
-  /** Inject a store (tests); defaults to the in-memory skeleton store. */
-  store?: JobStore
   /**
-   * Inject the Gate#1 campaign/economics repo (STORY-AL-ADS-1.6). When omitted,
-   * the BFF builds a Supabase-backed repo from env; if no DB credentials are
-   * present it stays `null` and `campaign.*` procedures report a treatable
-   * "capability unavailable" (the BFF still boots — NFR9, no mute).
+   * Gate#1 campaign/economics repo (STORY-AL-ADS-1.6). Seu único consumidor era
+   * o contexto tRPC, desmontado no Plano 005; o campo segue aceito (e ignorado)
+   * porque os testes internos o injetam como `null` para bootar sem DB (NFR9).
+   * Reintroduzir uma superfície que o consuma exige identidade autoritativa e
+   * tenant authorization explícitos.
    */
   campaignRepo?: CampaignEconomicsRepo | null
   /** CORS origin for the Vercel frontend. */
@@ -175,7 +166,6 @@ export interface BuildAppOptions {
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
-  const store = options.store ?? createInMemoryJobStore()
   const cohortRepoRoot = options.cohortRepoRoot ?? process.env.COHORT_REPO_ROOT ?? resolvePath(process.cwd(), '../..')
   const projectsRoot = resolvePath(cohortRepoRoot, 'projetos')
   const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
@@ -188,12 +178,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       ? options.localBootstrapService
       : backendSupabase
         ? createLocalBootstrapService(createSupabaseLocalBootstrapStore(backendSupabase))
-        : null
-  const campaignRepo =
-    options.campaignRepo !== undefined
-      ? options.campaignRepo
-      : backendSupabase
-        ? createSupabaseCampaignRepo(backendSupabase)
         : null
   const genericSkillRunner = options.skillRunner !== undefined ? options.skillRunner : createLocalSkillRunnerFromEnv()
   const skillRunner = options.skillRunner !== undefined
@@ -332,16 +316,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(cors, {
     origin: options.corsOrigin || process.env.CORS_ORIGIN || 'http://localhost:5173',
     credentials: true,
-  })
-
-  const createContext = makeCreateContext({ store, campaignRepo })
-
-  await app.register(fastifyTRPCPlugin, {
-    prefix: '/trpc',
-    trpcOptions: {
-      router: appRouter,
-      createContext: ({ req }: { req: FastifyRequest }) => createContext(req),
-    },
   })
 
   // --- Health ---
@@ -1082,28 +1056,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }
     scheduleRun(retried.jobId)
     return reply.status(202).send({ jobId: retried.jobId, attempt: retried.attempt, status: retried.status })
-  })
-
-  // --- Ads jobs SSE skeleton (arch §6.2 — separate job family) --------------
-  // Snapshot da projeção corrente do job ads; a ponte pub/sub viva chega com os
-  // `ads-*` job types. Polling `jobs.get` é o fallback.
-  app.get('/jobs/:jobId/stream', async (req, reply) => {
-    const { jobId } = req.params as { jobId: string }
-    const view = store.view(jobId)
-    if (!view) {
-      return reply.status(404).send({ error: `job ${jobId} not found` })
-    }
-    reply.raw.writeHead(200, {
-      'content-type': 'text/event-stream',
-      'cache-control': 'no-cache',
-      connection: 'keep-alive',
-    })
-    reply.raw.write(`event: snapshot\ndata: ${JSON.stringify(view)}\n\n`)
-    const keepAlive = setInterval(() => {
-      reply.raw.write(`: keep-alive\n\n`)
-    }, 15_000)
-    req.raw.on('close', () => clearInterval(keepAlive))
-    return reply
   })
 
   // --- Recovery on boot (AC5) — reivindica leases expirados sem duplicar -----
