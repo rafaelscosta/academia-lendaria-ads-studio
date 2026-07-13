@@ -185,7 +185,16 @@ export interface SkillRunJobStore {
    * Same owner-aware CAS (and same `undefined` contract) as {@link complete}.
    */
   fail(jobId: string, owner: string, error: SkillRunJobError): Promise<SkillRunJobRecord | undefined>
-  /** Terminal cancel — works from queued OR running; clears lease. */
+  /**
+   * Terminal cancel — works from queued OR running; clears lease.
+   *
+   * Returns the job's REAL post-transition record, or `undefined` when the job is
+   * gone OR a concurrent terminal transition won the race. The returned record is
+   * NOT a promise that the job is cancelled: a job already terminal at read time
+   * comes back with its own status (`succeeded`/`failed`), untouched. Callers MUST
+   * therefore treat only `status === 'cancelled'` as a successful cancel — never
+   * publish a cancelled event on `undefined` or on a different terminal status.
+   */
   cancel(jobId: string, reason?: string): Promise<SkillRunJobRecord | undefined>
   /** Retry a terminal job: increments attempt, resets to `queued`, audits the retry. */
   startRetry(jobId: string): Promise<SkillRunJobRecord | undefined>
@@ -448,6 +457,9 @@ export function createInMemorySkillRunJobStore(
     async cancel(jobId, reason) {
       const record = jobs.get(jobId)
       if (!record) return undefined
+      // Single-threaded: read + write are atomic here, so there is no CAS to miss.
+      // An already-terminal job comes back AS IT IS (its real status) — the caller
+      // is what decides, by checking for `cancelled`.
       const next = computeSkillRunCancel(record, reason, now())
       if (!next) return cloneSkillRun(record)
       jobs.set(jobId, next)

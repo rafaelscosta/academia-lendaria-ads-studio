@@ -20,7 +20,12 @@ import type { LocalSkillRunner, LocalSkillRunStep } from '../local-skill-runner.
 import { isLocalSkillRunAbortError } from '../local-skill-runner.js'
 import type { SkillRunJobStore } from './store.js'
 import type { SkillRunEventBus } from './events.js'
-import { isSkillRunTerminal, type SkillRunJobError, type SkillRunStep } from './types.js'
+import {
+  isSkillRunTerminal,
+  type SkillRunJobError,
+  type SkillRunJobRecord,
+  type SkillRunStep,
+} from './types.js'
 
 export interface SkillRunWorkerDeps {
   store: SkillRunJobStore
@@ -58,8 +63,36 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
   const now = deps.now ?? (() => new Date().toISOString())
   const controllers = new Map<string, AbortController>()
   // Jobs already durably cancelled by this worker but whose child has not unwound
-  // yet — keeps a repeated cancel from emitting a second terminal event.
+  // yet — keeps a repeated cancel from emitting a second terminal event. Only ever
+  // holds a job whose `cancelled` state the store CONFIRMED.
   const cancelling = new Set<string>()
+
+  /** The single terminal cancel event — emitted only once the journal confirms it. */
+  function publishCancelled(jobId: string): void {
+    bus.publish(jobId, {
+      type: 'error',
+      payload: {
+        jobId,
+        status: 'cancelled',
+        error: { reason: CANCEL_REASON, capabilityUnavailable: false },
+        timestamp: now(),
+      },
+    })
+  }
+
+  /**
+   * An honest rejection when the store did NOT hand us a cancelled job: either a
+   * concurrent terminal won the compare-and-swap (`undefined`), or the job was
+   * already terminal under another status. Never reported as a successful cancel.
+   */
+  function rejectCancel(jobId: string, record: SkillRunJobRecord | undefined): SkillRunCancelResult {
+    return {
+      ok: false,
+      reason: record
+        ? `run ${jobId} já está em estado terminal (${record.status})`
+        : `run ${jobId} atingiu um estado terminal concorrente e não pôde ser cancelado`,
+    }
+  }
 
   return {
     async run(jobId) {
@@ -184,17 +217,26 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         // win (the job is no longer `running`), whatever the child does.
         if (cancelling.has(jobId)) return { ok: true } // Already durably cancelled; do not re-emit.
         cancelling.add(jobId)
-        await store.cancel(jobId, CANCEL_REASON)
+        let cancelled: SkillRunJobRecord | undefined
+        try {
+          cancelled = await store.cancel(jobId, CANCEL_REASON)
+        } catch (error) {
+          // The write failed: the operator has NO durable cancel. Release the marker
+          // so a retried POST /cancel is not silently answered with a stale ok.
+          cancelling.delete(jobId)
+          throw error
+        }
+        if (cancelled?.status !== 'cancelled') {
+          // We LOST the race: a terminal transition landed between the store's read
+          // and its guarded UPDATE. The journal says succeeded/failed — so we must
+          // not claim a cancel that never happened. Abort our now-worthless child,
+          // but publish nothing: the transition that won already emitted its event.
+          cancelling.delete(jobId)
+          controller.abort()
+          return rejectCancel(jobId, cancelled)
+        }
         controller.abort()
-        bus.publish(jobId, {
-          type: 'error',
-          payload: {
-            jobId,
-            status: 'cancelled',
-            error: { reason: CANCEL_REASON, capabilityUnavailable: false },
-            timestamp: now(),
-          },
-        })
+        publishCancelled(jobId)
         return { ok: true }
       }
       const current = await store.get(jobId)
@@ -202,17 +244,11 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
       if (isSkillRunTerminal(current.status)) {
         return { ok: false, reason: `run ${jobId} já está em estado terminal (${current.status})` }
       }
-      // Queued but not yet executing on this worker: cancel durably.
-      await store.cancel(jobId, CANCEL_REASON)
-      bus.publish(jobId, {
-        type: 'error',
-        payload: {
-          jobId,
-          status: 'cancelled',
-          error: { reason: CANCEL_REASON, capabilityUnavailable: false },
-          timestamp: now(),
-        },
-      })
+      // Queued but not yet executing on this worker: cancel durably. Same rule as
+      // the in-flight path — the event follows the journal, never the intent.
+      const cancelled = await store.cancel(jobId, CANCEL_REASON)
+      if (cancelled?.status !== 'cancelled') return rejectCancel(jobId, cancelled)
+      publishCancelled(jobId)
       return { ok: true }
     },
 

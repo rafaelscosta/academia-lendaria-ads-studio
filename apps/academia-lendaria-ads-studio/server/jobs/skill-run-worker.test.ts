@@ -212,6 +212,186 @@ describe('skill-run worker', () => {
     expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
   })
 
+  it('um cancel repetido em voo produz exatamente UM evento terminal', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const worker = createSkillRunWorker({
+      store,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+    const first = await worker.cancel(job.jobId)
+    const second = await worker.cancel(job.jobId)
+    gate.resolve()
+    await running
+
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true) // Idempotente: já cancelado de forma durável.
+    expect(events.filter((event) => event.type === 'error')).toHaveLength(1)
+  })
+
+  /**
+   * O `cancel` do store é um compare-and-swap: se uma transição terminal
+   * (complete/fail) vencer entre a leitura e o UPDATE guardado, ele devolve
+   * `undefined`. O worker NÃO pode publicar um `cancelled` que o journal durável
+   * não confirma — o evento segue o journal, nunca a intenção do operador.
+   */
+  it('não publica cancelled quando o cancel perde o CAS para uma transição terminal (em voo)', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    // Store cujo cancel perde a corrida: o run já fechou o job como `succeeded`
+    // entre a leitura e o UPDATE, então o UPDATE guardado bate em zero linhas.
+    const racingStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        await store.complete(jobId, 'worker-a', {
+          proposal: proposalResult('offerbook').proposal,
+          skillHash: 'hash-1',
+          model: 'test-model',
+        })
+        return undefined // CAS miss — nunca o snapshot obsoleto `running`.
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: racingStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+    const result = await worker.cancel(job.jobId)
+    gate.resolve()
+    await running
+
+    // Resposta honesta: o operador NÃO cancelou nada.
+    expect(result.ok).toBe(false)
+    expect(result.reason).toContain('não pôde ser cancelado')
+    // E nenhum evento `cancelled` foi ao stream para um job que o journal diz `succeeded`.
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+    expect((await store.get(job.jobId))?.status).toBe('succeeded')
+  })
+
+  it('não publica cancelled quando o store devolve um terminal diferente (em voo)', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    // O job já era terminal na leitura: o store devolve o registro REAL (`failed`),
+    // sem re-rotular. O worker precisa enxergar isso e não chamar de cancelamento.
+    const failedStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        const record = await store.get(jobId)
+        return record ? { ...record, status: 'failed' } : undefined
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: failedStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+    const result = await worker.cancel(job.jobId)
+    gate.resolve()
+    await running
+
+    expect(result.ok).toBe(false)
+    expect(result.reason).toContain('failed')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+  })
+
+  it('não publica cancelled quando o cancel de um job em fila perde o CAS', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    // Job ainda em `queued` (nenhum controller): o cancel perde o CAS para uma
+    // transição terminal concorrente e devolve `undefined`.
+    const racingStore: SkillRunJobStore = { ...store, async cancel() { return undefined } }
+    const worker = createSkillRunWorker({
+      store: racingStore,
+      runner: successRunner(),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const result = await worker.cancel(job.jobId)
+
+    expect(result.ok).toBe(false)
+    expect(result.reason).toContain('não pôde ser cancelado')
+    expect(events.filter((event) => event.type === 'error')).toHaveLength(0)
+  })
+
+  it('uma falha de persistência no cancel libera o marcador e permite nova tentativa', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    let attempts = 0
+    const flakyStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId, reason) {
+        attempts += 1
+        if (attempts === 1) throw new Error('supabase indisponível')
+        return store.cancel(jobId, reason)
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: flakyStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+
+    // A primeira tentativa estoura: NÃO há cancelamento durável...
+    await expect(worker.cancel(job.jobId)).rejects.toThrow('supabase indisponível')
+    expect((await store.get(job.jobId))?.status).toBe('running')
+
+    // ...e o marcador foi liberado, então um novo POST /cancel de fato cancela.
+    const retry = await worker.cancel(job.jobId)
+    gate.resolve()
+    await running
+
+    expect(retry.ok).toBe(true)
+    expect((await store.get(job.jobId))?.status).toBe('cancelled')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(1)
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
+  })
+
   it('retry creates a new auditable attempt after failure (AC4)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()

@@ -256,6 +256,8 @@ export function createSupabaseSkillRunJobStore(
       if (!row) return undefined
       const record = rowToRecord(row)
       const next = computeSkillRunCancel(record, reason, now())
+      // Already terminal at read time: hand back the REAL record (idempotent) —
+      // never resurrect or relabel it. The caller decides by inspecting `status`.
       if (!next) return record
       const { data, error } = await table()
         .update(mutableColumns(next))
@@ -264,7 +266,11 @@ export function createSupabaseSkillRunJobStore(
         .select(SELECT_COLUMNS)
         .maybeSingle()
       if (error) throw new Error(`[skill-run-jobs] cancel failed: ${error.message}`)
-      return data ? rowToRecord(data as SkillRunJobRow) : record
+      // CAS miss: a terminal transition (complete/fail) landed between our read and
+      // this UPDATE. Returning the stale pre-update snapshot here would be a LIE —
+      // the caller would read a non-terminal record as "cancelled" and publish a
+      // cancelled event for a job the journal records as succeeded/failed.
+      return data ? rowToRecord(data as SkillRunJobRow) : undefined
     },
 
     async startRetry(jobId) {
