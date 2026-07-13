@@ -1,0 +1,27 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "16",
+  "title": "Confiabilidade do acesso local de teste",
+  "status": "Done",
+  "verification_verdict": "PASS",
+  "created": "2026-07-13",
+  "autonomy_level": "AL2",
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Acesso local fixo",
+      "status": "done",
+      "stories": [
+        {
+          "story_id": "16.W1.1",
+          "title": "Credencial fixa e autorreparavel no launcher local",
+          "status": "Done",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": ["9.W1.1", "8.W3.3"]
+        }
+      ]
+    }
+  ]
+}
