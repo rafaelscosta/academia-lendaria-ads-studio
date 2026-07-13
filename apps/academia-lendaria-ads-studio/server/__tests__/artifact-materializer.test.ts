@@ -16,7 +16,10 @@ import {
   ArtifactMaterializerError,
   canonicalizeProjectArtifactPath,
   materializeArtifact,
+  materializeArtifactBundle,
   readSafeArtifactFile,
+  type ArtifactBundleFile,
+  type ArtifactBundleRequest,
   type ArtifactWriteRequest,
 } from '../artifact-materializer.js';
 import { materializeConfinedArtifact } from '../artifact-fs-worker-client.js';
@@ -596,6 +599,188 @@ describe('materializeArtifact — rollback sem corromper o canônico (AC3)', () 
     expect(entries.filter((name) => name.includes('.tmp'))).toEqual([]);
   });
 });
+
+describe('materializeArtifactBundle — publicação atômica de bundle', () => {
+  const BASE = 'criativos/factory/campaign-1/lote-1/final';
+  const PNG = Buffer.from('89504e470d0a1a0a-conteudo-binario', 'utf8');
+
+  function file(relativePath: string, content: string | Buffer): ArtifactBundleFile {
+    return { relativePath, content, expectedHash: sha256hex(content) };
+  }
+
+  function sha256hex(content: string | Buffer): string {
+    return createHash('sha256').update(typeof content === 'string' ? Buffer.from(content, 'utf8') : content).digest('hex');
+  }
+
+  function bundle(overrides: Partial<ArtifactBundleRequest> = {}): ArtifactBundleRequest {
+    return {
+      schemaVersion: ARTIFACT_WRITE_SCHEMA_VERSION,
+      projectSlug: 'cliente-x',
+      basePath: BASE,
+      files: [
+        file(`${BASE}/feed/asset-1.png`, PNG),
+        file(`${BASE}/manifest.json`, '{"batchId":"lote-1"}'),
+        file(`${BASE}/legendas.md`, '## Headline\n\nLegenda.\n'),
+      ],
+      ...overrides,
+    };
+  }
+
+  const finalDir = () => join(projectsRoot, 'cliente-x', BASE);
+
+  it('publica o bundle inteiro de uma vez', async () => {
+    const res = await materializeArtifactBundle(bundle(), { projectsRoot });
+
+    expect(res.outcome).toBe('created');
+    expect(res.basePath).toBe(BASE);
+    expect(res.bytesWritten).toBeGreaterThan(0);
+    expect(res.files.map((entry) => entry.relativePath).sort()).toEqual([
+      `${BASE}/feed/asset-1.png`,
+      `${BASE}/legendas.md`,
+      `${BASE}/manifest.json`,
+    ]);
+    expect(await readFile(join(finalDir(), 'feed', 'asset-1.png'))).toEqual(PNG);
+    expect(await readFile(join(finalDir(), 'manifest.json'), 'utf8')).toBe('{"batchId":"lote-1"}');
+    // Nenhum staging sobrevive à publicação.
+    const { readdir } = await import('node:fs/promises');
+    const siblings = await readdir(join(projectsRoot, 'cliente-x', 'criativos/factory/campaign-1/lote-1'));
+    expect(siblings).toEqual(['final']);
+  });
+
+  it('o mesmo bundle duas vezes é idempotente', async () => {
+    await materializeArtifactBundle(bundle(), { projectsRoot });
+    const second = await materializeArtifactBundle(bundle(), { projectsRoot });
+
+    expect(second.outcome).toBe('idempotent');
+    expect(second.bytesWritten).toBe(0);
+  });
+
+  it('conteúdo divergente devolve conflito sem alterar um byte do destino', async () => {
+    await materializeArtifactBundle(bundle(), { projectsRoot });
+    const divergent = bundle({
+      files: [
+        file(`${BASE}/feed/asset-1.png`, PNG),
+        file(`${BASE}/manifest.json`, '{"batchId":"outro"}'),
+        file(`${BASE}/legendas.md`, '## Headline\n\nLegenda.\n'),
+      ],
+    });
+
+    const res = await materializeArtifactBundle(divergent, { projectsRoot });
+
+    expect(res.outcome).toBe('conflict');
+    expect(res.bytesWritten).toBe(0);
+    expect(await readFile(join(finalDir(), 'manifest.json'), 'utf8')).toBe('{"batchId":"lote-1"}');
+  });
+
+  it('arquivo a menos no bundle não é idempotente', async () => {
+    await materializeArtifactBundle(bundle(), { projectsRoot });
+    const partial = bundle({ files: [file(`${BASE}/manifest.json`, '{"batchId":"lote-1"}')] });
+
+    await expect(materializeArtifactBundle(partial, { projectsRoot })).resolves.toMatchObject({ outcome: 'conflict' });
+  });
+
+  it('arquivo extra no destino não é idempotente', async () => {
+    await materializeArtifactBundle(bundle(), { projectsRoot });
+    await writeFile(join(finalDir(), 'intruso.txt'), 'não declarado', 'utf8');
+
+    const res = await materializeArtifactBundle(bundle(), { projectsRoot });
+
+    expect(res.outcome).toBe('conflict');
+    expect(await readFile(join(finalDir(), 'intruso.txt'), 'utf8')).toBe('não declarado');
+  });
+
+  it('recusa arquivo fora do basePath', async () => {
+    const escaping = bundle({ files: [file('outra/pasta/arquivo.md', 'fora')] });
+
+    await expect(materializeArtifactBundle(escaping, { projectsRoot })).rejects.toMatchObject({ code: 'path-escape' });
+    await expect(stat(join(projectsRoot, 'cliente-x', 'outra'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('recusa path traversal e caminho absoluto antes de qualquer escrita', async () => {
+    for (const relativePath of [`${BASE}/../../../etc/passwd`, '/etc/passwd']) {
+      await expect(
+        materializeArtifactBundle(bundle({ files: [file(relativePath, 'x')] }), { projectsRoot }),
+      ).rejects.toMatchObject({ code: 'invalid-relative-path' });
+    }
+    await expect(stat(join(projectsRoot, 'cliente-x', BASE))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('recusa hash declarado que diverge dos bytes, sem criar o destino', async () => {
+    const tampered = bundle({
+      files: [{ relativePath: `${BASE}/manifest.json`, content: '{"real":true}', expectedHash: sha256hex('{"falso":true}') }],
+    });
+
+    await expect(materializeArtifactBundle(tampered, { projectsRoot })).rejects.toMatchObject({ code: 'hash-mismatch' });
+    await expect(stat(join(projectsRoot, 'cliente-x', BASE))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('recusa destino que é symlink, sem escrever no alvo', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'artifact-bundle-outside-'));
+    try {
+      await mkdir(join(projectsRoot, 'cliente-x', 'criativos/factory/campaign-1/lote-1'), { recursive: true });
+      await symlink(outside, finalDir());
+
+      await expect(materializeArtifactBundle(bundle(), { projectsRoot })).rejects.toMatchObject({ code: 'symlink-escape' });
+
+      expect(await readdirSafe(outside)).toEqual([]);
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('symlink dentro do destino nunca conta como idempotente', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'artifact-bundle-symlink-'));
+    try {
+      await materializeArtifactBundle(bundle(), { projectsRoot });
+      await writeFile(join(outside, 'alvo.md'), 'EXTERNO', 'utf8');
+      await symlink(join(outside, 'alvo.md'), join(finalDir(), 'link.md'));
+
+      await expect(materializeArtifactBundle(bundle(), { projectsRoot })).resolves.toMatchObject({ outcome: 'conflict' });
+      expect(await readFile(join(outside, 'alvo.md'), 'utf8')).toBe('EXTERNO');
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('corrida de bundles idênticos: um cria, os demais são idempotentes', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => materializeArtifactBundle(bundle(), { projectsRoot })),
+    );
+
+    expect(results.filter((res) => res.outcome === 'created')).toHaveLength(1);
+    expect(results.filter((res) => res.outcome === 'idempotent')).toHaveLength(5);
+    expect(await readFile(join(finalDir(), 'manifest.json'), 'utf8')).toBe('{"batchId":"lote-1"}');
+  });
+
+  it('corrida de bundles divergentes: um vence e o outro conflita, sem mistura', async () => {
+    const other = bundle({
+      files: [
+        file(`${BASE}/feed/asset-1.png`, PNG),
+        file(`${BASE}/manifest.json`, '{"batchId":"divergente"}'),
+        file(`${BASE}/legendas.md`, '## Outro\n\nOutra legenda.\n'),
+      ],
+    });
+
+    const results = await Promise.all([
+      materializeArtifactBundle(bundle(), { projectsRoot }),
+      materializeArtifactBundle(other, { projectsRoot }),
+    ]);
+
+    expect(results.filter((res) => res.outcome === 'created')).toHaveLength(1);
+    expect(results.filter((res) => res.outcome === 'conflict')).toHaveLength(1);
+
+    // O destino é inteiramente de um dos dois bundles — nunca uma mistura.
+    const manifest = await readFile(join(finalDir(), 'manifest.json'), 'utf8');
+    const captions = await readFile(join(finalDir(), 'legendas.md'), 'utf8');
+    const winnerIsFirst = manifest === '{"batchId":"lote-1"}';
+    expect(captions).toBe(winnerIsFirst ? '## Headline\n\nLegenda.\n' : '## Outro\n\nOutra legenda.\n');
+  });
+});
+
+async function readdirSafe(path: string): Promise<string[]> {
+  const { readdir } = await import('node:fs/promises');
+  return readdir(path);
+}
 
 describe('materializeArtifact — versão de schema (AC1)', () => {
   it('rejeita schemaVersion não suportada', async () => {
