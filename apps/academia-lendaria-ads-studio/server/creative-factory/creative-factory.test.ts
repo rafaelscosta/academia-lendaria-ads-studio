@@ -240,14 +240,14 @@ describe('Creative Factory storage', () => {
     return join(projectsRoot, 'cliente-x', 'criativos', 'factory', 'campaign-1', batchId, 'final');
   }
 
-  async function stage(options: { status?: 'ready' | 'flagged'; assetIds?: string[] } = {}) {
+  async function stage(options: { status?: 'ready' | 'flagged'; assetIds?: string[]; projectId?: string } = {}) {
     const status = options.status ?? 'ready';
     const assetIds = options.assetIds ?? ['asset-1'];
     const batchRoot = join(runtimeRoot, BATCH_ID);
     await mkdir(join(batchRoot, 'assets'), { recursive: true });
     for (const assetId of assetIds) await writeFile(join(batchRoot, 'assets', `${assetId}.png`), PNG);
     await writeFile(join(batchRoot, 'manifest.json'), JSON.stringify({
-      schemaVersion: '1.0.0', batchId: BATCH_ID, projectId: 'project-1', campaignId: 'campaign-1',
+      schemaVersion: '1.0.0', batchId: BATCH_ID, projectId: options.projectId ?? 'project-1', campaignId: 'campaign-1',
       status: 'ready_for_review', createdAt: '2026-07-11T12:00:00.000Z',
       items: [{
         id: 'creative-1', status, archetype: 'dark_editorial', headline: 'Headline',
@@ -260,8 +260,8 @@ describe('Creative Factory storage', () => {
     return BATCH_ID;
   }
 
-  const promote = (batchId: string) => promoteCreativeFactoryBatch({
-    runtimeRoot, projectsRoot, projectSlug: 'cliente-x', batchId, selectedItemIds: ['creative-1'],
+  const promote = (batchId: string, authoritativeProjectId = 'project-1') => promoteCreativeFactoryBatch({
+    runtimeRoot, projectsRoot, projectSlug: 'cliente-x', batchId, selectedItemIds: ['creative-1'], authoritativeProjectId,
   });
 
   it('promove PNG e legendas de modo idempotente', async () => {
@@ -273,6 +273,23 @@ describe('Creative Factory storage', () => {
     expect(await readFile(join(projectsRoot, 'cliente-x', first.promotedAssets[0]!.relativePath))).toEqual(PNG);
     expect(await readFile(join(projectsRoot, 'cliente-x', first.artifactPath), 'utf8')).toContain('creative-1');
     expect(await readFile(join(projectsRoot, 'cliente-x', first.artifactPath.replace('manifest.json', 'legendas.md')), 'utf8')).toContain('Legenda');
+  });
+
+  it('recusa manifesto vinculado a outro projeto sem publicar nem vazar o manifesto', async () => {
+    const batchId = await stage({ projectId: 'project-2' });
+
+    let error: Error | undefined;
+    try {
+      await promote(batchId, 'project-1');
+    } catch (cause) {
+      error = cause as Error;
+    }
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error!.message).toMatch(/projeto/i);
+    expect(error!.message).not.toContain('project-2');   // nada do manifesto vaza
+    expect(error!.message).not.toContain(root);          // nem paths absolutos
+    await expect(stat(finalRoot())).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('bloqueia gate sinalizado e detecta adulteração do PNG', async () => {
@@ -321,7 +338,10 @@ describe('Creative Factory storage', () => {
 });
 
 describe('Creative Factory HTTP boundary', () => {
-  it('serve o asset autenticado e promove o lote vinculado ao projeto', async () => {
+  const headers = { [LOCAL_RUNNER_TOKEN_HEADER]: 'factory-test-token' };
+
+  /** Cria o job no journal (projectId `project-1`) e escreve o manifesto do lote no runtime. */
+  async function stageJob(manifestProjectId: string) {
     const store = createInMemorySkillRunJobStore();
     const job = await store.create({
       workspaceId: 'workspace-1', projectId: 'project-1', skillId: 'ads-creative-factory',
@@ -332,7 +352,7 @@ describe('Creative Factory HTTP boundary', () => {
     await mkdir(join(batchRoot, 'assets'), { recursive: true });
     await writeFile(join(batchRoot, 'assets', 'asset-1.png'), PNG);
     const manifest = {
-      schemaVersion: '1.0.0', batchId: job.jobId, projectId: 'project-1', campaignId: 'campaign-1',
+      schemaVersion: '1.0.0', batchId: job.jobId, projectId: manifestProjectId, campaignId: 'campaign-1',
       status: 'ready_for_review', createdAt: '2026-07-11T12:00:00.000Z',
       items: [{ id: 'creative-1', status: 'ready', archetype: 'dark_editorial', headline: 'Headline',
         caption: 'Legenda', linkDescription: 'Descrição', cta: 'Saiba mais',
@@ -347,7 +367,11 @@ describe('Creative Factory HTTP boundary', () => {
       campaignRepo: null, skillRunner: runner, skillJobStore: store, localRunnerToken: 'factory-test-token',
       creativeFactoryRuntimeRoot: runtimeRoot, cohortRepoRoot: root, resolveProjectSlug: async () => 'cliente-x', recoverOnBoot: false,
     });
-    const headers = { [LOCAL_RUNNER_TOKEN_HEADER]: 'factory-test-token' };
+    return { app, job };
+  }
+
+  it('serve o asset autenticado e promove o lote vinculado ao projeto', async () => {
+    const { app, job } = await stageJob('project-1');
     try {
       const asset = await app.inject({ method: 'GET', url: `/api/local/creative-factory/batches/${job.jobId}/assets/asset-1`, headers });
       expect(asset.statusCode).toBe(200);
@@ -357,6 +381,21 @@ describe('Creative Factory HTTP boundary', () => {
       expect(promoted.statusCode).toBe(200);
       expect(promoted.json()).toMatchObject({ batchId: job.jobId, promotedAssets: [{ assetId: 'asset-1' }] });
       expect(await readFile(join(projectsRoot, 'cliente-x', promoted.json().artifactPath), 'utf8')).not.toContain(root);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('recusa promoção quando o manifesto aponta para outro projeto que o journal', async () => {
+    const { app, job } = await stageJob('project-2');
+    try {
+      const promoted = await app.inject({ method: 'POST', url: `/api/local/creative-factory/batches/${job.jobId}/promote`, headers, payload: { projectId: 'project-1', selectedItemIds: ['creative-1'] } });
+      expect(promoted.statusCode).toBe(409);
+      expect(promoted.json()).toMatchObject({ code: 'CREATIVE_PROMOTION_REJECTED' });
+      expect(promoted.payload).not.toContain('project-2');   // a resposta não devolve o manifesto
+      expect(promoted.payload).not.toContain(root);
+      const final = join(projectsRoot, 'cliente-x', 'criativos', 'factory', 'campaign-1', job.jobId, 'final');
+      await expect(stat(final)).rejects.toMatchObject({ code: 'ENOENT' });
     } finally {
       await app.close();
     }

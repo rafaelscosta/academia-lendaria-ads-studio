@@ -943,6 +943,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         projectSlug,
         batchId: batch.data.batchId,
         selectedItemIds: body.data.selectedItemIds,
+        authoritativeProjectId: job.projectId,
       })
       return reply.status(200).send(result)
     } catch (error) {
