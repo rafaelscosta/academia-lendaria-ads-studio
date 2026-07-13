@@ -1,7 +1,8 @@
 import { createTrafficPilotFixture, TRAFFIC_PILOT } from '../e2e/fixtures/traffic-pilot/fixture.mjs';
+import { LOCAL_DEMO_OPERATOR } from './ensure-local-demo.mjs';
 
-const DEMO_EMAIL = 'demo@academialendaria.local';
-const DEMO_PASSWORD = 'adsfactory';
+const DEMO_EMAIL = LOCAL_DEMO_OPERATOR.email;
+const DEMO_PASSWORD = LOCAL_DEMO_OPERATOR.password;
 
 const fixture = await createTrafficPilotFixture();
 const listed = await fixture.admin.auth.admin.listUsers({ page: 1, perPage: 1000 });

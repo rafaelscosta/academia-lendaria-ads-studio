@@ -86,6 +86,10 @@ export function codexCliEnvironment(env = process.env) {
   return sanitized;
 }
 
+export function fixedLocalTestLoginEnabled(env = process.env) {
+  return ['1', 'true', 'yes', 'on'].includes(String(env.MARKETING_STUDIO_FIXED_TEST_LOGIN ?? '').trim().toLowerCase());
+}
+
 export function windowsTaskkillArgs(pid, force = false) {
   return ['/PID', String(pid), '/T', ...(force ? ['/F'] : [])];
 }
@@ -357,6 +361,17 @@ function spawnService(command, args, env, logPath) {
   return { pid: child.pid, command, args, logPath };
 }
 
+async function ensureFixedLocalTestLogin() {
+  const result = await runCapture(process.execPath, [resolve(appRoot, 'scripts/ensure-local-demo.mjs')], {
+    cwd: appRoot,
+    env: codexCliEnvironment(),
+    timeoutMs: 60_000,
+  });
+  if (!result.ok) {
+    throw new Error(`Falha ao garantir a conta local de teste: ${redact(result.stderr || result.stdout || result.error)}`);
+  }
+}
+
 async function stop(options = {}) {
   const paths = runtimePaths();
   const state = await readJson(paths.state);
@@ -387,6 +402,10 @@ async function start(options) {
   await mkdir(paths.directory, { recursive: true });
   const previous = await readJson(paths.state);
   if (previous && await ownedProcessAlive(previous.web, previous.repoRoot) && await ownedProcessAlive(previous.bff, previous.repoRoot)) {
+    if (fixedLocalTestLoginEnabled()) {
+      await ensureFixedLocalTestLogin();
+      console.log('Conta local de teste verificada.');
+    }
     console.log(`Marketing Studio já está aberto em http://127.0.0.1:${previous.webPort}`);
     return;
   }
@@ -493,6 +512,13 @@ async function start(options) {
     if (!migrations.ok) throw new Error('As migrations locais não ficaram alinhadas após a atualização.');
     assertNotInterrupted();
 
+    const fixedTestLogin = fixedLocalTestLoginEnabled();
+    if (fixedTestLogin) {
+      console.log('Garantindo conta local de teste...');
+      await ensureFixedLocalTestLogin();
+    }
+    assertNotInterrupted();
+
     const token = randomBytes(32).toString('hex');
     const commonEnv = codexCliEnvironment();
     Object.assign(commonEnv, {
@@ -533,6 +559,7 @@ async function start(options) {
     });
     finalChecks.push(check('bff', 'Motor local', 'ready', `BFF ativo na porta ${options.bffPort}.`));
     finalChecks.push(check('web', 'Interface', 'ready', `Interface ativa na porta ${options.webPort}.`));
+    if (fixedTestLogin) finalChecks.push(check('demo-auth', 'Acesso local de teste', 'ready', 'Conta fixa verificada no banco local.', null, false));
     finalSnapshot = snapshotFrom(finalChecks, options);
     await writeJsonAtomic(paths.readiness, finalSnapshot);
     assertNotInterrupted();

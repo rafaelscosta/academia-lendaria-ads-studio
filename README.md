@@ -33,7 +33,17 @@ npm run studio
 
 O launcher prepara o Supabase local, inicia o BFF e abre a interface em `http://127.0.0.1:5177`.
 
-Para criar os dados locais de demonstracao:
+Para manter a conta de teste fixa neste checkout, crie um `.env` na raiz:
+
+```bash
+MARKETING_STUDIO_FIXED_TEST_LOGIN=true
+```
+
+Com essa flag, todo `npm run studio` cria a conta quando ausente ou restaura a
+senha quando ela tiver sido alterada. O processo e local-only, nao apaga dados e
+nao substitui o fluxo de primeiro acesso em outros checkouts.
+
+Para recriar tambem os dados controlados de demonstracao:
 
 ```bash
 npm run studio:seed-demo
