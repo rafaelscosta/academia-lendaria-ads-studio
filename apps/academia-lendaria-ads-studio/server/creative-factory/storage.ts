@@ -120,8 +120,15 @@ export async function promoteCreativeFactoryBatch(input: {
   projectSlug: string;
   batchId: string;
   selectedItemIds: string[];
+  /** Projeto do journal — a única autoridade. Nunca derive do request body nem do manifesto. */
+  authoritativeProjectId: string;
 }): Promise<CreativePromotionResult> {
   const manifest = await readCreativeFactoryManifest(input.runtimeRoot, input.batchId);
+  // Antes de ler assets ou montar o bundle: o manifesto não pode ser materializado
+  // no slug de outro projeto. A mensagem não revela paths nem conteúdo do manifesto.
+  if (manifest.projectId !== input.authoritativeProjectId) {
+    throw new Error('O lote criativo não pertence ao projeto autoritativo do journal.');
+  }
   const selected = new Set(input.selectedItemIds.map((id) => segmentSchema.parse(id)));
   if (selected.size === 0) throw new Error('Selecione ao menos um criativo aprovado.');
   const items = manifest.items.filter((item) => selected.has(item.id));
