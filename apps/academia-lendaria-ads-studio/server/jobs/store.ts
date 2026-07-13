@@ -170,10 +170,21 @@ export interface SkillRunJobStore {
   renewLease(jobId: string, owner: string, leaseMs: number): Promise<void>
   recordStep(jobId: string, step: SkillRunStep): Promise<void>
   recordLog(jobId: string, line: SkillRunLogLine): Promise<void>
-  /** Terminal success — persists proposal + closes the open attempt + clears lease. */
-  complete(jobId: string, completion: SkillRunCompletion): Promise<void>
-  /** Terminal failure — persists error + closes the open attempt + clears lease. */
-  fail(jobId: string, error: SkillRunJobError): Promise<void>
+  /**
+   * Terminal success — persists proposal + closes the open attempt + clears lease.
+   *
+   * Owner-aware compare-and-swap: only the executor that STILL holds the lease on
+   * a `running` job may close it. Returns the winning record, or `undefined` when
+   * the caller lost the right to close the job (cancelled by the operator, lease
+   * reclaimed by another worker, or already terminal). An `undefined` return MUST
+   * NOT publish a `done` event — the proposal was not persisted.
+   */
+  complete(jobId: string, owner: string, completion: SkillRunCompletion): Promise<SkillRunJobRecord | undefined>
+  /**
+   * Terminal failure — persists error + closes the open attempt + clears lease.
+   * Same owner-aware CAS (and same `undefined` contract) as {@link complete}.
+   */
+  fail(jobId: string, owner: string, error: SkillRunJobError): Promise<SkillRunJobRecord | undefined>
   /** Terminal cancel — works from queued OR running; clears lease. */
   cancel(jobId: string, reason?: string): Promise<SkillRunJobRecord | undefined>
   /** Retry a terminal job: increments attempt, resets to `queued`, audits the retry. */
@@ -262,12 +273,26 @@ export function computeSkillRunRetry(record: SkillRunJobRecord, now: string): Sk
   return next
 }
 
-/** Pure terminal-success transition. */
+/**
+ * True only when `owner` still holds the live execution right on the job: the job
+ * is `running` AND the lease is theirs. This is the single predicate behind every
+ * terminal transition an executor may perform — a job the operator cancelled, or
+ * whose lease another worker reclaimed, fails it and can never be closed by the
+ * stale executor (that is what keeps a disobedient runner from resurrecting a
+ * cancelled run as `succeeded`).
+ */
+function ownsRunningJob(record: SkillRunJobRecord, owner: string): boolean {
+  return record.status === 'running' && record.leaseOwner === owner
+}
+
+/** Pure terminal-success transition. Returns null when `owner` no longer owns the run. */
 export function computeSkillRunComplete(
   record: SkillRunJobRecord,
+  owner: string,
   completion: SkillRunCompletion,
   now: string,
-): SkillRunJobRecord {
+): SkillRunJobRecord | null {
+  if (!ownsRunningJob(record, owner)) return null
   const next = cloneSkillRun(record)
   closeOpenAttempt(next, 'succeeded', undefined, now)
   next.status = 'succeeded'
@@ -281,12 +306,14 @@ export function computeSkillRunComplete(
   return next
 }
 
-/** Pure terminal-failure transition. */
+/** Pure terminal-failure transition. Returns null when `owner` no longer owns the run. */
 export function computeSkillRunFail(
   record: SkillRunJobRecord,
+  owner: string,
   error: SkillRunJobError,
   now: string,
-): SkillRunJobRecord {
+): SkillRunJobRecord | null {
+  if (!ownsRunningJob(record, owner)) return null
   const next = cloneSkillRun(record)
   closeOpenAttempt(next, 'failed', error.reason, now)
   next.status = 'failed'
@@ -400,16 +427,22 @@ export function createInMemorySkillRunJobStore(
       record.updatedAt = now()
     },
 
-    async complete(jobId, completion) {
+    async complete(jobId, owner, completion) {
       const record = jobs.get(jobId)
-      if (!record) return
-      jobs.set(jobId, computeSkillRunComplete(record, completion, now()))
+      if (!record) return undefined
+      const next = computeSkillRunComplete(record, owner, completion, now())
+      if (!next) return undefined
+      jobs.set(jobId, next)
+      return cloneSkillRun(next)
     },
 
-    async fail(jobId, error) {
+    async fail(jobId, owner, error) {
       const record = jobs.get(jobId)
-      if (!record) return
-      jobs.set(jobId, computeSkillRunFail(record, error, now()))
+      if (!record) return undefined
+      const next = computeSkillRunFail(record, owner, error, now())
+      if (!next) return undefined
+      jobs.set(jobId, next)
+      return cloneSkillRun(next)
     },
 
     async cancel(jobId, reason) {

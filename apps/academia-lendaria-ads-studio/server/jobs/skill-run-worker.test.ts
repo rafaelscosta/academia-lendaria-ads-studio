@@ -36,6 +36,35 @@ function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 5))
 }
 
+interface Deferred<T> {
+  promise: Promise<T>
+  resolve: (value: T) => void
+}
+
+/** Um portão que o teste abre no momento exato em que quer a resolução tardia. */
+function deferred<T = void>(): Deferred<T> {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+/**
+ * Runner DESOBEDIENTE: recebe o `AbortSignal`, ignora-o e resolve com sucesso
+ * quando o portão abre. Modela o pior caso real (um child do Codex que não honra
+ * o abort) — é ele quem prova que o terminal do job não depende da cooperação do
+ * runner.
+ */
+function disobedientRunner(gate: Deferred<void>): LocalSkillRunner {
+  return {
+    async run(skillId) {
+      await gate.promise
+      return proposalResult(skillId)
+    },
+  }
+}
+
 function collect(store: SkillRunJobStore) {
   const bus = createSkillRunEventBus()
   const events: SkillRunEvent[] = []
@@ -104,6 +133,83 @@ describe('skill-run worker', () => {
     expect(result.ok).toBe(true)
     const record = await store.get(job.jobId)
     expect(record?.status).toBe('cancelled')
+  })
+
+  it('cancela de forma durável e não conclui um runner que ignora o abort', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const worker = createSkillRunWorker({
+      store,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+    expect(worker.isRunning(job.jobId)).toBe(true)
+
+    const result = await worker.cancel(job.jobId)
+    expect(result.ok).toBe(true)
+    // O cancelamento é DURÁVEL antes de `cancel()` responder ao operador — não
+    // depende de o runner honrar o abort para virar terminal.
+    expect((await store.get(job.jobId))?.status).toBe('cancelled')
+
+    // O runner ignora o abort e resolve com uma proposal VÁLIDA, tarde demais.
+    gate.resolve()
+    await running
+
+    const record = await store.get(job.jobId)
+    expect(record?.status).toBe('cancelled')
+    expect(record?.proposal).toBeNull()
+    expect(record?.leaseOwner).toBeNull()
+    expect(record?.attempts.at(-1)?.status).toBe('cancelled')
+    // Nenhum `done`: o operador rejeitou este run e a proposal nunca é publicada.
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
+    // Exatamente UM evento terminal — `cancel()` publica; o `catch` do run() não republica.
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(1)
+  })
+
+  it('não conclui um job cujo lease foi reivindicado por outro owner (conclusão tardia)', async () => {
+    let clock = Date.parse('2026-07-09T12:00:00.000Z')
+    const store = createInMemorySkillRunJobStore({ now: () => new Date(clock).toISOString() })
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const worker = createSkillRunWorker({
+      store,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+
+    // O lease de worker-a expira; a recuperação entrega o job a worker-b (tentativa #2).
+    clock += 60_000
+    const claimedB = await store.claim(job.jobId, 'worker-b', 30_000)
+    expect(claimedB?.attempt).toBe(2)
+    expect(claimedB?.leaseOwner).toBe('worker-b')
+
+    // worker-a resolve tarde: perdeu o lease, então não pode fechar o job de worker-b.
+    gate.resolve()
+    await running
+
+    const record = await store.get(job.jobId)
+    expect(record?.status).toBe('running')
+    expect(record?.leaseOwner).toBe('worker-b')
+    expect(record?.attempt).toBe(2)
+    expect(record?.proposal).toBeNull()
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
   })
 
   it('retry creates a new auditable attempt after failure (AC4)', async () => {
