@@ -55,6 +55,10 @@ No modo persistente (`VITE_DEMO_AUTH=false`), recrie o projeto piloto e associe 
 npm run studio:seed-demo
 ```
 
+Para garantir somente a conta sem apagar dados, use `npm run studio:ensure-demo`.
+O launcher faz isso automaticamente quando o `.env` da raiz contém
+`MARKETING_STUDIO_FIXED_TEST_LOGIN=true`.
+
 ### Executar uma skill pelo CLI local
 
 O CLI usa o mesmo BFF, journal, Codex autenticado e saga de aprovação do painel. As credenciais e o token local entram apenas por variáveis de ambiente; não use chave da OpenAI.
