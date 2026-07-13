@@ -62,10 +62,13 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
   const { store, runner, bus, ownerId, leaseMs } = deps
   const now = deps.now ?? (() => new Date().toISOString())
   const controllers = new Map<string, AbortController>()
-  // Jobs already durably cancelled by this worker but whose child has not unwound
-  // yet — keeps a repeated cancel from emitting a second terminal event. Only ever
-  // holds a job whose `cancelled` state the store CONFIRMED.
-  const cancelling = new Set<string>()
+  // The in-flight durable-cancel operation per job — NOT a "already cancelled"
+  // marker. A boolean flag here would be a lie: it would have to be set BEFORE the
+  // store round-trip, so a concurrent cancel would read it and answer ok:true while
+  // the persistence is still pending (and may yet fail or lose the CAS). Sharing the
+  // PROMISE instead means every concurrent caller awaits the same durable outcome —
+  // nobody is told "cancelled" before the journal says so.
+  const cancellations = new Map<string, Promise<SkillRunCancelResult>>()
 
   /** The single terminal cancel event — emitted only once the journal confirms it. */
   function publishCancelled(jobId: string): void {
@@ -92,6 +95,51 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         ? `run ${jobId} já está em estado terminal (${record.status})`
         : `run ${jobId} atingiu um estado terminal concorrente e não pôde ser cancelado`,
     }
+  }
+
+  /**
+   * The ONE path that may cancel an in-flight run: it alone calls `store.cancel`,
+   * aborts the child and publishes the terminal event. Concurrent callers never run
+   * a second copy — they await this same promise (see {@link cancellations}), so the
+   * durable outcome is decided exactly once and reported identically to everyone.
+   *
+   * Clears its own map entry when it FAILS or LOSES, so a later POST /cancel can try
+   * again; a successful cancel keeps the entry, which is what makes a repeated cancel
+   * idempotent (answered from the confirmed outcome, without re-emitting the event).
+   */
+  async function runCancellation(
+    jobId: string,
+    controller: AbortController,
+  ): Promise<SkillRunCancelResult> {
+    // Throws propagate: nothing durable happened, so every awaiting caller must see
+    // the failure rather than a fabricated ok.
+    const cancelled = await store.cancel(jobId, CANCEL_REASON)
+    if (cancelled?.status !== 'cancelled') {
+      // Lost the CAS: a terminal transition landed first, so the journal says the job
+      // closed some other way. Abort the now-worthless child, but publish NOTHING —
+      // the transition that won already emitted its own event.
+      controller.abort()
+      return rejectCancel(jobId, cancelled)
+    }
+    controller.abort()
+    publishCancelled(jobId)
+    return { ok: true }
+  }
+
+  function startCancellation(jobId: string, controller: AbortController): Promise<SkillRunCancelResult> {
+    const operation = runCancellation(jobId, controller)
+    cancellations.set(jobId, operation)
+    // Release the slot when the cancel FAILED or LOST, so a later POST /cancel can try
+    // again. A successful cancel keeps its entry — that is what makes a repeated cancel
+    // idempotent (answered from the confirmed outcome, without re-emitting the event).
+    // Registered after `set` so the cleanup can never outrun the insert.
+    void operation.then(
+      (result) => {
+        if (!result.ok) cancellations.delete(jobId)
+      },
+      () => cancellations.delete(jobId),
+    )
+    return operation
   }
 
   return {
@@ -203,7 +251,7 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         })
       } finally {
         controllers.delete(jobId)
-        cancelling.delete(jobId)
+        cancellations.delete(jobId)
       }
     },
 
@@ -215,29 +263,11 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         // land a proposal the operator already rejected. So persist the terminal
         // FIRST, then abort the child — after this, `store.complete` can no longer
         // win (the job is no longer `running`), whatever the child does.
-        if (cancelling.has(jobId)) return { ok: true } // Already durably cancelled; do not re-emit.
-        cancelling.add(jobId)
-        let cancelled: SkillRunJobRecord | undefined
-        try {
-          cancelled = await store.cancel(jobId, CANCEL_REASON)
-        } catch (error) {
-          // The write failed: the operator has NO durable cancel. Release the marker
-          // so a retried POST /cancel is not silently answered with a stale ok.
-          cancelling.delete(jobId)
-          throw error
-        }
-        if (cancelled?.status !== 'cancelled') {
-          // We LOST the race: a terminal transition landed between the store's read
-          // and its guarded UPDATE. The journal says succeeded/failed — so we must
-          // not claim a cancel that never happened. Abort our now-worthless child,
-          // but publish nothing: the transition that won already emitted its event.
-          cancelling.delete(jobId)
-          controller.abort()
-          return rejectCancel(jobId, cancelled)
-        }
-        controller.abort()
-        publishCancelled(jobId)
-        return { ok: true }
+        //
+        // A concurrent cancel joins the SAME operation instead of starting a second
+        // one: it awaits the in-flight promise, so it is answered by the durable
+        // outcome — never by the mere fact that someone else asked first.
+        return cancellations.get(jobId) ?? startCancellation(jobId, controller)
       }
       const current = await store.get(jobId)
       if (!current) return { ok: false, reason: `run ${jobId} não encontrado` }

@@ -392,6 +392,186 @@ describe('skill-run worker', () => {
     expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
   })
 
+  /**
+   * Cancels CONCORRENTES (dois POST /cancel em voo ao mesmo tempo) precisam esperar a
+   * MESMA operação durável. Um marcador booleano não serve: ele teria de ser marcado
+   * ANTES do round-trip do store, e o segundo chamador leria o marcador e receberia
+   * ok:true enquanto a persistência ainda está pendente — podendo ainda falhar ou
+   * perder o CAS. Os testes abaixo bloqueiam o `store.cancel` num deferred justamente
+   * para provar que ninguém é respondido antes do journal confirmar.
+   */
+  it('cancels concorrentes esperam a MESMA operação durável: um store.cancel, um evento', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const persist = deferred()
+    let cancelCalls = 0
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    const blockingStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId, reason) {
+        cancelCalls += 1
+        await persist.promise // A escrita durável fica PENDENTE aqui.
+        return store.cancel(jobId, reason)
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: blockingStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+
+    // Dois cancels concorrentes ENQUANTO a persistência está bloqueada.
+    let firstSettled = false
+    let secondSettled = false
+    const first = worker.cancel(job.jobId).then((result) => ((firstSettled = true), result))
+    const second = worker.cancel(job.jobId).then((result) => ((secondSettled = true), result))
+    await tick()
+
+    // Nenhum dos dois pode ter respondido: ainda NÃO existe cancelamento durável.
+    expect(firstSettled).toBe(false)
+    expect(secondSettled).toBe(false)
+    expect(events.filter((event) => event.type === 'error')).toHaveLength(0)
+
+    persist.resolve()
+    const [a, b] = await Promise.all([first, second])
+    gate.resolve()
+    await running
+
+    expect(a.ok).toBe(true)
+    expect(b.ok).toBe(true)
+    expect(cancelCalls).toBe(1) // Um único caminho persistiu.
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(1)
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
+    expect((await store.get(job.jobId))?.status).toBe('cancelled')
+  })
+
+  it('em CAS loss, TODOS os cancels concorrentes recebem ok:false e nenhum evento sai', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const persist = deferred()
+    let cancelCalls = 0
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    // O cancel bloqueia e então PERDE: um complete venceu entre a leitura e o UPDATE.
+    const losingStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        cancelCalls += 1
+        await persist.promise
+        await store.complete(jobId, 'worker-a', {
+          proposal: proposalResult('offerbook').proposal,
+          skillHash: 'hash-1',
+          model: 'test-model',
+        })
+        return undefined
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: losingStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+
+    let firstSettled = false
+    let secondSettled = false
+    const first = worker.cancel(job.jobId).then((result) => ((firstSettled = true), result))
+    const second = worker.cancel(job.jobId).then((result) => ((secondSettled = true), result))
+    await tick()
+    expect(firstSettled).toBe(false)
+    expect(secondSettled).toBe(false)
+
+    persist.resolve()
+    const [a, b] = await Promise.all([first, second])
+    gate.resolve()
+    await running
+
+    // Ninguém recebe um cancelamento que não aconteceu.
+    expect(a.ok).toBe(false)
+    expect(b.ok).toBe(false)
+    expect(cancelCalls).toBe(1)
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+    expect((await store.get(job.jobId))?.status).toBe('succeeded')
+  })
+
+  it('quando a persistência estoura, TODOS os cancels concorrentes rejeitam e uma nova tentativa executa', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const gate = deferred()
+    const persist = deferred()
+    let cancelCalls = 0
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+
+    const flakyStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId, reason) {
+        cancelCalls += 1
+        if (cancelCalls === 1) {
+          await persist.promise
+          throw new Error('supabase indisponível')
+        }
+        return store.cancel(jobId, reason)
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: flakyStore,
+      runner: disobedientRunner(gate),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    const running = worker.run(job.jobId)
+    await tick()
+
+    // Handlers anexados de imediato — a rejeição compartilhada nunca fica órfã.
+    const first = worker.cancel(job.jobId).then(
+      () => 'resolveu',
+      (error: Error) => error.message,
+    )
+    const second = worker.cancel(job.jobId).then(
+      () => 'resolveu',
+      (error: Error) => error.message,
+    )
+
+    persist.resolve()
+    expect(await first).toBe('supabase indisponível')
+    expect(await second).toBe('supabase indisponível')
+    expect(cancelCalls).toBe(1)
+    // Nada durável aconteceu.
+    expect((await store.get(job.jobId))?.status).toBe('running')
+    expect(events.filter((event) => event.type === 'error')).toHaveLength(0)
+
+    // A operação pendente foi liberada: uma nova tentativa de fato executa.
+    const retry = await worker.cancel(job.jobId)
+    gate.resolve()
+    await running
+
+    expect(retry.ok).toBe(true)
+    expect(cancelCalls).toBe(2)
+    expect((await store.get(job.jobId))?.status).toBe('cancelled')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(1)
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
+  })
+
   it('retry creates a new auditable attempt after failure (AC4)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()
