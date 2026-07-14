@@ -65,8 +65,13 @@ async function browserScenario(browser, name, viewport, save) {
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   await authenticate(page);
   await openBuilder(page);
-  if (!save && await page.getByLabel('Brand pack', { exact: true }).inputValue() !== 'marca-piloto-epic-14') {
-    throw new Error('mobile: novo contexto não retomou o Brand Pack persistido.');
+  if (!save) {
+    await page.waitForFunction(() => {
+      const select = document.querySelector('select[aria-label="Brand pack"]');
+      return select instanceof HTMLSelectElement && select.value === 'marca-piloto-epic-14';
+    }, undefined, { timeout: 15_000 }).catch(() => {
+      throw new Error('mobile: novo contexto não retomou o Brand Pack persistido.');
+    });
   }
   if (save) {
     await page.getByRole('button', { name: 'Salvar e ativar', exact: true }).click();
@@ -106,6 +111,23 @@ async function browserScenario(browser, name, viewport, save) {
   await context.close();
 }
 
+async function waitForPersistedBrandSelection(fixture, packId) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const result = await fixture.admin
+      .from('campaign_plan_revisions')
+      .select('data')
+      .eq('campaign_id', TRAFFIC_PILOT.campaignId)
+      .order('revision', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    if (result.data?.data?.creativeFactorySelection?.brandPackId === packId) return;
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 250));
+  }
+  throw new Error('desktop: seleção do Brand Pack não foi persistida antes do cenário mobile.');
+}
+
 await mkdir(evidenceDir, { recursive: true });
 const fixture = await createTrafficPilotFixture();
 await writeFile(resolve(fixture.projectRoot, 'DESIGN.md'), designFixture, 'utf8');
@@ -120,6 +142,7 @@ if (designArtifact.error) throw designArtifact.error;
 const browser = await chromium.launch({ headless: true });
 try {
   await browserScenario(browser, 'desktop', { width: 1440, height: 1000 }, true);
+  await waitForPersistedBrandSelection(fixture, 'marca-piloto-epic-14');
   await browserScenario(browser, 'mobile', { width: 390, height: 844 }, false);
 } finally {
   await browser.close();

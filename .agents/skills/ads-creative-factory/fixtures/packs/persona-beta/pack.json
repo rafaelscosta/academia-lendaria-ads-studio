@@ -12,8 +12,12 @@
     "topics": ["field notes", "decisions"],
     "avoid": ["empty slogans"]
   },
+  "consent": {
+    "granted": true,
+    "reference": "SYNTHETIC-CONSENT-BETA"
+  },
   "assets": {
-    "files": [{"id": "beta-portrait", "path": "assets/portrait.txt", "kind": "photo", "rights_id": "fixture-only"}]
+    "files": [{"id": "beta-portrait", "path": "assets/portrait.txt", "kind": "photo", "rights_id": "fixture-only", "sha256": "796d73564d743a290d196440b7ce4a4aa42b244425fa0d2654a8dcdc75eed4a4"}]
   },
   "rights": {
     "redistributable": false,

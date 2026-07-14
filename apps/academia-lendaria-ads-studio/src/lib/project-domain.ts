@@ -137,6 +137,9 @@ export interface CampaignPlanRevision {
     brandPackPath?: string;
     personaPackId?: string;
     outputRoot: string;
+    archetypeIds?: string[];
+    catalogHash?: string;
+    extensionPacks?: Array<{ id: string; version: string; path?: string }>;
   };
   creativeFactory?: {
     jobId: string;
@@ -144,6 +147,9 @@ export interface CampaignPlanRevision {
     brandPackPath?: string;
     personaPackId?: string;
     outputRoot: string;
+    archetypeIds?: string[];
+    catalogHash?: string;
+    extensionPacks?: Array<{ id: string; version: string; path?: string }>;
     batchId?: string;
     status: 'queued' | 'running' | 'review' | 'failed' | 'approved';
     manifest?: CreativeFactoryBatchManifest;
@@ -168,6 +174,8 @@ export interface CreativeFactoryBatchManifest {
   productionSkillId?: 'ads-creative-factory' | 'criativos-funil' | 'mockup-produto-funil';
   status: 'ready_for_review';
   createdAt: string;
+  catalogHash?: string;
+  extensionPacks?: Array<{ id: string; version: string }>;
   items: Array<{
     id: string;
     status: 'ready' | 'flagged';

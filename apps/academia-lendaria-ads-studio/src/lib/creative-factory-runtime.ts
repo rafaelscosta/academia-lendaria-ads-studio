@@ -6,12 +6,17 @@ export interface CreativeFactoryExecutionContract {
   schema_version: typeof CREATIVE_FACTORY_CONTRACT_VERSION;
   brand_pack: { id: string; path?: string };
   persona_pack?: { id: string; path?: string };
+  extension_packs: Array<{ id: string; version: string; path?: string }>;
+  catalog_hash?: string;
   output_root: string;
 }
 
 export function makeCreativeFactoryContract(input: CreativeFactoryExecutionContract): CreativeFactoryExecutionContract {
   if (!input.brand_pack.id || !input.output_root || input.output_root.startsWith('/') || input.output_root.split('/').includes('..')) {
     throw new Error('Creative Factory exige brand_pack e output_root relativo e explícito.');
+  }
+  if (input.extension_packs.length > 0 && !/^[a-f0-9]{64}$/.test(input.catalog_hash ?? '')) {
+    throw new Error('Extension Packs exigem catalog_hash válido e persistido.');
   }
   return { ...input, schema_version: CREATIVE_FACTORY_CONTRACT_VERSION };
 }
@@ -38,6 +43,52 @@ export async function listCreativePacks(type: 'brand' | 'persona', projectId?: s
     throw new Error('Catálogo de packs incompatível.');
   }
   return payload.packs;
+}
+
+export interface CreativeCatalogPack {
+  id: string;
+  version: string;
+  path?: string;
+}
+
+export interface CreativeCatalogEntity {
+  id: string;
+  entityType: 'archetypes' | 'mechanisms' | 'ugc_scenes' | 'variations' | 'references' | 'gate_profiles';
+  label: string;
+  origin: 'builtin' | 'extension';
+  packId: string;
+  packVersion: string;
+  rendererMode?: 'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic';
+  theme?: 'dark' | 'light' | 'native';
+  formats: string[];
+  requiredFields: string[];
+  compatibleMechanisms: string[];
+  compatibleArchetypes: string[];
+  internalVariants: string[];
+  gateProfile?: string;
+  needsPersona: boolean;
+  availability: 'available' | 'requires_authorization';
+  blockedReason?: string;
+}
+
+export interface CreativeCatalogSnapshot {
+  schemaVersion: '1.0.0';
+  factoryVersion: string;
+  catalogHash: string;
+  packs: CreativeCatalogPack[];
+  entities: CreativeCatalogEntity[];
+}
+
+export async function readCreativeCatalog(projectId?: string): Promise<CreativeCatalogSnapshot> {
+  const query = new URLSearchParams();
+  if (projectId) query.set('projectId', projectId);
+  const response = await fetch(`${baseUrl()}/api/local/creative-factory/catalog?${query}`);
+  if (!response.ok) throw new Error(await readError(response));
+  const payload = await response.json() as CreativeCatalogSnapshot;
+  if (payload.schemaVersion !== '1.0.0' || !/^[a-f0-9]{64}$/.test(payload.catalogHash) || !Array.isArray(payload.entities)) {
+    throw new Error('Catálogo criativo incompatível.');
+  }
+  return payload;
 }
 
 export interface BrandPackBuildInput {

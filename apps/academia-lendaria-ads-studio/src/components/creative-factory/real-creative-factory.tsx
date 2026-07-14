@@ -9,11 +9,14 @@ import {
   manifestFromProposal,
   previewBrandPack,
   promoteCreativeBatch,
+  readCreativeCatalog,
   saveBrandPack,
   type BrandPackBuildInput,
   type BrandPackPreviewResponse,
   type CreativePromotionResponse,
   type CreativePackOption,
+  type CreativeCatalogEntity,
+  type CreativeCatalogSnapshot,
 } from '@/lib/creative-factory-runtime';
 import {
   cancelSkillRun,
@@ -23,18 +26,17 @@ import {
   type SkillRunStepView,
 } from '@/lib/skill-runtime';
 
-const ARCHETYPES = [
-  ['dark_editorial', 'Editorial escuro'],
-  ['light_clean', 'Clean claro'],
-  ['person_authority', 'Autoridade'],
-  ['mockup_product', 'Mockup'],
-  ['ugc_native', 'UGC nativo'],
-  ['didactic_compare', 'Comparativo'],
-] as const;
-
-type CreativeArchetype = (typeof ARCHETYPES)[number][0];
 type CreativeFormat = 'feed' | 'story' | 'square';
-type PersistedFactorySelection = { brandPackId?: string; brandPackPath?: string; personaPackId?: string; outputRoot?: string };
+type PersistedFactorySelection = {
+  brandPackId?: string;
+  brandPackPath?: string;
+  personaPackId?: string;
+  outputRoot?: string;
+  archetypeIds?: string[];
+  catalogHash?: string;
+  extensionPacks?: Array<{ id: string; version: string; path?: string }>;
+};
+type SavedFactorySelection = PersistedFactorySelection & { brandPackId: string; outputRoot: string };
 
 export function RealCreativeFactory(props: {
   projectId: string;
@@ -46,15 +48,18 @@ export function RealCreativeFactory(props: {
   onSave: (patch: Partial<CampaignPlanRevision>, immediate?: boolean) => void;
   onPromoted: (response: CreativePromotionResponse) => string;
 }) {
-  const [formats, setFormats] = useState<CreativeFormat[]>(['feed', 'story']);
-  const [archetypes, setArchetypes] = useState<CreativeArchetype[]>(['dark_editorial', 'didactic_compare']);
-  const [variants, setVariants] = useState(1);
   const persistedSelection = (props.plan.creativeFactorySelection ?? props.plan.creativeFactory ?? {}) as PersistedFactorySelection;
+  const [formats, setFormats] = useState<CreativeFormat[]>(['feed', 'story']);
+  const [archetypes, setArchetypes] = useState<string[]>(persistedSelection.archetypeIds ?? []);
+  const [variants, setVariants] = useState(1);
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
   const [brandPackPath, setBrandPackPath] = useState(persistedSelection.brandPackPath ?? '');
   const [personaPackId, setPersonaPackId] = useState(persistedSelection.personaPackId ?? '');
   const [brandPacks, setBrandPacks] = useState<CreativePackOption[]>([]);
   const [personaPacks, setPersonaPacks] = useState<CreativePackOption[]>([]);
+  const [catalog, setCatalog] = useState<CreativeCatalogSnapshot | null>(null);
+  const [catalogBusy, setCatalogBusy] = useState(true);
+  const [catalogRevision, setCatalogRevision] = useState(0);
   const [outputRoot] = useState(persistedSelection.outputRoot ?? 'criativos/factory');
   const [cta, setCta] = useState('Saiba mais');
   const [linkDescription, setLinkDescription] = useState('');
@@ -72,6 +77,14 @@ export function RealCreativeFactory(props: {
   const onSaveRef = useRef(props.onSave);
   const jobId = factory?.jobId;
   const factoryStatus = factory?.status;
+  const archetypeOptions = useMemo(
+    () => catalog?.entities.filter((entity): entity is CreativeCatalogEntity => entity.entityType === 'archetypes') ?? [],
+    [catalog],
+  );
+  const selectedArchetypes = useMemo(
+    () => archetypeOptions.filter((entity) => archetypes.includes(entity.id)),
+    [archetypeOptions, archetypes],
+  );
 
   useEffect(() => {
     factoryRef.current = factory;
@@ -79,20 +92,48 @@ export function RealCreativeFactory(props: {
   }, [factory, props.onSave]);
 
   useEffect(() => {
+    setBrandPackId(persistedSelection.brandPackId ?? '');
+    setBrandPackPath(persistedSelection.brandPackPath ?? '');
+    setPersonaPackId(persistedSelection.personaPackId ?? '');
+    if (persistedSelection.archetypeIds) setArchetypes(persistedSelection.archetypeIds);
+  }, [
+    persistedSelection.brandPackId,
+    persistedSelection.brandPackPath,
+    persistedSelection.personaPackId,
+    persistedSelection.archetypeIds,
+  ]);
+
+  useEffect(() => {
     let active = true;
-    Promise.all([listCreativePacks('brand', props.projectId), listCreativePacks('persona', props.projectId)])
-      .then(([brands, personas]) => {
+    setCatalogBusy(true);
+    Promise.all([
+      listCreativePacks('brand', props.projectId),
+      listCreativePacks('persona', props.projectId),
+      readCreativeCatalog(props.projectId),
+    ])
+      .then(([brands, personas, nextCatalog]) => {
         if (!active) return;
         setBrandPacks(brands);
         setPersonaPacks(personas);
+        setCatalog(nextCatalog);
+        const available = nextCatalog.entities.filter((entity) =>
+          entity.entityType === 'archetypes' && entity.availability === 'available');
+        setArchetypes((current) => {
+          const retained = current.filter((id) => nextCatalog.entities.some((entity) => entity.entityType === 'archetypes' && entity.id === id));
+          return retained.length > 0 ? retained : available.slice(0, 2).map((entity) => entity.id);
+        });
         const persisted = brands.find((pack) => pack.id === persistedSelection.brandPackId);
         if (persisted?.path) setBrandPackPath(persisted.path);
+        if (persistedSelection.catalogHash && persistedSelection.catalogHash !== nextCatalog.catalogHash) {
+          setError('O catálogo mudou desde a última seleção. Revise os arquétipos e gere uma nova versão do lote.');
+        }
       })
       .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : 'Não foi possível listar os packs.');
-      });
+        if (active) setError(caught instanceof Error ? caught.message : 'Não foi possível carregar o catálogo criativo.');
+      })
+      .finally(() => { if (active) setCatalogBusy(false); });
     return () => { active = false; };
-  }, [props.projectId, persistedSelection.brandPackId]);
+  }, [props.projectId, persistedSelection.brandPackId, persistedSelection.catalogHash, catalogRevision]);
 
   useEffect(() => {
     if (!jobId || !factoryStatus || !['queued', 'running'].includes(factoryStatus)) return;
@@ -149,16 +190,31 @@ export function RealCreativeFactory(props: {
     && Boolean(artifact.content)
     && (artifact.artifactType === 'design' || /(?:^|\/)DESIGN\.md$/i.test(artifact.path))), [props.artifacts]);
 
+  function selectionPatch(overrides: Partial<PersistedFactorySelection> = {}): SavedFactorySelection {
+    const has = (key: keyof PersistedFactorySelection) => Object.prototype.hasOwnProperty.call(overrides, key);
+    return {
+      brandPackId: overrides.brandPackId ?? brandPackId,
+      brandPackPath: has('brandPackPath') ? overrides.brandPackPath : brandPackPath || undefined,
+      personaPackId: has('personaPackId') ? overrides.personaPackId : personaPackId || undefined,
+      outputRoot,
+      archetypeIds: overrides.archetypeIds ?? archetypes,
+      catalogHash: catalog?.catalogHash,
+      extensionPacks: catalog?.packs,
+    };
+  }
+
   function selectBrandPack(id: string) {
     const selectedPack = brandPacks.find((pack) => pack.id === id);
     setBrandPackId(id);
     setBrandPackPath(selectedPack?.path ?? '');
-    if (id) props.onSave({ creativeFactorySelection: {
-      brandPackId: id,
-      brandPackPath: selectedPack?.path,
-      personaPackId: personaPackId || undefined,
-      outputRoot,
-    } });
+    if (id) props.onSave({ creativeFactorySelection: selectionPatch({
+      brandPackId: id, brandPackPath: selectedPack?.path,
+    }) });
+  }
+
+  function selectPersonaPack(id: string) {
+    setPersonaPackId(id);
+    props.onSave({ creativeFactorySelection: selectionPatch({ personaPackId: id || undefined }) });
   }
 
   async function brandPackInput(): Promise<BrandPackBuildInput> {
@@ -203,10 +259,7 @@ export function RealCreativeFactory(props: {
       setBrandPreview(saved);
       setBuilderOpen(false);
       props.onSave({ creativeFactorySelection: {
-        brandPackId: option.id,
-        brandPackPath: option.path,
-        personaPackId: personaPackId || undefined,
-        outputRoot,
+        ...selectionPatch({ brandPackId: option.id, brandPackPath: option.path }),
       } }, true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Não foi possível salvar o Brand Pack.');
@@ -219,13 +272,20 @@ export function RealCreativeFactory(props: {
     setFormats((current) => current.includes(format) ? current.filter((item) => item !== format) : [...current, format]);
   }
 
-  function toggleArchetype(archetype: CreativeArchetype) {
-    setArchetypes((current) => current.includes(archetype) ? current.filter((item) => item !== archetype) : [...current, archetype]);
+  function toggleArchetype(archetype: CreativeCatalogEntity) {
+    if (archetype.availability !== 'available' && !personaPackId) return;
+    setArchetypes((current) => {
+      const next = current.includes(archetype.id)
+        ? current.filter((item) => item !== archetype.id)
+        : [...current, archetype.id];
+      props.onSave({ creativeFactorySelection: selectionPatch({ archetypeIds: next }) });
+      return next;
+    });
   }
 
   async function generate() {
-    const requiresPersonaPack = archetypes.some((archetype) => archetype === 'person_authority' || archetype === 'ugc_native');
-    if (!brandPackId || (requiresPersonaPack && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()) return;
+    const requiresPersonaPack = selectedArchetypes.some((archetype) => archetype.needsPersona);
+    if (!catalog || !brandPackId || (requiresPersonaPack && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()) return;
     setBusy(true);
     setError(null);
     try {
@@ -233,6 +293,8 @@ export function RealCreativeFactory(props: {
         schema_version: '1.0.0',
         brand_pack: { id: brandPackId, ...(brandPackPath ? { path: brandPackPath } : {}) },
         ...(personaPackId ? { persona_pack: { id: personaPackId } } : {}),
+        extension_packs: catalog.packs.map(({ id, version, path }) => ({ id, version, ...(path ? { path } : {}) })),
+        catalog_hash: catalog.catalogHash,
         output_root: outputRoot,
       });
       const started = await startSkillRun('ads-creative-factory', {
@@ -262,12 +324,8 @@ export function RealCreativeFactory(props: {
       props.onSave({ creativeFactory: {
         jobId: started.jobId, status: 'queued', selectedItemIds: [], brandPackId,
         brandPackPath: brandPackPath || undefined, personaPackId: personaPackId || undefined, outputRoot,
-      }, creativeFactorySelection: {
-        brandPackId,
-        brandPackPath: brandPackPath || undefined,
-        personaPackId: personaPackId || undefined,
-        outputRoot,
-      } });
+        archetypeIds: archetypes, catalogHash: catalog.catalogHash, extensionPacks: catalog.packs,
+      }, creativeFactorySelection: selectionPatch() });
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Não foi possível iniciar a geração.';
       setBusy(false);
@@ -328,13 +386,19 @@ export function RealCreativeFactory(props: {
             <label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => selectBrandPack(event.target.value)}><option value="">Selecione um pack</option>{brandPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : pack.source === 'project' ? ' (projeto)' : ''}</option>)}</select></label>
             <Button type="button" variant="outline" onClick={() => setBuilderOpen((current) => !current)}><Icon name={builderOpen ? 'xmark' : 'plus'} size={13} /> {builderOpen ? 'Fechar' : 'Criar pack'}</Button>
           </fieldset>
-          <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => setPersonaPackId(event.target.value)}><option value="">Nenhum — sem likeness</option>{personaPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
+          <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => selectPersonaPack(event.target.value)}><option value="">Nenhum — sem likeness</option>{personaPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
           <label><span>Raiz de saída</span><input className="al-input" value={outputRoot} readOnly aria-label="Raiz de saída" /></label>
+          <div role="status" aria-live="polite" className="cms-catalog-status">
+            {catalogBusy ? 'Carregando catálogo criativo...' : catalog
+              ? `Catálogo ${catalog.catalogHash.slice(0, 12)} · factory ${catalog.factoryVersion} · ${catalog.packs.length} extensão(ões)`
+              : 'Catálogo criativo indisponível.'}
+            {!catalogBusy && !catalog ? <Button type="button" variant="outline" onClick={() => setCatalogRevision((value) => value + 1)}>Tentar novamente</Button> : null}
+          </div>
           <fieldset><legend>Formatos</legend><div>{(['feed', 'story', 'square'] as const).map((format) => <label key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /> <span>{format}</span></label>)}</div></fieldset>
-          <fieldset><legend>Arquétipos</legend><div>{ARCHETYPES.map(([id, label]) => {
-            const requiresAuthorization = id === 'person_authority' || id === 'ugc_native';
-            return <label key={id} title={requiresAuthorization ? 'Disponível via CLI com pack de persona e autorização verificável.' : undefined}><input type="checkbox" disabled={requiresAuthorization} checked={archetypes.includes(id)} onChange={() => toggleArchetype(id)} /> <span>{label}{requiresAuthorization ? ' (requer autorização)' : ''}</span></label>;
-          })}</div></fieldset>
+          <fieldset><legend>Arquétipos do catálogo</legend><div>{archetypeOptions.map((archetype) => {
+            const blocked = archetype.needsPersona && !personaPackId;
+            return <label key={archetype.id} title={blocked ? archetype.blockedReason : `${archetype.packId}@${archetype.packVersion}`}><input type="checkbox" disabled={blocked} checked={archetypes.includes(archetype.id)} onChange={() => toggleArchetype(archetype)} /> <span>{archetype.label} <small>{archetype.packId}@{archetype.packVersion}{blocked ? ' · requer autorização' : ''}</small></span></label>;
+          })}{!catalogBusy && archetypeOptions.length === 0 ? <p>Nenhum arquétipo disponível. Valide os packs pelo CLI e recarregue.</p> : null}</div></fieldset>
           <label><span>Variações por arquétipo</span><select className="al-input" value={variants} onChange={(event) => setVariants(Number(event.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
           <label><span>CTA</span><input className="al-input" value={cta} maxLength={80} onChange={(event) => setCta(event.target.value)} /></label>
           <label><span>Descrição do link</span><input className="al-input" value={linkDescription} maxLength={180} onChange={(event) => setLinkDescription(event.target.value)} placeholder="Opcional" /></label>
@@ -366,7 +430,7 @@ export function RealCreativeFactory(props: {
         {steps.length > 0 ? <div className="cms-factory-progress">{steps.map((step) => <span key={step.id} className={`is-${step.status}`}><Icon name={step.status === 'done' ? 'check' : 'refresh'} size={13} /> {step.label}</span>)}</div> : null}
         {error ? <div className="cms-inline-error">{error}</div> : null}
         <div className="cms-factory-actions">
-          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || !brandPackId || (archetypes.some((archetype) => archetype === 'person_authority' || archetype === 'ugc_native') && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={!brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
+          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || !catalog || !brandPackId || (selectedArchetypes.some((archetype) => archetype.needsPersona) && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={!brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
           {busy && factory?.jobId ? <Button variant="outline" onClick={() => void cancel()}>Cancelar</Button> : null}
         </div>
       </section>

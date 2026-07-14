@@ -18,22 +18,22 @@ import { sanitizeCodexEnv } from '../local-runner-security.js';
 import {
   CREATIVE_FACTORY_CONTRACT_VERSION,
   creativeFactoryExecutionContractSchema,
+  creativeExtensionPackRefSchema,
   creativePackRefSchema,
 } from './contract.js';
+import {
+  createCreativeCatalogService,
+  type CreativeCatalogEntity,
+  type CreativeCatalogPack,
+} from './catalog.js';
 
 export const CREATIVE_FACTORY_SKILL_ID = 'ads-creative-factory';
 
 export const creativeFormatSchema = z.enum(['feed', 'story', 'square']);
-export const creativeArchetypeSchema = z.enum([
-  'dark_editorial',
-  'light_clean',
-  'person_authority',
-  'mockup_product',
-  'ugc_native',
-  'didactic_compare',
-]);
+export const creativeArchetypeSchema = z.string()
+  .regex(/^(?:[a-z0-9][a-z0-9._-]{1,95}|[a-z0-9][a-z0-9-]{1,31}\.[a-z0-9][a-z0-9._-]{1,63})$/);
 
-const creativePersonaSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{1,63}$/);
+const creativePersonaSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/);
 
 export const likenessAuthorizationSchema = z.object({
   persona: creativePersonaSchema,
@@ -96,6 +96,8 @@ export interface CreativeFactoryPublicManifest {
   status: 'ready_for_review';
   createdAt: string;
   outputRoot: string;
+  catalogHash: string;
+  extensionPacks: CreativeCatalogPack[];
   items: CreativeFactoryItem[];
 }
 
@@ -115,6 +117,8 @@ interface RawManifestItem extends Record<string, unknown> {
 }
 
 interface RawManifest {
+  catalog_hash?: string;
+  extension_packs?: Array<Record<string, unknown>>;
   hooks?: RawManifestItem[];
 }
 
@@ -139,8 +143,11 @@ function sha256(buffer: Buffer | string): string {
   return createHash('sha256').update(buffer).digest('hex');
 }
 
-function assertLikenessAuthorizations(context: CreativeFactoryContext): void {
-  const requiresPerson = context.archetypes.some((archetype) => ['person_authority', 'ugc_native'].includes(archetype));
+function assertLikenessAuthorizations(
+  context: CreativeFactoryContext,
+  archetypes: CreativeCatalogEntity[],
+): void {
+  const requiresPerson = archetypes.some((archetype) => archetype.needsPersona);
   if (!requiresPerson) return;
   if (!context.persona_pack) throw new Error('Arquétipo com pessoa exige persona_pack explícito. Selecione um pack de persona e tente novamente.');
   if (context.personas.length === 0) throw new Error('Arquétipo com pessoa exige ao menos uma persona autorizada.');
@@ -432,6 +439,40 @@ function legacyPersonaContract(id: string): Record<string, unknown> {
 }
 
 interface StagedPack { id: string; type: 'brand' | 'persona'; root: string; runtimePath: string; contractPath: string; versioned: boolean; }
+interface StagedExtensionPack { id: string; version: string; root: string; campaignPath: string; }
+
+async function stageExtensionPack(
+  repoRoot: string,
+  ref: z.infer<typeof creativeExtensionPackRefSchema>,
+  batchRoot: string,
+  pythonPath: string,
+): Promise<StagedExtensionPack> {
+  const sourceRoot = await findPackRoot(repoRoot, ref);
+  const destination = resolve(batchRoot, 'packs', 'extensions', ref.id);
+  await mkdir(resolve(batchRoot, 'packs', 'extensions'), { recursive: true });
+  await cp(sourceRoot, destination, { recursive: true, force: true });
+  const manifest = JSON.parse(await readFile(resolve(destination, 'pack.json'), 'utf8')) as Record<string, unknown>;
+  if (manifest.id !== ref.id || manifest.version !== ref.version || manifest.pack_type !== 'creative-extension') {
+    throw new Error(`Extension Pack ${ref.id} não corresponde ao id, versão ou tipo selecionado.`);
+  }
+  const doctor = resolve(repoRoot, '.claude/skills/ads-creative-factory/scripts/doctor.py');
+  try {
+    await execFileAsync(
+      pythonPath,
+      [doctor, '--json', '--pack-only', '--extension-pack', destination],
+      { cwd: repoRoot, timeout: 15_000, maxBuffer: 256_000 },
+    );
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Extension Pack ${ref.id} recusado pelo contrato 2.2: ${detail.slice(-1_000)}`);
+  }
+  return {
+    id: ref.id,
+    version: ref.version,
+    root: destination,
+    campaignPath: `packs/extensions/${ref.id}`,
+  };
+}
 
 async function stageExplicitPack(
   repoRoot: string,
@@ -533,7 +574,6 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     const batchId = options.attempt && options.attempt > 1 ? `${jobId}-a${options.attempt}` : jobId;
     const context = creativeFactoryContextSchema.parse(input.context?.creativeFactory);
     const skillRoot = resolve(this.repoRoot, '.claude/skills/ads-creative-factory');
-    assertLikenessAuthorizations(context);
     const instructions = await readFile(resolve(skillRoot, 'SKILL.md'), 'utf8');
     const batchRoot = resolve(this.runtimeRoot, batchId);
     const outputRoot = resolve(batchRoot, 'output');
@@ -545,12 +585,37 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     const persona = context.persona_pack
       ? await stageExplicitPack(this.repoRoot, context.persona_pack, 'persona', batchRoot, this.pythonPath)
       : undefined;
+    const extensions = await Promise.all(context.extension_packs.map((pack) =>
+      stageExtensionPack(this.repoRoot, pack, batchRoot, this.pythonPath)));
+    const catalog = await createCreativeCatalogService({
+      repoRoot: this.repoRoot,
+      skillRoot,
+      pythonPath: this.pythonPath,
+    }).resolveExplicit(extensions.map((pack) => pack.root));
+    if (extensions.length > 0 && !context.catalog_hash) {
+      throw new Error('Extension Packs exigem catalog_hash persistido pela seleção do painel.');
+    }
+    if (context.catalog_hash && context.catalog_hash !== catalog.catalogHash) {
+      throw new Error('O catálogo mudou desde a seleção. Recarregue e crie uma nova versão do lote.');
+    }
+    const archetypeCatalog = new Map(
+      catalog.entities
+        .filter((entity) => entity.entityType === 'archetypes')
+        .map((entity) => [entity.id, entity]),
+    );
+    const selectedArchetypes = context.archetypes.map((id) => {
+      const archetype = archetypeCatalog.get(id);
+      if (!archetype) throw new Error(`Arquétipo ${id} não existe no catálogo ${catalog.catalogHash.slice(0, 12)}.`);
+      return archetype;
+    });
+    assertLikenessAuthorizations(context, selectedArchetypes);
     await mkdir(assetRoot, { recursive: true });
 
     const mechanisms = ['visual_metaphor_object', 'listicle_number', 'authority_founder', 'system_network', 'bold_question', 'comparative_split'];
     const campaign = {
       campaign: campaignSlug,
       brand_id: brand.id,
+      extension_packs: extensions.map((pack) => pack.campaignPath),
       params: {
         primary_axis: 'archetype',
         variants_per_hook: context.variants * context.archetypes.length,
@@ -558,6 +623,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
         formats: [...new Set(context.formats)],
         archetypes: [...new Set(context.archetypes)],
         personas: persona?.versioned ? [persona.contractPath] : context.personas,
+        catalog_hash_expected: catalog.catalogHash,
         concurrency: Math.min(3, context.archetypes.length),
         promote_anchors: false,
       },
@@ -603,6 +669,9 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
 
       const rawManifestPath = resolve(outputRoot, campaignSlug, 'manifest.json');
       const raw = JSON.parse(await readFile(rawManifestPath, 'utf8')) as RawManifest;
+      if (raw.catalog_hash !== catalog.catalogHash) {
+        throw new Error('Manifesto da factory diverge do catalog_hash validado pelo painel.');
+      }
       const items: CreativeFactoryItem[] = [];
       for (const [index, item] of (raw.hooks ?? []).entries()) {
         const id = safeSegment(String(item.id ?? `creative-${index + 1}`), `creative-${index + 1}`);
@@ -654,6 +723,8 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
         status: 'ready_for_review',
         createdAt: new Date().toISOString(),
         outputRoot: context.output_root,
+        catalogHash: catalog.catalogHash,
+        extensionPacks: extensions.map(({ id, version }) => ({ id, version })),
         items,
       };
       const manifestContent = JSON.stringify(manifest, null, 2);
@@ -673,6 +744,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
           { key: 'batchId', value: batchId },
           { key: 'generatedItems', value: String(items.length) },
           { key: 'contractVersion', value: CREATIVE_FACTORY_CONTRACT_VERSION },
+          { key: 'catalogHash', value: catalog.catalogHash },
           { key: 'brandPack', value: brand.id },
           ...(persona ? [{ key: 'personaPack', value: persona.id }] : []),
         ],

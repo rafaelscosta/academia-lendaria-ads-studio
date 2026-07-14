@@ -35,14 +35,19 @@ try {
     repoRoot,
     runtimeRoot,
     execute: async (execution) => {
-      const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { brand_id?: string };
+      const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+        brand_id?: string;
+        params?: { catalog_hash_expected?: string };
+      };
       if (campaign.brand_id !== packId) throw new Error('Runner não propagou o pack explícito.');
+      if (!campaign.params?.catalog_hash_expected) throw new Error('Runner não fixou o catalog_hash esperado.');
       const output = String(execution.env.ACF_OUT_DIR);
       const campaignRoot = join(output, `batch-${jobId}`);
       await mkdir(campaignRoot, { recursive: true });
       const generated = join(campaignRoot, 'probe.png');
       await writeFile(generated, PNG);
       await writeFile(join(campaignRoot, 'manifest.json'), JSON.stringify({
+        catalog_hash: campaign.params.catalog_hash_expected,
         hooks: [{
           id: 'probe-1-dark-editorial-v1', status: 'OK', archetype: 'dark_editorial',
           headline: 'Identidade sem JSON manual', caption: 'Legenda validada pelo runner.',
