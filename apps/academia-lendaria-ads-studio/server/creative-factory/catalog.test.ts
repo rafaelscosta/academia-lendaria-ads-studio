@@ -64,7 +64,7 @@ describe('Creative Factory dynamic catalog', () => {
     const explicit = await service.resolveExplicit([packRoot]);
 
     expect(snapshot.catalogHash).toBe(explicit.catalogHash);
-    expect(snapshot.factoryVersion).toBe('2.2.0');
+    expect(snapshot.factoryVersion).toBe('2.2.1');
     expect(snapshot.packs).toEqual([{ id: 'acme-extension', version: '1.0.0', path: expect.stringContaining('acme-extension') }]);
     expect(snapshot.entities).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'acme.editorial', packId: 'acme-extension', rendererMode: 'hybrid' }),
