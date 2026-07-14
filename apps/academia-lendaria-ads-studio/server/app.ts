@@ -106,6 +106,10 @@ import {
   readCreativeFactoryAsset,
   readCreativeFactoryManifest,
 } from './creative-factory/storage.js'
+import {
+  createCreativeCatalogService,
+  type CreativeCatalogService,
+} from './creative-factory/catalog.js'
 
 export interface BuildAppOptions {
   /** Inject a store (tests); defaults to the in-memory skeleton store. */
@@ -172,6 +176,8 @@ export interface BuildAppOptions {
   resolveProjectSlug?: (projectId: string) => Promise<string | null>
   /** CLI-first Brand Pack bridge; injectable for route tests. */
   brandPackBuilderService?: BrandPackBuilderService | null
+  /** Single CLI-backed source for the resolved Creative Factory catalog. */
+  creativeCatalogService?: CreativeCatalogService | null
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -465,6 +471,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const brandPackBuilderService = options.brandPackBuilderService !== undefined
     ? options.brandPackBuilderService
     : createBrandPackBuilderService({ repoRoot: cohortRepoRoot, projectsRoot, resolveProjectSlug })
+  const creativeCatalogService = options.creativeCatalogService !== undefined
+    ? options.creativeCatalogService
+    : createCreativeCatalogService({ repoRoot: cohortRepoRoot, projectsRoot })
 
   /**
    * Boundary guard shared by every skill-run endpoint (STORY-8.W1.2 hardening
@@ -860,6 +869,29 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     } catch (error) {
       req.log.warn(error, 'creative pack discovery failed')
       return reply.status(500).send({ code: 'CREATIVE_PACK_DISCOVERY_FAILED', message: 'Não foi possível listar os packs disponíveis.' })
+    }
+  })
+
+  app.get('/api/local/creative-factory/catalog', async (req, reply) => {
+    if (!guardCreativeFactoryRequest(req, reply)) return reply
+    if (!creativeCatalogService) {
+      return reply.status(503).send({ code: 'CREATIVE_CATALOG_UNAVAILABLE', message: 'Catálogo criativo indisponível.' })
+    }
+    const parsed = z.object({
+      projectId: z.string().min(1).max(200).optional(),
+    }).strict().safeParse(req.query)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_CREATIVE_CATALOG_QUERY', issues: parsed.error.issues })
+    try {
+      const projectSlug = parsed.data.projectId ? await resolveProjectSlug(parsed.data.projectId) : undefined
+      const catalog = await creativeCatalogService.read(projectSlug ?? undefined)
+      reply.header('cache-control', 'private, no-store')
+      return reply.status(200).send(catalog)
+    } catch (error) {
+      req.log.warn(error, 'creative catalog resolution failed')
+      return reply.status(422).send({
+        code: 'CREATIVE_CATALOG_BLOCKED',
+        message: publicBrandPackError(error),
+      })
     }
   })
 

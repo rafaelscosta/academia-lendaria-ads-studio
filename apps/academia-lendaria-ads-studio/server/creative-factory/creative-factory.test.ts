@@ -14,6 +14,7 @@ import {
   readCreativeFactoryAsset,
   readCreativeFactoryManifest,
 } from './storage.js';
+import { createCreativeCatalogService } from './catalog.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+Avz+WQAAAABJRU5ErkJggg==', 'base64');
 const sha256 = (content: Buffer | string) => createHash('sha256').update(content).digest('hex');
@@ -33,10 +34,26 @@ afterEach(async () => {
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
 
+function extensionManifest() {
+  return {
+    schema_version: '1.0.0', pack_type: 'creative-extension', id: 'acme-extension',
+    version: '1.0.0', namespace: 'acme', min_factory_version: '2.2.0',
+    entities: {
+      archetypes: [{ id: 'acme.editorial', label: 'Editorial Acme', renderer_mode: 'hybrid', theme: 'dark', formats: ['feed'], required_fields: ['headline'], compatible_mechanisms: ['acme.proof'], internal_variants: ['material'], gate_profile: 'acme.default', needs_persona: false }],
+      mechanisms: [{ id: 'acme.proof', kind: 'visual', label: 'Prova', psych: 'evidência', core: 'objeto de prova', required_fields: [], prohibited_claims: [], compatible_archetypes: ['acme.editorial'], formats: ['feed'], needs_likeness: false }],
+      ugc_scenes: [], variations: [], references: [],
+      gate_profiles: [{ id: 'acme.default', label: 'Gate', thresholds: { min_contrast: 4.5 }, human_review_required: true, likeness_gate_required: true }],
+    },
+    assets: { files: [] },
+    rights: { redistributable: false, notice: 'Fixture sintética', licenses: [{ id: 'project-use', name: 'Test', spdx: 'LicenseRef-Test', redistributable: false, notice: 'Test' }] },
+  };
+}
+
 function input(brandPack = 'brand-alpha'): LocalSkillRunInput & { context: { creativeFactory: CreativeFactoryContext } } {
   const creativeFactory: CreativeFactoryContext = {
     schema_version: '1.0.0',
     brand_pack: { id: brandPack },
+    extension_packs: [],
     output_root: 'criativos/factory',
     campaign_id: 'campaign-1',
     production_skill_id: 'ads-creative-factory',
@@ -56,12 +73,13 @@ function input(brandPack = 'brand-alpha'): LocalSkillRunInput & { context: { cre
 }
 
 /** Grava o manifesto bruto que o runner lê, no diretório que o subprocesso receberia. */
-async function stageBatch(outputDir: string) {
+async function stageBatch(outputDir: string, catalogHash: string) {
   const campaignRoot = join(outputDir, 'batch-0123456789abcdef');
   await mkdir(campaignRoot, { recursive: true });
   const generated = join(campaignRoot, 'generated.png');
   await writeFile(generated, PNG);
   await writeFile(join(campaignRoot, 'manifest.json'), JSON.stringify({
+    catalog_hash: catalogHash,
     hooks: [{
       id: 'finalist-1-dark-editorial-v1', status: 'OK', archetype: 'dark_editorial',
       headline: 'Um hook real', caption: 'Legenda completa.', link_description: 'Conheça',
@@ -93,7 +111,7 @@ describe('CreativeFactoryLocalRunner', () => {
       repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async (execution) => {
-        const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { variants_per_hook: number } };
+        const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { variants_per_hook: number; catalog_hash_expected: string } };
         expect(campaign.params.variants_per_hook).toBe(3);
         const output = String(execution.env.ACF_OUT_DIR);
         const campaignRoot = join(output, 'batch-0123456789abcdef');
@@ -101,6 +119,7 @@ describe('CreativeFactoryLocalRunner', () => {
         const generated = join(campaignRoot, 'generated.png');
         await writeFile(generated, PNG);
         await writeFile(join(campaignRoot, 'manifest.json'), JSON.stringify({
+          catalog_hash: campaign.params.catalog_hash_expected,
           hooks: [{
             id: 'finalist-1-dark-editorial-v1',
             status: 'OK',
@@ -150,14 +169,14 @@ describe('CreativeFactoryLocalRunner', () => {
 
   it('usa somente o brand pack explícito e o confina por batch', async () => {
     let capturedEnv: NodeJS.ProcessEnv = {};
-    let capturedCampaign: { brand_id?: string } = {};
+    let capturedCampaign: { brand_id?: string; params?: { catalog_hash_expected?: string } } = {};
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
       execute: async (execution) => {
         capturedEnv = execution.env;
-        capturedCampaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { brand_id?: string };
-        await stageBatch(String(execution.env.ACF_OUT_DIR));
+        capturedCampaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { brand_id?: string; params?: { catalog_hash_expected?: string } };
+        await stageBatch(String(execution.env.ACF_OUT_DIR), capturedCampaign.params!.catalog_hash_expected!);
       },
     });
 
@@ -186,7 +205,8 @@ describe('CreativeFactoryLocalRunner', () => {
       runtimeRoot,
       execute: async (execution) => {
         captured.push(await readFile(String(execution.env.ACF_BRAND_PACK), 'utf8'));
-        await stageBatch(String(execution.env.ACF_OUT_DIR));
+        const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { catalog_hash_expected: string } };
+        await stageBatch(String(execution.env.ACF_OUT_DIR), campaign.params.catalog_hash_expected);
       },
     });
 
@@ -229,6 +249,52 @@ describe('CreativeFactoryLocalRunner', () => {
     await expect(runner.run('ads-creative-factory', unsafe, { jobId: '0123456789abcdef' }))
       .rejects.toThrow('fora dos roots autorizados');
     expect(executed).toBe(false);
+  });
+
+  it('stages extension packs, verifies catalog hash and persists id plus version', async () => {
+    const packRoot = join(root, 'extension-packs', 'acme-extension');
+    await mkdir(packRoot, { recursive: true });
+    await writeFile(join(packRoot, 'pack.json'), JSON.stringify(extensionManifest()));
+    const catalog = await createCreativeCatalogService({ repoRoot: REPO_ROOT }).resolveExplicit([packRoot]);
+    const previousRoots = process.env.CREATIVE_FACTORY_PACK_ROOTS;
+    process.env.CREATIVE_FACTORY_PACK_ROOTS = join(root, 'extension-packs');
+    try {
+      const extensionInput = input();
+      extensionInput.context.creativeFactory.extension_packs = [{
+        id: 'acme-extension', version: '1.0.0', path: packRoot,
+      }];
+      extensionInput.context.creativeFactory.catalog_hash = catalog.catalogHash;
+      extensionInput.context.creativeFactory.archetypes = ['acme.editorial'];
+      const runner = new CreativeFactoryLocalRunner({
+        repoRoot: REPO_ROOT,
+        runtimeRoot,
+        execute: async (execution) => {
+          const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+            extension_packs: string[]; params: { catalog_hash_expected: string };
+          };
+          expect(campaign.extension_packs).toEqual(['packs/extensions/acme-extension']);
+          const output = String(execution.env.ACF_OUT_DIR);
+          const campaignRoot = join(output, 'batch-0123456789abcdef');
+          await mkdir(campaignRoot, { recursive: true });
+          const generated = join(campaignRoot, 'generated.png');
+          await writeFile(generated, PNG);
+          await writeFile(join(campaignRoot, 'manifest.json'), JSON.stringify({
+            catalog_hash: campaign.params.catalog_hash_expected,
+            hooks: [{ id: 'custom-1', status: 'OK', archetype: 'acme.editorial', headline: 'Custom', final: generated, gate: {}, review: {} }],
+          }));
+        },
+      });
+      const result = await runner.run('ads-creative-factory', extensionInput, { jobId: '0123456789abcdef' });
+      const publicManifest = JSON.parse(result.proposal.artifacts[0]!.content) as Record<string, unknown>;
+      expect(publicManifest).toMatchObject({
+        catalogHash: catalog.catalogHash,
+        extensionPacks: [{ id: 'acme-extension', version: '1.0.0' }],
+      });
+      expect(JSON.stringify(publicManifest)).not.toContain(packRoot);
+    } finally {
+      if (previousRoots === undefined) delete process.env.CREATIVE_FACTORY_PACK_ROOTS;
+      else process.env.CREATIVE_FACTORY_PACK_ROOTS = previousRoots;
+    }
   });
 });
 

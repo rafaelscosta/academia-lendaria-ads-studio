@@ -31,6 +31,11 @@ export const creativeFactoryPublicManifestSchema = z.object({
   status: z.literal('ready_for_review'),
   createdAt: z.string().datetime(),
   outputRoot: z.string().regex(/^(?:[a-z0-9._-]+\/)*[a-z0-9._-]+$/i).max(240).optional(),
+  catalogHash: z.string().regex(/^[a-f0-9]{64}$/).default('0'.repeat(64)),
+  extensionPacks: z.array(z.object({
+    id: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,95}$/),
+    version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  }).strict()).max(50).default([]),
   items: z.array(z.object({
     id: segmentSchema,
     status: z.enum(['ready', 'flagged']),
@@ -156,6 +161,8 @@ export async function promoteCreativeFactoryBatch(input: {
     projectId: manifest.projectId,
     campaignId: manifest.campaignId,
     productionSkillId: manifest.productionSkillId,
+    catalogHash: manifest.catalogHash,
+    extensionPacks: manifest.extensionPacks,
     approvedAt: manifest.createdAt,
     items: items.map((item) => ({
       ...item,

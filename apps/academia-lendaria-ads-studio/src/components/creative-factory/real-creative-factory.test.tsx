@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RealCreativeFactory } from './real-creative-factory';
 import type { CampaignPlanRevision, ProjectArtifact } from '@/lib/project-domain';
 import { startSkillRun } from '@/lib/skill-runtime';
-import { previewBrandPack, saveBrandPack } from '@/lib/creative-factory-runtime';
+import { previewBrandPack, readCreativeCatalog, saveBrandPack } from '@/lib/creative-factory-runtime';
 
 vi.mock('@/lib/skill-runtime', () => ({
   startSkillRun: vi.fn(async () => ({ jobId: 'job-1', status: 'queued' })),
@@ -39,6 +39,13 @@ vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
     listCreativePacks: vi.fn(async (type: 'brand' | 'persona') => type === 'brand'
       ? [{ id: 'academia-lendaria', label: 'Pack externo', type, source: 'external' }]
       : [{ id: 'academia-lendaria', label: 'Personas externas', type, source: 'external' }]),
+    readCreativeCatalog: vi.fn(async () => ({
+      schemaVersion: '1.0.0', factoryVersion: '2.2.0', catalogHash: 'c'.repeat(64), packs: [],
+      entities: [
+        { id: 'dark_editorial', entityType: 'archetypes', label: 'Editorial escuro', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'hybrid', theme: 'dark', formats: ['feed', 'story', 'square'], requiredFields: ['headline'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['material'], gateProfile: 'builtin.default-dark', needsPersona: false, availability: 'available' },
+        { id: 'didactic_compare', entityType: 'archetypes', label: 'Comparativo', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'didactic', theme: 'dark', formats: ['feed', 'story', 'square'], requiredFields: ['compare'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['didactic_style'], gateProfile: 'builtin.default-dark', needsPersona: false, availability: 'available' },
+      ],
+    })),
   };
 });
 
@@ -112,6 +119,8 @@ describe('RealCreativeFactory', () => {
         creativeFactory: {
           schema_version: '1.0.0',
           brand_pack: { id: 'academia-lendaria' },
+          extension_packs: [],
+          catalog_hash: 'c'.repeat(64),
           output_root: 'criativos/factory',
           campaign_id: 'campaign-1',
           production_skill_id: 'ads-creative-factory',
@@ -121,16 +130,18 @@ describe('RealCreativeFactory', () => {
         },
       },
     });
-    expect(onSave).toHaveBeenCalledWith({
-      creativeFactory: {
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      creativeFactory: expect.objectContaining({
         jobId: 'job-1', status: 'queued', selectedItemIds: [], brandPackId: 'academia-lendaria',
         brandPackPath: undefined, personaPackId: undefined, outputRoot: 'criativos/factory',
-      },
-      creativeFactorySelection: {
+        catalogHash: 'c'.repeat(64),
+      }),
+      creativeFactorySelection: expect.objectContaining({
         brandPackId: 'academia-lendaria', brandPackPath: undefined,
         personaPackId: undefined, outputRoot: 'criativos/factory',
-      },
-    });
+        catalogHash: 'c'.repeat(64),
+      }),
+    }));
   });
 
   it('cria, revisa e ativa um Brand Pack do projeto sem JSON manual', async () => {
@@ -166,14 +177,50 @@ Marca aprovada.` })]}
     await waitFor(() => expect(saveBrandPack).toHaveBeenCalledOnce());
     expect(screen.getByRole('option', { name: 'Marca Piloto (projeto)' })).toBeInTheDocument();
     expect(screen.getByLabelText('Brand pack')).toHaveValue('marca-piloto');
-    expect(onSave).toHaveBeenCalledWith({ creativeFactorySelection: {
+    expect(onSave).toHaveBeenCalledWith({ creativeFactorySelection: expect.objectContaining({
       brandPackId: 'marca-piloto', brandPackPath: 'projetos/marca-piloto/brand-pack',
-      personaPackId: undefined, outputRoot: 'criativos/factory',
-    } }, true);
+      personaPackId: undefined, outputRoot: 'criativos/factory', catalogHash: 'c'.repeat(64),
+    }) }, true);
     expect(vi.mocked(saveBrandPack).mock.calls[0]?.[0]).toMatchObject({
       projectId: 'project-1',
       designMarkdown: expect.stringContaining('Marca Piloto'),
       rightsNotice: expect.stringContaining('direito de uso'),
+    });
+  });
+
+  it('renderiza arquétipo namespaced e persiste versão e hash do catálogo no lote', async () => {
+    vi.mocked(readCreativeCatalog).mockResolvedValueOnce({
+      schemaVersion: '1.0.0', factoryVersion: '2.2.0', catalogHash: 'd'.repeat(64),
+      packs: [{ id: 'acme-extension', version: '1.4.0', path: 'projetos/acme/creative-factory/packs/acme-extension' }],
+      entities: [{
+        id: 'acme.editorial', entityType: 'archetypes', label: 'Editorial Acme',
+        origin: 'extension', packId: 'acme-extension', packVersion: '1.4.0',
+        rendererMode: 'hybrid', theme: 'dark', formats: ['feed'], requiredFields: ['headline'],
+        compatibleMechanisms: ['acme.proof'], compatibleArchetypes: [], internalVariants: ['material'],
+        gateProfile: 'acme.default', needsPersona: false, availability: 'available',
+      }],
+    });
+    render(<RealCreativeFactory
+      projectId="project-1" workspaceId="workspace-1" campaignId="campaign-1"
+      brief={{ project: { slug: 'acme' } }} artifacts={[]} plan={plan}
+      onSave={vi.fn()} onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByText(/Editorial Acme/)).toBeInTheDocument());
+    expect(screen.getByText(/acme-extension@1.4.0/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
+
+    await waitFor(() => expect(startSkillRun).toHaveBeenCalledOnce());
+    expect(vi.mocked(startSkillRun).mock.calls[0]?.[1]).toMatchObject({
+      context: { creativeFactory: {
+        archetypes: ['acme.editorial'],
+        catalog_hash: 'd'.repeat(64),
+        extension_packs: [{
+          id: 'acme-extension', version: '1.4.0',
+          path: 'projetos/acme/creative-factory/packs/acme-extension',
+        }],
+      } },
     });
   });
 });

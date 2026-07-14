@@ -12,8 +12,12 @@
     "topics": ["experiments", "learning"],
     "avoid": ["certainty without evidence"]
   },
+  "consent": {
+    "granted": true,
+    "reference": "SYNTHETIC-CONSENT-ALPHA"
+  },
   "assets": {
-    "files": [{"id": "alpha-portrait", "path": "assets/portrait.txt", "kind": "photo", "rights_id": "fixture-only"}]
+    "files": [{"id": "alpha-portrait", "path": "assets/portrait.txt", "kind": "photo", "rights_id": "fixture-only", "sha256": "e6028044bbd327d7a46a7f1fefd0d45412740aa87d91c47ca95bf5be875dfc99"}]
   },
   "rights": {
     "redistributable": false,
