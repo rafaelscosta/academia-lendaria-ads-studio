@@ -67,15 +67,33 @@ function pathInside(base, candidate) {
 
 function scanTextPrivacy(content, location) {
   const findings = [];
-  const patterns = [
+  const privateValuePatterns = [
     ['email', /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
     ['phone', /\+?\d{1,3}[\s.-]?\(?\d{2}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}\b/g],
     ['secret', /\b(?:service[_-]?role|api[_-]?key|token|password)\s*[:=]\s*[^\s]+/gi],
     ['private-key', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
-    ['absolute-path', /(?:\/Users\/|\/home\/|\/private\/|[A-Z]:\\Users\\)/g],
   ];
-  for (const [code, pattern] of patterns) {
+  for (const [code, pattern] of privateValuePatterns) {
     if (pattern.test(content)) findings.push({ code, location });
+  }
+
+  // URLs HTTP(S) são referências públicas válidas; removê-las antes de procurar
+  // paths impede interpretar o trecho após o host como path local.
+  const withoutHttpUrls = content.replace(/\bhttps?:\/\/[^\s<>"')]+/gi, '');
+  const pathScanContent = location.endsWith('.mjs')
+    ? withoutHttpUrls.replace(/\/(?:\\.|[^/\r\n])+\/[dgimsuvy]*/g, '')
+    : withoutHttpUrls;
+  const absolutePathPatterns = [
+    // POSIX: exige início de token e primeiro segmento path-safe. Isso rejeita
+    // qualquer raiz local sem confundir texto relativo ou regex literals.
+    /(?:^|[\s("'=:{])\/(?!\/)[A-Za-z0-9._~-]+(?:\/[^\s<>"'|?*]+)*/gm,
+    // Windows drive, com separador de barra ou contrabarra.
+    /(?:^|[\s("'=:{])[A-Za-z]:[\\/][^\s<>"'|?*]+/gm,
+    // Windows UNC: servidor e share são obrigatórios.
+    /(?:^|[\s("'=:{])\\\\[^\\\s<>"'|?*]+\\[^\\\s<>"'|?*]+(?:\\[^\\\s<>"'|?*]+)*/gm,
+  ];
+  if (absolutePathPatterns.some((pattern) => pattern.test(pathScanContent))) {
+    findings.push({ code: 'absolute-path', location });
   }
   return findings;
 }
