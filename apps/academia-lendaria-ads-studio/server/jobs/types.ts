@@ -152,6 +152,8 @@ export interface SkillRunAttempt {
 export interface SkillRunJobError {
   reason: string
   capabilityUnavailable: boolean
+  /** Stable machine-readable runner/capability code when the source provides one. */
+  code?: string
 }
 
 /** The persisted durable skill-run job record (row of `skill_run_jobs`). */
