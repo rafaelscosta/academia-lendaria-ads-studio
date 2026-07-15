@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "17.W1.2"
 title: "Jornada e próxima skill determinísticas"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -172,6 +172,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @dev | QG1 remediado: UI fail-closed, parser pinado, decider público byte-idêntico e ArtifactIndex integral; gates e browser smoke aprovados para handoff QG2. |
 | 2026-07-15 | @qa | QG2 FAIL (84/100): parser cliente ainda aceitava `contractRefs` com skills e refs controlados pelo payload. |
 | 2026-07-15 | @dev | QG2 remediado com manifesto público congelado, comparação deep-exact e validação da ordem/comandos das 31 skills; gates aprovados para handoff QG3. |
+| 2026-07-15 | @qa | QG3 PASS 97/100, confiança 0,96, zero findings bloqueantes; ACs, tasks e File List aprovados e story encerrada como Done. |
 
 ## Dev Agent Record
 
@@ -207,4 +208,29 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-QG2 independente de `@qa` falhou com 84/100 e seu único bloqueio foi remediado em `0beac0c`, com evidência atualizada. Story permanece `InReview`, pendente de QG3 independente. Nenhum status `Done`, merge, push ou deploy foi executado.
+### Round 1 — FAIL (46/100)
+
+O `@qa` bloqueou fallback local da UI, parser cliente permissivo, drift do
+decider privado e validação parcial do ArtifactIndex. Os quatro findings foram
+congelados em RED e remediados em `138e978`.
+
+### Round 2 — FAIL (84/100)
+
+O `@qa` confirmou os quatro bloqueios anteriores como fechados e reteve um
+único finding: `contractRefs` ainda aceitava skills e refs escolhidos pelo
+payload. O probe adversarial foi congelado e o manifesto confiável foi fixado
+em `0beac0c`.
+
+### Round 3 — PASS (97/100; confiança 0,96)
+
+O `@qa` aprovou todos os acceptance criteria e tasks, a File List real, os
+gates e as remediações dos Rounds 1 e 2. Zero findings bloqueantes. Uma
+tentativa adicional de repetir Chromium no ambiente do QG encontrou uma
+limitação ambiental não bloqueante; o smoke Chromium do executor e os testes
+de componente/cliente já haviam passado nos cenários válido e fail-closed.
+
+## ACKs finais
+
+- `@dev`: ACK de implementação, gates, evidência e worktree limpa.
+- `@qa`: ACK do QG3 PASS, score 97/100, confiança 0,96 e zero bloqueios.
+- Fan-in: reservado a `@devops`; nenhum epic state, merge, push ou deploy foi executado nesta lane.

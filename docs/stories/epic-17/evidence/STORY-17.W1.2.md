@@ -37,6 +37,19 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - Focused GREEN: 4 arquivos, 43 testes aprovados.
 - Suite completa após remediação: 81 arquivos aprovados, 2 ignorados; 714 testes aprovados, 5 ignorados.
 
+## Quality Gates independentes
+
+| Round | Veredito | Score | Findings bloqueantes | Fechamento |
+|---|---:|---:|---:|---|
+| QG1 | FAIL | 46/100 | 4 | Fechados em `138e978` |
+| QG2 | FAIL | 84/100 | 1 | Fechado em `0beac0c` |
+| QG3 | PASS | 97/100 | 0 | Confiança 0,96; story aprovada |
+
+O QG3 aprovou ACs, tasks, File List real e o pacote de evidência. Uma
+tentativa extra de Chromium no ambiente do revisor encontrou limitação
+ambiental não bloqueante. A prova Chromium do executor permaneceu verde, assim
+como os testes focados de cliente/componente e a suíte completa.
+
 ## Gates executados
 
 | Gate | Resultado |
@@ -68,3 +81,10 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - O serviço valida slug, schema, regras, glob público, confinamento por `realpath`, hash, tamanho, origem, confirmação e proveniência de cada item do ArtifactIndex; paths arbitrários falham fechado.
 - Fixtures adversariais são rejeitadas tanto pelo wrapper privado quanto pelo decider público incorporado, com o mesmo código de contrato.
 - Nenhum push, merge, deploy ou avanço do epic state foi realizado.
+
+## Encerramento SDC
+
+- Status final da story: `Done`; `hill_phase: done`.
+- ACK `@dev`: implementação, gates e evidência concluídos.
+- ACK `@qa`: QG3 PASS, 97/100, confiança 0,96, zero bloqueios.
+- Fan-in e atualização de `epic-17-state.json`: reservados a `@devops`.
