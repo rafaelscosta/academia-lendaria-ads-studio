@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W1.2"
 title: "Event stream primário com polling de fallback"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: verifying
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -129,8 +129,22 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Handoff
 
-Status: pendente de quality gate independente por `@qa`. A story permanece em
-`InReview` e o estado consolidado da epic não foi alterado nesta worktree.
+Status: aprovado no Quality Gate independente Round 2 por `@qa`. O estado
+consolidado da epic permanece reservado ao fan-in da wave.
+
+## QA Results
+
+- Veredito: PASS.
+- Rodada final: 2.
+- Score: 98/100.
+- Findings bloqueantes: nenhum.
+- AC1-AC5 e stop conditions: PASS.
+- Testes independentes: 84/84 focados; suíte integral com 616 passados e 5
+  ignorados; 76 arquivos passados e 2 ignorados.
+- Typecheck, lint, catálogo, builds de servidor/frontend, smoke e allow-list:
+  PASS.
+- Os quatro findings da rodada 1 foram encerrados: guards por geração/fonte,
+  cursor safe e monotônico, integração HTTP real e timers com limites seguros.
 
 ## Change Log
 
@@ -139,3 +153,4 @@ Status: pendente de quality gate independente por `@qa`. A story permanece em
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
 | 2026-07-14 | @dev | Testes congelados, SSE primário e failover determinístico implementados; gates locais aprovados e handoff para QA. |
 | 2026-07-15 | @dev | QG Round 1 remediado com guards por geração, cursor seguro e monotônico, reset explícito, integração no endpoint SSE real e limites seguros para timers. |
+| 2026-07-15 | @qa | QG Round 2 aprovado com score 98, todos os ACs satisfeitos e nenhum finding bloqueante; story encerrada como Done. |
