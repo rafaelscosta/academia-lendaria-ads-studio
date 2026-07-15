@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(43);
 
 select ok(
   has_table_privilege('service_role', 'public.skill_run_jobs', 'SELECT')
@@ -428,6 +428,19 @@ select ok(
       and grantee in ('PUBLIC', 'anon', 'authenticated')
   ),
   'PUBLIC, anon and authenticated cannot execute the terminal RPC'
+);
+
+select ok(
+  (
+    select not procedure.prosecdef
+       and procedure.proconfig @> array['search_path=""']::text[]
+    from pg_catalog.pg_proc as procedure
+    join pg_catalog.pg_namespace as namespace
+      on namespace.oid = procedure.pronamespace
+    where namespace.nspname = 'public'
+      and procedure.proname = 'finalize_skill_run_job'
+  ),
+  'terminal RPC is security invoker with an empty search_path'
 );
 
 insert into public.skill_run_jobs (
