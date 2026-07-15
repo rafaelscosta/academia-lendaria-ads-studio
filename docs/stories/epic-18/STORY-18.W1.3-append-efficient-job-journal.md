@@ -33,6 +33,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
@@ -44,6 +45,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
@@ -80,6 +82,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
+- `apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033743_skill_run_job_journal.sql`
@@ -130,15 +133,19 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Hardening de fencing, paginação, rollout, rollback e benchmark: `7363e49`.
 - Reconciliação da janela entre backfill e trigger de captura: `0c9a6c8`.
 - Prova pgTAP de revogação para `PUBLIC`, `anon` e `authenticated`: `b395146`.
+- Regressões do QG Round 2 congeladas: `86c3915` (4 falhas esperadas no recorte).
+- Fencing terminal por tentativa e lease vivo, com perda definitiva do execution
+  right após append rejeitado: `f6d485d`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
 - Recovery: leitura paginada em blocos de 500 até o `journal_sequence` capturado;
   qualquer gap, duplicata ou truncamento falha fechado. Entradas são limitadas a
   256 KiB e retidas integralmente até a exclusão do job pai.
-- CAS preservado: `claim`, `complete`, `fail`, `cancel` e `startRetry` mantêm os
-  guards no parent; callbacks stale não persistem, renovam lease ou publicam
-  progresso.
+- CAS reforçado: `complete` e `fail` exigem status `running`, owner, tentativa
+  esperada e lease ainda válido, igual ao journal. O primeiro append `false`
+  marca perda do execution right; o worker não persiste proposal/terminal nem
+  publica `done`/erro terminal, deixando o job expirado recuperável.
 - Migração: watermark de cutover, reconciliação da janela pré-trigger, captura de
   writers legados, backfill não destrutivo e downgrade que projeta todo o journal
   novo aos arrays antes do drop.
@@ -149,7 +156,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Contenção: 8 writers paralelos x 125 appends produziram 1.000 sequências
   distintas e sem gaps (`1..1000`); writer mais lento concluiu em 0,703 s, com
   owner, tentativa e lease preservados.
-- Gates: 627 testes passaram e 5 foram ignorados; pgTAP 33/33; catálogo,
+- Gates finais do Round 2: 629 testes passaram e 5 foram ignorados; recorte
+  adapter + worker 38/38; pgTAP da story 33/33 e conjunto DB 92/92; catálogo,
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
@@ -169,3 +177,4 @@ ao fan-in da wave.
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
 | 2026-07-15 | @data-engineer | Testes congelados, journal append-only e migration reversível implementados; gates locais aprovados e handoff para arquitetura. |
 | 2026-07-15 | @data-engineer | QG Round 1 remediado com fencing completo, paginação fail-closed, rolling compatibility, rollback lossless, privilégios mínimos e benchmark versionado. |
+| 2026-07-15 | @data-engineer | QG Round 2 remediado: complete/fail fenced por owner, tentativa e lease vivo; append rejeitado revoga o execution right, sem proposal ou evento terminal, e mantém o job recuperável. |

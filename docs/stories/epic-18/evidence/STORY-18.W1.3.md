@@ -22,7 +22,9 @@ Todos os dados usados abaixo são sintéticos e agregados.
 - Entradas são objetos de até 256 KiB. O journal não trunca linhas: retém a
   sequência integral até a exclusão do job pai, quando o FK aplica cascade.
 - Retry terminal->queued grava o evento de auditoria por trigger na mesma
-  transação do CAS. Ownership, lease e guards terminais existentes não mudaram.
+  transação do CAS. `complete` e `fail` usam o mesmo fence do append: job
+  `running`, owner atual, tentativa esperada e lease ainda válido no instante do
+  UPDATE terminal.
 - Writers antigos são capturados por trigger. Um watermark separa o backfill das
   escritas live e a migration reconcilia a janela entre o primeiro backfill e a
   instalação do trigger.
@@ -64,6 +66,10 @@ nem produção e sempre executa `ROLLBACK`.
   `1000..1204`); um fixture com a sequência 2 ausente falhou fechado.
 - Stale owner, tentativa antiga, job terminal e lease expirado foram rejeitados
   no adapter e no PostgreSQL sem avançar a sequência.
+- O teste de boundary do worker avança o relógio além do lease antes de um
+  callback real. O append retorna `false`; não há progress do journal, `done` ou
+  erro terminal, a proposal permanece nula e o job `running` aparece em
+  `findRecoverable()` para uma nova claim.
 
 ## Migração e rollback
 
@@ -82,10 +88,12 @@ nem produção e sempre executa `ROLLBACK`.
 
 ## Gates executados
 
-- Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas.
-- Recorte final adapter + worker: 36/36.
-- Suíte Vitest integral: 627 testes passaram e 5 foram ignorados.
+- Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas. QG
+  Round 2: 4 falhas esperadas no recorte antes da correção.
+- Recorte final adapter + worker: 38/38.
+- Suíte Vitest integral: 629 testes passaram e 5 foram ignorados.
 - pgTAP `skill_run_jobs.sql`: 33/33.
+- pgTAP integral após reset local: 92/92 em 6 arquivos.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.
 - Typecheck: passou.
 - ESLint: passou.
