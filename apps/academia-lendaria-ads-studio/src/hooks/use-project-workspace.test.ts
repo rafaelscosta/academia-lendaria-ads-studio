@@ -16,6 +16,7 @@ import {
   type MarketingProject,
   type ProjectArtifact,
   type ProjectBriefData,
+  type ProjectBriefImport,
   type ProjectBriefRevision,
   type SkillRun,
   type WeeklyPanel,
@@ -550,6 +551,64 @@ describe('use-project-workspace — hidratação e criação', () => {
     expect(nextStore.getState().projects[0]?.id).toBe(projectId);
     expect(nextStore.getState().briefRevisions[0]?.data.data).toEqual(input.data);
     nextController.destroy();
+  });
+
+  it('importa ProjectBrief v1, preserva proveniência e permanece idempotente após nova sessão', async () => {
+    const repository = createFakeRepository();
+    const input: ProjectBriefImport = {
+      schemaVersion: '1.0.0',
+      id: 'public-brief-v1',
+      workspaceId: 'standalone',
+      projectId: 'project-public-v1',
+      revision: 7,
+      status: 'active',
+      createdAt: '2026-07-09T00:00:00.000Z',
+      updatedAt: '2026-07-09T00:00:00.000Z',
+      data: { schemaVersion: '0.1.0', project: { slug: 'import-v1', name: 'Import V1' } },
+      fieldSources: {
+        'project.slug': {
+          source: 'artifact', confirmation: 'confirmed',
+          sourceArtifactId: 'projetos/import-v1/avatar/avatar-funil.md',
+          updatedAt: '2026-07-09T00:00:00.000Z',
+        },
+        'offer.promise': {
+          source: 'user', confirmation: 'pending', updatedAt: '2026-07-09T00:00:00.000Z',
+        },
+      },
+    };
+    const firstStore = createProjectStore({ demoEnabled: false });
+    const first = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: firstStore, demoEnabled: false });
+
+    const projectId = await first.importProjectBrief(input);
+    expect(activeBriefFor(projectId, firstStore.getState().briefRevisions)?.fieldSources).toEqual(input.fieldSources);
+    first.destroy();
+
+    const resumedStore = createProjectStore({ demoEnabled: false });
+    const resumed = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: resumedStore, demoEnabled: false });
+    await resumed.hydrate();
+    expect(activeBriefFor(projectId, resumedStore.getState().briefRevisions)?.fieldSources).toEqual(input.fieldSources);
+    await expect(resumed.importProjectBrief(input)).resolves.toBe(projectId);
+    expect(await repository.listProjects(WORKSPACE_ID)).toHaveLength(1);
+    expect(await repository.listBriefRevisions(WORKSPACE_ID, projectId)).toHaveLength(1);
+    resumed.destroy();
+  });
+
+  it('rejeita versão desconhecida antes de consultar ou escrever no repository', async () => {
+    const base = createFakeRepository();
+    const getProjectBySlug = vi.fn(base.getProjectBySlug);
+    const createProject = vi.fn(base.createProject);
+    const createBriefRevision = vi.fn(base.createBriefRevision);
+    const repository: ProjectRepository = { ...base, getProjectBySlug, createProject, createBriefRevision };
+    const controller = createProjectWorkspaceController({
+      workspaceId: WORKSPACE_ID, repository, store: createProjectStore({ demoEnabled: false }), demoEnabled: false,
+    });
+
+    await expect(controller.importProjectBrief({ schemaVersion: '2.0.0' } as unknown as ProjectBriefImport))
+      .rejects.toThrow('versão não suportada');
+    expect(getProjectBySlug).not.toHaveBeenCalled();
+    expect(createProject).not.toHaveBeenCalled();
+    expect(createBriefRevision).not.toHaveBeenCalled();
+    controller.destroy();
   });
 
   it('não atualiza cache quando a persistência da primeira revisão falha', async () => {
