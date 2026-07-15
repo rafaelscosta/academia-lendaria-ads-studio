@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "17.W2.3"
 title: "Acessibilidade dos fluxos críticos"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -214,7 +214,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Executor | `@ux-design-expert` | PASS | 0 | RED/GREEN, automação semântica, teclado e viewports aprovados. |
 | QG1 | `@qa` | FAIL 78/100 | 2 | Captura visual atual encontrou ações críticas icon-only e timeline sem separação visual legível. |
 | Executor Round 2 | `@ux-design-expert` | PASS | 0 | RED geométrico, GREEN visual, 6 capturas inspecionadas e matriz completa verde. |
-| QG2 | `@qa` | PENDING | — | Revisão independente obrigatória no review target limpo. |
+| QG2 | `@qa` | PASS 98/100 | 0 | Teste 7/7 reexecutado e captura atual confirmou labels visíveis e timeline refluída em 390x844. |
 
 ### QG1 independente — auditoria combinada
 
@@ -249,7 +249,21 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Os 2 novos testes medem visibilidade, contenção do texto no botão, alvo,
   gaps horizontais/verticais e overflow; screenshot continua evidência auxiliar.
 - As seis capturas Round 2 foram recapturadas e inspecionadas após o 7/7 verde.
-- Story segue `InReview`, sem fan-in, aguardando `@qa` QG2.
+- O executor entregou a Round 2 em `InReview`, sem fan-in e sem autoaprovação.
+
+### QG2 independente — auditoria combinada
+
+- **PASS 98/100**, confiança alta, zero blockers.
+- Reexecução independente: `7/7`; a geometria prova texto visível dentro dos
+  alvos, gaps de no mínimo 8/12px e ausência de overflow.
+- Captura atual do revisor em viewport efetivo 389x843 (calibrado para o alvo
+  390x844) confirmou “Importar”/“Exportar” no briefing e semana, além de quatro
+  eventos da timeline separados e refluídos.
+- Evidência visual atual: diretório temporário sanitizado
+  `/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/app17-w2-3-qg2-audit/`.
+- Limite: o gate comprova os ACs desta story por semântica, teclado, geometria,
+  reflow e captura; não declara conformidade WCAG total.
+- Story movida para `Done`; fan-in local reservado a `@devops`.
 
 ## Change Log
 
@@ -261,3 +275,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   críticos icon-only e timeline concatenada exigem segundo ciclo RED -> GREEN.
 - 2026-07-15: Round 2 concluiu rematerialização, RED geométrico, GREEN visual,
   recaptura desktop/mobile e regressão completa; handoff reenviado ao QG2.
+- 2026-07-15: QG2 independente aprovado com 98/100; blockers visuais fechados
+  e story movida para `Done` para fan-in local.

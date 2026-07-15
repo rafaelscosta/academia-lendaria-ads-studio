@@ -114,8 +114,11 @@ permanecem perceptíveis e a timeline refluí em duas linhas por evento no mobil
 
 - `@ux-design-expert`: ACK Round 2 — remediação, testes, recaptura e evidência completos.
 - `@qa` QG1: `FAIL 78/100`, confiança alta, 2 blockers, ambos remediados.
-- `@qa` QG2: `PENDING` no review target limpo; nenhuma autoaprovação executada.
+- `@qa` QG2: `PASS 98/100`, confiança alta, zero blockers.
 - A prova atual combina semântica, teclado, geometria executável, ausência de
   overflow e inspeção das seis capturas, sem usar screenshot como fonte única.
-- Status: `InReview`; epic state permanece inalterado.
+- O revisor reexecutou `7/7` e recapturou timeline, briefing e semana no mobile;
+  labels visíveis, gaps e reflow foram confirmados. O gate não declara
+  conformidade WCAG total além do escopo testado.
+- Status: `Done`; epic state permanece inalterado até o fan-in.
 - Nenhuma operação exclusiva de `@devops` foi executada.
