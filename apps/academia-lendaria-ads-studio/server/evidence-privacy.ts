@@ -174,7 +174,7 @@ export function redactEvidence<T>(value: T, context: { category: EvidencePrivacy
 export function formatEvidencePrivacyLog(metadata: EvidencePrivacyMetadata): string {
   const counts = Object.entries(metadata.counts)
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([code, count]) => `${code}:${count}`)
+    .map(([code, count]) => `${code}(${count})`)
     .join(',') || 'none'
   return `privacy policy=${metadata.policyVersion} category=${metadata.category} redactions=${metadata.total} counts=${counts}`
 }

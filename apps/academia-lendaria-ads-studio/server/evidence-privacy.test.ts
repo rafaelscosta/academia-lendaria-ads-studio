@@ -80,9 +80,11 @@ describe('evidence privacy gate', () => {
     })
     expect(JSON.stringify(result.value)).not.toContain('SYNTHETIC_CREDENTIAL_TEST_ONLY')
     expect(JSON.stringify(result.value)).not.toContain('person@example.invalid')
-    expect(formatEvidencePrivacyLog(result.metadata)).toBe(
-      'privacy policy=central-evidence-redaction.v1 category=input redactions=2 counts=credential:1,email:1',
+    const aggregateLog = formatEvidencePrivacyLog(result.metadata)
+    expect(aggregateLog).toBe(
+      'privacy policy=central-evidence-redaction.v1 category=input redactions=2 counts=credential(1),email(1)',
     )
+    expect(scanEvidencePrivacy(aggregateLog)).toEqual([])
   })
 
   it('keeps JSON exports valid while removing nested values before materialization', () => {
