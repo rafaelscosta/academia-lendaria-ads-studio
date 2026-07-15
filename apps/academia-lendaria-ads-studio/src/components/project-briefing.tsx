@@ -16,7 +16,8 @@ import { evaluateProjectSkills } from '@/lib/readiness';
 import { DEMO_AUTH_ENABLED } from '@/lib/demo-mode';
 import { useOptionalProjectWorkspaceActions } from '@/components/project-hydration-boundary';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import { validateProjectBriefImport, type ProjectBriefImport } from '@/lib/project-domain';
+import { validateProjectBriefImport } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 
 const SCHEMA = projectBriefSchema as unknown as BriefJsonSchema & {
   ['x-steps']: ReadonlyArray<{ id: string; title: string; description?: string }>;
@@ -237,11 +238,12 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
     setImportError(null);
     try {
       const raw: unknown = JSON.parse(await file.text());
-      const issues = validateProjectBriefImport(raw);
+      const adapted = adaptPrivateProjectBriefInput(raw);
+      const issues = validateProjectBriefImport(adapted.document);
       if (issues.length) throw new Error(formatBriefValidationIssues(issues));
-      const parsed = raw as ProjectBriefImport;
+      const parsed = adapted.document;
       if (workspaceActions?.importProjectBrief) {
-        const importedProjectId = await workspaceActions.importProjectBrief(parsed);
+        const importedProjectId = await workspaceActions.importProjectBrief(raw);
         navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
         return;
       }
@@ -249,7 +251,7 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
       if (parsed.schemaVersion !== '0.1.0') {
         throw new Error('Importação ProjectBrief v1 exige um workspace persistente para preservar a proveniência autoritativa.');
       }
-      const importedProjectId = importLegacyBrief(workspaceId, parsed);
+      const importedProjectId = importLegacyBrief(workspaceId, raw);
       navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Arquivo inválido.');

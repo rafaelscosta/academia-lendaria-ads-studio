@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
+  PROJECT_BRIEF_CANONICAL_FIELD_PATHS,
+  PROJECT_BRIEF_CUSTOM_FORMATS,
   getPath,
   materializeProjectBriefImport,
   migrateLegacyBrief,
@@ -90,12 +92,24 @@ describe('project domain', () => {
     expect(input.id).toBe('public-brief-1');
   });
 
+  it('accepts the vendored public v1 and relative legacy fixtures', () => {
+    const root = resolve(process.cwd(), '../..');
+    const fixtureRoot = resolve(root, 'data/contracts/fixtures/project-brief');
+    const publicV1 = JSON.parse(readFileSync(resolve(fixtureRoot, 'project-brief-1.0.0.valid.json'), 'utf8'));
+    const publicLegacy = JSON.parse(readFileSync(resolve(fixtureRoot, 'relative-source-path.valid.json'), 'utf8'));
+    expect(validateProjectBriefImport(publicV1)).toEqual([]);
+    expect(validateProjectBriefImport(publicLegacy)).toEqual([]);
+    expect(materializeProjectBriefImport(publicLegacy, {
+      id: 'private', workspaceId: 'workspace', projectId: 'project', now: NOW,
+    }).document.fieldSources['project.slug']?.sourceArtifactId).toBe('projetos/acme/avatar/avatar-funil.md');
+  });
+
   it('fails closed for unknown version, invalid v1 and implicit downgrade', () => {
     expect(validateProjectBriefImport({ schemaVersion: '2.0.0', project: { slug: 'future' } })).toContainEqual({
       path: 'schemaVersion', message: 'versão não suportada: 2.0.0.',
     });
-    expect(validateProjectBriefImport({ ...validV1(), fieldSources: { 'private.secret': validV1().fieldSources['project.slug'] } }))
-      .toContainEqual({ path: 'fieldSources.private.secret', message: 'não é um campo canônico.' });
+    expect(validateProjectBriefImport({ ...validV1(), fieldSources: { 'private.secret': validV1().fieldSources['project.slug'] } })
+      .map((issue) => issue.path)).toContain('fieldSources.private.secret');
     expect(() => materializeProjectBriefImport(validV1(), {
       id: 'brief', workspaceId: 'workspace', projectId: 'project', now: NOW, targetVersion: '0.1.0',
     })).toThrow('Downgrade implícito');
@@ -110,27 +124,92 @@ describe('project domain', () => {
   ])('rejects non-canonical v1 artifact reference %s', (sourceArtifactId) => {
     const input = validV1();
     input.fieldSources['project.slug']!.sourceArtifactId = sourceArtifactId;
-    expect(validateProjectBriefImport(input)).toContainEqual({
-      path: 'fieldSources.project.slug.sourceArtifactId',
-      message: 'deve ser uma referência POSIX relativa e portável.',
-    });
+    expect(validateProjectBriefImport(input).map((issue) => issue.path))
+      .toContain('fieldSources.project.slug.sourceArtifactId');
   });
 
-  it('canonicalizes private 0.1.0 provenance IDs and Windows-relative paths once', () => {
+  it('preserves canonical legacy sources exactly and normalizes Windows paths', () => {
     const result = materializeProjectBriefImport({
       schemaVersion: '0.1.0',
       project: { slug: 'legacy-provenance' },
       fieldMeta: {
-        'project.slug': { source: 'artifact', sourcePath: 'fact:fact-project-slug' },
-        'offer.promise': { source: 'pending_confirmation', sourcePath: 'projetos\\acme\\offerbook.md' },
+        'project.slug': { source: 'user' },
+        'project.name': { source: 'artifact', sourcePath: 'projetos\\acme\\avatar.md' },
+        'market.niche': { source: 'inferred' },
+        'offer.promise': { source: 'pending_confirmation' },
       },
     }, { id: 'brief', workspaceId: 'workspace', projectId: 'project', now: NOW });
 
-    expect(result.document.fieldSources['project.slug']?.sourceArtifactId).toBe('fact/fact-project-slug');
-    expect(result.document.fieldSources['offer.promise']).toMatchObject({
-      confirmation: 'pending', sourceArtifactId: 'projetos/acme/offerbook.md',
+    expect(result.document.fieldSources['project.slug']?.source).toBe('user');
+    expect(result.document.fieldSources['project.name']).toMatchObject({
+      source: 'artifact', sourceArtifactId: 'projetos/acme/avatar.md',
     });
+    expect(result.document.fieldSources['market.niche']?.source).toBe('inferred');
+    expect(result.document.fieldSources['offer.promise']).toMatchObject({ source: 'migration', confirmation: 'pending' });
     expect(result.document.data.fieldMeta).toBeUndefined();
+  });
+
+  it('preserves user, artifact, inferred and migration sources from a public v1 fixture', () => {
+    const input = validV1();
+    input.fieldSources = Object.fromEntries(['user', 'artifact', 'inferred', 'migration'].map((source, index) => [
+      ['project.slug', 'project.name', 'market.niche', 'offer.promise'][index],
+      { source, confirmation: 'confirmed', updatedAt: NOW },
+    ])) as unknown as typeof input.fieldSources;
+    const result = materializeProjectBriefImport(input, {
+      id: 'private', workspaceId: 'workspace', projectId: 'project', now: NOW,
+    });
+    expect(Object.values(result.document.fieldSources).map((meta) => meta.source))
+      .toEqual(['user', 'artifact', 'inferred', 'migration']);
+  });
+
+  it('matches the pinned 120-field corpus, including meta and offer containers', () => {
+    expect(PROJECT_BRIEF_CUSTOM_FORMATS).toEqual([
+      'canonical-field-path', 'portable-artifact-reference', 'portable-legacy-source-path',
+    ]);
+    expect(PROJECT_BRIEF_CANONICAL_FIELD_PATHS).toHaveLength(120);
+    expect(PROJECT_BRIEF_CANONICAL_FIELD_PATHS).toEqual(expect.arrayContaining([
+      'meta.createdAt', 'offer.upsell', 'offer.upsell.name', 'offer.affiliate', 'offer.affiliate.cartCloseAt',
+    ]));
+    const allPaths = Object.fromEntries(PROJECT_BRIEF_CANONICAL_FIELD_PATHS.map((path) => [path, {
+      source: 'migration', confirmation: 'confirmed', updatedAt: NOW,
+    }]));
+    expect(validateProjectBriefImport({ ...validV1(), fieldSources: allPaths })).toEqual([]);
+    for (const path of PROJECT_BRIEF_CANONICAL_FIELD_PATHS) {
+      const invalid = { ...validV1(), fieldSources: { [`private.${path}`]: allPaths[path] } };
+      expect(validateProjectBriefImport(invalid), path).not.toEqual([]);
+    }
+  });
+
+  it('uses strict RFC3339 date-time validation from ajv-formats', () => {
+    expect(validateProjectBriefImport({ ...validV1(), updatedAt: '2026-07-09T03:00:00-03:00' })).toEqual([]);
+    for (const updatedAt of ['2026-07-09', '2026-13-09T00:00:00Z', 'Thu, 09 Jul 2026 00:00:00 GMT']) {
+      expect(validateProjectBriefImport({ ...validV1(), updatedAt }).map((issue) => issue.path), updatedAt)
+        .toContain('updatedAt');
+    }
+  });
+
+  it.each([
+    'credential', 'credentials', 'credencial', 'credenciais', 'env', 'password',
+    'passwords', 'private', 'privado', 'secret', 'secrets', 'segredo', 'segredos',
+    'senha', 'senhas', 'token', 'tokens',
+  ])('rejects every pinned sensitive reference token: %s', (token) => {
+    const input = validV1();
+    input.fieldSources['project.slug']!.sourceArtifactId = `projetos/acme/${token}/avatar.md`;
+    expect(validateProjectBriefImport(input).map((issue) => issue.path))
+      .toContain('fieldSources.project.slug.sourceArtifactId');
+  });
+
+  it('keeps canonical 0.1.0 fail-closed for Studio-only artifacts and fact IDs', () => {
+    expect(validateProjectBriefImport({
+      schemaVersion: '0.1.0', project: { slug: 'private-input' }, artifacts: { offerbook: true },
+    })).not.toEqual([]);
+    expect(validateProjectBriefImport({
+      schemaVersion: '0.1.0', project: { slug: 'private-input' },
+      fieldMeta: {
+        'offer.promise': { source: 'pending_confirmation', sourcePath: 'projetos\\acme\\offerbook.md' },
+        'project.slug': { source: 'artifact', sourcePath: 'fact:fact-project-slug' },
+      },
+    })).not.toEqual([]);
   });
 
   it('gets and sets nested paths without mutating the source', () => {
@@ -142,29 +221,6 @@ describe('project domain', () => {
 
   it('creates stable ASCII slugs', () => {
     expect(slugifyProjectName('Máquina de Receita com IA')).toBe('maquina-de-receita-com-ia');
-  });
-
-  it('migrates artifacts as pending declarations outside the brief', () => {
-    const result = migrateLegacyBrief(
-      {
-        schemaVersion: '0.1.0',
-        project: { slug: 'demo' },
-        artifacts: { offerbook: true, design: false },
-        fieldMeta: {
-          'project.slug': { source: 'user', updatedAt: '2026-07-09T00:00:00.000Z' },
-        },
-      },
-      {
-        id: 'brief-1',
-        workspaceId: 'workspace-1',
-        projectId: 'project-1',
-        now: '2026-07-09T00:00:00.000Z',
-      },
-    );
-    expect(result.document.schemaVersion).toBe('1.0.0');
-    expect('artifacts' in result.document.data).toBe(false);
-    expect(result.declaredArtifactTypes).toEqual(['offerbook']);
-    expect(result.document.fieldSources['project.slug']?.source).toBe('migration');
   });
 
   it('preserves zero, false, unknown and not_applicable values during migration', () => {
@@ -187,10 +243,9 @@ describe('project domain', () => {
 
   it('returns every invalid field path without changing the source document', () => {
     const source = { schemaVersion: '0.1.0', project: { slug: 'Bad Slug' }, artifacts: { offerbook: 'yes' } };
-    expect(validateLegacyBrief(source)).toEqual([
-      { path: 'project.slug', message: 'não corresponde ao formato esperado.' },
-      { path: 'artifacts.offerbook', message: 'deve ser booleano.' },
-    ]);
+    expect(validateLegacyBrief(source).map((issue) => issue.path)).toEqual(expect.arrayContaining([
+      'project.slug', 'artifacts',
+    ]));
     expect(source).toEqual({ schemaVersion: '0.1.0', project: { slug: 'Bad Slug' }, artifacts: { offerbook: 'yes' } });
   });
 
@@ -199,19 +254,14 @@ describe('project domain', () => {
       schemaVersion: '0.1.0',
       project: { slug: 'valido', name: {}, unknownField: 'x' },
       fieldMeta: { 'project.slug': { source: 'invalid', updatedAt: 42, extra: true } },
-    })).toEqual(expect.arrayContaining([
-      { path: 'project.name', message: 'deve ser texto.' },
-      { path: 'project.unknownField', message: 'campo não permitido.' },
-      { path: 'fieldMeta.project.slug.source', message: expect.stringContaining('deve ser um de:') },
-      { path: 'fieldMeta.project.slug.updatedAt', message: 'deve ser texto.' },
-      { path: 'fieldMeta.project.slug.extra', message: 'campo não permitido.' },
+    }).map((issue) => issue.path)).toEqual(expect.arrayContaining([
+      'project.name', 'project.unknownField', 'fieldMeta.project.slug.source',
+      'fieldMeta.project.slug.updatedAt', 'fieldMeta.project.slug.extra',
     ]));
   });
 
   it('rejects a document without the required legacy schemaVersion', () => {
-    expect(validateLegacyBrief({ project: { slug: 'sem-versao' } })).toContainEqual({
-      path: 'schemaVersion',
-      message: 'é obrigatório.',
-    });
+    expect(validateLegacyBrief({ project: { slug: 'sem-versao' } }).map((issue) => issue.path))
+      .toContain('schemaVersion');
   });
 });

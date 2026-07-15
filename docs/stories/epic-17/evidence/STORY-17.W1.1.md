@@ -27,16 +27,19 @@ pelas APIs ainda ausentes ou pela rejeição do envelope v1.
 | Verificação | Resultado |
 |---|---|
 | Schemas privados vs artefatos públicos congelados | PASS, byte a byte |
-| Testes focados de domínio/controller/UI | PASS, 38/38 |
-| Full Vitest | PASS, 640 pass / 5 skip; 78 files pass / 2 skip |
+| Fixtures públicas vendorizadas vs `cohort-de-marketing@f989ce6` | PASS, byte a byte |
+| Testes focados de domínio/adapter/controller/store/UI | PASS, 86/86 |
+| Corpus de caminhos canônicos | PASS, 120 positivos e 120 negativos |
+| Full Vitest | PASS, 666 pass / 5 skip; 79 files pass / 2 skip |
 | `catalog:generate` + `catalog:validate` | PASS, 31 skills / 41 edges / 31 parity |
+| Duas regenerações consecutivas do módulo | PASS, SHA-256 `d9077f540940422d0c3f04e75de130d6ac9e991f4bd4571abdc1e3a705ce3de1` |
 | Lint | PASS |
 | Typecheck | PASS |
 | Build cliente | PASS |
 | Build servidor | PASS |
 | `git diff --check` | PASS |
-| Chromium desktop 1440x900 | PASS, HTTP 200, zero page errors |
-| Chromium mobile 390x844 | PASS, HTTP 200, zero page errors |
+| Browser contract desktop 1280x900 | PASS, import v1, reload, A -> B -> A, logout/login, zero erros |
+| Browser contract mobile 390x844 | PASS, import v1, reload, A -> B -> A, logout/login, zero erros |
 
 O ambiente local executou Node `25.9.0`, enquanto o projeto declara Node
 `22.x`; o `npm ci` registrou apenas `EBADENGINE`, sem falha ou vulnerabilidade.
@@ -51,13 +54,26 @@ O ambiente local executou Node `25.9.0`, enquanto o projeto declara Node
 6. Reidratação por nova sessão, troca de store e cache não autoritativo.
 
 O self-review adicionou negativos para path absoluto, backslash, espaço,
-traversal e tokens sensíveis; todos falham antes de persistir. IDs legados
-`fact:` e `gap:` são aceitos somente na entrada 0.1.0 e materializados uma vez
-como referências POSIX válidas.
+traversal, RFC 3339 estrito e os tokens sensíveis da release; todos falham
+antes de persistir. A fronteira canônica usa AJV 2020 + `ajv-formats` nas
+versões pinadas, com exatamente os três formatos customizados publicados.
+
+O QG Round 1 identificou extensão privada misturada ao contrato público e
+prova insuficiente de retomada. A remediação criou o adapter one-way
+`studio-legacy-extension/1.0.0`, executado antes da validação canônica. Somente
+ele entende `artifacts`, `fact:` e `gap:`; entradas canônicas 0.1.0/v1 continuam
+fail-closed. As origens `user`, `artifact`, `inferred` e `migration` são
+preservadas sem remapeamento no envelope v1.
+
+O smoke usa um **mock persistent workspace** em `localStorage`, explicitamente
+rotulado na UI. Ele importa os módulos reais de validação, adapter e
+materialização, mas não representa autenticação Supabase. A prova de integração
+do componente confirma separadamente que um v1 válido chega à action do
+workspace persistente e que um envelope inválido é bloqueado antes da action.
 
 ## Handoff
 
 - Status do executor: `InReview`.
-- Quality Gate: `@architect`.
+- Quality Gate: `@architect`, Round 2 solicitado após remediação do Round 1.
 - Deploy: não aplicável (`deploy_type: none`).
 - Epic state: não alterado nesta lane; reservado ao fan-in da wave.

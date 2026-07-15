@@ -22,6 +22,7 @@ import {
   type WeeklyPanel,
 } from '@/lib/project-domain';
 import { activeBriefFor, createProjectStore } from '@/stores/project-store';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 import {
   AUTOSAVE_DEBOUNCE_MS,
   createProjectWorkspaceController,
@@ -711,7 +712,8 @@ describe('use-project-workspace — hidratação e criação', () => {
     const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
     const input = JSON.parse(readFileSync(PILOT_BRIEF_PATH, 'utf8')) as ProjectBriefData & { artifacts?: Record<string, boolean> };
 
-    expect(validateLegacyBrief(input)).toEqual([]);
+    expect(validateLegacyBrief(input)).not.toEqual([]);
+    expect(validateLegacyBrief(adaptPrivateProjectBriefInput(input).document)).toEqual([]);
 
     const projectId = await controller.importProjectBrief(input);
     const project = store.getState().projects.find((candidate) => candidate.id === projectId);

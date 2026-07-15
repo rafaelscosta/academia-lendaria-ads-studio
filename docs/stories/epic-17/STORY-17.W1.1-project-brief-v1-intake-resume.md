@@ -32,6 +32,7 @@ file_scope: shared
 touched_paths:
   - "data/contracts/project-brief.v1.schema.json"
   - "data/project-brief.schema.json"
+  - "data/contracts/fixtures/project-brief/**"
   - "scripts/generate-skill-catalog.mjs"
   - "apps/academia-lendaria-ads-studio/src/generated/project-brief-schema.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
@@ -42,6 +43,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-briefing.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/stores/project-store.ts"
+  - "apps/academia-lendaria-ads-studio/src/stores/project-store.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/package-lock.json"
   - "apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.ts"
@@ -103,6 +106,7 @@ Consumir o contrato público ProjectBrief v1 para criar, importar, retomar e tro
 
 - `data/contracts/project-brief.v1.schema.json`
 - `data/project-brief.schema.json`
+- `data/contracts/fixtures/project-brief/**`
 - `scripts/generate-skill-catalog.mjs`
 - `apps/academia-lendaria-ads-studio/src/generated/project-brief-schema.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-domain.ts`
@@ -113,6 +117,8 @@ Consumir o contrato público ProjectBrief v1 para criar, importar, retomar e tro
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.test.tsx`
+- `apps/academia-lendaria-ads-studio/src/stores/project-store.ts`
+- `apps/academia-lendaria-ads-studio/src/stores/project-store.test.ts`
 - `apps/academia-lendaria-ads-studio/package.json`
 - `apps/academia-lendaria-ads-studio/package-lock.json`
 - `apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.ts`
@@ -185,11 +191,28 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 ### Evidências
 
 - Evidência sanitizada: `docs/stories/epic-17/evidence/STORY-17.W1.1.md`.
-- Full suite: 640 testes passaram e 5 foram ignorados; 78 arquivos passaram e
-  2 foram ignorados.
+- Full suite após remediação do QG: 666 testes passaram e 5 foram ignorados;
+  79 arquivos passaram e 2 foram ignorados.
 - Lint, typecheck, build do cliente, build do servidor, catalog validation e
   `git diff --check`: PASS.
-- Smoke Chromium desktop e mobile: HTTP 200, título correto e zero page errors.
+- Smoke persistente Chromium desktop e mobile: import v1, reload, A -> B -> A,
+  logout/login, mesma revisão/proveniência e zero erros de runtime. O harness é
+  explicitamente mockado e não alega autenticação Supabase.
+
+### Remediação do Quality Gate Round 1
+
+- A validação canônica agora usa AJV draft 2020-12 e `ajv-formats` pinados,
+  exatamente três formatos customizados e corpus positivo/negativo dos 120
+  caminhos canônicos da release.
+- Fixtures públicas foram vendorizadas no repo privado e comparadas byte a byte
+  com `cohort-de-marketing@f989ce6`; runtime e testes não dependem de checkout
+  cross-repo.
+- `source` preserva `user`, `artifact`, `inferred` e `migration` sem colapso.
+- Extensões privadas `artifacts`, `fact:` e `gap:` foram isoladas no adapter
+  versionado `studio-legacy-extension/1.0.0`, sempre antes do AJV canônico.
+- A tela real prova dispatch para a action persistente; o browser harness prova
+  retomada e troca de projeto em repository mock persistente, com fronteira
+  declarada na UI e evidência.
 
 ## File List real
 
@@ -202,6 +225,18 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-briefing.test.tsx`
+- `apps/academia-lendaria-ads-studio/src/stores/project-store.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.test.ts`
+- `apps/academia-lendaria-ads-studio/package.json`
+- `apps/academia-lendaria-ads-studio/package-lock.json`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w1-project-brief.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/index.html`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/main.ts`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/vite.config.mjs`
+- `data/contracts/fixtures/project-brief/project-brief-1.0.0.valid.json`
+- `data/contracts/fixtures/project-brief/relative-source-path.valid.json`
 - `docs/stories/epic-17/STORY-17.W1.1-project-brief-v1-intake-resume.md`
 - `docs/stories/epic-17/evidence/STORY-17.W1.1.md`
 
@@ -228,3 +263,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @dev | Implementação teste-first concluída e encaminhada ao Quality Gate independente. |
 | 2026-07-15 | @dev | Self-review endureceu referências POSIX e revalidou a suíte integral. |
 | 2026-07-15 | @architect | QG Round 1 FAIL 62; solicitado AJV/paridade, adapter privado e prova persistente completa. |
+| 2026-07-15 | @dev | Remediação do Round 1 concluída; suíte integral e browser proof verdes, encaminhada ao QG Round 2. |

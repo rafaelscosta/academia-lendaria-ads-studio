@@ -15,11 +15,11 @@ import {
   type CampaignPlanRevision,
   type ProjectArtifact,
   type ProjectBriefData,
-  type ProjectBriefImport,
   type ProjectBriefRevision,
   type SkillRun,
   type WeeklyPanel,
 } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 import {
   activeBriefFor,
   useProjectStore,
@@ -97,7 +97,7 @@ export interface ProjectWorkspaceController {
   /** Revalida conteúdo pesado no repository quando um projeto é aberto. */
   loadProjectDetail: (projectId: string) => Promise<void>;
   createProject: (name: string) => Promise<string>;
-  importProjectBrief: (input: ProjectBriefImport) => Promise<string>;
+  importProjectBrief: (input: unknown) => Promise<string>;
   /** Força o flush imediato do autosave pendente de um projeto (ignora o debounce). */
   flush: (projectId: string) => Promise<void>;
   /** Recarrega a revisão ativa do repository e limpa o conflito, sem sobrescrever o servidor. */
@@ -273,19 +273,23 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     return updatedProject.id;
   }
 
-  async function importProjectBrief(input: ProjectBriefImport): Promise<string> {
+  async function importProjectBrief(input: unknown): Promise<string> {
     const now = new Date().toISOString();
     const projectId = `import-${crypto.randomUUID()}`;
     const briefId = `import-brief-${crypto.randomUUID()}`;
     // Validação e materialização sempre antecedem a primeira consulta/escrita.
     // Assim versões desconhecidas e envelopes inválidos falham fechado mesmo
     // quando o repository está offline ou parcialmente disponível.
-    const migrated = materializeProjectBriefImport(input, { id: briefId, workspaceId, projectId, now });
+    const adapted = adaptPrivateProjectBriefInput(input);
+    const migrated = materializeProjectBriefImport(adapted.document, { id: briefId, workspaceId, projectId, now });
     if (demoEnabled) {
-      if (input.schemaVersion !== LEGACY_BRIEF_SCHEMA_VERSION) {
+      if (adapted.document.schemaVersion !== LEGACY_BRIEF_SCHEMA_VERSION) {
         throw new Error('Importação ProjectBrief v1 exige um workspace persistente para preservar a proveniência autoritativa.');
       }
-      return store.getState().importLegacyBrief(workspaceId, input);
+      return store.getState().importLegacyBrief(workspaceId, {
+        ...adapted.document,
+        artifacts: Object.fromEntries(adapted.declaredArtifactTypes.map((artifactType) => [artifactType, true])),
+      });
     }
     const slug = String(migrated.document.data.project.slug);
     const name = String(migrated.document.data.project.name || slug);
@@ -324,7 +328,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     }));
     const persistedArtifacts = existing ? await repository.listArtifacts(workspaceId, project.id) : [];
     const declarations = await Promise.all(
-      migrated.declaredArtifactTypes.map((artifactType) => {
+      adapted.declaredArtifactTypes.map((artifactType) => {
         const persisted = persistedArtifacts.find((artifact) =>
           artifact.artifactType === artifactType && artifact.source === 'migration');
         return persistForProject(project.id, () => repository.upsertArtifact({
@@ -647,7 +651,7 @@ export interface UseProjectWorkspaceResult {
   loadProjectDetail: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
   createProject: (name: string) => Promise<string>;
-  importProjectBrief: (input: ProjectBriefImport) => Promise<string>;
+  importProjectBrief: (input: unknown) => Promise<string>;
   /** Persiste o pointer durável de um skill run recém-iniciado (repo+cache real; cache no demo). */
   persistSkillRunStart: (input: PersistSkillRunStartInput) => Promise<SkillRun>;
   /** Persiste uma transição do skill run (repo+cache real; cache no demo). */
@@ -693,7 +697,7 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     return controllerRef.current.createProject(name);
   }, []);
 
-  const importProjectBrief = useCallback(async (input: ProjectBriefImport): Promise<string> => {
+  const importProjectBrief = useCallback(async (input: unknown): Promise<string> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
     return controllerRef.current.importProjectBrief(input);
   }, []);
