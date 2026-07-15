@@ -352,8 +352,10 @@ function isPortableArtifactReference(value: string, allowBackslash: boolean): bo
   if (!allowBackslash && value.includes('\\')) return false;
   if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized) || /^[a-z][a-z0-9+.-]*:/i.test(normalized)) return false;
   const segments = normalized.split('/');
-  if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return false;
-  return !segments.some((segment) => /^(?:\.env|secrets?|credentials?|private)$/i.test(segment));
+  if (segments.some((segment) => !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment))) return false;
+  const sensitiveTokens = new Set(['env', 'secret', 'secrets', 'credential', 'credentials', 'private']);
+  return !segments.some((segment) =>
+    segment.toLowerCase().split(/[._-]+/).some((token) => sensitiveTokens.has(token)));
 }
 
 function validateSchemaValue(value: unknown, schema: ValidationSchema, path: string, issues: BriefValidationIssue[]): void {
