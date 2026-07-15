@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { parse } from 'yaml'
 import type { EvidenceRetentionStore } from './jobs/store.js'
+import { parseRuntimeObservabilityConfig, type RuntimeObservabilityConfig } from './observability/runtime-observability.js'
 
 export const RETENTION_CATEGORIES = [
   'input',
@@ -25,6 +26,7 @@ export interface RetentionRule {
 
 export interface RuntimeGovernance {
   schemaVersion: 1
+  observability: { thresholds: RuntimeObservabilityConfig }
   retention: {
     defaultMode: 'dry-run'
     retryGraceDays: number
@@ -63,10 +65,17 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
   } catch (error) {
     invalid(`invalid YAML: ${(error as Error).message}`)
   }
-  if (!isRecord(document) || !exactKeys(document, ['schemaVersion', 'retention'])) {
-    invalid('root must contain only schemaVersion and retention')
+  if (!isRecord(document) || !exactKeys(document, ['schemaVersion', 'observability', 'retention'])) {
+    invalid('root must contain only schemaVersion, observability and retention')
   }
-  if (document.schemaVersion !== 1 || !isRecord(document.retention)) invalid('unsupported schemaVersion or retention')
+  if (document.schemaVersion !== 1 || !isRecord(document.observability) || !isRecord(document.retention)) invalid('unsupported schemaVersion, observability or retention')
+  if (!exactKeys(document.observability, ['thresholds'])) invalid('invalid observability fields')
+  let observability: RuntimeObservabilityConfig
+  try {
+    observability = parseRuntimeObservabilityConfig(document.observability.thresholds)
+  } catch (error) {
+    invalid(`invalid observability thresholds: ${(error as Error).message}`)
+  }
   const retention = document.retention
   if (!exactKeys(retention, ['defaultMode', 'retryGraceDays', 'categories'])) invalid('invalid retention fields')
   if (retention.defaultMode !== 'dry-run') invalid('defaultMode must be dry-run')
@@ -101,6 +110,7 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
 
   return {
     schemaVersion: 1,
+    observability: { thresholds: observability! },
     retention: {
       defaultMode: 'dry-run',
       retryGraceDays: Number(retention.retryGraceDays),

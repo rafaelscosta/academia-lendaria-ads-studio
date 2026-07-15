@@ -42,28 +42,88 @@ export const RUNTIME_METRIC_CATALOG = {
 
 export type RuntimeMetricName = keyof typeof RUNTIME_METRIC_CATALOG
 
+export interface RuntimeMetricLabelsByName {
+  runtime_query_duration_ms: { route: string; outcome: 'ok' | 'error' }
+  runtime_stream_connections: { outcome: 'open' | 'closed' }
+  runtime_journal_operations_total: { operation: 'create' | 'view' | 'retry'; outcome: 'ok' | 'error' }
+  runtime_errors_total: { route: string; errorClass: 'validation' | 'http' | 'runtime' }
+  runtime_recovery_runs_total: { outcome: 'ok' | 'warning' }
+}
+
+const BOUNDED_ROUTES = new Set([
+  'unmatched', '/health', '/healthz', '/api/local/readiness', '/api/local/bootstrap/status', '/api/local/bootstrap',
+  '/api/local/project-intake/sources', '/api/local/project-intake/preview', '/api/local/project-intake/confirm',
+  '/api/local/projects/:projectId/status', '/api/local/environment-bootstrap', '/api/local/environment-bootstrap/recover',
+  '/api/local/artifact-approvals/plan', '/api/local/artifact-approvals', '/api/local/artifact-approvals/:id/repair',
+  '/api/local/creative-factory/packs', '/api/local/creative-factory/catalog',
+  '/api/local/creative-factory/brand-packs/preview', '/api/local/creative-factory/brand-packs',
+  '/api/local/creative-factory/batches/:batchId/assets/:assetId', '/api/local/creative-factory/batches/:batchId/promote',
+  '/api/local/skills/:skillId/run', '/api/local/skill-runs/:jobId', '/api/local/skill-runs/:jobId/stream',
+  '/api/local/skill-runs/:jobId/cancel', '/api/local/skill-runs/:jobId/retry',
+])
+
 const runtimeObservabilityConfigSchema = z.object({
-  querySlowMs: z.number().int().positive().max(300_000).default(1_000),
-  streamWarningConnections: z.number().int().positive().max(100_000).default(100),
-  journalSlowMs: z.number().int().positive().max(300_000).default(2_000),
-  recoveryWarningRuns: z.number().int().positive().max(1_000_000).default(100),
+  querySlowMs: z.number().int().positive().max(300_000),
+  streamWarningConnections: z.number().int().positive().max(100_000),
+  journalSlowMs: z.number().int().positive().max(300_000),
+  recoveryWarningRuns: z.number().int().positive().max(1_000_000),
 }).strict()
 
 export type RuntimeObservabilityConfig = z.infer<typeof runtimeObservabilityConfigSchema>
 
-export function parseRuntimeObservabilityConfig(input: unknown = {}): RuntimeObservabilityConfig {
+export function parseRuntimeObservabilityConfig(input: unknown): RuntimeObservabilityConfig {
   return runtimeObservabilityConfigSchema.parse(input)
 }
 
-export interface RuntimeMetricSample {
-  name: RuntimeMetricName
+export type RuntimeMetricSample = {
+  [Name in RuntimeMetricName]: {
+  name: Name
   value: number
-  labels: Readonly<Record<string, string>>
+  labels: Readonly<RuntimeMetricLabelsByName[Name]>
   correlation: Readonly<Partial<Record<RuntimeCorrelationScope, string>>>
-}
+  }
+}[RuntimeMetricName]
 
 export interface RuntimeTelemetrySink {
   observe(sample: RuntimeMetricSample): void
+}
+
+function normalizedLabels<Name extends RuntimeMetricName>(
+  name: Name,
+  labels: RuntimeMetricLabelsByName[Name],
+): RuntimeMetricLabelsByName[Name] {
+  const expected = RUNTIME_METRIC_CATALOG[name].labels
+  const actual = Object.keys(labels)
+  if (actual.length !== expected.length || actual.some((key) => !(expected as readonly string[]).includes(key))) {
+    throw new Error(`invalid label keys for metric ${name}`)
+  }
+  const value = { ...labels } as Record<string, string>
+  if ('route' in value && !BOUNDED_ROUTES.has(value.route)) value.route = 'unmatched'
+  const allowed: Record<RuntimeMetricName, Record<string, readonly string[]>> = {
+    runtime_query_duration_ms: { outcome: ['ok', 'error'] },
+    runtime_stream_connections: { outcome: ['open', 'closed'] },
+    runtime_journal_operations_total: { operation: ['create', 'view', 'retry'], outcome: ['ok', 'error'] },
+    runtime_errors_total: { errorClass: ['validation', 'http', 'runtime'] },
+    runtime_recovery_runs_total: { outcome: ['ok', 'warning'] },
+  }
+  for (const [key, choices] of Object.entries(allowed[name])) {
+    if (!choices.includes(value[key]!)) throw new Error(`invalid label value for metric ${name}.${key}`)
+  }
+  return value as unknown as RuntimeMetricLabelsByName[Name]
+}
+
+export function createRuntimeMetricEmitter(sink?: RuntimeTelemetrySink) {
+  return function emit<Name extends RuntimeMetricName>(
+    name: Name,
+    value: number,
+    labels: RuntimeMetricLabelsByName[Name],
+    correlation: Readonly<Partial<Record<RuntimeCorrelationScope, string>>>,
+  ): void {
+    if (!(name in RUNTIME_METRIC_CATALOG)) throw new Error(`unknown metric: ${String(name)}`)
+    if (!Number.isFinite(value)) throw new Error(`invalid metric value for ${name}`)
+    const sample = sanitizeTelemetry({ name, value, labels: normalizedLabels(name, labels), correlation }).value as RuntimeMetricSample
+    try { sink?.observe(sample) } catch { /* telemetry cannot break the runtime */ }
+  }
 }
 
 export interface RuntimeTelemetrySanitized<T> {
@@ -135,13 +195,10 @@ declare module 'fastify' {
 
 export function registerRuntimeObservability(
   app: FastifyInstance,
-  options: { config?: Partial<RuntimeObservabilityConfig>; sink?: RuntimeTelemetrySink } = {},
+  options: { config: RuntimeObservabilityConfig; sink?: RuntimeTelemetrySink },
 ): RuntimeObservabilityConfig {
   const config = parseRuntimeObservabilityConfig(options.config)
-  const sink = options.sink
-  const observe = (sample: RuntimeMetricSample): void => {
-    try { sink?.observe(sample) } catch { /* telemetry cannot break the runtime */ }
-  }
+  const emit = createRuntimeMetricEmitter(options.sink)
 
   app.decorateRequest('runtimeCorrelation', null as unknown as Record<RuntimeCorrelationScope, string>)
   app.decorateRequest('runtimeStartedAt', 0)
@@ -164,12 +221,8 @@ export function registerRuntimeObservability(
   })
   app.addHook('onResponse', async (request, reply) => {
     const durationMs = Math.max(0, performance.now() - request.runtimeStartedAt)
-    observe({
-      name: 'runtime_query_duration_ms',
-      value: durationMs,
-      labels: { route: boundedRoute(request), outcome: reply.statusCode < 500 ? 'ok' : 'error' },
-      correlation: request.runtimeCorrelation,
-    })
+    emit('runtime_query_duration_ms', durationMs,
+      { route: boundedRoute(request), outcome: reply.statusCode < 500 ? 'ok' : 'error' }, request.runtimeCorrelation)
     const event = sanitizeTelemetry({
       event: durationMs >= config.querySlowMs ? 'runtime-query-slow' : 'runtime-query-complete',
       route: boundedRoute(request),
@@ -183,12 +236,7 @@ export function registerRuntimeObservability(
     const errorClass = boundedErrorClass(error)
     const sanitized = sanitizeTelemetry({ errorClass, message: error.message })
     request.log.error({ telemetry: sanitized.value, correlation: request.runtimeCorrelation }, 'runtime request failed')
-    observe({
-      name: 'runtime_errors_total',
-      value: 1,
-      labels: { route: boundedRoute(request), errorClass },
-      correlation: request.runtimeCorrelation,
-    })
+    emit('runtime_errors_total', 1, { route: boundedRoute(request), errorClass }, request.runtimeCorrelation)
   })
   return config
 }

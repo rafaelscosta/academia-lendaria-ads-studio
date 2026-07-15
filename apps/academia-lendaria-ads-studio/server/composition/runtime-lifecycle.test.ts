@@ -62,13 +62,15 @@ describe('runtime lifecycle', () => {
   })
 
   it('does not strand shutdown when a persistence reservation completes late', async () => {
-    const lifecycle = createRuntimeLifecycle({ maxConcurrency: 1, run: async () => undefined })
+    const seen: string[] = []
+    const lifecycle = createRuntimeLifecycle({ maxConcurrency: 1, run: async (jobId) => { seen.push(jobId) } })
     const reservation = lifecycle.tryReserve()!
     const shutdown = lifecycle.shutdown()
 
-    expect(() => reservation.commit('late-job')).toThrow(/shutting down/i)
+    reservation.commit('late-job')
     await shutdown
 
+    expect(seen).toEqual(['late-job'])
     expect(lifecycle.snapshot()).toEqual({ active: 0, queued: 0, state: 'stopped' })
   })
 

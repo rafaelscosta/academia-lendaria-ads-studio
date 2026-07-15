@@ -9,6 +9,8 @@ import {
 
 const POLICY = `
 schemaVersion: 1
+observability:
+  thresholds: { querySlowMs: 1000, streamWarningConnections: 100, journalSlowMs: 2000, recoveryWarningRuns: 100 }
 retention:
   defaultMode: dry-run
   retryGraceDays: 7

@@ -42,6 +42,10 @@ export async function startServer(options: StartServerOptions = {}): Promise<Fas
     }
     process.once('SIGINT', shutdown)
     process.once('SIGTERM', shutdown)
+    app.server.once('close', () => {
+      process.removeListener('SIGINT', shutdown)
+      process.removeListener('SIGTERM', shutdown)
+    })
   }
   return app
 }

@@ -35,7 +35,7 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions): Runtim
   }
 
   function drain(): void {
-    while (state === 'running' && active < options.maxConcurrency && queue.length > 0) {
+    while (state !== 'stopped' && active < options.maxConcurrency && queue.length > 0) {
       const jobId = queue.shift()!
       active += 1
       void options.run(jobId).catch((error) => options.onFailure?.(jobId, error)).finally(() => {
@@ -72,7 +72,7 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions): Runtim
       return {
         commit(jobId) {
           settle()
-          if (state !== 'running') {
+          if (state === 'stopped') {
             resolveIdle()
             throw new Error('Runtime is shutting down; reserved work is refused')
           }
@@ -100,7 +100,9 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions): Runtim
     shutdown() {
       if (shutdownPromise) return shutdownPromise
       state = 'stopping'
-      queue.splice(0)
+      // Work accepted before the stop boundary remains durable and is drained
+      // FIFO. Reservations in-flight may still commit into this drain.
+      drain()
       shutdownPromise = (async () => {
         await this.whenIdle()
         await options.cleanup?.()

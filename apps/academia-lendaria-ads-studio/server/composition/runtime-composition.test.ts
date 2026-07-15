@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { buildApp } from '../app.js'
 import { RUNTIME_COMPOSITION_GRAPH, validateRuntimeCompositionGraph } from './runtime-composition.js'
@@ -27,13 +27,18 @@ describe('explicit runtime composition root', () => {
       './runtime-adapters.js',
       './runtime-guards.js',
       './runtime-scheduler.js',
+      './runtime-recovery.js',
+      './runtime-governance.js',
       './routes/health-bootstrap-routes.js',
       './routes/project-routes.js',
       './routes/artifact-approval-routes.js',
       './routes/creative-factory-routes.js',
       './routes/skill-run-routes.js',
     ]) expect(source).toContain(module)
-    expect(RUNTIME_COMPOSITION_GRAPH.nodes.every((node) => node.module.length > 0)).toBe(true)
+    for (const node of RUNTIME_COMPOSITION_GRAPH.nodes) {
+      expect(node.module.length).toBeGreaterThan(0)
+      await expect(access(new URL(node.module, import.meta.url))).resolves.toBeUndefined()
+    }
   })
 
   it('preserves the HTTP surface while propagating an opaque request id', async () => {
