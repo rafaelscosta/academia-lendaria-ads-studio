@@ -35,6 +35,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715043954_finalize_skill_run_job_atomic.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
   - "docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md"
@@ -47,6 +48,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715043954_finalize_skill_run_job_atomic.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
   - "docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md"
@@ -144,6 +146,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Terminal CAS movido integralmente para um RPC PostgreSQL: `cbe5b86`.
 - Postura `security invoker`, `search_path=''` e grants mínimos do RPC terminal
   comprovada no catálogo PostgreSQL: `31c836d`.
+- Regressões do QG Round 4 congeladas: `60da9e4` (3 falhas esperadas no adapter
+  e nova assinatura ausente no pgTAP).
+- Validação pré-terminal e fence pelo watermark do journal: `b122ddd`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
@@ -152,9 +157,11 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   256 KiB e retidas integralmente até a exclusão do job pai.
 - CAS terminal autoritativo: `complete` e `fail` chamam um único RPC cujo UPDATE
   exige status `running`, owner, tentativa esperada e `lease_expires_at > now()`
-  no relógio do PostgreSQL. O adapter não envia timestamp para o fence. O
-  primeiro append `false` continua marcando perda do execution right; o worker
-  não persiste proposal/terminal nem publica `done`/erro terminal.
+  no relógio do PostgreSQL. Antes do RPC, o adapter hidrata e valida o snapshot
+  exato; `journal_sequence` entra no WHERE como watermark. Gap falha antes de
+  qualquer mutação e append concorrente faz o CAS perder. Após vitória, o retorno
+  reutiliza o snapshot validado sem nova leitura pós-commit. O primeiro append
+  `false` continua marcando perda do execution right.
 - Migração: watermark de cutover, reconciliação da janela pré-trigger, captura de
   writers legados, backfill não destrutivo e downgrade que projeta todo o journal
   novo aos arrays antes do drop.
@@ -170,6 +177,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
 - Gates finais do Round 3: 631 testes passaram e 5 foram ignorados; recorte
   adapter + worker 40/40; pgTAP da story 43/43 e conjunto DB 102/102 após reset;
+  catálogo, typecheck, ESLint, builds frontend/servidor e lint DB passaram.
+- Gates finais do Round 4: 634 testes passaram e 5 foram ignorados; recorte
+  adapter + worker 43/43; pgTAP da story 46/46 e conjunto DB 105/105 após reset;
   catálogo, typecheck, ESLint, builds frontend/servidor e lint DB passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
@@ -191,3 +201,4 @@ ao fan-in da wave.
 | 2026-07-15 | @data-engineer | QG Round 1 remediado com fencing completo, paginação fail-closed, rolling compatibility, rollback lossless, privilégios mínimos e benchmark versionado. |
 | 2026-07-15 | @data-engineer | QG Round 2 remediado: complete/fail fenced por owner, tentativa e lease vivo; append rejeitado revoga o execution right, sem proposal ou evento terminal, e mantém o job recuperável. |
 | 2026-07-15 | @data-engineer | QG Round 3 remediado: CAS terminal movido para RPC PostgreSQL com lease avaliado por `now()` do DB, sem clock da aplicação; privilégios mínimos e recovery comprovados no pgTAP. |
+| 2026-07-15 | @data-engineer | QG Round 4 remediado: journal hidratado e validado antes do terminal RPC; watermark no CAS fecha append concorrente; retorno reutiliza snapshot validado sem erro pós-commit. |

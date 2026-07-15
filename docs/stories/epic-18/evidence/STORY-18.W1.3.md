@@ -25,7 +25,9 @@ Todos os dados usados abaixo são sintéticos e agregados.
   transação do CAS. `complete` e `fail` chamam `finalize_skill_run_job`, que
   persiste success/failure e fecha a tentativa em um único UPDATE. O WHERE exige
   job `running`, owner atual, tentativa esperada e `lease_expires_at > now()` no
-  relógio do PostgreSQL; nenhum timestamp da aplicação participa do fence.
+  relógio do PostgreSQL; nenhum timestamp da aplicação participa do fence. O
+  adapter valida antes o snapshot até `journal_sequence` e envia esse watermark
+  ao RPC, que exige que o contador ainda seja o mesmo.
 - Writers antigos são capturados por trigger. Um watermark separa o backfill das
   escritas live e a migration reconcilia a janela entre o primeiro backfill e a
   instalação do trigger.
@@ -75,6 +77,13 @@ nem produção e sempre executa `ROLLBACK`.
   DB considera o lease expirado. Tanto complete quanto fail retornam sem linha;
   status permanece `running`, proposal/error ficam nulos e a lease expirada
   mantém o job elegível à recuperação.
+- Um fixture com `journal_sequence=2` e apenas a sequência 1 retida lança gap
+  antes do RPC: nenhum terminal é chamado, proposal permanece nula, owner/lease e
+  status `running` são preservados, e nenhum evento terminal é publicado.
+- Outro fixture avança o journal de 1 para 2 depois da hidratação. O RPC recebe o
+  watermark 1, casa zero linhas e deixa o append concorrente no job `running`.
+  Após vitória nominal, o adapter usa o snapshot já validado no retorno e não
+  executa hidratação pós-commit.
 
 ## Migração e rollback
 
@@ -96,11 +105,12 @@ nem produção e sempre executa `ROLLBACK`.
 
 - Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas. QG
   Round 2: 4 falhas esperadas no recorte. QG Round 3: 2 falhas esperadas no
-  adapter e ausência esperada do novo RPC no pgTAP antes da migration.
-- Recorte final adapter + worker: 40/40.
-- Suíte Vitest integral: 631 testes passaram e 5 foram ignorados.
-- pgTAP `skill_run_jobs.sql`: 43/43.
-- pgTAP integral após reset local: 102/102 em 6 arquivos.
+  adapter e ausência esperada do novo RPC no pgTAP. QG Round 4: 3 falhas
+  esperadas no adapter e ausência esperada da assinatura com watermark no pgTAP.
+- Recorte final adapter + worker: 43/43.
+- Suíte Vitest integral: 634 testes passaram e 5 foram ignorados.
+- pgTAP `skill_run_jobs.sql`: 46/46.
+- pgTAP integral após reset local: 105/105 em 6 arquivos.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.
 - Typecheck: passou.
 - ESLint: passou.
