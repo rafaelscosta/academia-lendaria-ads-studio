@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "17.W1.1"
 title: "Intake e retomada com ProjectBrief v1"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: verifying
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -250,6 +250,19 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   revisão e que `resolveConflict` não sobrescreve a revisão vencedora.
 - Reexecutar smoke desktop/mobile e revisar que o cache nunca é fonte do reload.
 
+## QA Results
+
+- Veredito independente: PASS.
+- Rodada final: 2.
+- Score: 96/100.
+- Findings bloqueantes: nenhum.
+- Achados do Round 1 fechados: paridade AJV dos 120 paths, proveniência
+  preservada, adapter privado anterior à fronteira canônica e jornada
+  persistente proporcional desktop/mobile.
+- Gates: 86/86 focados, 19/19 contrato público, 666 testes passados e 5
+  ignorados, catálogo, lint, typecheck, builds e hashes aprovados.
+- ACs e stop conditions: PASS; story encerrada como `Done`.
+
 ## Stop Conditions
 
 - Contrato privado perder campo ou semântica pública.
@@ -264,3 +277,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @dev | Self-review endureceu referências POSIX e revalidou a suíte integral. |
 | 2026-07-15 | @architect | QG Round 1 FAIL 62; solicitado AJV/paridade, adapter privado e prova persistente completa. |
 | 2026-07-15 | @dev | Remediação do Round 1 concluída; suíte integral e browser proof verdes, encaminhada ao QG Round 2. |
+| 2026-07-15 | @architect | QG Round 2 PASS 96/100; zero findings bloqueantes e story encerrada como Done. |
