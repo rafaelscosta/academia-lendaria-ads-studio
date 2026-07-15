@@ -21,21 +21,19 @@ push, PR, merge, deploy remoto ou alteração no checkout canônico foi realizad
 |---|---|
 | 1 | YAML/schema possuem as sete categorias, prazo, ação, owner, razão e override auditável. |
 | 2 | Loader fail-closed e testes do YAML versionado; modo padrão `dry-run`. |
-| 3 | pgTAP prova lease ativo e hold; SQL exclui estados ativos, retry grace e revisão pendente. |
-| 4 | Adapter exige dry-run primeiro por default e retorna somente agregados. |
-| 5 | Reapply resulta em zero mutações; audit usa hash opaco de 64 caracteres e nenhum path/payload. |
-| 6 | RPC `SECURITY INVOKER`, grants só para `service_role`, rollback documentado, pgTAP e db lint verdes. |
+| 3 | pgTAP adversarial prova lease, retry autoritativo, link `input_snapshot.jobId`, hold pós-preview, review e sinais de aprovação. |
+| 4 | Preview persiste `run_id + policy_hash + as_of`; aprovação separada é obrigatória antes de consumir o conjunto exato. |
+| 5 | Replay e duas sessões concorrentes retornam o resultado persistido; audit aplicado nasce somente de DML `RETURNING`. |
+| 6 | RPCs `SECURITY INVOKER`, `service_role` com `USAGE` privado e grants mínimos, reset, pgTAP, db lint e rollback verdes. |
 
 ## Validações
 
-- `npm test -- --run server/evidence-retention.test.ts`: 9/9 PASS.
+- `npm test -- --run server/evidence-retention.test.ts server/evidence-retention.qg.test.ts server/jobs/supabase-skill-job-store.test.ts`: 39/39 PASS.
 - `npm run typecheck`: PASS.
 - `npm run lint`: PASS.
-- `npm test`: suíte completa PASS.
-- `supabase db reset --local`: migrations aplicadas; restart teve um 502
-  transitório, banco permaneceu saudável e os checks subsequentes passaram.
-- `supabase test db supabase/tests/evidence_retention.sql`: 24/24 PASS.
-- `supabase test db`: 8 arquivos, 139 testes PASS.
+- `npm test`: 80 arquivos PASS, 2 skipped; 659 testes PASS, 5 skipped.
+- `supabase db reset --local`: todas as migrations reaplicadas do zero, PASS.
+- `supabase test db`: 9 arquivos, 175 testes PASS.
 - `npm run lint:db`: nenhum erro em `public,private`.
 
 ## Medição sanitizada
@@ -43,15 +41,20 @@ push, PR, merge, deploy remoto ou alteração no checkout canônico foi realizad
 Benchmark transacional com 10.000 jobs sintéticos antigos, dois campos
 elegíveis por job (`input` e `failure`) e rollback ao final:
 
-- inserção das fixtures: 276,963 ms;
-- dry-run completo, incluindo 20.000 candidatos auditados: 451,042 ms;
+- inserção das fixtures: 288,618 ms;
+- dry-run completo, incluindo 20.000 candidatos auditados: 452,540 ms;
 - saída: 7 linhas agregadas, sem payload;
-- rollback: 0,239 ms.
+- rollback: 0,364 ms; residual de jobs: zero.
+
+Harness concorrente versionado executou dois `apply_evidence_retention` em
+sessões independentes contra o mesmo preview aprovado: resultados idênticos,
+run `consumed` e exatamente uma linha de auditoria aplicada.
 
 ## Riscos residuais e handoff
 
 - `deploy_type: none`: nenhuma migration foi enviada a ambiente remoto.
 - Apply é irreversível para conteúdo redigido ou artefato deletado; backup e
   autorização externa continuam obrigatórios em produção.
-- Quality Gate deve revisar especialmente a matriz categoria/ação, exclusões de
-  recovery e grants do RPC.
+- QG Round 1 foi remediado, mas não substituído por autoaprovação. QG Round 2
+  independente ainda deve revisar a entrega e manter a story em `InReview` até
+  decisão explícita.

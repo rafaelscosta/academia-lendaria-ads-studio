@@ -9,23 +9,26 @@ do contrato. O modo padrão é sempre `dry-run`.
 
 | Categoria | Ação | Proteção adicional |
 |---|---|---|
-| `input` | redact | job ativo, retry grace e hold |
-| `log` | compact | preserva sequência do journal |
-| `proposal` | redact | revisão pendente, aprovação e hold |
-| `failure` | compact | mantém razão normalizada para recovery |
-| `artifact` | delete | somente `example`, `proposal` ou `stale` |
+| `input` | redact | lease, retry grace, revisão e hold |
+| `log` | compact | proteção por `job_id + sequence`, lease, retry e revisão |
+| `proposal` | redact | lease, retry, revisão e hold |
+| `failure` | compact | lease, retry, revisão e razão normalizada para recovery |
+| `artifact` | delete | exclui verificação confirmada, revisão e qualquer sinal de aprovação |
 | `decision` | compact | mantém a decisão e remove só a rationale antiga |
 | `approved_evidence` | retain | nunca recebe ação destrutiva |
 
 ## Fluxo operacional
 
 1. O backend carrega e valida a política.
-2. `run({ asOf })` chama `run_evidence_retention` com `p_apply=false`.
+2. `run({ asOf })` chama `preview_evidence_retention` e persiste o conjunto
+   exato de candidatos, `run_id`, `policy_hash` e relógio `as_of`.
 3. O operador revisa contagens agregadas por categoria, razão e ação.
-4. Apply exige `confirmApply=true` e uma razão auditável explícita.
-5. O banco recalcula os candidatos sob a mesma transação, aplica a ação e grava
-   audit trail com IDs SHA-256 opacos.
-6. Repetir a mesma janela não reencontra campos já redigidos/compactados.
+4. Apply exige `confirmApply=true`, razão auditável e a identidade devolvida pelo
+   preview; `approve_evidence_retention_run` persiste essa autorização.
+5. `apply_evidence_retention` consome somente o preview aprovado. Cada DML
+   repete as proteções sob um lock transacional e contabiliza apenas `RETURNING`.
+6. Repetir ou concorrer pelo mesmo `run_id` devolve o resultado persistido sem
+   duplicar mutação ou auditoria.
 
 Não existe scheduler nesta story. Cron remoto ou aplicação em produção exige
 autorização e handoff separados; `deploy_type: none` limita a entrega ao runtime
@@ -36,14 +39,17 @@ e ao Supabase local.
 - `anon` e `authenticated` não possuem `EXECUTE` no RPC nem grants nas tabelas
   privadas de retenção.
 - A função é `SECURITY INVOKER`; não há função privilegiada em schema exposto.
-- Jobs `queued`/`running`, leases ativos, jobs dentro de `retryGraceDays`,
-  propostas `needs_review` e entidades em `runtime_retention_holds` são excluídos.
+- Jobs `queued`/`running`, leases ativos, jobs dentro da coluna autoritativa
+  `retry_eligible_until`, runs `needs_review`/`done` ligados por
+  `input_snapshot.jobId` e entidades em `runtime_retention_holds` são excluídos.
 - Compactação de logs substitui conteúdo por marcador mínimo sem apagar
   `job_id`/`sequence`; a hidratação e o recovery continuam gap-free.
 - O audit trail não possui colunas de payload, segredo ou PII; `absolute_path`
   é constrangido a `NULL`.
-- Evidência aprovada é `retain` por contrato e também pode receber hold sem
-  expiração por obrigação legal.
+- Evidência aprovada é `retain` por contrato; artefatos com
+  `verification='confirmed'` ou approval outbox também são preservados.
+- Triggers de serialização impedem que lease, hold, revisão, verificação ou
+  aprovação mudem entre a rechecagem e o DML destrutivo.
 
 As decisões seguem a documentação atual do Supabase para RLS, funções
 backend-only e pgTAP:
@@ -54,8 +60,9 @@ backend-only e pgTAP:
 
 ## Rollback
 
-O bloco de rollback está documentado ao final da migration. Execute apenas em
-ambiente autorizado e dentro de uma transação. A ordem segura é:
+O bloco de rollback está documentado ao final da migration e o harness local
+versionado vive em `supabase/benchmarks/evidence_retention.sql`. Execute apenas
+em ambiente autorizado e dentro de uma transação. A ordem segura é:
 
 1. interromper novas execuções de retenção;
 2. preservar/exportar o audit trail quando houver obrigação de compliance;

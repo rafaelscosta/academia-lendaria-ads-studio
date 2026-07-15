@@ -39,6 +39,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -52,6 +54,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -88,7 +92,10 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql`
@@ -137,6 +144,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Migration criada pelo Supabase CLI com dry-run/apply, holds, audit opaco e
   proteções de lifecycle/recovery.
 - Benchmark sintético de 10.000 jobs: dry-run em 451,042 ms, com rollback.
+- Remediação do QG Round 1 separa preview, aprovação e consumo; persiste a
+  identidade do preview, rechecagens atômicas e resultado real idempotente.
+- `retry_eligible_until` tornou a janela de retry autoritativa no banco e no
+  adapter; vínculo de review usa `skill_runs.input_snapshot.jobId`.
 
 ### File List real
 
@@ -146,7 +157,11 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715053147_evidence_retention_policy.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715060237_evidence_retention_qg_hardening.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention_concurrency.sql`
 - `docs/architecture/evidence-retention.md`
 - `docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md`
 - `docs/stories/epic-18/evidence/STORY-18.W2.1.md`
@@ -159,9 +174,16 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-Preencher pelo quality gate independente.
+- Round 1 independente: `FAIL`, com remediação requerida em autoridade de
+  `service_role`, vínculo job/run, proteção de evidência aprovada, protocolo
+  dry-run-first, granularidade do journal, atomicidade e harnesses operacionais.
+- Remediação implementada e validada pelo executor; story permanece `InReview`.
+- QG Round 2 deve ser executado separadamente por `@architect`; nenhum
+  auto-approve foi realizado.
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-18 W2; escopo Supabase corrigido e dispatch sequencial autorizado.
 - 2026-07-15: política, migration, adapter, testes e evidência implementados; story movida para `InReview`.
+- 2026-07-15: findings do QG Round 1 remediados; adversarial, concorrência,
+  benchmark e rollback materializados; QG Round 2 solicitado.
