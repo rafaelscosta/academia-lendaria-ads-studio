@@ -22,10 +22,10 @@ Todos os dados usados abaixo são sintéticos e agregados.
 - Entradas são objetos de até 256 KiB. O journal não trunca linhas: retém a
   sequência integral até a exclusão do job pai, quando o FK aplica cascade.
 - Retry terminal->queued grava o evento de auditoria por trigger na mesma
-  transação do CAS. `complete` e `fail` usam o mesmo fence do append: job
-  `running`, owner atual, tentativa esperada e lease ainda válido no instante do
-  UPDATE terminal. Esse instante é capturado depois da hidratação paginada do
-  journal, impedindo que a leitura use um lease que venceu enquanto carregava.
+  transação do CAS. `complete` e `fail` chamam `finalize_skill_run_job`, que
+  persiste success/failure e fecha a tentativa em um único UPDATE. O WHERE exige
+  job `running`, owner atual, tentativa esperada e `lease_expires_at > now()` no
+  relógio do PostgreSQL; nenhum timestamp da aplicação participa do fence.
 - Writers antigos são capturados por trigger. Um watermark separa o backfill das
   escritas live e a migration reconcilia a janela entre o primeiro backfill e a
   instalação do trigger.
@@ -71,10 +71,14 @@ nem produção e sempre executa `ROLLBACK`.
   callback real. O append retorna `false`; não há progress do journal, `done` ou
   erro terminal, a proposal permanece nula e o job `running` aparece em
   `findRecoverable()` para uma nova claim.
+- O teste de clock skew mantém o relógio da aplicação anos atrasado enquanto o
+  DB considera o lease expirado. Tanto complete quanto fail retornam sem linha;
+  status permanece `running`, proposal/error ficam nulos e a lease expirada
+  mantém o job elegível à recuperação.
 
 ## Migração e rollback
 
-- As duas migrations foram criadas pelo Supabase CLI e aplicadas no banco local.
+- As três migrations foram criadas pelo Supabase CLI e aplicadas no banco local.
 - O backfill usa os arrays legados sem apagá-los, inclusive para jobs em voo. Um
   teste de rollout simulou writer antigo na janela pré-trigger; a reconciliação
   materializou a entrada e avançou cutover e sequência para 1.
@@ -82,19 +86,21 @@ nem produção e sempre executa `ROLLBACK`.
   downgrade, a entrada RPC não existia nos arrays. A projeção de rollback reuniu
   ambas; após dropar triggers, funções, tabela e colunas, log e step permaneceram
   nos arrays legados.
-- pgTAP cobre tabela, coluna, função, privilégios, append em job `running`,
-  preservação dos arrays, ordem monotônica, lease/owner e retry transacional.
+- pgTAP cobre tabela, colunas, RPCs, privilégios, append em job `running`,
+  preservação dos arrays, ordem monotônica, lease/owner, retry transacional,
+  complete/fail nominais e rejeição terminal por `now()` do DB.
 - O rollback completo foi executado dentro de uma transação e depois revertido;
   tabela e RPC reapareceram, provando a sequência executável sem perda.
 
 ## Gates executados
 
 - Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas. QG
-  Round 2: 4 falhas esperadas no recorte antes da correção.
-- Recorte final adapter + worker: 39/39.
-- Suíte Vitest integral: 630 testes passaram e 5 foram ignorados.
-- pgTAP `skill_run_jobs.sql`: 33/33.
-- pgTAP integral após reset local: 92/92 em 6 arquivos.
+  Round 2: 4 falhas esperadas no recorte. QG Round 3: 2 falhas esperadas no
+  adapter e ausência esperada do novo RPC no pgTAP antes da migration.
+- Recorte final adapter + worker: 40/40.
+- Suíte Vitest integral: 631 testes passaram e 5 foram ignorados.
+- pgTAP `skill_run_jobs.sql`: 42/42.
+- pgTAP integral após reset local: 101/101 em 6 arquivos.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.
 - Typecheck: passou.
 - ESLint: passou.
@@ -119,5 +125,7 @@ nem produção e sempre executa `ROLLBACK`.
   determinística — <https://supabase.com/docs/reference/javascript/using-modifiers-range>.
 - Supabase Database Functions: `security invoker`, `search_path` e revogação de
   privilégios — <https://supabase.com/docs/guides/database/functions>.
+- Supabase JavaScript `rpc()`: chamada de funções PostgreSQL com argumentos
+  nomeados — <https://supabase.com/docs/reference/javascript/rpc>.
 - Supabase API security: RLS para tabelas expostas e `EXECUTE` explícito para
   funções — <https://supabase.com/docs/guides/api/securing-your-api>.

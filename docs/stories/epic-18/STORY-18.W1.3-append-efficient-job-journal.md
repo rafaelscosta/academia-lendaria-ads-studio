@@ -87,6 +87,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033743_skill_run_job_journal.sql`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715035551_skill_run_job_journal_hardening.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715043954_finalize_skill_run_job_atomic.sql`
 - `apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql`
 - `docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md`
@@ -138,16 +139,20 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   right após append rejeitado: `f6d485d`.
 - Avaliação do lease movida para depois da hidratação do journal, imediatamente
   antes do CAS terminal, com regressão dedicada: `4a517eb`.
+- Regressões de clock skew/TOCTOU do QG Round 3 congeladas: `462ae8a` (2 falhas
+  no adapter e RPC ausente no pgTAP, como esperado).
+- Terminal CAS movido integralmente para um RPC PostgreSQL: `cbe5b86`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
 - Recovery: leitura paginada em blocos de 500 até o `journal_sequence` capturado;
   qualquer gap, duplicata ou truncamento falha fechado. Entradas são limitadas a
   256 KiB e retidas integralmente até a exclusão do job pai.
-- CAS reforçado: `complete` e `fail` exigem status `running`, owner, tentativa
-  esperada e lease ainda válido, igual ao journal. O primeiro append `false`
-  marca perda do execution right; o worker não persiste proposal/terminal nem
-  publica `done`/erro terminal, deixando o job expirado recuperável.
+- CAS terminal autoritativo: `complete` e `fail` chamam um único RPC cujo UPDATE
+  exige status `running`, owner, tentativa esperada e `lease_expires_at > now()`
+  no relógio do PostgreSQL. O adapter não envia timestamp para o fence. O
+  primeiro append `false` continua marcando perda do execution right; o worker
+  não persiste proposal/terminal nem publica `done`/erro terminal.
 - Migração: watermark de cutover, reconciliação da janela pré-trigger, captura de
   writers legados, backfill não destrutivo e downgrade que projeta todo o journal
   novo aos arrays antes do drop.
@@ -161,6 +166,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Gates finais do Round 2: 630 testes passaram e 5 foram ignorados; recorte
   adapter + worker 39/39; pgTAP da story 33/33 e conjunto DB 92/92; catálogo,
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
+- Gates finais do Round 3: 631 testes passaram e 5 foram ignorados; recorte
+  adapter + worker 40/40; pgTAP da story 42/42 e conjunto DB 101/101 após reset;
+  catálogo, typecheck, ESLint, builds frontend/servidor e lint DB passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
 - Evidência sanitizada: `docs/stories/epic-18/evidence/STORY-18.W1.3.md`.
@@ -180,3 +188,4 @@ ao fan-in da wave.
 | 2026-07-15 | @data-engineer | Testes congelados, journal append-only e migration reversível implementados; gates locais aprovados e handoff para arquitetura. |
 | 2026-07-15 | @data-engineer | QG Round 1 remediado com fencing completo, paginação fail-closed, rolling compatibility, rollback lossless, privilégios mínimos e benchmark versionado. |
 | 2026-07-15 | @data-engineer | QG Round 2 remediado: complete/fail fenced por owner, tentativa e lease vivo; append rejeitado revoga o execution right, sem proposal ou evento terminal, e mantém o job recuperável. |
+| 2026-07-15 | @data-engineer | QG Round 3 remediado: CAS terminal movido para RPC PostgreSQL com lease avaliado por `now()` do DB, sem clock da aplicação; privilégios mínimos e recovery comprovados no pgTAP. |
