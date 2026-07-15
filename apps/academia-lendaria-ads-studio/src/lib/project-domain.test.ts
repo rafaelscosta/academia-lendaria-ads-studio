@@ -101,6 +101,38 @@ describe('project domain', () => {
     })).toThrow('Downgrade implícito');
   });
 
+  it.each([
+    '/Users/private/avatar.md',
+    'projetos\\acme\\avatar.md',
+    'projetos/acme/avatar com espaco.md',
+    'projetos/acme/secrets/token.json',
+    'projetos/acme/../token.json',
+  ])('rejects non-canonical v1 artifact reference %s', (sourceArtifactId) => {
+    const input = validV1();
+    input.fieldSources['project.slug']!.sourceArtifactId = sourceArtifactId;
+    expect(validateProjectBriefImport(input)).toContainEqual({
+      path: 'fieldSources.project.slug.sourceArtifactId',
+      message: 'deve ser uma referência POSIX relativa e portável.',
+    });
+  });
+
+  it('canonicalizes private 0.1.0 provenance IDs and Windows-relative paths once', () => {
+    const result = materializeProjectBriefImport({
+      schemaVersion: '0.1.0',
+      project: { slug: 'legacy-provenance' },
+      fieldMeta: {
+        'project.slug': { source: 'artifact', sourcePath: 'fact:fact-project-slug' },
+        'offer.promise': { source: 'pending_confirmation', sourcePath: 'projetos\\acme\\offerbook.md' },
+      },
+    }, { id: 'brief', workspaceId: 'workspace', projectId: 'project', now: NOW });
+
+    expect(result.document.fieldSources['project.slug']?.sourceArtifactId).toBe('fact/fact-project-slug');
+    expect(result.document.fieldSources['offer.promise']).toMatchObject({
+      confirmation: 'pending', sourceArtifactId: 'projetos/acme/offerbook.md',
+    });
+    expect(result.document.data.fieldMeta).toBeUndefined();
+  });
+
   it('gets and sets nested paths without mutating the source', () => {
     const source = { project: { name: 'Antes' } };
     const next = setPath(source, 'project.name', 'Depois');
