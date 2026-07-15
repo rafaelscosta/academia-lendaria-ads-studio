@@ -99,8 +99,8 @@ nem produção e sempre executa `ROLLBACK`.
   adapter e ausência esperada do novo RPC no pgTAP antes da migration.
 - Recorte final adapter + worker: 40/40.
 - Suíte Vitest integral: 631 testes passaram e 5 foram ignorados.
-- pgTAP `skill_run_jobs.sql`: 42/42.
-- pgTAP integral após reset local: 101/101 em 6 arquivos.
+- pgTAP `skill_run_jobs.sql`: 43/43.
+- pgTAP integral após reset local: 102/102 em 6 arquivos.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.
 - Typecheck: passou.
 - ESLint: passou.

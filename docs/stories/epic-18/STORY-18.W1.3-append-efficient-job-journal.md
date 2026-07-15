@@ -142,6 +142,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Regressões de clock skew/TOCTOU do QG Round 3 congeladas: `462ae8a` (2 falhas
   no adapter e RPC ausente no pgTAP, como esperado).
 - Terminal CAS movido integralmente para um RPC PostgreSQL: `cbe5b86`.
+- Postura `security invoker`, `search_path=''` e grants mínimos do RPC terminal
+  comprovada no catálogo PostgreSQL: `31c836d`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
@@ -167,7 +169,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   adapter + worker 39/39; pgTAP da story 33/33 e conjunto DB 92/92; catálogo,
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
 - Gates finais do Round 3: 631 testes passaram e 5 foram ignorados; recorte
-  adapter + worker 40/40; pgTAP da story 42/42 e conjunto DB 101/101 após reset;
+  adapter + worker 40/40; pgTAP da story 43/43 e conjunto DB 102/102 após reset;
   catálogo, typecheck, ESLint, builds frontend/servidor e lint DB passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
