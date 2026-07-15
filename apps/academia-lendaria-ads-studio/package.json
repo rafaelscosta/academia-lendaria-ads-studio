@@ -42,6 +42,8 @@
     "test:e2e:setup-status": "node e2e/epic-11-setup-status-parity.mjs",
     "test:e2e:document-pack-v2": "node e2e/epic-11-document-pack-v2.mjs",
     "test:integration:document-pack": "DOCUMENT_PACK_REAL_RENDER=1 vitest run server/document-pack/*.integration.test.ts --reporter=verbose",
+    "test:integration:workspace-hydration": "vitest run src/lib/project-repository.integration.test.ts --reporter=verbose",
+    "benchmark:workspace-hydration": "vitest run src/lib/workspace-hydration-benchmark.test.ts --reporter=verbose --pool=forks --maxWorkers=1",
     "test:launcher": "node --test ../../scripts/marketing-studio.test.mjs scripts/ensure-local-demo.test.mjs",
     "test:watch": "vitest",
     "test:visual": "node scripts/visual-qa.mjs",

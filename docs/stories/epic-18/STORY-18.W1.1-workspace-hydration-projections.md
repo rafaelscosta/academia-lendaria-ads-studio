@@ -37,6 +37,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql"
@@ -52,6 +53,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql"
@@ -97,6 +99,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx` — MODIFY
 - `apps/academia-lendaria-ads-studio/package.json` — MODIFY
 - `apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts` — ADD
+- `apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts` — ADD
 - `apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts` — ADD
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql` — ADD
 - `apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql` — ADD
