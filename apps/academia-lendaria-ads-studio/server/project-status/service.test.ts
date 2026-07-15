@@ -76,6 +76,21 @@ describe('project status read-only service', () => {
     await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-project-slug' } satisfies Partial<ProjectStatusError>)
   })
 
+  it('rejeita leitura direta sem commit marker mesmo se houver raiz e brief ativo', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-uncommitted-'))
+    roots.push(projectsRoot)
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: null } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() { return [] },
+      },
+    })
+    await expect(service.read('p1')).rejects.toMatchObject({ code: 'project-brief-not-found' })
+  })
+
   it('rejeita artefato arbitrário fora dos globs públicos mesmo quando marcado confirmed', async () => {
     const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-arbitrary-'))
     roots.push(projectsRoot)

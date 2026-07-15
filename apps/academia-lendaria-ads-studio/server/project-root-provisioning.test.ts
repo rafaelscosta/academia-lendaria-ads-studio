@@ -11,9 +11,19 @@ describe('confined project root provisioning', () => {
   it('cria raiz real e repetir é idempotente', async () => {
     const root = await mkdtemp(join(tmpdir(), 'project-root-'))
     roots.push(root)
-    await provisionConfinedProjectRoot(root, 'projeto-novo')
-    await provisionConfinedProjectRoot(root, 'projeto-novo')
+    await expect(provisionConfinedProjectRoot(root, 'projeto-novo')).resolves.toEqual({ created: true })
+    await expect(provisionConfinedProjectRoot(root, 'projeto-novo')).resolves.toEqual({ created: false })
     expect((await lstat(join(root, 'projeto-novo'))).isDirectory()).toBe(true)
+  })
+
+  it('atribui ownership de criação a apenas um worker concorrente', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'project-root-race-'))
+    roots.push(root)
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => provisionConfinedProjectRoot(root, 'projeto-concorrente')),
+    )
+    expect(results.filter((result) => result.created)).toHaveLength(1)
+    expect(results.filter((result) => !result.created)).toHaveLength(7)
   })
 
   it('rejeita symlink e arquivo no lugar da raiz', async () => {
@@ -26,4 +36,3 @@ describe('confined project root provisioning', () => {
     await expect(provisionConfinedProjectRoot(root, 'occupied')).rejects.toMatchObject({ code: 'not-a-directory' })
   })
 })
-

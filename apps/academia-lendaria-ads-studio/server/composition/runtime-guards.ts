@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { LOCAL_RUNNER_TOKEN_HEADER, authorizeLocalRunnerRequest } from '../local-runner-security.js'
 
-export type GuardName = 'bootstrap' | 'skillRun' | 'creativeFactory' | 'approval' | 'projectIntake' | 'projectStatus' | 'humanReviewTimeline' | 'environment'
+export type GuardName = 'bootstrap' | 'skillRun' | 'creativeFactory' | 'approval' | 'projectProvisioning' | 'projectIntake' | 'projectStatus' | 'humanReviewTimeline' | 'environment'
 
 interface GuardContract {
   loopbackCode: string

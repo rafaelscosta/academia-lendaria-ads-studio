@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: ReadyForHumanPilot
 story_id: "17.W4.1"
 title: "Provisionamento persistente antes da Jornada"
 epic: 17
@@ -44,28 +44,38 @@ architecture: "docs/architecture/project-provisioning.md"
 - [x] Registrar opções A/B/C e decisão arquitetural antes do código.
 - [x] Definir contrato HTTP, autoridade, saga, rollback e plano de testes.
 - [x] Congelar REDs do worker, serviço e rota.
-- [ ] Implementar RPCs e `ProjectProvisioningService`.
-- [ ] Integrar UI persistente e preservar demo/recovery.
-- [ ] Rodar gates automáticos e materializar evidência.
-- [ ] Solicitar novo piloto humano; não reutilizar a sessão bloqueada.
+- [x] Implementar RPCs e `ProjectProvisioningService`.
+- [x] Integrar UI persistente e preservar demo/recovery.
+- [x] Rodar gates automáticos e materializar evidência.
+- [x] Solicitar novo piloto humano; não reutilizar a sessão bloqueada.
 
-## File List planejada
+## File List
 
 - `docs/architecture/project-provisioning.md`
 - `docs/stories/epic-17/STORY-17.W4.1-transactional-project-provisioning.md`
 - `docs/stories/epic-17/evidence/STORY-17.W4.1.md`
 - `docs/stories/epic-17/epic-17-state.json`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715173000_project_provisioning.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/project_provisioning.sql`
 - `apps/academia-lendaria-ads-studio/server/project-provisioning.ts`
 - `apps/academia-lendaria-ads-studio/server/project-provisioning.test.ts`
 - `apps/academia-lendaria-ads-studio/server/project-root-provisioning.test.ts`
 - `apps/academia-lendaria-ads-studio/server/artifact-fs-worker-client.ts`
+- `apps/academia-lendaria-ads-studio/server/artifact-fs-worker.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.test.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-guards.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-provisioning.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-provisioning.test.ts`
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w4-project-provisioning.mjs`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-project-provisioning/evidence.json`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-project-provisioning/desktop.png`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-project-provisioning/mobile.png`
 
 ## Stop points
 
