@@ -57,5 +57,9 @@
 ## Handoff
 
 - Status entregue pelo executor: `InReview`.
-- Quality gate independente ainda deve revisar ACs, adversariais e File List.
+- QG3 independente rodada 1: `FAIL 58/100`, confiança alta.
+- Blockers: reconciliação não distingue retry/decisão humana autoritativos de
+  regressão terminal; cancelamento autônomo não sabe se o CAS foi realizado por
+  este executor e pode republicar terminal em corrida cross-worker.
+- Segundo ciclo RED -> GREEN obrigatório antes de novo QG independente.
 - Fan-in, fechamento, push e deploy permanecem fora desta branch.

@@ -153,10 +153,35 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-- Pendente de quality gate independente `@qa`; executor não autoriza `Done`.
+- QG3 independente — rodada 1: **FAIL 58/100**, confiança alta.
+- Gates executados: focused Vitest `100/100` em PASS e `git diff --check` com
+  uma quebra de estilo não bloqueante em `docs/architecture/project-journey-recovery.md`.
+- Blocker 1 — `reconcileProjectRecoveryDetail` classifica `needs_review` e
+  `failed` como terminais imutáveis. Assim, um detalhe autoritativo mais novo
+  rejeita tanto a decisão humana `needs_review -> done/cancelled` quanto o retry
+  rastreável `failed -> running`, embora ambos sejam fluxos válidos da própria
+  jornada. O modelo `SkillRun` tampouco carrega a tentativa do journal, então a
+  função não consegue distinguir retry legítimo de ressurreição de snapshot.
+  Evidência: `src/hooks/use-project-workspace.ts:129-180`,
+  `src/components/project-journey.tsx:662-685` e
+  `src/lib/project-domain.ts:87-109`.
+- Blocker 2 — no abort autônomo, o worker publica `cancelled` sempre que
+  `store.cancel()` devolve um registro já cancelado. Como o contrato do store
+  devolve apenas o estado e não informa se este chamador realizou a transição,
+  uma corrida entre executores pode republicar o terminal e violar o AC3.
+  Evidência: `server/jobs/skill-run-worker.ts:261-266`,
+  `server/jobs/store.ts:551-561` e
+  `server/jobs/skill-run-worker.test.ts:745-769`.
+- Remediação exigida: congelar REDs para as duas transições autoritativas e para
+  cancelamento já concluído por outro executor; introduzir proveniência de
+  tentativa/matriz explícita de transições na reconciliação e um resultado de
+  CAS (`transitioned`) no cancelamento, publicando somente quando este executor
+  efetivamente fechou o terminal.
+- Status permanece `InReview`; nenhum fan-in, push ou deploy autorizado.
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; recovery, fault injection e dependências tornados explícitos.
 - 2026-07-15: preflight confirmou dependências e ausência de PR equivalente; RED congelou cinco falhas de recovery.
 - 2026-07-15: recovery fail-closed implementado e validado em focused, typecheck, lint, builds e Chromium; entregue em `InReview` para QG independente.
+- 2026-07-15: QG3 independente rodada 1 falhou por rejeitar transições autoritativas válidas e por não provar idempotência cross-worker do cancelamento; story devolvida para remediação.
