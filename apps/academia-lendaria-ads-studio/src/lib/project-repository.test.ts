@@ -35,7 +35,7 @@ function makeClient(result: FakeResult) {
   const builder: Record<string, unknown> = {};
   const chain = () => builder;
 
-  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit']) {
+  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit', 'range']) {
     builder[method] = vi.fn(chain);
   }
   builder.eq = vi.fn((column: string, value: unknown) => {
@@ -50,6 +50,101 @@ function makeClient(result: FakeResult) {
   const rpc = vi.fn(() => builder);
   const client = { from: vi.fn(() => builder), rpc } as unknown as SupabaseClient;
   return { client, eqCalls, builder, rpc };
+}
+
+interface PaginatedExecution {
+  table: string;
+  selectedColumns: string;
+  range: [number, number];
+  orders: Array<{ column: string; ascending: boolean }>;
+}
+
+function makePaginatedClient(rowsByTable: Record<string, Array<Record<string, unknown>>>) {
+  const executions: PaginatedExecution[] = [];
+  const from = vi.fn((table: string) => {
+    let selectedColumns = '*';
+    let requestedRange: [number, number] = [0, 999];
+    const filters: Array<[string, unknown]> = [];
+    const orders: Array<{ column: string; ascending: boolean }> = [];
+    const builder: Record<string, unknown> = {};
+
+    builder.select = vi.fn((columns: string) => {
+      selectedColumns = columns;
+      return builder;
+    });
+    builder.eq = vi.fn((column: string, value: unknown) => {
+      filters.push([column, value]);
+      return builder;
+    });
+    builder.order = vi.fn((column: string, options?: { ascending?: boolean }) => {
+      orders.push({ column, ascending: options?.ascending ?? true });
+      return builder;
+    });
+    builder.range = vi.fn((fromIndex: number, toIndex: number) => {
+      requestedRange = [fromIndex, toIndex];
+      return builder;
+    });
+    builder.then = (
+      onFulfilled: (result: FakeResult) => unknown,
+      onRejected?: (reason: unknown) => unknown,
+    ) => {
+      const filtered = (rowsByTable[table] ?? []).filter((row) =>
+        filters.every(([column, value]) => row[column] === value));
+      const [fromIndex, toIndex] = requestedRange;
+      executions.push({
+        table,
+        selectedColumns,
+        range: requestedRange,
+        orders: [...orders],
+      });
+      return Promise.resolve({ data: filtered.slice(fromIndex, toIndex + 1), error: null })
+        .then(onFulfilled, onRejected);
+    };
+
+    return builder;
+  });
+
+  return {
+    client: { from } as unknown as SupabaseClient,
+    executions,
+    from,
+  };
+}
+
+function workspaceRows(count: number): Record<string, Array<Record<string, unknown>>> {
+  const timestamp = '2026-07-15T00:00:00.000Z';
+  const ids = Array.from({ length: count }, (_, index) => String(index + 1).padStart(6, '0'));
+  return {
+    marketing_projects: ids.map((id) => ({
+      id: `project-${id}`, workspace_id: 'ws1', slug: `project-${id}`, name: `Project ${id}`,
+      status: 'active', active_brief_revision_id: `brief-${id}`, created_at: timestamp, updated_at: timestamp,
+    })),
+    project_brief_revisions: ids.map((id, index) => ({
+      id: `brief-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, revision: index + 1,
+      schema_version: '1.0.0', status: 'active', data: {}, field_sources: {},
+      created_at: timestamp, updated_at: timestamp,
+    })),
+    project_artifacts: ids.map((id) => ({
+      id: `artifact-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, artifact_type: 'offerbook',
+      title: `Artifact ${id}`, path: `artifact-${id}.md`, format: 'markdown', state: 'real',
+      verification: 'confirmed', source: 'skill_run', content_hash: `hash-${id}`, skill_run_id: null,
+      created_at: timestamp, updated_at: timestamp,
+    })),
+    skill_runs: ids.map((id) => ({
+      id: `run-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, skill_id: 'offerbook',
+      skill_hash: `skill-${id}`, status: 'done', input_snapshot: {}, proposal_hash: `proposal-${id}`,
+      proposal_revision: 1, error: null, created_at: timestamp, updated_at: timestamp,
+    })),
+    campaign_plan_revisions: ids.map((id, index) => ({
+      id: `plan-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, campaign_id: `campaign-${id}`,
+      revision: index + 1, schema_version: '1.0.0', data: {}, created_at: timestamp, updated_at: timestamp,
+    })),
+    ads_weekly_panels: ids.map((id, index) => ({
+      id: `panel-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, campaign_id: `campaign-${id}`,
+      week_start: '2026-07-14', revision: index + 1, schema_version: '1.0.0', status: 'draft',
+      data: {}, created_at: timestamp, updated_at: timestamp,
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -337,6 +432,27 @@ describe('adapter Supabase', () => {
     const selectedColumns = select.mock.calls.map(([columns]) => String(columns));
     expect(selectedColumns[2]).not.toContain('content,');
     expect(selectedColumns[3]).not.toContain('proposal,');
+  });
+
+  it('pagina as seis projeções com ordem total e não perde linhas acima do limite PostgREST', async () => {
+    const { client, executions, from } = makePaginatedClient(workspaceRows(1_005));
+    const repo = createSupabaseProjectRepository(client);
+
+    const overview = await repo.getWorkspaceOverview('ws1');
+
+    expect(overview.projects).toHaveLength(1_005);
+    expect(overview.briefRevisions).toHaveLength(1_005);
+    expect(overview.artifacts).toHaveLength(1_005);
+    expect(overview.skillRuns).toHaveLength(1_005);
+    expect(overview.campaignPlans).toHaveLength(1_005);
+    expect(overview.weeklyPanels).toHaveLength(1_005);
+    expect(from).toHaveBeenCalledTimes(12);
+    for (const table of Object.keys(workspaceRows(0))) {
+      const tableExecutions = executions.filter((execution) => execution.table === table);
+      expect(tableExecutions.map((execution) => execution.range)).toEqual([[0, 999], [1000, 1999]]);
+      expect(tableExecutions.every((execution) =>
+        execution.orders.some((order) => order.column === 'id'))).toBe(true);
+    }
   });
 
   it('carrega conteúdo de artefatos e proposals somente na projeção de detalhe', async () => {

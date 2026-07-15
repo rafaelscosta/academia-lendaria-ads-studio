@@ -424,6 +424,74 @@ describe('use-project-workspace — hidratação e criação', () => {
     controller.destroy();
   });
 
+  it('não deixa resposta de detalhe iniciada antes de persistArtifact apagar a escrita confirmada', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'artifact-race', name: 'Artifact Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-artifact' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedArtifact: ProjectArtifact = {
+      id: 'artifact-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Persistido', path: 'persistido.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'conteúdo confirmado', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      upsertArtifact: vi.fn().mockResolvedValue(persistedArtifact),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistArtifact(persistedArtifact);
+    resolveDetail({
+      artifacts: [{ ...persistedArtifact, id: 'artifact-stale', content: 'snapshot antigo' }],
+      skillRuns: [],
+    });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-persisted']);
+    controller.destroy();
+  });
+
+  it('não deixa resposta de detalhe iniciada antes de persistSkillRunStart apagar o run confirmado', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'run-race', name: 'Run Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-run' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedRun: SkillRun = {
+      id: 'run-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook',
+      skillHash: 'pending', status: 'running', inputSnapshot: {},
+      createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      createSkillRun: vi.fn().mockResolvedValue(persistedRun),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistSkillRunStart({ projectId: project.id, skillId: 'offerbook', inputSnapshot: {} });
+    resolveDetail({
+      artifacts: [],
+      skillRuns: [{ ...persistedRun, id: 'run-stale', status: 'done' }],
+    });
+    await staleLoad;
+
+    expect(store.getState().skillRuns.map((run) => run.id)).toEqual(['run-persisted']);
+    controller.destroy();
+  });
+
   it('hidrata um workspace vazio como empty (sem fixture)', async () => {
     const repository = createFakeRepository();
     const store = createProjectStore({ demoEnabled: false });

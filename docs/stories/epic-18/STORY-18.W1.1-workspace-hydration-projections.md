@@ -35,6 +35,11 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx"
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
+  - "apps/academia-lendaria-ads-studio/package.json"
+  - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql"
   - "docs/stories/epic-18/STORY-18.W1.1-workspace-hydration-projections.md"
   - "docs/stories/epic-18/evidence/STORY-18.W1.1.md"
 affected_paths:
@@ -45,6 +50,11 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx"
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
+  - "apps/academia-lendaria-ads-studio/package.json"
+  - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql"
   - "docs/stories/epic-18/STORY-18.W1.1-workspace-hydration-projections.md"
   - "docs/stories/epic-18/evidence/STORY-18.W1.1.md"
 ---
@@ -72,6 +82,10 @@ affected_paths:
 - [x] Implementar dentro da File List aprovada.
 - [x] Comparar antes/depois e registrar evidência sanitizada.
 - [x] Atualizar checkboxes, File List real e epic state.
+- [ ] Remediar paginação completa, invalidação pós-mutation e índices compostos do QG Round 1.
+- [ ] Substituir estimativa sintética por benchmark executável e smoke controlado do repository.
+- [ ] Reproduzir o timeout do renderer sob repetição serial e suíte completa.
+- [ ] Atualizar evidência e devolver a story, ainda em `InReview`, ao QG Round 2 independente.
 
 ## File List
 
@@ -81,6 +95,11 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts` — MODIFY
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx` — MODIFY
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx` — MODIFY
+- `apps/academia-lendaria-ads-studio/package.json` — MODIFY
+- `apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts` — ADD
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts` — ADD
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033022_workspace_hydration_indexes.sql` — ADD
+- `apps/academia-lendaria-ads-studio/supabase/tests/workspace_hydration_indexes.sql` — ADD
 - `docs/stories/epic-18/STORY-18.W1.1-workspace-hydration-projections.md` — MODIFY
 - `docs/stories/epic-18/evidence/STORY-18.W1.1.md` — ADD
 
@@ -153,7 +172,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-Aguardando Quality Gate independente por `@architect`.
+### Round 1 — FAIL (score 5,4)
+
+O `@architect` bloqueou a story por seis findings: paginação completa acima de 1.000 linhas; invalidação de detalhe em toda mutation persistida; benchmark executável; smoke controlado que atravesse o repository; índices compostos com prova Supabase/RLS; e diagnóstico reproduzível do timeout do renderer. A remediação permanece sob `@dev`; o verdict não foi autoaprovado.
 
 ## Change Log
 
@@ -162,3 +183,4 @@ Aguardando Quality Gate independente por `@architect`.
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
 | 2026-07-15 | @dev | Congelou o contrato de escala, implementou projeções agregadas e detalhe sob demanda. |
 | 2026-07-15 | @dev | Endureceu invalidação/concorrência após self-review e moveu a story para InReview. |
+| 2026-07-15 | @architect | QG Round 1 FAIL 5,4 — seis findings bloqueantes devolvidos para remediação. |
