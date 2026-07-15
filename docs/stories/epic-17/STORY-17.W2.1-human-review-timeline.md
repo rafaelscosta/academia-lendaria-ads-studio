@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "17.W2.1"
 title: "Timeline de revisão e decisões humanas"
 epic: 17
@@ -84,8 +84,8 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Confirmar baseline, dependências e cobertura de PR aberta.
-- [ ] Congelar fixtures adversariais e testes RED de ordenação, idempotência, tenant isolation, redaction e fail-closed.
+- [x] Confirmar baseline, dependências e cobertura de PR aberta.
+- [x] Congelar fixtures adversariais e testes RED de ordenação, idempotência, tenant isolation, redaction e fail-closed.
 - [ ] Implementar projeção/endpoint backend e cliente dentro da File List aprovada.
 - [ ] Integrar a timeline ao snapshot determinístico da jornada sem criar segunda fonte de readiness.
 - [ ] Rodar unitários, integração HTTP, full suite, lint, typecheck, builds e browser smoke desktop/mobile.
@@ -153,3 +153,4 @@ Preencher pelo quality gate independente.
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; dependências, projeção, privacidade, acesso e fail-closed tornados explícitos.
+- 2026-07-15: preflight confirmou W1 concluída e PR #6 sem cobertura funcional equivalente; fixtures adversariais congeladas em RED.
