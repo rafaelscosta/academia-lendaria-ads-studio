@@ -72,10 +72,15 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions): Runtim
       return {
         commit(jobId) {
           settle()
+          if (state !== 'running') {
+            resolveIdle()
+            throw new Error('Runtime is shutting down; reserved work is refused')
+          }
           queue.push(jobId)
           drain()
         },
         release() {
+          if (settled) return
           settle()
           resolveIdle()
         },

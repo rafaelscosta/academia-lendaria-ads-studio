@@ -388,10 +388,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     // Fail-closed: sem segredo compartilhado configurado o boundary local fica
     // efetivamente trancado (o proxy Vite não conhece o token efêmero). NÃO
     // logamos o valor (AC3).
-    app.log.warn(
-      'Runner local sem LOCAL_SKILL_RUNNER_TOKEN configurado — token efêmero gerado; ' +
-        'configure o segredo local compartilhado com o proxy Vite para habilitar chamadas autorizadas.',
-    )
+    app.log.warn('local-runner-boundary-locked')
   }
 
   await app.register(cors, {

@@ -27,8 +27,8 @@ Executed from `apps/academia-lendaria-ads-studio`:
 | Command | Result |
 | --- | --- |
 | Focused baseline before refactor (legacy HTTP, orchestration, intake, runner) | PASS, 74 tests |
-| Focused composition/observability/lifecycle/startup suite | PASS, 13 tests |
-| `npm test -- --reporter=dot` | PASS, 85 files + 2 skipped; 740 tests + 5 skipped |
+| Focused composition/observability/lifecycle/startup suite | PASS, 14 tests |
+| `npm test -- --reporter=dot` | PASS, 85 files + 2 skipped; 741 tests + 5 skipped |
 | `npm run typecheck` | PASS; catalog 31 skills / 41 edges / full parity |
 | `npm run build:server` | PASS |
 | `npm run build` | PASS; Vite 433 modules |

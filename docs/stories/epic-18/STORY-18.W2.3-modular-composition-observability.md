@@ -153,7 +153,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ### Validação
 
-- Suíte completa: 740 passed, 5 skipped; 85 arquivos passed, 2 skipped.
+- Suíte completa: 741 passed, 5 skipped; 85 arquivos passed, 2 skipped.
 - Typecheck, lint, build server e build client: PASS.
 - Evidência detalhada: `docs/stories/epic-18/evidence/STORY-18.W2.3.md`.
 
