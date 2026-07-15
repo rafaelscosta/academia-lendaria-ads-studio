@@ -43,6 +43,10 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/vite.config.mjs"
   - "docs/architecture/human-review-timeline.md"
   - "docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md"
   - "docs/stories/epic-17/evidence/STORY-17.W2.1.md"
@@ -60,6 +64,10 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/vite.config.mjs"
   - "docs/architecture/human-review-timeline.md"
   - "docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md"
   - "docs/stories/epic-17/evidence/STORY-17.W2.1.md"
@@ -106,6 +114,10 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/vite.config.mjs`
 - `docs/architecture/human-review-timeline.md`
 - `docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md`
 - `docs/stories/epic-17/evidence/STORY-17.W2.1.md`
