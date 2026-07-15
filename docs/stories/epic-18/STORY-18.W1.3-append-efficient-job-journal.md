@@ -34,6 +34,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
   - "docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md"
   - "docs/stories/epic-18/evidence/STORY-18.W1.3.md"
@@ -44,6 +45,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql"
   - "docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md"
   - "docs/stories/epic-18/evidence/STORY-18.W1.3.md"
@@ -75,9 +77,14 @@ affected_paths:
 
 ## File List
 
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033743_skill_run_job_journal.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715035551_skill_run_job_journal_hardening.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/skill_run_job_journal.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql`
 - `docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md`
 - `docs/stories/epic-18/evidence/STORY-18.W1.3.md`
@@ -119,19 +126,29 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   cobre esta story.
 - Testes congelados antes da implementação: `d2a0447` (3 falhas esperadas).
 - Implementação append-only, migration e pgTAP: `61b41c3`.
-- Journal: tabela backend-only, sequência monotônica alocada por RPC atômica e
-  projeção ordenada; step vigente é derivado pelo último evento da tentativa.
+- Regressões do QG Round 1 congeladas: `5f1b15b` (10 falhas esperadas).
+- Hardening de fencing, paginação, rollout, rollback e benchmark: `7363e49`.
+- Reconciliação da janela entre backfill e trigger de captura: `0c9a6c8`.
+- Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
+  fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
+  último evento da tentativa.
+- Recovery: leitura paginada em blocos de 500 até o `journal_sequence` capturado;
+  qualquer gap, duplicata ou truncamento falha fechado. Entradas são limitadas a
+  256 KiB e retidas integralmente até a exclusão do job pai.
 - CAS preservado: `claim`, `complete`, `fail`, `cancel` e `startRetry` mantêm os
-  guards no parent; steps/logs foram removidos das escritas de transição.
-- Migração: backfill não destrutivo, jobs em voo cobertos, arrays legados
-  preservados e rollback DDL validado dentro de transação.
-- Benchmark local com 1.000 logs: 458,064 ms e 80.086.893 bytes cumulativos no
-  array legado contra 69,491 ms e 190.893 bytes estimados no journal; redução de
-  6,59x no tempo e 419,5x no volume reescrito, mesmo com duas escritas pequenas
-  por append (counter + entrada).
+  guards no parent; callbacks stale não persistem, renovam lease ou publicam
+  progresso.
+- Migração: watermark de cutover, reconciliação da janela pré-trigger, captura de
+  writers legados, backfill não destrutivo e downgrade que projeta todo o journal
+  novo aos arrays antes do drop.
+- Benchmark versionado com 1.000 logs: 448,919 ms, 3.104.104 bytes de WAL e
+  80.086.893 bytes lógicos no array legado contra 106,235 ms, 785.800 bytes de WAL
+  e 158.893 bytes lógicos no journal; 4,23x mais rápido, 3,95x menos WAL e 504x
+  menos payload reescrito.
 - Contenção: 8 writers paralelos x 125 appends produziram 1.000 sequências
-  distintas e sem gaps (`1..1000`); writer mais lento concluiu em 0,725 s.
-- Gates: 619 testes passaram e 5 foram ignorados; pgTAP 18/18; catálogo,
+  distintas e sem gaps (`1..1000`); writer mais lento concluiu em 0,703 s, com
+  owner, tentativa e lease preservados.
+- Gates: 627 testes passaram e 5 foram ignorados; pgTAP 33/33; catálogo,
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
@@ -150,3 +167,4 @@ ao fan-in da wave.
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
 | 2026-07-15 | @data-engineer | Testes congelados, journal append-only e migration reversível implementados; gates locais aprovados e handoff para arquitetura. |
+| 2026-07-15 | @data-engineer | QG Round 1 remediado com fencing completo, paginação fail-closed, rolling compatibility, rollback lossless, privilégios mínimos e benchmark versionado. |

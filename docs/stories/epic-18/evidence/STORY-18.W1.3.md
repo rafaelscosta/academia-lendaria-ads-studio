@@ -11,59 +11,81 @@ Todos os dados usados abaixo são sintéticos e agregados.
 - `skill_run_job_journal` é append-only, possui chave `(job_id, sequence)` e
   índice de projeção por job, tentativa e sequência.
 - `append_skill_run_job_journal` aloca a sequência atualizando um contador
-  constante no parent sob row lock e insere a entrada na mesma transação.
+  constante no parent sob row lock e insere a entrada na mesma transação. O
+  `UPDATE` exige job `running`, owner atual, tentativa esperada e lease não
+  expirado; callback stale recebe `NULL` e não grava.
 - A função é `security invoker`; `anon` e `authenticated` não possuem acesso à
   tabela nem `EXECUTE`. Somente o backend `service_role` recebe acesso.
-- `get`, `view` e recovery derivam logs em ordem e o último estado de cada step
-  na tentativa corrente. Transições de estado não reescrevem steps/logs.
+- `get`, `view` e recovery capturam `journal_sequence` e paginam em blocos de 500
+  ordenados, inclusive acima do `max_rows=1000` do PostgREST. A projeção exige
+  exatamente `1..journal_sequence`; gap, duplicata ou truncamento gera erro.
+- Entradas são objetos de até 256 KiB. O journal não trunca linhas: retém a
+  sequência integral até a exclusão do job pai, quando o FK aplica cascade.
 - Retry terminal->queued grava o evento de auditoria por trigger na mesma
   transação do CAS. Ownership, lease e guards terminais existentes não mudaram.
+- Writers antigos são capturados por trigger. Um watermark separa o backfill das
+  escritas live e a migration reconcilia a janela entre o primeiro backfill e a
+  instalação do trigger.
+- Todas as funções usam `security invoker` e `search_path=''`; execução foi
+  revogada de `PUBLIC`, `anon` e `authenticated`, incluindo funções de trigger.
 
 ## Baseline e comparação
 
-Medição local no PostgreSQL do Supabase com 1.000 logs sintéticos de tamanho
-constante:
+Medição local no PostgreSQL do Supabase pelo fixture versionado
+`supabase/benchmarks/skill_run_job_journal.sql`, com 1.000 logs sintéticos de
+tamanho constante:
 
 | Métrica | Array legado | Journal append-only | Resultado |
 |---|---:|---:|---:|
-| Chamadas do adapter por log | 2 (read + update) | 1 RPC | 50% menos round-trips |
-| Escritas de linha no banco | 1 parent crescente | 1 counter + 1 entrada | 2 escritas constantes |
-| Tempo SQL de 1.000 logs | 458,064 ms | 69,491 ms | 6,59x mais rápido |
-| Bytes cumulativos reescritos | 80.086.893 | 190.893 | 419,5x menor |
+| Invocações medidas | 1.000 updates | 1.000 RPCs | mesma carga |
+| Escritas de linha no banco | 1.000 parent crescentes | 1.000 counters + 1.000 entradas | 2 escritas constantes |
+| Tempo SQL | 448,919 ms | 106,235 ms | 4,23x mais rápido |
+| WAL efetivamente gerado | 3.104.104 bytes | 785.800 bytes | 3,95x menor |
+| Payload lógico processado | 80.086.893 bytes | 158.893 bytes | 504x menor |
 | Sequência final | não aplicável | 1..1000 | sem gaps e sem duplicatas |
 
-O valor do journal soma o tamanho de cada entrada com 32 bytes conservadores de
-overhead por linha. O legado soma `pg_column_size(logs)` após cada reescrita do
-array completo. A transação de benchmark foi revertida ao final.
+O fixture separa explicitamente WAL real (`pg_wal_lsn_diff`) de payload lógico.
+No legado, o payload soma `pg_column_size(logs)` após cada rewrite; no journal,
+soma cada entrada imutável uma vez. O benchmark não afirma medir latência de rede
+nem produção e sempre executa `ROLLBACK`.
 
 ## Concorrência e recovery
 
 - O teste unitário dispara 100 appends concorrentes e observa sequência única e
   monotônica.
 - O teste no PostgreSQL local disparou 8 writers paralelos com 125 appends cada.
-  Todos concluíram; o mais lento levou 0,725 s.
+  Todos concluíram; o mais lento levou 0,703 s.
 - A projeção final continha exatamente 1.000 linhas, `min=1`, `max=1000` e 1.000
   sequências distintas.
 - A limpeza do job sintético removeu todas as entradas por `ON DELETE CASCADE`.
 - Snapshot com duas tentativas ignora steps obsoletos da tentativa anterior,
   seleciona o último estado do step corrente e preserva os logs na ordem global.
+- Snapshot com 1.205 linhas foi recuperado em três ranges (`0..499`, `500..999`,
+  `1000..1204`); um fixture com a sequência 2 ausente falhou fechado.
+- Stale owner, tentativa antiga, job terminal e lease expirado foram rejeitados
+  no adapter e no PostgreSQL sem avançar a sequência.
 
 ## Migração e rollback
 
-- A migration foi criada pelo Supabase CLI e aplicada no banco local.
-- O backfill usa os arrays legados sem apagá-los, inclusive para jobs em voo.
+- As duas migrations foram criadas pelo Supabase CLI e aplicadas no banco local.
+- O backfill usa os arrays legados sem apagá-los, inclusive para jobs em voo. Um
+  teste de rollout simulou writer antigo na janela pré-trigger; a reconciliação
+  materializou a entrada e avançou cutover e sequência para 1.
+- Um segundo teste gravou via RPC depois do cutover e via writer legado. Antes do
+  downgrade, a entrada RPC não existia nos arrays. A projeção de rollback reuniu
+  ambas; após dropar triggers, funções, tabela e colunas, log e step permaneceram
+  nos arrays legados.
 - pgTAP cobre tabela, coluna, função, privilégios, append em job `running`,
   preservação dos arrays, ordem monotônica, lease/owner e retry transacional.
-- O rollback documentado foi executado dentro de uma transação: trigger, funções,
-  tabela e coluna foram removidos e a transação revertida. Após o `ROLLBACK`,
-  tabela e coluna continuaram presentes, provando que a sequência de reversão é
-  executável sem perda dos arrays legados.
+- O rollback completo foi executado dentro de uma transação e depois revertido;
+  tabela e RPC reapareceram, provando a sequência executável sem perda.
 
 ## Gates executados
 
-- Test-first: 3 falhas esperadas antes da implementação; 13/13 no recorte final.
-- Suíte Vitest integral: 619 testes passaram e 5 foram ignorados.
-- pgTAP `skill_run_jobs.sql`: 18/18.
+- Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas.
+- Recorte final adapter + worker: 36/36.
+- Suíte Vitest integral: 627 testes passaram e 5 foram ignorados.
+- pgTAP `skill_run_jobs.sql`: 33/33.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.
 - Typecheck: passou.
 - ESLint: passou.
@@ -81,3 +103,12 @@ array completo. A transação de benchmark foi revertida ao final.
 - O host executou Node 25.9.0, enquanto o pacote declara Node 22.x; o aviso de
   engine não impediu testes, lint, typecheck ou builds.
 - `deploy_type: none`; publicação permanece fora do escopo desta story.
+
+## Referências técnicas verificadas
+
+- Supabase JavaScript `range()`: offsets inclusivos e dependência de ordenação
+  determinística — <https://supabase.com/docs/reference/javascript/using-modifiers-range>.
+- Supabase Database Functions: `security invoker`, `search_path` e revogação de
+  privilégios — <https://supabase.com/docs/guides/database/functions>.
+- Supabase API security: RLS para tabelas expostas e `EXECUTE` explícito para
+  funções — <https://supabase.com/docs/guides/api/securing-your-api>.
