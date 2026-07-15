@@ -42,6 +42,16 @@ describe('evidence privacy gate', () => {
     expect(new Set(findings.map(({ code }) => code))).toContain('private-content-key')
   })
 
+  it('applies the same scalar semantics used by committed diff scanning', () => {
+    const candidates = [
+      ['contact=', 'student', '@example.invalid'].join(''),
+      ['source=', '/Users', '/operator/private/report.json'].join(''),
+      ['PAYLOAD', ' raw = private-copy'].join(''),
+      ['service.role', '.key = private-value'].join(''),
+    ]
+    for (const candidate of candidates) expect(scanEvidencePrivacy(candidate)).not.toEqual([])
+  })
+
   it('freezes a wholly synthetic corpus with explicit TP/TN/accepted-FP/FN-regression classes', () => {
     expect(corpus.syntheticOnly).toBe(true)
     expect(corpus.policyVersion).toBe(EVIDENCE_PRIVACY_POLICY_VERSION)

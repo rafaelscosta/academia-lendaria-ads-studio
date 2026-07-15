@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { Ajv2020 } from 'ajv/dist/2020.js'
+import { parse as parseYaml } from 'yaml'
+import * as runtimeGate from '../scripts/runtime-load-gate.mjs'
 import {
   REQUIRED_GATE_COMMANDS,
   assertCleanPaths,
@@ -43,6 +49,31 @@ describe('EPIC-18 runtime scale and security release gate', () => {
       assert.ok(threshold.minOutputBytes > 0)
       assert.ok(threshold.minResultCount > 0)
       assert.ok(threshold.minWorkUnits > 0)
+    }
+  })
+
+  it('rejects every governance scalar mutation, including a 1006-project workload', () => {
+    const document = parseYaml(readFileSync(new URL('../data/runtime-scale-gate.yaml', import.meta.url), 'utf8'))
+    const schema = JSON.parse(readFileSync(new URL('../data/runtime-scale-gate.schema.json', import.meta.url), 'utf8'))
+    const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
+    const mutations: Array<(candidate: typeof document) => void> = [
+      (candidate) => { candidate.volumes.projects = 1006 },
+      ...Object.keys(document.volumes)
+        .filter((key) => key !== 'projects')
+        .map((key) => (candidate: typeof document) => { candidate.volumes[key] += 1 }),
+      ...Object.keys(document.budgets)
+        .map((key) => (candidate: typeof document) => { candidate.budgets[key] += 1 }),
+      ...Object.entries(document.boundaries).flatMap(([boundary, thresholds]) => (
+        Object.keys(thresholds as Record<string, number>).map((threshold) => (candidate: typeof document) => {
+          candidate.boundaries[boundary][threshold] += 1
+        })
+      )),
+    ]
+
+    for (const mutate of mutations) {
+      const candidate = structuredClone(document)
+      mutate(candidate)
+      assert.equal(validate(candidate), false)
     }
   })
 
@@ -141,9 +172,71 @@ describe('EPIC-18 runtime scale and security release gate', () => {
     assert.throws(() => assertCleanPaths(['apps/academia-lendaria-ads-studio/private-output.json']), /clean checkout/i)
   })
 
-  it('rejects a committed secret without scanner-source exemptions', () => {
-    const credential = ['gh', 'p_', 'not-a-real-credential-value'].join('')
-    assert.throws(() => assertDiffAddedLinesPrivate([`+token=${credential}`]), /diff privacy gate/i)
-    assert.doesNotThrow(() => assertDiffAddedLinesPrivate(['+const credentialPrefixes = assembledAtRuntime']))
+  it('uses central privacy semantics for every committed diff line', async () => {
+    const unsafeLines = [
+      ['+contact=', 'student', '@example.invalid'].join(''),
+      ['+source=', '/Users', '/operator/private/report.json'].join(''),
+      ['+PAYLOAD', ' raw = private-copy'].join(''),
+      ['+service.role', '.key = private-value'].join(''),
+    ]
+    for (const line of unsafeLines) {
+      await assert.rejects(() => assertDiffAddedLinesPrivate([line]), /diff privacy gate/i)
+    }
+  })
+
+  it('scans the complete artifact package even when CI evidence writing is disabled', async () => {
+    assert.equal(typeof runtimeGate.runPrivacyGates, 'function')
+    if (typeof runtimeGate.runPrivacyGates !== 'function') return
+    const directory = mkdtempSync(join(tmpdir(), 'runtime-gate-package-'))
+    try {
+      const privateEmail = ['student', '@example.invalid'].join('')
+      writeFileSync(join(directory, 'unsafe.json'), JSON.stringify({ contact: privateEmail }))
+      await assert.rejects(() => runtimeGate.runPrivacyGates({
+        artifact: { result: 'PASS' },
+        addedLines: ['+safe aggregate'],
+        packageDirectory: directory,
+        writeEvidence: false,
+        writeArtifact: () => { throw new Error('CI no-write contract violated') },
+      }), /package privacy gate/i)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('retries transient restart health failures and fails closed at the deadline', async () => {
+    assert.equal(typeof runtimeGate.waitForRuntimeHealth, 'function')
+    if (typeof runtimeGate.waitForRuntimeHealth !== 'function') return
+    let clock = 0
+    let attempts = 0
+    const result = await runtimeGate.waitForRuntimeHealth({
+      probe: async () => ({ healthy: ++attempts >= 3, detail: attempts < 3 ? 'http-502' : 'healthy' }),
+      sleep: async (milliseconds: number) => { clock += milliseconds },
+      now: () => clock,
+      timeoutMs: 100,
+      intervalMs: 10,
+    })
+    assert.equal(result.attempts, 3)
+    assert.equal(result.detail, 'healthy')
+
+    clock = 0
+    await assert.rejects(() => runtimeGate.waitForRuntimeHealth({
+      probe: async () => ({ healthy: false, detail: 'http-502' }),
+      sleep: async (milliseconds: number) => { clock += milliseconds },
+      now: () => clock,
+      timeoutMs: 20,
+      intervalMs: 10,
+    }), /health deadline/i)
+  })
+
+  it('restores and verifies forward state when a destructive retention run aborts', async () => {
+    assert.equal(typeof runtimeGate.runWithForwardRecovery, 'function')
+    if (typeof runtimeGate.runWithForwardRecovery !== 'function') return
+    const events: string[] = []
+    await assert.rejects(() => runtimeGate.runWithForwardRecovery({
+      execute: async () => { events.push('down-applied'); throw new Error('simulated abort') },
+      restore: async () => { events.push('forward-restored') },
+      verify: async () => { events.push('forward-verified') },
+    }), /simulated abort/)
+    assert.deepEqual(events, ['down-applied', 'forward-restored', 'forward-verified'])
   })
 })
