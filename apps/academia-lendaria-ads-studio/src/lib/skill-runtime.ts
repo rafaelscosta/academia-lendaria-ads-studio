@@ -328,8 +328,6 @@ export function observeSkillRun(
     return true;
   };
 
-  let connect: () => void;
-
   const scheduleReconnect = () => {
     if (closed || settled || reconnectTimer) return;
     const exponent = Math.min(reconnectAttempt, 20);
@@ -368,8 +366,9 @@ export function observeSkillRun(
     startPolling();
     return stop;
   }
+  const eventSourceFactory = factory;
 
-  connect = () => {
+  function connect(): void {
     if (closed || settled) return;
     closeSource();
     transition('connecting', 'stream-connect');
@@ -380,7 +379,7 @@ export function observeSkillRun(
     if (cursor) streamUrl.searchParams.set('cursor', cursor);
     const resolvedUrl = baseUrl() ? streamUrl.toString() : `${streamUrl.pathname}${streamUrl.search}`;
     try {
-      source = factory(resolvedUrl);
+      source = eventSourceFactory(resolvedUrl);
     } catch {
       transition('degraded', 'transport-error');
       startPolling();
@@ -434,7 +433,7 @@ export function observeSkillRun(
         degrade('transport-error');
       }
     });
-  };
+  }
 
   connect();
 
