@@ -3,52 +3,72 @@
   "epic_id": "18",
   "namespace": "APP",
   "title": "Confianca, privacidade e escala do runtime",
-  "status": "Draft",
+  "status": "Ready",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
+  "baseline_ref": "dceb9cba14720b95fa0fe4d45ce144a90678aaa8",
   "depends_on": [
     "GATE-0"
   ],
-  "implementation_authorized": false,
+  "implementation_authorized": true,
   "waves": [
     {
       "wave_id": "W1",
       "name": "Performance e transporte",
-      "status": "planned",
+      "status": "ready",
+      "parallel_groups": [
+        [
+          "18.W1.1",
+          "18.W1.2",
+          "18.W1.3"
+        ]
+      ],
       "stories": [
         {
           "story_id": "18.W1.1",
           "title": "Hidratação por projeções e consultas agregadas",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@architect",
           "depends_on": [
             "GATE-0"
-          ]
+          ],
+          "consumes_artifacts_of": []
         },
         {
           "story_id": "18.W1.2",
           "title": "Event stream primário com polling de fallback",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@qa",
           "depends_on": [
             "GATE-0"
-          ]
+          ],
+          "consumes_artifacts_of": []
         },
         {
           "story_id": "18.W1.3",
           "title": "Journal de jobs eficiente e recuperável",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@data-engineer",
           "quality_gate": "@architect",
           "depends_on": [
             "GATE-0"
-          ]
+          ],
+          "consumes_artifacts_of": []
         }
       ]
     },
@@ -56,6 +76,17 @@
       "wave_id": "W2",
       "name": "Governanca e observabilidade",
       "status": "planned",
+      "parallel_groups": [
+        [
+          "18.W2.1"
+        ],
+        [
+          "18.W2.2"
+        ],
+        [
+          "18.W2.3"
+        ]
+      ],
       "stories": [
         {
           "story_id": "18.W2.1",
@@ -98,6 +129,11 @@
       "wave_id": "W3",
       "name": "Gate integrado",
       "status": "planned",
+      "parallel_groups": [
+        [
+          "18.W3.1"
+        ]
+      ],
       "stories": [
         {
           "story_id": "18.W3.1",
@@ -119,4 +155,3 @@
     }
   ]
 }
-
