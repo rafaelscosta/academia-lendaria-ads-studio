@@ -566,6 +566,35 @@ const CAMPAIGN_PLAN_COLS =
   'id, workspace_id, project_id, campaign_id, revision, schema_version, data, created_at, updated_at';
 const WEEKLY_PANEL_COLS =
   'id, workspace_id, project_id, campaign_id, week_start, revision, schema_version, status, data, created_at, updated_at';
+const PROJECTION_PAGE_SIZE = 1_000;
+
+interface SupabaseRangeResult {
+  data: unknown;
+  error: { code?: string; message?: string } | null;
+}
+
+interface SupabaseRangeQuery {
+  range(from: number, to: number): PromiseLike<SupabaseRangeResult>;
+}
+
+/**
+ * PostgREST limita respostas a 1.000 linhas por padrão. Cada projeção mantém
+ * uma única consulta lógica, mas percorre todas as páginas sem elevar o limite
+ * global. A factory deve incluir uma ordem total (sempre terminando em `id`).
+ */
+async function fetchAllProjectionRows<Row>(
+  entity: string,
+  createQuery: () => SupabaseRangeQuery,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let offset = 0; ; offset += PROJECTION_PAGE_SIZE) {
+    const { data, error } = await createQuery().range(offset, offset + PROJECTION_PAGE_SIZE - 1);
+    if (error) throw toRepositoryError(error, entity);
+    const page = Array.isArray(data) ? data as Row[] : [];
+    rows.push(...page);
+    if (page.length < PROJECTION_PAGE_SIZE) return rows;
+  }
+}
 
 /**
  * Cria o adapter Supabase do repository. O cliente é injetável (default: o
@@ -575,78 +604,78 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
   return {
     // ---- Projetos ----
     async listProjects(workspaceId) {
-      const { data, error } = await client
+      const rows = await fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
         .from('marketing_projects')
         .select(PROJECT_COLS)
         .eq('workspace_id', workspaceId)
-        .order('name');
-      if (error) throw toRepositoryError(error, 'marketing_projects');
-      return (data as MarketingProjectRow[] | null ?? []).map(rowToProject);
+        .order('name')
+        .order('id') as unknown as SupabaseRangeQuery);
+      return rows.map(rowToProject);
     },
 
     async listProjectSummaries(workspaceId) {
-      const { data, error } = await client
+      const rows = await fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
         .from('marketing_projects')
         .select(PROJECT_COLS)
         .eq('workspace_id', workspaceId)
-        .order('name');
-      if (error) throw toRepositoryError(error, 'marketing_projects');
-      return (data as MarketingProjectRow[] | null ?? []).map(rowToProject);
+        .order('name')
+        .order('id') as unknown as SupabaseRangeQuery);
+      return rows.map(rowToProject);
     },
 
     async getWorkspaceOverview(workspaceId) {
-      // Uma consulta por projeção, independente do número de projetos. O
-      // workspace_id continua explícito em todas elas e a RLS segue autoritativa.
-      const [projectsResult, briefsResult, artifactsResult, runsResult, plansResult, panelsResult] = await Promise.all([
-        client.from('marketing_projects').select(PROJECT_COLS).eq('workspace_id', workspaceId).order('name'),
-        client.from('project_brief_revisions').select(BRIEF_COLS).eq('workspace_id', workspaceId).order('revision', { ascending: false }),
-        client.from('project_artifacts').select(ARTIFACT_OVERVIEW_COLS).eq('workspace_id', workspaceId).order('created_at', { ascending: false }),
-        client.from('skill_runs').select(SKILL_RUN_OVERVIEW_COLS).eq('workspace_id', workspaceId).order('created_at', { ascending: false }),
-        client.from('campaign_plan_revisions').select(CAMPAIGN_PLAN_COLS).eq('workspace_id', workspaceId).order('revision', { ascending: false }),
-        client.from('ads_weekly_panels').select(WEEKLY_PANEL_COLS).eq('workspace_id', workspaceId).order('week_start', { ascending: false }).order('revision', { ascending: false }),
+      // Seis consultas lógicas por workspace, independentes de N projetos. Cada
+      // uma pagina determinística e completamente sob o limite do PostgREST.
+      const [projects, briefRevisions, artifacts, skillRuns, campaignPlans, weeklyPanels] = await Promise.all([
+        fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
+          .from('marketing_projects').select(PROJECT_COLS).eq('workspace_id', workspaceId)
+          .order('name').order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<BriefRevisionRow>('project_brief_revisions', () => client
+          .from('project_brief_revisions').select(BRIEF_COLS).eq('workspace_id', workspaceId)
+          .order('revision', { ascending: false }).order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<ArtifactRow>('project_artifacts', () => client
+          .from('project_artifacts').select(ARTIFACT_OVERVIEW_COLS).eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false }).order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<SkillRunRow>('skill_runs', () => client
+          .from('skill_runs').select(SKILL_RUN_OVERVIEW_COLS).eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false }).order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<CampaignPlanRow>('campaign_plan_revisions', () => client
+          .from('campaign_plan_revisions').select(CAMPAIGN_PLAN_COLS).eq('workspace_id', workspaceId)
+          .order('revision', { ascending: false }).order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<WeeklyPanelRow>('ads_weekly_panels', () => client
+          .from('ads_weekly_panels').select(WEEKLY_PANEL_COLS).eq('workspace_id', workspaceId)
+          .order('week_start', { ascending: false }).order('revision', { ascending: false }).order('id') as unknown as SupabaseRangeQuery),
       ]);
-      const results = [projectsResult, briefsResult, artifactsResult, runsResult, plansResult, panelsResult];
-      const entities = [
-        'marketing_projects',
-        'project_brief_revisions',
-        'project_artifacts',
-        'skill_runs',
-        'campaign_plan_revisions',
-        'ads_weekly_panels',
-      ];
-      for (const [index, result] of results.entries()) {
-        if (result.error) throw toRepositoryError(result.error, entities[index]!);
-      }
       return {
-        projects: (projectsResult.data as MarketingProjectRow[] | null ?? []).map(rowToProject),
-        briefRevisions: (briefsResult.data as BriefRevisionRow[] | null ?? []).map(rowToBriefRevision),
-        artifacts: (artifactsResult.data as ArtifactRow[] | null ?? []).map(rowToArtifact),
-        skillRuns: (runsResult.data as SkillRunRow[] | null ?? []).map(rowToSkillRun),
-        campaignPlans: (plansResult.data as CampaignPlanRow[] | null ?? []).map(rowToCampaignPlan),
-        weeklyPanels: (panelsResult.data as WeeklyPanelRow[] | null ?? []).map(rowToWeeklyPanel),
+        projects: projects.map(rowToProject),
+        briefRevisions: briefRevisions.map(rowToBriefRevision),
+        artifacts: artifacts.map(rowToArtifact),
+        skillRuns: skillRuns.map(rowToSkillRun),
+        campaignPlans: campaignPlans.map(rowToCampaignPlan),
+        weeklyPanels: weeklyPanels.map(rowToWeeklyPanel),
       };
     },
 
     async getProjectDetail(workspaceId, projectId) {
-      const [artifactsResult, runsResult] = await Promise.all([
-        client
+      const [artifacts, skillRuns] = await Promise.all([
+        fetchAllProjectionRows<ArtifactRow>('project_artifacts', () => client
           .from('project_artifacts')
           .select(ARTIFACT_COLS)
           .eq('workspace_id', workspaceId)
           .eq('project_id', projectId)
-          .order('created_at', { ascending: false }),
-        client
+          .order('created_at', { ascending: false })
+          .order('id') as unknown as SupabaseRangeQuery),
+        fetchAllProjectionRows<SkillRunRow>('skill_runs', () => client
           .from('skill_runs')
           .select(SKILL_RUN_COLS)
           .eq('workspace_id', workspaceId)
           .eq('project_id', projectId)
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .order('id') as unknown as SupabaseRangeQuery),
       ]);
-      if (artifactsResult.error) throw toRepositoryError(artifactsResult.error, 'project_artifacts');
-      if (runsResult.error) throw toRepositoryError(runsResult.error, 'skill_runs');
       return {
-        artifacts: (artifactsResult.data as ArtifactRow[] | null ?? []).map(rowToArtifact),
-        skillRuns: (runsResult.data as SkillRunRow[] | null ?? []).map(rowToSkillRun),
+        artifacts: artifacts.map(rowToArtifact),
+        skillRuns: skillRuns.map(rowToSkillRun),
       };
     },
 

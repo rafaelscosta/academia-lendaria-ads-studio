@@ -172,6 +172,18 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   const detailRequestGenerations = new Map<string, number>();
   let destroyed = false;
 
+  function invalidateProjectDetail(projectId: string): void {
+    detailRequestGenerations.set(projectId, (detailRequestGenerations.get(projectId) ?? 0) + 1);
+  }
+
+  async function persistForProject<T>(projectId: string, mutation: () => Promise<T>): Promise<T> {
+    const persisted = await mutation();
+    // O commit no repository acontece antes do cache. Invalide imediatamente
+    // qualquer detail request iniciado contra a versão anterior.
+    invalidateProjectDetail(projectId);
+    return persisted;
+  }
+
   async function loadWorkspaceSnapshot() {
     const overview = await repository.getWorkspaceOverview(workspaceId);
     const projects = overview.projects.filter((project) => Boolean(project.activeBriefRevisionId));
@@ -244,17 +256,18 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     const slug = slugifyProjectName(name);
     const now = new Date().toISOString();
     const project = await repository.createProject({ workspaceId, slug, name });
-    const brief = await repository.createBriefRevision({
+    invalidateProjectDetail(project.id);
+    const brief = await persistForProject(project.id, () => repository.createBriefRevision({
       workspaceId,
       projectId: project.id,
       revision: 1,
       status: 'active',
       data: emptyBriefData(slug, name, now),
       fieldSources: {},
-    });
-    const updatedProject = await repository.updateProject(workspaceId, project.id, {
+    }));
+    const updatedProject = await persistForProject(project.id, () => repository.updateProject(workspaceId, project.id, {
       activeBriefRevisionId: brief.id,
-    });
+    }));
     store.getState().applyCreatedProject(updatedProject, brief);
     return updatedProject.id;
   }
@@ -277,6 +290,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       throw new RevisionConflictError('marketing_projects');
     }
     const project = existing ?? await repository.createProject({ workspaceId, slug, name });
+    if (!existing) invalidateProjectDetail(project.id);
     const persistedRevisions = existing ? await repository.listBriefRevisions(workspaceId, project.id) : [];
     if (persistedRevisions.length > 1) throw new RevisionConflictError('project_brief_revisions');
     const persistedBrief = existing?.activeBriefRevisionId
@@ -292,20 +306,20 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     )) {
       throw new RevisionConflictError('project_brief_revisions');
     }
-    const brief = persistedBrief ?? await repository.createBriefRevision({
+    const brief = persistedBrief ?? await persistForProject(project.id, () => repository.createBriefRevision({
       workspaceId,
       projectId: project.id,
       revision: 1,
       status: 'active',
       data: migrated.document.data,
       fieldSources: migrated.document.fieldSources,
-    });
+    }));
     const persistedArtifacts = existing ? await repository.listArtifacts(workspaceId, project.id) : [];
     const declarations = await Promise.all(
       migrated.declaredArtifactTypes.map((artifactType) => {
         const persisted = persistedArtifacts.find((artifact) =>
           artifact.artifactType === artifactType && artifact.source === 'migration');
-        return repository.upsertArtifact({
+        return persistForProject(project.id, () => repository.upsertArtifact({
           ...(persisted ? { id: persisted.id } : {}),
           workspaceId,
           projectId: project.id,
@@ -315,12 +329,12 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
           state: 'proposal',
           verification: 'pending',
           source: 'migration',
-        });
+        }));
       }),
     );
     const updatedProject = project.activeBriefRevisionId
       ? project
-      : await repository.updateProject(workspaceId, project.id, { activeBriefRevisionId: brief.id });
+      : await persistForProject(project.id, () => repository.updateProject(workspaceId, project.id, { activeBriefRevisionId: brief.id }));
     if (!destroyed && !store.getState().projects.some((candidate) => candidate.id === updatedProject.id)) {
       store.getState().applyCreatedProject(updatedProject, brief);
     }
@@ -358,15 +372,15 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     if (!project || !brief) return;
 
     try {
-      const created = await repository.createBriefRevision({
+      const created = await persistForProject(projectId, () => repository.createBriefRevision({
         workspaceId: project.workspaceId,
         projectId,
         revision: brief.revision + 1,
         status: 'active',
         data: brief.data,
         fieldSources: brief.fieldSources,
-      });
-      await repository.updateProject(project.workspaceId, projectId, { activeBriefRevisionId: created.id });
+      }));
+      await persistForProject(projectId, () => repository.updateProject(project.workspaceId, projectId, { activeBriefRevisionId: created.id }));
       if (destroyed) return;
       store.getState().applyBriefRevision(projectId, created);
     } catch (error) {
@@ -421,14 +435,14 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     }
     // Modo real: o repository é o SOT — cria o pointer (status running) e só então
     // espelha no cache com o id autoritativo do banco (upsert pós-sucesso).
-    const run = await repository.createSkillRun({
+    const run = await persistForProject(input.projectId, () => repository.createSkillRun({
       workspaceId,
       projectId: input.projectId,
       skillId: input.skillId,
       skillHash: PENDING_SKILL_HASH,
       status: 'running',
       inputSnapshot: input.inputSnapshot,
-    });
+    }));
     if (!destroyed) store.getState().upsertSkillRun(run);
     return run;
   }
@@ -438,7 +452,11 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       store.getState().updateSkillRun(runId, toCacheRunPatch(patch));
       return;
     }
-    const run = await repository.updateSkillRun(workspaceId, runId, patch);
+    const cachedRun = store.getState().skillRuns.find((candidate) => candidate.id === runId);
+    const run = cachedRun
+      ? await persistForProject(cachedRun.projectId, () => repository.updateSkillRun(workspaceId, runId, patch))
+      : await repository.updateSkillRun(workspaceId, runId, patch);
+    if (!cachedRun) invalidateProjectDetail(run.projectId);
     if (!destroyed) store.getState().upsertSkillRun(run);
   }
 
@@ -447,7 +465,11 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       store.getState().updateSkillRun(parentRunId, { status: 'cancelled', error: `Continuação registrada no run ${continuationRunId}.` });
       return;
     }
-    const run = await repository.supersedeSkillRun(workspaceId, parentRunId, continuationRunId);
+    const cachedRun = store.getState().skillRuns.find((candidate) => candidate.id === parentRunId);
+    const run = cachedRun
+      ? await persistForProject(cachedRun.projectId, () => repository.supersedeSkillRun(workspaceId, parentRunId, continuationRunId))
+      : await repository.supersedeSkillRun(workspaceId, parentRunId, continuationRunId);
+    if (!cachedRun) invalidateProjectDetail(run.projectId);
     if (!destroyed) store.getState().upsertSkillRun(run);
   }
 
@@ -455,13 +477,13 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     if (demoEnabled) return plan;
     const latest = await repository.getLatestCampaignPlan(workspaceId, plan.campaignId);
     const now = new Date().toISOString();
-    const persisted = await repository.createCampaignPlanRevision({
+    const persisted = await persistForProject(plan.projectId, () => repository.createCampaignPlanRevision({
       workspaceId,
       projectId: plan.projectId,
       campaignId: plan.campaignId,
       revision: (latest?.revision ?? 0) + 1,
       data: { ...plan, updatedAt: now },
-    });
+    }));
     if (!destroyed) store.getState().upsertCampaignPlan(persisted, false);
     return persisted;
   }
@@ -469,7 +491,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   async function persistWeeklyPanel(panel: WeeklyPanel): Promise<WeeklyPanel> {
     if (demoEnabled) return panel;
     const latest = await repository.getLatestWeeklyPanel(workspaceId, panel.campaignId, panel.weekStart);
-    const persisted = await repository.createWeeklyPanelRevision({
+    const persisted = await persistForProject(panel.projectId, () => repository.createWeeklyPanelRevision({
       workspaceId,
       projectId: panel.projectId,
       campaignId: panel.campaignId,
@@ -477,7 +499,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       revision: (latest?.revision ?? 0) + 1,
       status: panel.status,
       data: { ...panel },
-    });
+    }));
     if (!destroyed) store.getState().upsertWeeklyPanel(persisted, false);
     return persisted;
   }
@@ -498,7 +520,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       ...(artifact.hash !== undefined ? { hash: artifact.hash } : {}),
       ...(artifact.skillRunId !== undefined ? { skillRunId: artifact.skillRunId } : {}),
     };
-    const persisted = await repository.upsertArtifact(input);
+    const persisted = await persistForProject(artifact.projectId, () => repository.upsertArtifact(input));
     if (!destroyed) store.getState().upsertArtifact(persisted, false);
     return persisted;
   }
