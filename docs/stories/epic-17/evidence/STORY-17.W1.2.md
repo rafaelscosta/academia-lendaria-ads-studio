@@ -19,6 +19,15 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - Focused GREEN: 4 arquivos, 28 testes aprovados.
 - Suite completa: 81 arquivos aprovados, 2 ignorados; 699 testes aprovados, 5 ignorados.
 
+### Remediação após QG1
+
+- QG1: **FAIL (46/100)**. Bloqueios: fallback local na UI, parser cliente permissivo, drift do decider privado e validação parcial do ArtifactIndex.
+- RED de remediação: `5171a04`; 11 falhas esperadas cobrindo os quatro bloqueios.
+- Implementação de remediação: `138e978`.
+- O decider público de `16.W2.3` foi incorporado sem alterações, com SHA-256 `c39571a4b7081288cf892c647ba2ce15ff7f5ef375cd757720ee5daa19c65883`.
+- Focused GREEN: 4 arquivos, 39 testes aprovados.
+- Suite completa após remediação: 81 arquivos aprovados, 2 ignorados; 710 testes aprovados, 5 ignorados.
+
 ## Gates executados
 
 | Gate | Resultado |
@@ -28,15 +37,15 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS |
 | `npm run build` | PASS |
-| Testes focados | PASS; 28/28 |
-| Suite completa | PASS; 699 pass, 5 skipped |
+| Testes focados | PASS; 39/39 |
+| Suite completa | PASS; 710 pass, 5 skipped |
 | Browser smoke Chromium | PASS |
 
 ## Browser smoke sanitizado
 
 - Rota: `/projects/demo-project-academia-lendaria/journey`
 - Fixture: IDs e hashes sintéticos; sem dados de cliente.
-- Asserções: painel consumiu o snapshot público; requisitos `met`, `missing` e `not_applicable` ficaram visíveis por `data-requirement-role` e `data-requirement-status`.
+- Asserções: contrato público válido renderizou `Mapa do trabalho`; HTTP 503 e decisão com `nextSkill: null` renderizaram `Jornada indisponível`, declararam que nenhuma regra local foi usada e mantiveram o mapa ausente.
 - Erros de runtime/console: 0.
 
 ## Segurança e fronteiras
@@ -45,4 +54,7 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - O adapter Supabase usa apenas leituras; nenhuma migration, grant ou política RLS foi alterada.
 - O snapshot não inclui slug, valores do ProjectBrief nem paths dos artefatos.
 - Versão ou hash público divergente falha fechado antes do cálculo.
+- O cliente aceita apenas as chaves, versões, hashes, schemas e `contractRefs` exatos da release pinada; extras e contratos mutáveis são rejeitados.
+- O serviço valida slug, schema, regras, glob público, confinamento por `realpath`, hash, tamanho, origem, confirmação e proveniência de cada item do ArtifactIndex; paths arbitrários falham fechado.
+- Fixtures adversariais são rejeitadas tanto pelo wrapper privado quanto pelo decider público incorporado, com o mesmo código de contrato.
 - Nenhum push, merge, deploy ou avanço do epic state foi realizado.

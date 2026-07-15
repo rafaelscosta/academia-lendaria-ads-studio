@@ -169,6 +169,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @dev | Story movida para InReview com evidência sanitizada; QG independente permanece pendente. |
 | 2026-07-15 | @qa | QG1 FAIL (46/100): fallback local na UI, parser permissivo, drift do decider e ArtifactIndex parcial bloqueiam aprovação. |
 | 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para vendor imutável do decider público 16.W2.3 e sua declaração de tipos. |
+| 2026-07-15 | @dev | QG1 remediado: UI fail-closed, parser pinado, decider público byte-idêntico e ArtifactIndex integral; gates e browser smoke aprovados para handoff QG2. |
 
 ## Dev Agent Record
 
@@ -177,6 +178,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Baseline integrado: `ec2123a8f6a7e3764f1afa96a24394c83c4293bb`
 - RED: `89461ca`
 - Implementação: `62d540e`
+- RED da remediação QG1: `5171a04`
+- Implementação da remediação QG1: `138e978`
 - Evidência: `docs/stories/epic-17/evidence/STORY-17.W1.2.md`
 
 ## File List real
@@ -185,9 +188,12 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `data/contracts/public-skill-unlock-rules.0.1.0.json`
 - `scripts/generate-skill-catalog.mjs`
 - `apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.mjs`
+- `apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.d.mts`
 - `apps/academia-lendaria-ads-studio/server/project-status/status.ts`
 - `apps/academia-lendaria-ads-studio/server/project-status/status.test.ts`
 - `apps/academia-lendaria-ads-studio/server/project-status/service.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.test.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-status.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-status.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
@@ -197,4 +203,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-Pendente QG independente de `@qa`. Nenhum status `Done`, merge, push ou deploy foi executado.
+QG1 independente de `@qa` falhou com 46/100 e seus quatro bloqueios foram remediados em `138e978`, com evidência atualizada. Story permanece `InReview`, pendente de QG2 independente. Nenhum status `Done`, merge, push ou deploy foi executado.
