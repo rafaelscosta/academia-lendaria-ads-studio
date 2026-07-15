@@ -1,0 +1,47 @@
+schemaVersion: 1
+retention:
+  defaultMode: dry-run
+  retryGraceDays: 7
+  categories:
+    input:
+      retentionDays: 30
+      action: redact
+      owner: runtime
+      reason: data-minimization
+      overrideAudited: true
+    log:
+      retentionDays: 30
+      action: compact
+      owner: runtime
+      reason: bounded-history
+      overrideAudited: true
+    proposal:
+      retentionDays: 90
+      action: redact
+      owner: product
+      reason: data-minimization
+      overrideAudited: true
+    failure:
+      retentionDays: 90
+      action: compact
+      owner: runtime
+      reason: recovery-history
+      overrideAudited: true
+    artifact:
+      retentionDays: 180
+      action: delete
+      owner: product
+      reason: stale-artifacts
+      overrideAudited: true
+    decision:
+      retentionDays: 365
+      action: compact
+      owner: product
+      reason: decision-minimization
+      overrideAudited: true
+    approved_evidence:
+      retentionDays: 2555
+      action: retain
+      owner: legal
+      reason: approved-audit-evidence
+      overrideAudited: true

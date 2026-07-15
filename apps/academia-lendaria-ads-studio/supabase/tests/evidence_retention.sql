@@ -27,8 +27,6 @@ select function_privs_are(
   'service_role', array['EXECUTE'], 'service role is the only API role allowed to run retention'
 );
 
-insert into public.workspace_members (workspace_id, user_id, role)
-values ('80000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000002', 'owner');
 insert into public.marketing_projects (id, workspace_id, slug, name, status)
 values ('80000000-0000-0000-0000-000000000003', '80000000-0000-0000-0000-000000000001', 'retention-test', 'Retention test', 'active');
 
@@ -41,7 +39,9 @@ insert into public.skill_run_jobs (
   ('80000000-0000-0000-0000-000000000012', '80000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000003', 'offerbook', 'succeeded', '{"held":true}', '{"approved":true}', null, null, null, '2026-01-01', '2026-01-01');
 
 insert into private.runtime_retention_holds (category, entity_id, owner, reason)
-values ('input', '80000000-0000-0000-0000-000000000012', 'legal', 'synthetic litigation hold');
+values
+  ('input', '80000000-0000-0000-0000-000000000012', 'legal', 'synthetic litigation hold'),
+  ('approved_evidence', '80000000-0000-0000-0000-000000000012', 'legal', 'synthetic approved evidence hold');
 
 select results_eq(
   $$select sum(candidate_count)::bigint from public.run_evidence_retention(

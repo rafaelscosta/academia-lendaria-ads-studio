@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://academia-lendaria.local/runtime-governance.schema.json",
+  "title": "Runtime governance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "retention"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultMode", "retryGraceDays", "categories"],
+      "properties": {
+        "defaultMode": { "const": "dry-run" },
+        "retryGraceDays": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "categories": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input", "log", "proposal", "failure", "artifact", "decision", "approved_evidence"],
+          "properties": {
+            "input": { "$ref": "#/$defs/inputRule" },
+            "log": { "$ref": "#/$defs/logRule" },
+            "proposal": { "$ref": "#/$defs/proposalRule" },
+            "failure": { "$ref": "#/$defs/failureRule" },
+            "artifact": { "$ref": "#/$defs/artifactRule" },
+            "decision": { "$ref": "#/$defs/decisionRule" },
+            "approved_evidence": { "$ref": "#/$defs/approvedEvidenceRule" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "baseRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["retentionDays", "action", "owner", "reason", "overrideAudited"],
+      "properties": {
+        "retentionDays": { "type": "integer", "minimum": 1, "maximum": 3650 },
+        "action": { "enum": ["redact", "compact", "delete", "retain"] },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "overrideAudited": { "const": true }
+      }
+    },
+    "inputRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "redact" } } }] },
+    "logRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
+    "proposalRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "redact" } } }] },
+    "failureRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
+    "artifactRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "delete" } } }] },
+    "decisionRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
+    "approvedEvidenceRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "retain" } } }] }
+  }
+}

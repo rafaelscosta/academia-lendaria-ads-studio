@@ -217,6 +217,32 @@ export interface SkillRunJobStore {
   findRecoverable(): Promise<SkillRunJobRecord[]>
 }
 
+export interface EvidenceRetentionRunOptions {
+  asOf: string
+  apply?: boolean
+  confirmApply?: boolean
+  overrideReason?: string
+}
+
+export interface EvidenceRetentionAggregate {
+  category: 'input' | 'log' | 'proposal' | 'failure' | 'artifact' | 'decision' | 'approved_evidence'
+  reason: string
+  action: 'redact' | 'compact' | 'delete' | 'retain'
+  candidates: number
+  applied: number
+}
+
+export interface EvidenceRetentionResult {
+  mode: 'dry-run' | 'apply'
+  asOf: string
+  aggregates: EvidenceRetentionAggregate[]
+  totals: { candidates: number; applied: number }
+}
+
+export interface EvidenceRetentionStore {
+  run(options: EvidenceRetentionRunOptions): Promise<EvidenceRetentionResult>
+}
+
 function cloneSkillRun(record: SkillRunJobRecord): SkillRunJobRecord {
   return {
     ...record,

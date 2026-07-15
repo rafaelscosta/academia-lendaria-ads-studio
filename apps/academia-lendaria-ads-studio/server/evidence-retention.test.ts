@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   RETENTION_CATEGORIES,
@@ -22,6 +23,16 @@ retention:
 `
 
 describe('runtime evidence retention policy', () => {
+  it('loads the checked-in YAML against the same versioned contract exposed by the JSON schema', () => {
+    const yaml = readFileSync(new URL('../data/runtime-governance.yaml', import.meta.url), 'utf8')
+    const schema = JSON.parse(
+      readFileSync(new URL('../data/runtime-governance.schema.json', import.meta.url), 'utf8'),
+    ) as { properties: { schemaVersion: { const: number } } }
+
+    expect(schema.properties.schemaVersion.const).toBe(1)
+    expect(parseRuntimeGovernance(yaml)).toEqual(parseRuntimeGovernance(POLICY))
+  })
+
   it('loads the versioned fail-closed contract with all categories', () => {
     const policy = parseRuntimeGovernance(POLICY)
     expect(policy.schemaVersion).toBe(1)
@@ -30,7 +41,7 @@ describe('runtime evidence retention policy', () => {
   })
 
   it.each([
-    ['missing category', POLICY.replace(/\n    decision:.*$/, '')],
+    ['missing category', POLICY.replace('    decision: { retentionDays: 365, action: compact, owner: product, reason: decision-minimization, overrideAudited: true }\n', '')],
     ['unknown action', POLICY.replace('action: redact', 'action: purge')],
     ['destructive approved evidence', POLICY.replace('action: retain, owner: legal', 'action: delete, owner: legal')],
     ['missing owner', POLICY.replace('owner: runtime, reason: data-minimization', 'owner: "", reason: data-minimization')],
