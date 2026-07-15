@@ -67,7 +67,7 @@ export function ProjectActivity({
         </div>
       ) : null}
       {snapshot.events.length === 0 ? <p>Nenhuma decisão humana registrada.</p> : (
-        <ol className="cms-project-activity__list">
+        <ol className="cms-project-activity__list" aria-label="Histórico de decisões">
           {snapshot.events.map((event) => (
             <li
               key={event.eventId}

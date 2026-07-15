@@ -289,11 +289,13 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               event.currentTarget.value = '';
             }}
           />
-          <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar ProjectBrief v1 ou legado" aria-label="Importar ProjectBrief v1 ou legado">
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={() => inputRef.current?.click()} title="Importar ProjectBrief v1 ou legado" aria-label="Importar ProjectBrief v1 ou legado">
             <Icon name="upload" size={15} />
+            <span>Importar</span>
           </button>
-          <button className="asx-iconbtn" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">
             <Icon name="download" size={15} />
+            <span>Exportar</span>
           </button>
           <span className="cms-live-status" role="status" aria-label="Estado do briefing" aria-atomic="true"><span /> Salvo</span>
         </div>

@@ -219,8 +219,8 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
         <div><div className="asx-page-head__eyebrow">Operação semanal</div><h1 className="asx-page-head__title">Painel da <em>semana</em></h1></div>
         <div className="cms-page-actions">
           <input ref={inputRef} className="sr-only" type="file" accept=".yaml,.yml,text/yaml" aria-label="Selecionar painel YAML" tabIndex={-1} onChange={(event) => { const file = event.target.files?.[0]; if (file) void importPanel(file); event.currentTarget.value = ''; }} />
-          <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar YAML" aria-label="Importar YAML"><Icon name="upload" size={14} /></button>
-          <button className="asx-iconbtn" type="button" onClick={exportPanel} disabled={!selected} title="Exportar YAML" aria-label="Exportar YAML"><Icon name="download" size={14} /></button>
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={() => inputRef.current?.click()} title="Importar YAML" aria-label="Importar YAML"><Icon name="upload" size={14} /><span>Importar</span></button>
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={exportPanel} disabled={!selected} title="Exportar YAML" aria-label="Exportar YAML"><Icon name="download" size={14} /><span>Exportar</span></button>
         </div>
       </div>
 

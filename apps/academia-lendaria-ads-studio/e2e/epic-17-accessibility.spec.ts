@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { mkdir } from 'node:fs/promises'
 import { after, afterEach, before, test } from 'node:test'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +11,7 @@ const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const baseUrl = 'http://127.0.0.1:5199'
 const projectId = 'demo-project-academia-lendaria'
 const journeyUrl = `${baseUrl}/projects/${projectId}/journey?timeline=mixed`
+const screenshotDir = process.env.APP17_W2_3_SCREENSHOT_DIR
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: baseUrl })
 for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'getComputedStyle'] as const) {
@@ -242,6 +244,12 @@ async function assertTimelineLayout(page: Page, scenario: string) {
   }
 }
 
+async function captureRound2(page: Page, scenario: string, screen: string) {
+  if (!screenshotDir) return
+  await mkdir(screenshotDir, { recursive: true })
+  await page.screenshot({ path: resolve(screenshotDir, `${scenario}-${screen}.png`), fullPage: true })
+}
+
 async function assertRound2Visual(name: string, viewport: { width: number; height: number }) {
   assert.ok(browser)
   const context = await browser.newContext({ viewport })
@@ -253,18 +261,21 @@ async function assertRound2Visual(name: string, viewport: { width: number; heigh
   await page.getByRole('heading', { name: 'Histórico de decisões' }).waitFor()
   await assertTimelineLayout(page, name)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+  await captureRound2(page, name, 'journey')
 
   await page.goto(`${baseUrl}/projects/${projectId}/briefing/project`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('progressbar', { name: 'Progresso da etapa' }).waitFor()
   await assertVisibleActionLabel(page.getByRole('button', { name: 'Importar ProjectBrief v1 ou legado' }), 'Importar', `${name}: briefing importar`)
   await assertVisibleActionLabel(page.getByRole('button', { name: 'Exportar briefing' }), 'Exportar', `${name}: briefing exportar`)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+  await captureRound2(page, name, 'briefing')
 
   await page.goto(`${baseUrl}/projects/${projectId}/weeks`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Painel da semana' }).waitFor()
   await assertVisibleActionLabel(page.getByRole('button', { name: 'Importar YAML' }), 'Importar', `${name}: semana importar`)
   await assertVisibleActionLabel(page.getByRole('button', { name: 'Exportar YAML' }), 'Exportar', `${name}: semana exportar`)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+  await captureRound2(page, name, 'weeks')
   await context.close()
 }
 
