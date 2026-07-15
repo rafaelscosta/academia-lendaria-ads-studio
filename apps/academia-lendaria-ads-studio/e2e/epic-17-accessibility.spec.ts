@@ -196,6 +196,78 @@ async function assertViewport(name: string, viewport: { width: number; height: n
   await context.close()
 }
 
+async function assertVisibleActionLabel(
+  button: ReturnType<Page['getByRole']>,
+  visibleLabel: string,
+  scenario: string,
+) {
+  const label = button.getByText(visibleLabel, { exact: true })
+  await label.waitFor()
+  const [buttonBox, labelBox] = await Promise.all([button.boundingBox(), label.boundingBox()])
+  assert.ok(buttonBox && labelBox, `${scenario}: botão e rótulo devem estar visíveis`)
+  assert.ok(labelBox.width > 0 && labelBox.height > 0, `${scenario}: rótulo textual deve ocupar área visível`)
+  assert.ok(labelBox.x >= buttonBox.x && labelBox.x + labelBox.width <= buttonBox.x + buttonBox.width, `${scenario}: rótulo deve estar dentro do alvo`)
+  assert.ok(buttonBox.width >= 24 && buttonBox.height >= 24, `${scenario}: alvo mínimo deve ser preservado`)
+}
+
+async function assertTimelineLayout(page: Page, scenario: string) {
+  await page.evaluate('globalThis.__name = (target) => target')
+  const list = page.getByRole('list', { name: 'Histórico de decisões' })
+  await list.waitFor()
+  const rows = list.getByRole('listitem')
+  assert.equal(await rows.count(), 4)
+  const geometry = await rows.evaluateAll((items) => items.map((item) => {
+    const status = item.querySelector('strong')?.getBoundingClientRect()
+    const revision = item.querySelector('span')?.getBoundingClientRect()
+    const timestamp = item.querySelector('time')?.getBoundingClientRect()
+    const action = item.querySelector('a')?.getBoundingClientRect()
+    const row = item.getBoundingClientRect()
+    return {
+      row: { top: row.top, right: row.right, bottom: row.bottom, left: row.left, width: row.width },
+      status: status && { left: status.left, right: status.right, width: status.width, height: status.height },
+      revision: revision && { left: revision.left, right: revision.right, width: revision.width, height: revision.height },
+      timestamp: timestamp && { left: timestamp.left, right: timestamp.right, width: timestamp.width, height: timestamp.height },
+      action: action && { left: action.left, right: action.right, width: action.width, height: action.height },
+      scrollWidth: item.scrollWidth,
+      clientWidth: item.clientWidth,
+    }
+  }))
+  for (const [index, row] of geometry.entries()) {
+    assert.ok(row.status && row.revision && row.timestamp && row.action, `${scenario}: linha ${index + 1} completa`)
+    assert.ok(row.revision.left - row.status.right >= 8, `${scenario}: estado e revisão separados`)
+    assert.ok(row.action.left - row.timestamp.right >= 12, `${scenario}: data e ação separadas`)
+    assert.ok(row.action.height >= 24, `${scenario}: ação da timeline mantém alvo mínimo`)
+    assert.ok(row.scrollWidth <= row.clientWidth, `${scenario}: linha da timeline sem overflow`)
+    if (index > 0) assert.ok(row.row.top - geometry[index - 1]!.row.bottom >= 8, `${scenario}: eventos separados verticalmente`)
+  }
+}
+
+async function assertRound2Visual(name: string, viewport: { width: number; height: number }) {
+  assert.ok(browser)
+  const context = await browser.newContext({ viewport })
+  const page = await context.newPage()
+  page.setDefaultTimeout(5_000)
+  await authenticate(page)
+
+  await page.goto(journeyUrl, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Histórico de decisões' }).waitFor()
+  await assertTimelineLayout(page, name)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+
+  await page.goto(`${baseUrl}/projects/${projectId}/briefing/project`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('progressbar', { name: 'Progresso da etapa' }).waitFor()
+  await assertVisibleActionLabel(page.getByRole('button', { name: 'Importar ProjectBrief v1 ou legado' }), 'Importar', `${name}: briefing importar`)
+  await assertVisibleActionLabel(page.getByRole('button', { name: 'Exportar briefing' }), 'Exportar', `${name}: briefing exportar`)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+
+  await page.goto(`${baseUrl}/projects/${projectId}/weeks`, { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Painel da semana' }).waitFor()
+  await assertVisibleActionLabel(page.getByRole('button', { name: 'Importar YAML' }), 'Importar', `${name}: semana importar`)
+  await assertVisibleActionLabel(page.getByRole('button', { name: 'Exportar YAML' }), 'Exportar', `${name}: semana exportar`)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+  await context.close()
+}
+
 before(async () => {
   vite = spawn(process.execPath, [
     resolve(appRoot, 'node_modules/vite/bin/vite.js'),
@@ -221,4 +293,12 @@ test('desktop 1440x1000 preserva nomes, teclado, live status, alvo e reflow', as
 
 test('mobile 390x844 preserva nomes, teclado, live status, alvo e reflow', async () => {
   await assertViewport('mobile', { width: 390, height: 844 })
+})
+
+test('Round 2 desktop prova rótulos visíveis e timeline espaçada por geometria', async () => {
+  await assertRound2Visual('desktop', { width: 1440, height: 1000 })
+})
+
+test('Round 2 mobile prova rótulos visíveis e timeline refluída por geometria', async () => {
+  await assertRound2Visual('mobile', { width: 390, height: 844 })
 })
