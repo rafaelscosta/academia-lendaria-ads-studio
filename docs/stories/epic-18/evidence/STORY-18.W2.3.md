@@ -1,5 +1,24 @@
 # Evidence - STORY-18.W2.3
 
+## Final result
+
+The modular runtime composition was approved at QG3 with `99/100`, confidence
+`0.99` and zero blockers. All six acceptance criteria and all five tasks are
+complete. The story is `Done`; no push, merge, deploy or epic-state mutation was
+performed.
+
+## Final verdict - QG3
+
+- Verdict: `PASS`.
+- Score: `99/100`.
+- Confidence: `0.99`.
+- Blockers: `0`.
+- Evaluated HEAD: `0f48919a2c6b083b2b3feaf648fb1e5344a7bba7`.
+- Acceptance criteria: `6/6` satisfied.
+- Tasks: `5/5` complete.
+- File List: reconciled with the implementation and documentation artifacts.
+- Epic state: deliberately unchanged; fan-in belongs to the authorized epic owner.
+
 ## Scope and preflight
 
 - Base: `a3df2ff3d6f1356009b91a787c17b43368b96f28`
@@ -118,5 +137,15 @@ Supabase migration or deployment artifact changed.
 
 ## Quality-gate handoff
 
-Status: `InReview`. Independent `@architect` quality gate remains pending. No
-push, merge, deploy, epic-state update or story closure was performed.
+| Round | Verdict | Score | Confidence | Blockers |
+|---|---|---:|---:|---:|
+| QG1 | FAIL | 54/100 | - | 5 |
+| QG2 | FAIL | 84/100 | - | 1 |
+| QG3 | PASS | 99/100 | 0.99 | 0 |
+
+### Final ACKs
+
+- `@dev`: implementation, remediation rounds, tests and evidence complete.
+- `@architect`: QG3 `PASS`, confidence `0.99`, zero blockers.
+- `@devops`: clean fan-in handoff; no push, merge or deploy was executed here.
+- Story: `Done`; epic state unchanged.

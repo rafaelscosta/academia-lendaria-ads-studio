@@ -110,3 +110,10 @@ hidden Zod defaults; typed overrides apply only over validated canonical values.
 No endpoint, persistence schema, RLS policy, deployment topology or public
 payload was changed. The story introduces no new Supabase access path and keeps
 service-role clients backend-only behind the existing composition boundary.
+
+## Architecture review
+
+The final AST-derived graph, modular boundaries, lifecycle semantics and
+observability contracts were approved at QG3 with `99/100`, confidence `0.99`
+and zero blockers on HEAD `0f48919`. Future import changes inside the documented
+scope must update the exact graph contract in the same change.
