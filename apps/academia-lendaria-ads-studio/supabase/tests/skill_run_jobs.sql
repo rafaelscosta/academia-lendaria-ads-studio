@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(42);
 
 select ok(
   has_table_privilege('service_role', 'public.skill_run_jobs', 'SELECT')
@@ -401,6 +401,149 @@ select results_eq(
   $$ select count(*) from public.skill_run_job_journal where job_id = '40000000-0000-0000-0000-000000000005' $$,
   $$ values (0::bigint) $$,
   'journal retention ends only with parent deletion via cascade'
+);
+
+select has_function(
+  'public',
+  'finalize_skill_run_job',
+  array['uuid', 'text', 'integer', 'text', 'jsonb', 'text', 'text', 'jsonb'],
+  'atomic terminal RPC is present'
+);
+
+select ok(
+  has_function_privilege(
+    'service_role',
+    'public.finalize_skill_run_job(uuid,text,integer,text,jsonb,text,text,jsonb)',
+    'EXECUTE'
+  ),
+  'service_role can execute the backend-only terminal RPC'
+);
+
+select ok(
+  not exists (
+    select 1
+    from information_schema.routine_privileges
+    where specific_schema = 'public'
+      and routine_name = 'finalize_skill_run_job'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  ),
+  'PUBLIC, anon and authenticated cannot execute the terminal RPC'
+);
+
+insert into public.skill_run_jobs (
+  id, workspace_id, project_id, skill_id, status, attempt, attempts,
+  lease_owner, lease_expires_at
+)
+values
+  (
+    '40000000-0000-0000-0000-000000000006',
+    '20000000-0000-0000-0000-000000000001',
+    '30000000-0000-0000-0000-000000000001',
+    'offerbook', 'running', 1,
+    '[{"attempt":1,"status":"running","startedAt":"2026-07-15T00:00:00.000Z"}]'::jsonb,
+    'worker-terminal', now() + interval '5 minutes'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000007',
+    '20000000-0000-0000-0000-000000000001',
+    '30000000-0000-0000-0000-000000000001',
+    'copy-funil', 'running', 1,
+    '[{"attempt":1,"status":"running","startedAt":"2026-07-15T00:00:00.000Z"}]'::jsonb,
+    'worker-terminal', now() + interval '5 minutes'
+  ),
+  (
+    '40000000-0000-0000-0000-000000000008',
+    '20000000-0000-0000-0000-000000000001',
+    '30000000-0000-0000-0000-000000000001',
+    'metodo-funil', 'running', 1,
+    '[{"attempt":1,"status":"running","startedAt":"2026-07-15T00:00:00.000Z"}]'::jsonb,
+    'worker-terminal', now() - interval '1 second'
+  );
+
+select results_eq(
+  $$
+    select status, proposal ->> 'summary'
+    from public.finalize_skill_run_job(
+      '40000000-0000-0000-0000-000000000006'::uuid,
+      'worker-terminal', 1, 'succeeded',
+      '{"summary":"db-complete"}'::jsonb, 'hash-db', 'model-db', null
+    )
+  $$,
+  $$ values ('succeeded'::text, 'db-complete'::text) $$,
+  'nominal complete returns the terminal row'
+);
+
+select ok(
+  (
+    select status = 'succeeded'
+       and proposal ->> 'summary' = 'db-complete'
+       and skill_hash = 'hash-db'
+       and model = 'model-db'
+       and error is null
+       and lease_owner is null
+       and lease_expires_at is null
+       and attempts -> 0 ->> 'status' = 'succeeded'
+       and attempts -> 0 ? 'endedAt'
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000006'
+  ),
+  'nominal complete persists proposal and closes the attempt atomically'
+);
+
+select results_eq(
+  $$
+    select status, error ->> 'reason'
+    from public.finalize_skill_run_job(
+      '40000000-0000-0000-0000-000000000007'::uuid,
+      'worker-terminal', 1, 'failed',
+      null, null, null,
+      '{"reason":"db-fail","capabilityUnavailable":false}'::jsonb
+    )
+  $$,
+  $$ values ('failed'::text, 'db-fail'::text) $$,
+  'nominal fail returns the terminal row'
+);
+
+select ok(
+  (
+    select status = 'failed'
+       and error ->> 'reason' = 'db-fail'
+       and proposal is null
+       and lease_owner is null
+       and lease_expires_at is null
+       and attempts -> 0 ->> 'status' = 'failed'
+       and attempts -> 0 ->> 'reason' = 'db-fail'
+       and attempts -> 0 ? 'endedAt'
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000007'
+  ),
+  'nominal fail persists error and closes the attempt atomically'
+);
+
+select results_eq(
+  $$
+    select count(*)
+    from public.finalize_skill_run_job(
+      '40000000-0000-0000-0000-000000000008'::uuid,
+      'worker-terminal', 1, 'succeeded',
+      '{"summary":"must-not-land"}'::jsonb, 'stale-hash', 'stale-model', null
+    )
+  $$,
+  $$ values (0::bigint) $$,
+  'DB now rejects an expired lease regardless of application clock skew'
+);
+
+select ok(
+  (
+    select status = 'running'
+       and proposal is null
+       and error is null
+       and lease_owner = 'worker-terminal'
+       and lease_expires_at <= now()
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000008'
+  ),
+  'rejected expired terminal keeps the job running and recoverable'
 );
 
 select * from finish();

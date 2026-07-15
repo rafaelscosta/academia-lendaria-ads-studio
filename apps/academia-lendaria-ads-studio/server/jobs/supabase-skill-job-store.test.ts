@@ -28,6 +28,17 @@ import type { SkillRunJobRecord } from './types.js'
 type Row = Record<string, unknown>
 type Filter = { op: 'eq' | 'in' | 'gt'; col: string; val: unknown }
 
+interface TerminalCall {
+  p_job_id: string
+  p_owner: string
+  p_expected_attempt: number
+  p_terminal_status: 'succeeded' | 'failed'
+  p_proposal: Row | null
+  p_skill_hash: string | null
+  p_model: string | null
+  p_error: Row | null
+}
+
 class FakeQuery {
   private mode: 'select' | 'update' | 'insert' | null = null
   private payload: Row = {}
@@ -88,8 +99,52 @@ class FakeQuery {
   }
 }
 
-function createFakeSupabase(rows: Map<string, Row>): SupabaseClient {
-  return { from: () => new FakeQuery(rows) } as unknown as SupabaseClient
+function createFakeSupabase(
+  rows: Map<string, Row>,
+  options: { dbNow?: string; terminalCalls?: TerminalCall[] } = {},
+): SupabaseClient {
+  const dbNow = options.dbNow ?? TS
+  return {
+    from: () => new FakeQuery(rows),
+    async rpc(name: string, args: TerminalCall) {
+      if (name !== 'finalize_skill_run_job') throw new Error(`unexpected rpc ${name}`)
+      options.terminalCalls?.push(args)
+      const parent = rows.get(args.p_job_id)
+      const fenced =
+        parent?.status === 'running' &&
+        parent.lease_owner === args.p_owner &&
+        parent.attempt === args.p_expected_attempt &&
+        typeof parent.lease_expires_at === 'string' &&
+        parent.lease_expires_at > dbNow
+      if (!fenced) return { data: [], error: null }
+
+      parent.status = args.p_terminal_status
+      parent.attempts = (parent.attempts as Row[]).map((attempt) =>
+        attempt.status === 'running' && attempt.attempt === args.p_expected_attempt
+          ? {
+              ...attempt,
+              status: args.p_terminal_status,
+              endedAt: dbNow,
+              ...(args.p_terminal_status === 'failed'
+                ? { reason: args.p_error?.reason }
+                : {}),
+            }
+          : attempt,
+      )
+      if (args.p_terminal_status === 'succeeded') {
+        parent.proposal = args.p_proposal
+        parent.skill_hash = args.p_skill_hash
+        parent.model = args.p_model
+        parent.error = null
+      } else {
+        parent.error = args.p_error
+      }
+      parent.lease_owner = null
+      parent.lease_expires_at = null
+      parent.updated_at = dbNow
+      return { data: [{ ...parent }], error: null }
+    },
+  } as unknown as SupabaseClient
 }
 
 const TS = '2026-07-09T12:00:00.000Z'
@@ -163,13 +218,10 @@ describe('supabase skill-run job store — atomic retry guard (QA-W2B1-01)', () 
 /**
  * Guard atômico das transições TERMINAIS (`complete`/`fail`) — Plan 001.
  *
- * Fechar um job é um compare-and-swap owner-aware: o UPDATE carrega
- * `.eq('status','running').eq('lease_owner', owner)`, então só o executor que
- * AINDA detém o lease sobre um job vivo consegue gravar a proposal. Quem perdeu o
- * direito (job cancelado pelo operador, lease reivindicado por outro worker) bate
- * em zero linhas e recebe `undefined` — e o worker, por contrato, não publica
- * `done`/`failed` nesse caso. É isso que impede um runner desobediente de
- * ressuscitar como `succeeded` um run que o operador rejeitou.
+ * Fechar um job é um compare-and-swap dentro do PostgreSQL: o RPC executa um
+ * único UPDATE fenced por status, owner, tentativa e `lease_expires_at > now()`
+ * no relógio do banco. O adapter nunca usa o relógio da aplicação para decidir
+ * o fence terminal.
  */
 
 const COMPLETION: SkillRunCompletion = {
@@ -206,7 +258,8 @@ function seedRunningRow(owner: string | null, status = 'running'): Map<string, R
 describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)', () => {
   it('o owner do lease vence: complete grava a proposal e limpa o lease', async () => {
     const rows = seedRunningRow('worker-a')
-    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+    const terminalCalls: TerminalCall[] = []
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows, { terminalCalls }), { now: () => TS })
 
     const winner = await store.complete('job-1', 'worker-a', 1, COMPLETION)
 
@@ -214,6 +267,23 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     expect(winner?.proposal?.summary).toBe('ok')
     expect(winner?.leaseOwner).toBeNull()
     expect(rows.get('job-1')?.status).toBe('succeeded')
+    expect(terminalCalls).toHaveLength(1)
+    expect(terminalCalls[0]?.p_terminal_status).toBe('succeeded')
+  })
+
+  it('o owner do lease vence: fail grava o erro e limpa o lease', async () => {
+    const rows = seedRunningRow('worker-a')
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    const winner = await store.fail('job-1', 'worker-a', 1, {
+      reason: 'runner falhou',
+      capabilityUnavailable: false,
+    })
+
+    expect(winner?.status).toBe('failed')
+    expect(winner?.error?.reason).toBe('runner falhou')
+    expect(winner?.attempts[0]?.status).toBe('failed')
+    expect(winner?.leaseOwner).toBeNull()
   })
 
   it('o owner errado perde: complete não sobrescreve o job de outro worker', async () => {
@@ -289,27 +359,21 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     expect(rows.get('job-1')?.lease_owner).toBe('worker-a')
   })
 
-  it('reavalia o lease depois de hidratar o journal antes do CAS terminal', async () => {
+  it('usa o relógio do DB e recusa lease expirado mesmo com o relógio da aplicação atrasado', async () => {
     const rows = seedRunningRow('worker-a')
-    rows.get('job-1')!.journal_sequence = 1
-    rows.get('job-1')!.lease_expires_at = '2026-07-09T12:00:00.500Z'
-    const journal: Row[] = [{
-      job_id: 'job-1',
-      sequence: 1,
-      attempt: 1,
-      kind: 'log',
-      entry: { level: 'info', message: 'antes do vencimento', timestamp: TS },
-      created_at: TS,
-    }]
-    let clock = TS
-    const client = createJournalSupabase(rows, journal, [], [], () => {
-      clock = '2026-07-09T12:00:01.000Z'
+    rows.get('job-1')!.lease_expires_at = '2026-07-09T11:59:59.000Z'
+    const terminalCalls: TerminalCall[] = []
+    const client = createFakeSupabase(rows, { dbNow: TS, terminalCalls })
+    const store = createSupabaseSkillRunJobStore(client, {
+      now: () => '2020-01-01T00:00:00.000Z',
     })
-    const store = createSupabaseSkillRunJobStore(client, { now: () => clock })
 
     expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(await store.fail('job-1', 'worker-a', 1, { reason: 'late', capabilityUnavailable: false })).toBeUndefined()
+    expect(terminalCalls.map((call) => call.p_terminal_status)).toEqual(['succeeded', 'failed'])
     expect(rows.get('job-1')?.status).toBe('running')
     expect(rows.get('job-1')?.proposal).toBeNull()
+    expect(rows.get('job-1')?.error).toBeNull()
   })
 
   it('cancel que perde o CAS devolve undefined — nunca o snapshot obsoleto `running`', async () => {
