@@ -154,17 +154,23 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   `status`/`alert`, foco de edição com Escape/restore e estados `aria-pressed`.
 - `92ef924` ampliou a prova de teclado real para a ordem briefing e semana, sem
   alterar comportamento produtivo.
+- Após o QG1, a allowlist foi rematerializada em `2b4dc64`, antes de qualquer
+  alteração de código, adicionando somente `src/index.css` ao escopo.
+- RED Round 2 `1040b6c`: os 5 checks anteriores permaneceram verdes e 2 novos
+  checks falharam por ausência de lista nomeada/layout mensurável da timeline.
+- GREEN Round 2 `f2f60e9`: rótulos textuais visíveis em importar/exportar,
+  timeline responsiva com agrupamento legível e captura opcional sanitizada.
 
 ### Acceptance Criteria verification
 
 | AC | Status | Evidência |
 |---|---|---|
-| 1 | PASS | Controles críticos possuem nome estável; briefing vincula labels, erros, `aria-invalid` e `aria-describedby`; métricas semanais nomeiam valor, selo, fonte e confirmação. |
+| 1 | PASS | Controles críticos possuem nome estável; importar/exportar exibem texto perceptível no briefing e na semana em desktop/mobile; briefing vincula labels, erros, `aria-invalid` e `aria-describedby`. |
 | 2 | PASS | Ordem natural sem `tabindex` positivo; edição recebe foco, Escape fecha e restaura a ação; toggles e fluxos funcionam por teclado. |
 | 3 | PASS | Loading, indisponibilidade, erro, progresso e decisão usam `status`/`alert` atômicos e o teste rejeita duplicação. |
 | 4 | PASS | Testing Library por role/name, auditoria semântica equivalente e Chromium keyboard script aprovados. |
-| 5 | PASS | Chromium 1440x1000 e 390x844 sem overflow horizontal; ações críticas medidas com alvo mínimo de 24x24. |
-| 6 | PASS | 33 testes focais, E2E W2.1 desktop/mobile e suíte completa preservam jornada, timeline e contratos APP-18. |
+| 5 | PASS | Chromium 1440x1000 e 390x844 sem overflow horizontal; ações críticas mantêm alvo mínimo e a timeline prova gaps entre estado/revisão, data/ação e eventos. |
+| 6 | PASS | Geometria executável e inspeção das 6 capturas atuais confirmam reflow; 33 testes focais, E2E W2.1 e suíte completa preservam jornada/timeline. |
 
 ### File List real
 
@@ -174,25 +180,30 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx`
+- `apps/academia-lendaria-ads-studio/src/index.css`
 - `docs/stories/epic-17/STORY-17.W2.3-critical-flow-accessibility.md`
 - `docs/stories/epic-17/evidence/STORY-17.W2.3.md`
 
 ### Validação
 
-- Gate acessível: 5/5 testes aprovados com Testing Library e Chromium real.
+- Gate acessível Round 2: 7/7 testes aprovados com Testing Library e Chromium real.
 - Regressão focal: 4 arquivos e 33 testes aprovados.
 - Timeline W2.1: desktop/mobile aprovados, sem erro de runtime ou overflow.
 - Suíte completa: 89 arquivos aprovados, 2 skipped; 785 testes aprovados, 5 skipped.
 - Typecheck, lint sem erros e build client: `PASS`.
 - Lint mantém um warning preexistente em `src/lib/human-review-timeline.test.ts`,
   fora da File List; nenhum warning foi introduzido pela story.
+- Capturas Round 2: jornada, briefing e semana em 1440x1000 e 390x844,
+  recapturadas em diretório temporário e inspecionadas visualmente.
+- `scanEvidencePrivacy` no diff completo: `PASS`, zero findings.
 
 ### Handoff
 
-- Functional HEAD: `4d26d874290de376ea1dad52182c458746a50afb`;
-  teste final de teclado: `92ef92495cba1d9f9be7224039b2402763133a64`.
-- `@ux-design-expert`: ACK — ACs, tasks, File List e evidência completos.
-- `@qa`: PENDING — quality gate independente obrigatório no review target limpo.
+- Functional HEAD Round 2: `f2f60e97eaa6bd23869aeed7d6ef82f4373c2dfd`;
+  RED visual: `1040b6c888e0d7d33ac2bcc4b4abbfe67322292a`.
+- `@ux-design-expert`: ACK Round 2 — os 2 blockers do QG1 foram remediados;
+  ACs, tasks, File List e evidência completos.
+- `@qa`: QG2 PENDING — quality gate independente obrigatório no review target limpo.
 - Story em `InReview`; epic state não alterado e reservado ao fan-in.
 - Nenhum fan-in, push, PR, deploy ou alteração do canonical main.
 
@@ -202,6 +213,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 |---|---|---|---:|---|
 | Executor | `@ux-design-expert` | PASS | 0 | RED/GREEN, automação semântica, teclado e viewports aprovados. |
 | QG1 | `@qa` | FAIL 78/100 | 2 | Captura visual atual encontrou ações críticas icon-only e timeline sem separação visual legível. |
+| Executor Round 2 | `@ux-design-expert` | PASS | 0 | RED geométrico, GREEN visual, 6 capturas inspecionadas e matriz completa verde. |
+| QG2 | `@qa` | PENDING | — | Revisão independente obrigatória no review target limpo. |
 
 ### QG1 independente — auditoria combinada
 
@@ -219,14 +232,24 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   permanece semântica, mas o contexto equivalente não está perceptível para o
   aluno visual. Evidência: `src/components/project-activity.tsx:59-85`; não há
   regra correspondente em `src/index.css`.
-- Capturas atuais inspecionadas pelo revisor em
-  `/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/app17-w2-3-audit/`:
-  desktop journey/briefing e mobile 390x844 journey/briefing/weeks.
+- Capturas atuais inspecionadas pelo revisor em diretório temporário
+  sanitizado: desktop journey/briefing e mobile 390x844 journey/briefing/weeks.
 - Remediação obrigatória: rematerializar `src/index.css`; adicionar rótulos
   visíveis aos comandos críticos sem perder nome/foco; criar layout legível da
   timeline; congelar REDs que verifiquem texto visível e separação/reflow, não
   apenas accessible name e ausência de overflow.
 - Story permanece `InReview`; nenhum fan-in autorizado.
+
+### Remediação Round 2 — pronta para QG2
+
+- Os comandos importar/exportar preservam os `aria-labels` específicos e agora
+  exibem “Importar”/“Exportar” dentro do próprio alvo em ambos os viewports.
+- A timeline expõe uma lista nomeada e separa estado/revisão e data/ação com
+  grid responsivo; no mobile, cada evento refluí em duas linhas sem overflow.
+- Os 2 novos testes medem visibilidade, contenção do texto no botão, alvo,
+  gaps horizontais/verticais e overflow; screenshot continua evidência auxiliar.
+- As seis capturas Round 2 foram recapturadas e inspecionadas após o 7/7 verde.
+- Story segue `InReview`, sem fan-in, aguardando `@qa` QG2.
 
 ## Change Log
 
@@ -236,3 +259,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   handoff `InReview` entregue ao `@qa` sem alterar epic state.
 - 2026-07-15: QG1 independente falhou após captura visual atual; controles
   críticos icon-only e timeline concatenada exigem segundo ciclo RED -> GREEN.
+- 2026-07-15: Round 2 concluiu rematerialização, RED geométrico, GREEN visual,
+  recaptura desktop/mobile e regressão completa; handoff reenviado ao QG2.
