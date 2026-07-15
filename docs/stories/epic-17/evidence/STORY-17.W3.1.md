@@ -83,6 +83,15 @@ passou.
 
 ## Handoff
 
-- Status: `InReview`.
-- Quality Gate: `@architect` independente, pendente.
+- Status: `InProgress` após QG1.
+- QG1: `FAIL 88/100`, confiança `0.99`.
+- Finding bloqueante: o timeout legado somado ao short-circuit do comando padrão
+  impede que `npm run test:e2e` execute também a suíte nova, contrariando o AC7.
+- Allowlist de remediação expandida antes do código para
+  `e2e/story-8-w3-2.mjs` e `e2e/run-standard-e2e.mjs`, preservando `package.json`
+  e os paths já aprovados.
+- Hipótese RED: corrida entre restauração de auth/render e o `isVisible()`
+  imediato de `signInIfNeeded()` deixa a página no login antes da espera por
+  `unified-cutover-bridge`.
+- QG2: pendente de reprodução, correção mínima e matriz integral verde.
 - Próxima story com operador real: `17.W3.2`; explicitamente fora deste escopo.

@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: InProgress
 story_id: "17.W3.1"
 title: "E2E integrado da jornada do aluno"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: building
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -37,6 +37,8 @@ artifact_contract:
 file_scope: exclusive
 touched_paths:
   - "apps/academia-lendaria-ads-studio/e2e/epic-17-student-journey.spec.ts"
+  - "apps/academia-lendaria-ads-studio/e2e/story-8-w3-2.mjs"
+  - "apps/academia-lendaria-ads-studio/e2e/run-standard-e2e.mjs"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/index.html"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/main.tsx"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/vite.config.mjs"
@@ -46,6 +48,8 @@ touched_paths:
   - "docs/stories/epic-17/evidence/STORY-17.W3.1.md"
 affected_paths:
   - "apps/academia-lendaria-ads-studio/e2e/epic-17-student-journey.spec.ts"
+  - "apps/academia-lendaria-ads-studio/e2e/story-8-w3-2.mjs"
+  - "apps/academia-lendaria-ads-studio/e2e/run-standard-e2e.mjs"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/index.html"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/main.tsx"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/vite.config.mjs"
@@ -99,6 +103,8 @@ compõem o mesmo fluxo antes do piloto com operador real.
 ## File List
 
 - `apps/academia-lendaria-ads-studio/e2e/epic-17-student-journey.spec.ts`
+- `apps/academia-lendaria-ads-studio/e2e/story-8-w3-2.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/run-standard-e2e.mjs`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/index.html`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/main.tsx`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/vite.config.mjs`
@@ -206,7 +212,21 @@ resultado legado fica explícito para disposição independente do `@architect`.
 
 ## QA Results
 
-- `@architect`: PENDING — gate independente obrigatório no review target limpo.
+### QG1 - FAIL
+
+- Gate: `@architect` independente.
+- Veredito: `FAIL`.
+- Score: `88/100`.
+- Confiança: `0.99`.
+- Finding bloqueante: `npm run test:e2e` usa short-circuit por `&&`; o timeout
+  legado em `story-8-w3-2.mjs` impede a execução da suíte nova e viola o AC7.
+- Hipótese a validar por RED: `signInIfNeeded()` consulta visibilidade de forma
+  imediata durante a corrida entre restauração de auth e primeiro render; a
+  página pode permanecer no login e nunca materializar `unified-cutover-bridge`.
+- Remediação autorizada: estabilizar a fronteira auth/render no legado sem
+  reduzir assertions ou timeouts e criar um runner agregado que execute legado
+  e suíte nova, preservando exit não-zero se qualquer uma falhar.
+- Estado após QG1: `InProgress`; novo handoff somente após matriz integral verde.
 
 ## Change Log
 
@@ -215,3 +235,6 @@ resultado legado fica explícito para disposição independente do `@architect`.
   privacidade, recovery e fronteira W3.2 explícitos.
 - 2026-07-15: RED/GREEN concluído; jornada integrada e regressões proporcionais
   comprovadas; handoff `InProgress -> InReview` sem fan-in ou alteração de state.
+- 2026-07-15: QG1 independente registrou `FAIL 88/100` com confiança `0.99`;
+  allowlist expandida antes da remediação para o legado W3.2 e runner agregado;
+  story retornou a `InProgress` sem fan-in, state ou operação externa.
