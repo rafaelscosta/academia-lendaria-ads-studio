@@ -20,6 +20,20 @@
   admission reservations, FIFO/partial failure/idempotent shutdown, HTTP
   compatibility, metric emission and startup/shutdown.
 
+## QG1 remediation - Round 2
+
+- RED commit `6a38072`: probes for real module imports, FIFO shutdown drain,
+  late persistence reservation, exact metric labels/redaction, canonical
+  governance and multi-app signal-listener isolation.
+- Five capability modules now own their route handlers and schemas. Concrete
+  adapters, guards, admission, scheduling, recovery and governance also have
+  separate files and explicit interfaces; `runtime-composition.ts` is a
+  448-line wiring root instead of a relocated monolith.
+- Shutdown drains queued jobs FIFO and safely hands a persisted late reservation
+  to the same drain. Metrics reject unknown names/keys/values and sanitize the
+  complete sample before the sink. Thresholds come from schema-validated YAML
+  without hidden Zod defaults.
+
 ## Verification
 
 Executed from `apps/academia-lendaria-ads-studio`:
@@ -27,8 +41,8 @@ Executed from `apps/academia-lendaria-ads-studio`:
 | Command | Result |
 | --- | --- |
 | Focused baseline before refactor (legacy HTTP, orchestration, intake, runner) | PASS, 74 tests |
-| Focused composition/observability/lifecycle/startup suite | PASS, 14 tests |
-| `npm test -- --reporter=dot` | PASS, 85 files + 2 skipped; 741 tests + 5 skipped |
+| Focused composition/routes/observability/lifecycle/startup suite | PASS, 88 tests |
+| `npm test` | PASS, 86 files + 2 skipped; 747 tests + 5 skipped |
 | `npm run typecheck` | PASS; catalog 31 skills / 41 edges / full parity |
 | `npm run build:server` | PASS |
 | `npm run build` | PASS; Vite 433 modules |
@@ -45,7 +59,8 @@ surface characterization.
 Before: `server/app.ts` contained 1180 lines and directly selected concrete
 stores, workers, services, queue state, route registration and lifecycle.
 
-After: `server/app.ts` is a small stable facade with no concrete-adapter import.
+After: `server/app.ts` is a small stable facade with no concrete-adapter import,
+and `runtime-composition.ts` contains wiring rather than copied route bodies.
 Composition is explicit and testable; queue state is per app; request/job/project/
 artifact correlation is opaque; request logs and failures pass through a single
 central redaction boundary; metric labels are limited to route templates and
@@ -62,12 +77,27 @@ Supabase migration or deployment artifact changed.
 - `apps/academia-lendaria-ads-studio/server/start.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.test.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-admission.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-governance.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-guards.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-recovery.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-scheduler.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/health-bootstrap-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/artifact-approval-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/creative-factory-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/skill-run-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-graph.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-lifecycle.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-lifecycle.test.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-governance.test.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/startup-smoke.test.ts`
 - `apps/academia-lendaria-ads-studio/server/observability/runtime-observability.ts`
 - `apps/academia-lendaria-ads-studio/server/observability/runtime-observability.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
 - `docs/architecture/runtime-composition.md`
 - `docs/stories/epic-18/STORY-18.W2.3-modular-composition-observability.md`
 - `docs/stories/epic-18/evidence/STORY-18.W2.3.md`

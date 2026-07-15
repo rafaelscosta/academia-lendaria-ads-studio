@@ -26,7 +26,14 @@ selection occurs only in the composition root; domain workers receive ports.
 | Module | Responsibility |
 | --- | --- |
 | `server/app.ts` | Stable `buildApp()` API and delegation boundary |
-| `composition/runtime-composition.ts` | Explicit construction of routes, services, stores and adapters |
+| `composition/runtime-composition.ts` | Explicit wiring; no route handlers or concrete adapter construction |
+| `composition/routes/*.ts` | Bounded route handlers, schemas and exact HTTP registration by capability |
+| `composition/runtime-adapters.ts` | Concrete adapter and service selection behind injected ports |
+| `composition/runtime-guards.ts` | Central loopback, capability and token guards |
+| `composition/runtime-admission.ts` | Atomic reservation, durable creation and commit/release boundary |
+| `composition/runtime-scheduler.ts` | Worker scheduling over the per-app lifecycle |
+| `composition/runtime-recovery.ts` | Boot recovery and artifact repair orchestration |
+| `composition/runtime-governance.ts` | Canonical YAML load plus JSON Schema and threshold validation |
 | `composition/runtime-lifecycle.ts` | Per-app admission reservation, bounded FIFO execution and idempotent shutdown |
 | `composition/runtime-graph.ts` | Dependency contract and acyclic-boundary validation |
 | `observability/runtime-observability.ts` | Correlation, bounded metrics, safe request telemetry and validated thresholds |
@@ -36,7 +43,9 @@ There is no process-global mutable queue. Each built Fastify instance owns one
 lifecycle object. HTTP admission reserves capacity before asynchronous durable
 creation and commits the reservation only after the journal write succeeds.
 Retry and boot recovery use the same bounded FIFO. Failures release capacity;
-shutdown rejects new work, drains active work and performs cleanup once.
+shutdown rejects new reservations, drains active and queued work in FIFO order,
+accepts a reservation persisted before the stop boundary as a safe late commit,
+and performs cleanup once. No queue splice/drop occurs on close.
 
 ## Correlation and privacy
 
@@ -50,8 +59,10 @@ Telemetry calls `sanitizeTelemetry()`, which delegates to the single W2.2
 `redactEvidence(..., { category: "log" })` policy. Identity fields are replaced
 with opaque correlation IDs before that central redactor runs. Raw request
 logging is disabled through Fastify's `LogController`; application failures are
-logged as a bounded event, error class and centrally redacted message. Metric
-sinks are best-effort and cannot interrupt business control flow.
+logged as a bounded event, error class and centrally redacted message. Every
+metric name, label key and label value is checked against the catalog; unknown
+routes become `unmatched`. The complete sample passes through the W2.2 redactor
+before the sink. Sink failures cannot interrupt business control flow.
 
 ## Metric catalog
 
@@ -63,10 +74,10 @@ sinks are best-effort and cannot interrupt business control flow.
 | `runtime_errors_total` | counter | errors | runtime | `route`, `errorClass` | n/a |
 | `runtime_recovery_runs_total` | counter | runs | startup recovery | `outcome` | warning at 100 |
 
-Thresholds are parsed by a strict Zod configuration (`unknown` keys, zero,
-negative and unsafe upper bounds fail closed). Their defaults are documented in
-`runtime-governance.schema.json`; typed composition options are the only runtime
-override. The existing retention YAML remains rolling-compatible with W2.1/W2.2.
+Thresholds are loaded from canonical `runtime-governance.yaml`, validated
+against `runtime-governance.schema.json`, then parsed by strict Zod. Missing or
+unknown keys, zero, negative and unsafe upper bounds fail closed. There are no
+hidden Zod defaults; typed overrides apply only over validated canonical values.
 
 ## Compatibility and lifecycle guarantees
 
@@ -76,8 +87,8 @@ override. The existing retention YAML remains rolling-compatible with W2.1/W2.2.
 - Journal creation still precedes execution and 429 admission remains fail-fast.
 - Recovery still claims durable non-terminal runs and artifact-repair remains
   best-effort at boot.
-- `startServer()` closes a partially started app on listen failure and installs
-  idempotent SIGINT/SIGTERM cleanup only for the executable entrypoint.
+- `startServer()` closes a partially started app on listen failure, removes its
+  own SIGINT/SIGTERM listeners on close and leaves another app instance intact.
 
 ## Non-goals
 

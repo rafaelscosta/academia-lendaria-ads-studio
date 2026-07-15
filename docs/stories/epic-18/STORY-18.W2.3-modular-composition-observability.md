@@ -108,12 +108,17 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-guards.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-scheduler.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-admission.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-recovery.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/health-bootstrap-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/artifact-approval-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/creative-factory-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/routes/skill-run-routes.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-governance.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-graph.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-lifecycle.ts`
 - `apps/academia-lendaria-ads-studio/server/observability/runtime-observability.ts`
@@ -169,7 +174,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ### Validação
 
-- Suíte completa: 741 passed, 5 skipped; 85 arquivos passed, 2 skipped.
+- Round 2 focal: 88 testes aprovados após a extração real de rotas/admission/recovery.
+- Suíte completa: 747 passed, 5 skipped; 86 arquivos passed, 2 skipped.
 - Typecheck, lint, build server e build client: PASS.
 - Evidência detalhada: `docs/stories/epic-18/evidence/STORY-18.W2.3.md`.
 
@@ -177,6 +183,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 - Story entregue em `InReview` para QG independente de `@architect`.
 - Nenhum push, merge, deploy, alteração de epic-state ou marcação `Done` realizada.
+- QG1 remediado em Round 2; status permanece `InReview` para o re-gate independente.
 
 ## QA Results
 
@@ -186,3 +193,4 @@ Preencher pelo quality gate independente.
 
 - 2026-07-15: contrato materializado para APP-18 W2; executor/QG, dependências e composition scope corrigidos.
 - 2026-07-15: composition root, lifecycle explícito, observabilidade correlacionada e evidência entregues para QG.
+- 2026-07-15: QG1 remediado com módulos reais, drain FIFO, governança canônica, métricas exatas e isolamento multi-app.
