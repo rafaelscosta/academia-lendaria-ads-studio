@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "17.W2.2"
 title: "Recovery da jornada operacional"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: verifying
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -235,8 +235,22 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   a matriz pós-execução.
 - O cancelamento in-memory e Supabase distingue vencedor do CAS de replay; os
   três caminhos do worker só publicam quando `transitioned=true`.
-- Status permanece `InReview` aguardando validação independente; este registro
-  não declara QG3 PASS e não autoriza fan-in, push, deploy ou mudança do epic.
+- O executor entregou a remediação em `InReview`, sem declarar o próprio gate
+  nem autorizar fan-in, push, deploy ou mudança do epic.
+
+### QG3 independente — rodada 2
+
+- **PASS 97/100**, confiança alta, zero blockers.
+- Revisor reexecutou `87/87` testes focados no delta e inspecionou a matriz de
+  transições, a projeção RLS-aware e os adapters in-memory/Supabase.
+- `needs_review -> done/cancelled` exige job `succeeded`, mesma tentativa e
+  preservação de proposta/artefatos; `failed -> running` exige tentativa N+1
+  ligada ao prefixo terminado em `failed`.
+- Cancelamento só publica terminal quando `{ transitioned: true }`; replay já
+  cancelado e CAS perdido publicam zero eventos novos.
+- `git diff --check`, full suite `795/795` executada pelo implementador, pgTAP
+  `195/195`, builds e Chromium permanecem em PASS.
+- Story movida para `Done`; fan-in local permanece reservado a `@devops`.
 
 ## Change Log
 
@@ -245,3 +259,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: recovery fail-closed implementado e validado em focused, typecheck, lint, builds e Chromium; entregue em `InReview` para QG independente.
 - 2026-07-15: QG3 independente rodada 1 falhou por rejeitar transições autoritativas válidas e por não provar idempotência cross-worker do cancelamento; story devolvida para remediação.
 - 2026-07-15: remediação QG3 rodada 1 introduziu proveniência/matriz explícita e CAS `transitioned`; story devolvida em `InReview` para rodada 2 independente.
+- 2026-07-15: QG3 rodada 2 aprovado com 97/100 e zero blockers; story movida para `Done` e liberada para fan-in local.

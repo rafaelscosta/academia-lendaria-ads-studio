@@ -120,6 +120,9 @@
 
 ### Handoff para rodada 2
 
-- Story permanece `InReview`.
-- QG3 rodada 2 deve ser executado por QA independente; esta evidência não declara PASS.
-- Sem fan-in, push, deploy ou alteração de epic state.
+- Story: `Done`.
+- QG3 rodada 2 independente: `PASS 97/100`, confiança alta, zero blockers.
+- Reexecução do revisor: `87/87` testes do delta; matriz/proveniência, CAS
+  in-memory/Supabase e ausência de republicação foram inspecionados.
+- Liberada para fan-in local por `@devops`; sem push, deploy ou alteração de
+  epic state nesta branch.
