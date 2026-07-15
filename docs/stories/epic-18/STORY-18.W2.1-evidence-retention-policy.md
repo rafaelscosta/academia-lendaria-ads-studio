@@ -1,47 +1,86 @@
 ---
-status: Draft
+status: Ready
 story_id: "18.W2.1"
 title: "Política de retenção de jobs e evidências"
 epic: 18
 wave: "W2"
-task_mode: IMPLEMENTAR
+parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
+effort: 8h
+deploy_type: none
+appetite: 1d
+hill_phase: executing
+confidence_level: know-how
+involves_ui: false
+task_mode: EXECUTAR
 cli: codex
 executor: "@data-engineer"
 quality_gate: "@architect"
+model: "sonnet"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+accountable: "Rafael Costa"
 depends_on: ["18.W1.3"]
+consumes_artifacts_of: ["18.W1.3"]
+entity_input:
+  entity_type: "RuntimeEvidenceRetention"
+  description: "Jobs, journals e evidências persistidos sem uma política central validada de retenção."
+  status_expected: "unbounded-retention"
+entity_output:
+  entity_type: "RuntimeEvidenceRetention"
+  description: "Retenção configurável, protegida por estado, auditável e executável em dry-run idempotente."
+  status_expected: "policy-governed"
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
-  - "supabase/migrations/**"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
   - "docs/architecture/evidence-retention.md"
-  - "docs/stories/epic-18/**"
+  - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
+  - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
+affected_paths:
+  - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
+  - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
+  - "docs/architecture/evidence-retention.md"
+  - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
+  - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
 ---
 
 # STORY-18.W2.1 - Política de retenção de jobs e evidências
 
-## Objetivo
+## Story
 
-Definir retenção, compactação e descarte por categoria sem comprometer auditoria ou recovery ativo.
+**Como** operador responsável por um runtime durável
+**Quero** aplicar retenção, compactação e descarte por categoria
+**Para** limitar crescimento sem comprometer auditoria, privacidade ou recovery ativo.
 
 ## Acceptance Criteria
 
-1. Categorias distinguem input, logs, proposal, falha, artefato, decisão e evidência aprovada.
-2. Prazos e ações são configuração validada com defaults documentados.
-3. Job ativo, retry elegível e evidência legalmente preservada não são removidos.
-4. Dry-run lista impacto antes de qualquer mutação.
-5. Purge é idempotente, auditável e não inclui payload sensível no log.
+1. A política distingue `input`, `log`, `proposal`, `failure`, `artifact`, `decision` e `approved_evidence`, com prazo, ação, owner, razão e override auditável por categoria.
+2. Configuração e defaults vivem em `runtime-governance.yaml`, passam pelo schema versionado e falham fechado quando inválidos.
+3. Job ativo, lease vigente, retry elegível, decisão pendente e evidência sob preservação explícita nunca são removidos ou compactados de forma destrutiva.
+4. Toda execução inicia em `dry-run` e retorna contagens agregadas por categoria, motivo e ação antes de aceitar mutação.
+5. Aplicar a mesma janela mais de uma vez é idempotente; o audit trail registra IDs opacos, categoria, regra e resultado, sem payload, segredo, PII ou path absoluto.
+6. A migration e o adapter preservam RLS/grants backend-only, possuem rollback documentado e passam em pgTAP, `db lint` e recovery de jobs protegidos no Supabase local.
 
 ## Tasks
 
-- [ ] Medir baseline e confirmar cobertura de PR.
-- [ ] Congelar configuração, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Comparar antes/depois e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [ ] Medir volume/idade por categoria e confirmar que nenhum PR aberto cobre a story.
+- [ ] Congelar schema, fixtures de clock e testes de proteção antes da implementação.
+- [ ] Criar a migration com Supabase CLI e implementar dry-run/apply dentro da File List aprovada.
+- [ ] Executar pgTAP, `db lint`, testes unitários, idempotência e recovery de job protegido.
+- [ ] Registrar comparação sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
@@ -49,19 +88,54 @@ Definir retenção, compactação e descarte por categoria sem comprometer audit
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
-- `supabase/migrations/**`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
 - `docs/architecture/evidence-retention.md`
-- `docs/stories/epic-18/**`
+- `docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md`
+- `docs/stories/epic-18/evidence/STORY-18.W2.1.md`
+
+## Dev Notes
+
+- A story consome o journal append-efficient concluído em `18.W1.3`; não reabre o desenho de CAS terminal, lease ownership ou retry durável.
+- Use `apps/academia-lendaria-ads-studio/supabase/` como raiz Supabase. A migration deve ser criada pelo CLI, não por filename inventado durante o desenvolvimento.
+- RLS permanece ativa e roles de cliente não recebem autoridade de purge. Views novas devem ser `security_invoker`; funções privilegiadas ficam fora de schema exposto e com grants mínimos.
+- `deploy_type: none`: esta story valida migration, rollback, advisors/lint e pgTAP no Supabase local. Aplicação em ambiente remoto exige autorização e handoff separados.
+- `runtime-governance.yaml` é arquivo compartilhado na W2; o DAG sequencial impede escrita concorrente com `18.W2.2` e `18.W2.3`.
+- A evidência usa dados sintéticos e somente medidas agregadas; nenhum payload real pode entrar no repositório.
+
+## Executor Assignment
+
+```yaml
+executor: "@data-engineer"
+quality_gate: "@architect"
+quality_gate_tools: ["supabase-local", "pgTAP", "db-lint", "tests", "migration-review"]
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+```
 
 ## Validação
 
 - Dry-run e apply em fixtures por categoria.
 - Clock control e idempotência.
 - Recovery de job protegido após purge.
+- Supabase local: migration forward/rollback, pgTAP, RLS/grants e `db lint`.
 
 ## Stop Conditions
 
 - Política não tiver owner/razão/override auditável.
 - Purge tocar artefato aprovado sem regra explícita.
+- Implementação exigir `service_role` no frontend ou liberar purge para `anon`/`authenticated`.
 
+## Dev Agent Record
+
+Preencher durante `sinkra-develop`.
+
+## QA Results
+
+Preencher pelo quality gate independente.
+
+## Change Log
+
+- 2026-07-15: contrato materializado para APP-18 W2; escopo Supabase corrigido e dispatch sequencial autorizado.

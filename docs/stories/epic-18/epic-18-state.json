@@ -75,7 +75,9 @@
     {
       "wave_id": "W2",
       "name": "Governanca e observabilidade",
-      "status": "planned",
+      "status": "ready",
+      "baseline_ref": "5f15f3ce9f4a94c27f688a5e3165d164824d81dd",
+      "dispatch_policy": "sequential-dependency-gated",
       "parallel_groups": [
         [
           "18.W2.1"
@@ -91,36 +93,61 @@
         {
           "story_id": "18.W2.1",
           "title": "Política de retenção de jobs e evidências",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@data-engineer",
           "quality_gate": "@architect",
+          "model": "sonnet",
           "depends_on": [
+            "18.W1.3"
+          ],
+          "consumes_artifacts_of": [
             "18.W1.3"
           ]
         },
         {
           "story_id": "18.W2.2",
           "title": "Redação central de evidências e intake",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@qa",
+          "model": "sonnet",
           "depends_on": [
+            "18.W2.1"
+          ],
+          "consumes_artifacts_of": [
             "18.W2.1"
           ]
         },
         {
           "story_id": "18.W2.3",
           "title": "Composition root modular e observável",
-          "status": "Draft",
-          "task_mode": "REFATORAR",
-          "executor": "@architect",
-          "quality_gate": "@qa",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "model": "sonnet",
           "depends_on": [
             "18.W1.1",
             "18.W1.2",
-            "18.W2.1"
+            "18.W2.1",
+            "18.W2.2"
+          ],
+          "consumes_artifacts_of": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W2.1",
+            "18.W2.2"
           ]
         }
       ]

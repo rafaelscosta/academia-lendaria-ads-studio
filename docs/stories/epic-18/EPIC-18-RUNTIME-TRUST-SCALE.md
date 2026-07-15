@@ -2,7 +2,8 @@
 
 ## Status
 
-Draft. Depende do Gate 0; pode executar em paralelo com APP-17 após o baseline.
+Em waves. Gate 0 e W1 concluídos localmente; W2 está `Ready` em grupos
+sequenciais e W3 permanece `Draft` até o fan-in da W2.
 
 ## Objetivo
 
@@ -33,19 +34,18 @@ enfraquecidos.
 
 ## Stories
 
-| Onda | Story | Entrega | Dependências |
-|---|---|---|---|
-| W1 | 18.W1.1 | Hidratação por projeções | Gate 0 |
-| W1 | 18.W1.2 | Stream primário e polling fallback | Gate 0 |
-| W1 | 18.W1.3 | Journal eficiente | Gate 0 |
-| W2 | 18.W2.1 | Retenção de evidências | 18.W1.3 |
-| W2 | 18.W2.2 | Redação central | 18.W2.1 |
-| W2 | 18.W2.3 | Composition root e observabilidade | 18.W1.1, 18.W1.2, 18.W2.1 |
-| W3 | 18.W3.1 | Gate de escala/recovery/segurança | W1 e W2 |
+| Onda | Story | Entrega | Dependências | Status |
+|---|---|---|---|---|
+| W1 | 18.W1.1 | Hidratação por projeções | Gate 0 | Done |
+| W1 | 18.W1.2 | Stream primário e polling fallback | Gate 0 | Done |
+| W1 | 18.W1.3 | Journal eficiente | Gate 0 | Done |
+| W2 | 18.W2.1 | Retenção de evidências | 18.W1.3 | Ready |
+| W2 | 18.W2.2 | Redação central | 18.W2.1 | Ready |
+| W2 | 18.W2.3 | Composition root e observabilidade | 18.W1.1, 18.W1.2, 18.W2.1, 18.W2.2 | Ready |
+| W3 | 18.W3.1 | Gate de escala/recovery/segurança | W1 e W2 | Draft |
 
 ## Gate de conclusão
 
 A epic só pode ficar `Done` quando métricas antes/depois demonstrarem melhora,
 os cenários de falha preservarem corretude e os scans provarem minimização de
 dados em evidências e logs.
-

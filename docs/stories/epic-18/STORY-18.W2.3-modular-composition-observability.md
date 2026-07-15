@@ -1,67 +1,147 @@
 ---
-status: Draft
+status: Ready
 story_id: "18.W2.3"
 title: "Composition root modular e observável"
 epic: 18
 wave: "W2"
-task_mode: REFATORAR
+parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
+effort: 8h
+deploy_type: none
+appetite: 1d
+hill_phase: executing
+confidence_level: know-how
+involves_ui: false
+task_mode: EXECUTAR
 cli: codex
-executor: "@architect"
-quality_gate: "@qa"
-depends_on: ["18.W1.1", "18.W1.2", "18.W2.1"]
+executor: "@dev"
+quality_gate: "@architect"
+model: "sonnet"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+accountable: "Rafael Costa"
+depends_on: ["18.W1.1", "18.W1.2", "18.W2.1", "18.W2.2"]
+consumes_artifacts_of: ["18.W1.1", "18.W1.2", "18.W2.1", "18.W2.2"]
+entity_input:
+  entity_type: "RuntimeComposition"
+  description: "Rotas, stores, jobs e lifecycle são montados no app principal com observabilidade fragmentada."
+  status_expected: "monolithic-composition"
+entity_output:
+  entity_type: "RuntimeComposition"
+  description: "Composition root explícito, módulos coesos e observabilidade correlacionada sem PII."
+  status_expected: "modular-observable"
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/server/app.ts"
   - "apps/academia-lendaria-ads-studio/server/start.ts"
+  - "apps/academia-lendaria-ads-studio/server/index.ts"
   - "apps/academia-lendaria-ads-studio/server/composition/**"
   - "apps/academia-lendaria-ads-studio/server/observability/**"
   - "apps/academia-lendaria-ads-studio/server/__tests__/legacy-http-surface.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/orchestration.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/project-intake.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
+  - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
   - "docs/architecture/runtime-composition.md"
-  - "docs/stories/epic-18/**"
+  - "docs/stories/epic-18/STORY-18.W2.3-modular-composition-observability.md"
+  - "docs/stories/epic-18/evidence/STORY-18.W2.3.md"
+affected_paths:
+  - "apps/academia-lendaria-ads-studio/server/app.ts"
+  - "apps/academia-lendaria-ads-studio/server/start.ts"
+  - "apps/academia-lendaria-ads-studio/server/index.ts"
+  - "apps/academia-lendaria-ads-studio/server/composition/**"
+  - "apps/academia-lendaria-ads-studio/server/observability/**"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/legacy-http-surface.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/orchestration.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/project-intake.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
+  - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
+  - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
+  - "docs/architecture/runtime-composition.md"
+  - "docs/stories/epic-18/STORY-18.W2.3-modular-composition-observability.md"
+  - "docs/stories/epic-18/evidence/STORY-18.W2.3.md"
 ---
 
 # STORY-18.W2.3 - Composition root modular e observável
 
-## Objetivo
+## Story
 
-Separar montagem de rotas, jobs, stores e lifecycle sem mudar contratos públicos e adicionar observabilidade correlacionada.
+**Como** mantenedor do runtime do Studio
+**Quero** uma composition root explícita para rotas, jobs, stores e lifecycle
+**Para** evoluir o sistema com contratos estáveis e observabilidade correlacionada.
 
 ## Acceptance Criteria
 
-1. `server/app.ts` delega módulos coesos com interfaces explícitas.
-2. Rotas suportadas e guards permanecem cobertos por contract test.
-3. Logs usam correlation IDs para request, job, project e artifact sem PII.
-4. Métricas de query, stream, journal, erro e recovery têm nomes e origem documentados.
-5. Módulos não importam implementação concreta de store fora do composition root.
+1. `server/app.ts` fica responsável pela criação da aplicação e delega rotas, jobs, stores e lifecycle a módulos coesos com interfaces explícitas.
+2. O conjunto de rotas, schemas, status codes, guards e contratos públicos permanece byte/semanticamente compatível nos contract tests aprovados.
+3. Correlation IDs opacos para request, job, project e artifact são criados ou propagados de modo determinístico; logs nunca incluem PII, segredo, payload bruto ou path absoluto.
+4. Métricas de query, stream, journal, erro e recovery possuem nome, tipo, unidade, origem e cardinalidade documentados, com thresholds vindos da configuração validada.
+5. Nenhum módulo de domínio importa implementação concreta de store; somente a composition root conhece adapters concretos e wiring de lifecycle.
+6. Startup, shutdown, recovery e falha parcial preservam contratos, executam cleanup idempotente e mantêm a redação central de `18.W2.2` em toda telemetria.
 
 ## Tasks
 
-- [ ] Medir baseline e confirmar cobertura de PR.
-- [ ] Congelar configuração, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Comparar antes/depois e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [ ] Mapear o composition graph atual e confirmar que nenhum PR aberto cobre a story.
+- [ ] Congelar contract tests de rotas/guards e testes de lifecycle antes do refactor.
+- [ ] Extrair composition e observability dentro da File List aprovada, sem mudança de API.
+- [ ] Executar testes unitários, contract tests e smokes de startup/shutdown/recovery.
+- [ ] Registrar comparação sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
 - `apps/academia-lendaria-ads-studio/server/app.ts`
 - `apps/academia-lendaria-ads-studio/server/start.ts`
+- `apps/academia-lendaria-ads-studio/server/index.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/**`
 - `apps/academia-lendaria-ads-studio/server/observability/**`
 - `apps/academia-lendaria-ads-studio/server/__tests__/legacy-http-surface.test.ts`
+- `apps/academia-lendaria-ads-studio/server/__tests__/orchestration.test.ts`
+- `apps/academia-lendaria-ads-studio/server/project-intake.test.ts`
+- `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `docs/architecture/runtime-composition.md`
-- `docs/stories/epic-18/**`
+- `docs/stories/epic-18/STORY-18.W2.3-modular-composition-observability.md`
+- `docs/stories/epic-18/evidence/STORY-18.W2.3.md`
+
+## Dev Notes
+
+- O dispatch ocorre somente depois de `18.W2.2` ficar `Done`; assim a observabilidade nasce sobre a policy central de redação, sem criar um segundo sanitizador.
+- Preserve todos os contratos consolidados por `18.W1.1` e `18.W1.2`, inclusive projeções, SSE primário, polling de fallback, cursor e terminal exatamente uma vez.
+- Faça extrações incrementais com contract tests verdes a cada corte. Não reescreva o runtime inteiro nem altere endpoints como efeito colateral.
+- IDs e labels de métrica devem evitar alta cardinalidade. Project/artifact IDs podem ser correlacionados internamente, mas não viram label irrestrita nem dado exportado.
+- `runtime-governance.yaml` é compartilhado na W2; respeite o schema e os campos produzidos pelas duas stories anteriores.
+- `deploy_type: none`: o gate é local com suites, build do server e smokes controlados; publicação permanece fora do escopo.
+
+## Executor Assignment
+
+```yaml
+executor: "@dev"
+quality_gate: "@architect"
+quality_gate_tools: ["contract-tests", "tests", "server-build", "lifecycle-smoke", "architecture-review"]
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+```
 
 ## Validação
 
 - Contract tests de rotas/guards.
 - Unitários do composition root.
 - Smoke de startup/shutdown/recovery com logs correlacionados.
+- Build do server e scan de privacidade da telemetria sintética.
 
 ## Stop Conditions
 
 - Refactor alterar API sem story de migração.
 - Módulo criar dependência circular ou bypass de auth.
+- Observabilidade introduzir payload bruto, label de alta cardinalidade ou redactor paralelo.
 
+## Dev Agent Record
+
+Preencher durante `sinkra-develop`.
+
+## QA Results
+
+Preencher pelo quality gate independente.
+
+## Change Log
+
+- 2026-07-15: contrato materializado para APP-18 W2; executor/QG, dependências e composition scope corrigidos.
