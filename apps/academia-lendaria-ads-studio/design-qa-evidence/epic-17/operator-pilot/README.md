@@ -1,27 +1,22 @@
 # Pacote do piloto humano da APP-17
 
-Status do pacote: `READY_FOR_HUMAN_PILOT`.
+Status atual: `AWAITING_HUMAN_PO_DECISION`.
 
-Esse status significa apenas que contratos, materiais e validações automáticas
-estão preparados. A sessão humana e a decisão do Product Owner continuam
-`NOT_RUN`; este diretório não contém participante, consentimento assinado,
-sessão, horários, tempos, achados ou decisão preenchidos.
+A sessão humana consentida foi registrada de forma sanitizada e terminou como
+`not-completed` após um blocker na Jornada. O registro usa apenas referências
+opacas; não contém nome, contato, gravação, screenshot ou conteúdo privado. A
+decisão do Product Owner continua `pending` e não pode ser inferida.
 
 ## Ordem humana
 
-1. O responsável humano seleciona um operador-alvo sem registrar sua identidade
-   pessoal no repositório.
-2. O observador lê [consent-script.md](consent-script.md) e obtém consentimento
-   fora do Git.
-3. O observador segue [observer-checklist.md](observer-checklist.md) e o operador
-   usa somente [session-runbook.md](session-runbook.md).
-4. Depois da sessão, uma pessoa autorizada sanitiza e preenche
-   [operator-pilot.json](operator-pilot.json), validando-o contra
+1. O registro sanitizado da sessão está em
+   [operator-pilot.json](operator-pilot.json) e valida contra
    [operator-pilot.schema.json](operator-pilot.schema.json).
-5. Somente após uma sessão `completed`, o PO humano preenche
+2. O PO humano revisa o blocker e preenche
    [po-decision.json](po-decision.json) conforme
    [po-decision.schema.json](po-decision.schema.json).
-6. Execute `node validate-operator-pilot.mjs`. O validador só retorna
+3. Execute `node validate-operator-pilot.mjs`. Enquanto a decisão estiver
+   pendente, o resultado deve ser `AWAITING_HUMAN_PO_DECISION`; o validador só retorna
    `HUMAN_DECISION_RECORDED` quando ambos os registros humanos forem válidos.
 
 ## Limites

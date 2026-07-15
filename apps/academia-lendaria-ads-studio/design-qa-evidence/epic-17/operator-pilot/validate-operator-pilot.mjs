@@ -394,6 +394,10 @@ function validateCrossDocumentInvariants(operatorPilot, poDecision) {
     if (operatorPilot.steps.some((step) => !step.completed) && operatorPilot.outcome === 'completed-without-assistance') {
       throw new Error('operator-pilot.json inválido: etapa incompleta não pode virar conclusão independente');
     }
+    if (operatorPilot.outcome === 'completed-without-assistance'
+      && !operatorPilot.session.environments.includes('mobile')) {
+      throw new Error('operator-pilot.json inválido: conclusão independente exige verificação mobile');
+    }
   }
   if (poDecision.status === 'decided') {
     if (operatorPilot.status !== 'completed') throw new Error('po-decision.json inválido: decisão exige sessão completed');

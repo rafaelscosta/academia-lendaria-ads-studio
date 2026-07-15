@@ -34,15 +34,28 @@ async function appendSource(copyDir, name, source) {
   await writeFile(path, `${current}\n${source}\n`);
 }
 
-test('pacote canônico fica pronto somente para o piloto humano', async () => {
+test('pacote canônico registra sessão bloqueada e aguarda decisão humana do PO', async () => {
   const result = await validateOperatorPilotPackage({ packageDir });
-  assert.equal(result.status, READY_FOR_HUMAN_PILOT);
-  assert.equal(result.operatorPilot.status, 'pending');
+  assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
+  assert.equal(result.operatorPilot.status, 'completed');
+  assert.equal(result.operatorPilot.outcome, 'not-completed');
+  assert.deepEqual(result.operatorPilot.session.environments, ['desktop']);
   assert.equal(result.poDecision.status, 'pending');
-  assert.equal(result.humanSessionRun, false);
+  assert.equal(result.humanSessionRun, true);
   assert.equal(result.poDecisionRun, false);
   assert.equal(result.privacyFindings.length, 0);
 });
+
+function resetOperatorToPending(value) {
+  value.status = 'pending';
+  value.readiness = READY_FOR_HUMAN_PILOT;
+  value.participantRef = null;
+  value.consent = null;
+  value.session = null;
+  value.steps = null;
+  value.findings = null;
+  value.outcome = null;
+}
 
 for (const [label, mutate] of [
   ['participante', (value) => { value.participantRef = 'synthetic-participant'; }],
@@ -54,7 +67,10 @@ for (const [label, mutate] of [
 ]) {
   test(`estado pending rejeita ${label} preenchido`, async () => {
     await withPackageCopy(async (copyDir) => {
-      await mutateJson(copyDir, 'operator-pilot.json', mutate);
+      await mutateJson(copyDir, 'operator-pilot.json', (value) => {
+        resetOperatorToPending(value);
+        mutate(value);
+      });
       await assert.rejects(
         validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
         /operator-pilot\.json inválido/,
@@ -66,6 +82,7 @@ for (const [label, mutate] of [
 test('estado completed sem prova humana integral falha fechado', async () => {
   await withPackageCopy(async (copyDir) => {
     await mutateJson(copyDir, 'operator-pilot.json', (value) => {
+      resetOperatorToPending(value);
       value.status = 'completed';
       value.readiness = 'HUMAN_PILOT_COMPLETED';
     });
@@ -78,9 +95,15 @@ test('estado completed sem prova humana integral falha fechado', async () => {
 
 test('decisão do PO não pode anteceder sessão completed', async () => {
   await withPackageCopy(async (copyDir) => {
+    await mutateJson(copyDir, 'operator-pilot.json', resetOperatorToPending);
     await mutateJson(copyDir, 'po-decision.json', (value) => {
       value.status = 'decided';
-      value.decision = 'go';
+      value.sessionRef = 'session-01';
+      value.decidedByRole = 'human-product-owner';
+      value.decision = 'no-go';
+      value.rationale = 'Core flow bloqueado.';
+      value.followUps = ['Corrigir o blocker antes de repetir o piloto.'];
+      value.decidedAt = '2026-07-15T17:01:00Z';
     });
     await assert.rejects(
       validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
@@ -120,7 +143,7 @@ for (const [label, allowed] of [
     await withPackageCopy(async (copyDir) => {
       await writeFile(join(copyDir, 'README.md'), `${allowed}\n`);
       const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
-      assert.equal(result.status, READY_FOR_HUMAN_PILOT);
+      assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
     });
   });
 }
@@ -153,7 +176,7 @@ for (const [name, segments] of [
       const relativeSource = `const qg2AllowedRelative = ${JSON.stringify(['docs', 'operator-pilot', 'README.md'].join('/'))};`;
       await appendSource(copyDir, name, [regexSource, urlSource, relativeSource].join('\n'));
       const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
-      assert.equal(result.status, READY_FOR_HUMAN_PILOT);
+      assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
     });
   });
 }

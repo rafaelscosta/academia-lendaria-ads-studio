@@ -7,7 +7,7 @@
   "materials": [
     {
       "path": "README.md",
-      "sha256": "b12d7b3740bc3be41102247ac51f5099d330f0d53d3e5728fef2c04dc105a55c"
+      "sha256": "5f14a45b1283af7f97fe6a88cbee0ff6cd68095cfe8749027b40d36fe3687980"
     },
     {
       "path": "consent-script.md",
@@ -19,11 +19,11 @@
     },
     {
       "path": "operator-pilot.json",
-      "sha256": "e1485d4575059240cc51c9d083220be43714dce149be7c9d15d1d3ae2fbec0f6"
+      "sha256": "4577b8a04de8f2c968dfd98d87d1f0ee539ffe16d32f8fd9eef8b9a4189e2602"
     },
     {
       "path": "operator-pilot.schema.json",
-      "sha256": "d2222c8c6defee446077955ebff7ac458ad906a6f075c57c327433b95603fa51"
+      "sha256": "a6db51a96bfa575660795b76c61aa25438926656f7f2496737d3aa89504b939e"
     },
     {
       "path": "po-decision.json",
@@ -39,11 +39,11 @@
     },
     {
       "path": "validate-operator-pilot.mjs",
-      "sha256": "ba06ef259195660cbe8987bfb8ecc42d9d5debc127de3d8387ce7859995d256e"
+      "sha256": "fb92df8b7fecbeb1ceb5c22c04b7c855dec1270aed3138d85c07b60e32b08f45"
     },
     {
       "path": "validate-operator-pilot.test.mjs",
-      "sha256": "6195694df632ef09eb4dafe8aad293e974227a769fd1712bbd6a1e6a15d16ee4"
+      "sha256": "a5b74aef45900c0c594e5e6fe2a76104d88e2e4ae4e0e946cb7d3570e5bdccbb"
     }
   ],
   "sourceAnchors": [

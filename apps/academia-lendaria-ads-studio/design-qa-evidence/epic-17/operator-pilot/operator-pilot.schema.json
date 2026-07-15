@@ -58,13 +58,12 @@
             "endedAt": { "type": "string", "format": "date-time" },
             "environments": {
               "type": "array",
-              "minItems": 2,
+              "minItems": 1,
               "maxItems": 2,
               "uniqueItems": true,
               "items": { "enum": ["desktop", "mobile"] },
               "allOf": [
-                { "contains": { "const": "desktop" } },
-                { "contains": { "const": "mobile" } }
+                { "contains": { "const": "desktop" } }
               ]
             }
           }
