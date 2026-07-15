@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG2 independente preservado: `FAIL 87/100`, confiança `0.99`. A remediação
-automatizável foi concluída e o pacote retorna ao QG3 como
-`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
+QG3 independente: `FAIL 89/100`, confiança `0.99`; remediação automatizável em
+andamento. QG1 e QG2 permanecem documentados, e o pacote não retorna ao handoff
+até decodificar semanticamente strings JavaScript sem executar seu conteúdo.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -97,14 +97,15 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InReview` após remediação do QG2.
+- Status: `InProgress` após QG3.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
 - QG2 preservado: `FAIL 87/100`, confiança `0.99`.
-- Matriz de remediação: RED `26/28`; GREEN `28/28`; um conteúdo POSIX literal
-  rejeitado em cada `.mjs`, com regex, URLs e paths relativos preservados.
-- Implementação: análise lexical inspeciona strings e comentários e mascara
-  somente regex literals; nenhum arquivo foi retirado do privacy scan.
-- Readiness: `READY_FOR_HUMAN_PILOT`.
+- QG3: `FAIL 89/100`, confiança `0.99`.
+- Finding: strings são inspecionadas como source bruto; UNC e outros valores
+  codificados por escapes podem divergir do valor semântico e burlar o scan.
+- Remediação: UNC serializado em cada `.mjs`, matriz de escapes e falha fechada
+  para escape inválido, sem `eval` ou execução de código.
+- Readiness durante a remediação: `REMEDIATING_QG3`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG3: handoff solicitado; revisão humana ainda pendente.
+- QG4: pendente da matriz verde e novo handoff.

@@ -1,6 +1,6 @@
 ---
-status: InReview
-pilot_readiness: READY_FOR_HUMAN_PILOT
+status: InProgress
+pilot_readiness: REMEDIATING_QG3
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: building
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -261,6 +261,20 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Solicitação ao QG3: revisar a matriz adversarial e a fronteira humana. Este
   handoff não executa sessão humana nem antecipa decisão do PO.
 
+### QG3 - FAIL
+
+- Gate independente: `FAIL 89/100`, confiança `0.99`.
+- Finding bloqueante: o lexer copia o texto-fonte das strings, mas não emite o
+  valor semântico após decodificar escapes JavaScript. Um UNC serializado pode
+  manter barras duplicadas no source e escapar da detecção do valor real.
+- Risco: conteúdos absolutos codificados com escapes de barra, hexadecimal ou
+  Unicode podem receber readiness verde; escape inválido não falha fechado.
+- Remediação autorizada: congelar UNC serializado em cada `.mjs`, cobrir escapes
+  de contrabarra, barra, hexadecimal e Unicode, e rejeitar escape inválido sem
+  executar código ou usar `eval`.
+- Estado durante a remediação: `InProgress`; sessão humana e PO continuam
+  `NOT_RUN`.
+
 ### TDD e pacote
 
 - Materialização: `54b72cc`, antes de qualquer artefato do pacote.
@@ -323,3 +337,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `InProgress` antes do RED para eliminar bypass lexical nos arquivos `.mjs`.
 - 2026-07-15: remediação concluiu RED `26/28` e GREEN `28/28`; story retornou a
   `InReview` como `READY_FOR_HUMAN_PILOT` para QG3, sem sessão humana ou decisão PO.
+- 2026-07-15: QG3 registrou `FAIL 89/100`, confiança `0.99`; story retornou a
+  `InProgress` antes do RED para decodificar strings JavaScript semanticamente.
