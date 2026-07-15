@@ -142,7 +142,13 @@ for (const [name, segments] of [
 
   test(`privacy gate preserva sintaxe legítima em ${name}`, async () => {
     await withPackageCopy(async (copyDir) => {
-      const regexSource = String.raw`const qg2AllowedRegex = /https?:\\/\\/[^\\s]+/gi;`;
+      const regexSource = [
+        'const qg2AllowedRegex = ',
+        '/',
+        String.raw`https?:\/\/[^\s]+`,
+        '/',
+        'gi;',
+      ].join('');
       const urlSource = `const qg2AllowedUrl = ${JSON.stringify(['https:', '', 'docs.example.invalid', 'operator', 'pilot'].join('/'))};`;
       const relativeSource = `const qg2AllowedRelative = ${JSON.stringify(['docs', 'operator-pilot', 'README.md'].join('/'))};`;
       await appendSource(copyDir, name, [regexSource, urlSource, relativeSource].join('\n'));

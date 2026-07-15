@@ -39,11 +39,11 @@
     },
     {
       "path": "validate-operator-pilot.mjs",
-      "sha256": "f6069db27a6ecbdc586980d01004ccf2d13137c2cada45c5fef6f4f1e152e34b"
+      "sha256": "d411ce7c287694f511a39d3f0968a41bbe312be0ec91bd752051ea08179b2167"
     },
     {
       "path": "validate-operator-pilot.test.mjs",
-      "sha256": "bd0d6b08f8067bcad7abcb9257104793548f55673b46aca4199ab2a1df484b0c"
+      "sha256": "a185d17e858ea86a505876e1abdbe607466274ec98ebd89059245c63e3f5d6e3"
     }
   ],
   "sourceAnchors": [

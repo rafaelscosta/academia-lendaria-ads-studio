@@ -65,8 +65,120 @@ function pathInside(base, candidate) {
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
+function javascriptPrivacyText(content) {
+  const output = Array.from(content, (character) => (
+    character === '\n' || character === '\r' ? character : ' '
+  ));
+  const regexPrefixKeywords = new Set([
+    'await', 'case', 'delete', 'else', 'in', 'instanceof', 'new', 'return',
+    'throw', 'typeof', 'void', 'yield',
+  ]);
+  let index = 0;
+  let canStartRegex = true;
+
+  const copy = (start, end) => {
+    for (let cursor = start; cursor < end; cursor += 1) output[cursor] = content[cursor];
+  };
+
+  while (index < content.length) {
+    const character = content[index];
+    const next = content[index + 1];
+
+    if (/\s/.test(character)) {
+      index += 1;
+      continue;
+    }
+
+    if (character === "'" || character === '"' || character === '`') {
+      const quote = character;
+      const start = index + 1;
+      index += 1;
+      while (index < content.length) {
+        if (content[index] === '\\') {
+          index += Math.min(2, content.length - index);
+          continue;
+        }
+        if (content[index] === quote) break;
+        index += 1;
+      }
+      copy(start, index);
+      if (content[index] === quote) index += 1;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (character === '/' && next === '/') {
+      const start = index;
+      index += 2;
+      while (index < content.length && content[index] !== '\n' && content[index] !== '\r') index += 1;
+      copy(start, index);
+      continue;
+    }
+
+    if (character === '/' && next === '*') {
+      const start = index;
+      index += 2;
+      while (index < content.length && !(content[index] === '*' && content[index + 1] === '/')) index += 1;
+      if (index < content.length) index += 2;
+      copy(start, index);
+      continue;
+    }
+
+    if (character === '/' && canStartRegex) {
+      index += 1;
+      let inCharacterClass = false;
+      while (index < content.length) {
+        if (content[index] === '\\') {
+          index += Math.min(2, content.length - index);
+          continue;
+        }
+        if (content[index] === '[') inCharacterClass = true;
+        if (content[index] === ']') inCharacterClass = false;
+        if (content[index] === '/' && !inCharacterClass) {
+          index += 1;
+          while (/[A-Za-z]/.test(content[index] ?? '')) index += 1;
+          break;
+        }
+        if (content[index] === '\n' || content[index] === '\r') break;
+        index += 1;
+      }
+      canStartRegex = false;
+      continue;
+    }
+
+    if (/[A-Za-z_$]/.test(character)) {
+      const start = index;
+      index += 1;
+      while (/[A-Za-z0-9_$]/.test(content[index] ?? '')) index += 1;
+      canStartRegex = regexPrefixKeywords.has(content.slice(start, index));
+      continue;
+    }
+
+    if (/[0-9]/.test(character)) {
+      index += 1;
+      while (/[A-Za-z0-9_.]/.test(content[index] ?? '')) index += 1;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (character === '/' && !canStartRegex) {
+      index += 1;
+      canStartRegex = true;
+      continue;
+    }
+
+    canStartRegex = !')]}'.includes(character) && character !== '.';
+    index += 1;
+  }
+
+  return output.join('');
+}
+
 function scanTextPrivacy(content, location) {
   const findings = [];
+  const privacyContent = location.endsWith('.mjs')
+    ? javascriptPrivacyText(content)
+    : content;
   const privateValuePatterns = [
     ['email', /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
     ['phone', /\+?\d{1,3}[\s.-]?\(?\d{2}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}\b/g],
@@ -74,15 +186,12 @@ function scanTextPrivacy(content, location) {
     ['private-key', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
   ];
   for (const [code, pattern] of privateValuePatterns) {
-    if (pattern.test(content)) findings.push({ code, location });
+    if (pattern.test(privacyContent)) findings.push({ code, location });
   }
 
   // URLs HTTP(S) são referências públicas válidas; removê-las antes de procurar
   // paths impede interpretar o trecho após o host como path local.
-  const withoutHttpUrls = content.replace(/\bhttps?:\/\/[^\s<>"')]+/gi, '');
-  const pathScanContent = location.endsWith('.mjs')
-    ? withoutHttpUrls.replace(/\/(?:\\.|[^/\r\n])+\/[dgimsuvy]*/g, '')
-    : withoutHttpUrls;
+  const pathScanContent = privacyContent.replace(/\bhttps?:\/\/[^\s<>"')]+/gi, '');
   const absolutePathPatterns = [
     // POSIX: exige início de token e primeiro segmento path-safe. Isso rejeita
     // qualquer raiz local sem confundir texto relativo ou regex literals.
