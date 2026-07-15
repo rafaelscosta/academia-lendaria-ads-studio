@@ -1,6 +1,6 @@
 ---
-status: InProgress
-pilot_readiness: REMEDIATING_QG3
+status: InReview
+pilot_readiness: READY_FOR_HUMAN_PILOT
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: building
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -217,6 +217,23 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Estado durante a remediação: `InProgress`; sessão humana e PO continuam
   `NOT_RUN`.
 
+### QG4 - Handoff após remediação
+
+- Registro do finding antes do código: `1c7b0d0`.
+- RED: `626be1d`; `29/35`, com exatamente seis falhas esperadas: UNC
+  serializado em cada `.mjs`, três famílias de escape e escape malformado.
+- GREEN: `ecf1865`; `35/35`, com toda a matriz semântica rejeitada.
+- O decoder manual cobre contrabarra, barra, hexadecimal e Unicode sem executar
+  conteúdo ou usar `eval`; escape malformado produz finding fail-closed.
+- Comentários continuam inspecionados, regex literals continuam mascarados e
+  valores de tokens independentes recebem delimitadores contra falso positivo.
+- Controles preservados nos dois arquivos: regex legítima, URLs válidas e paths
+  relativos continuam aceitos.
+- Validador canônico: `READY_FOR_HUMAN_PILOT`, zero findings de privacidade,
+  `humanSessionRun=false` e `poDecisionRun=false`.
+- Solicitação ao QG4: revisar a matriz semântica e a fronteira humana. Este
+  handoff não executa sessão humana nem antecipa decisão do PO.
+
 ### QG2 - Handoff após remediação
 
 - Registro do finding antes do código: `2938b16`.
@@ -292,7 +309,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Gate | Resultado |
 |---|---|
 | validador do pacote | `READY_FOR_HUMAN_PILOT` |
-| testes do validador | PASS; 28/28 |
+| testes do validador | PASS; 35/35 |
 | `npm run test:e2e` | PASS; legado + W3.1 desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -339,3 +356,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `InReview` como `READY_FOR_HUMAN_PILOT` para QG3, sem sessão humana ou decisão PO.
 - 2026-07-15: QG3 registrou `FAIL 89/100`, confiança `0.99`; story retornou a
   `InProgress` antes do RED para decodificar strings JavaScript semanticamente.
+- 2026-07-15: remediação concluiu RED `29/35` e GREEN `35/35`; story retornou a
+  `InReview` como `READY_FOR_HUMAN_PILOT` para QG4, sem sessão humana ou decisão PO.

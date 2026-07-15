@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG3 independente: `FAIL 89/100`, confiança `0.99`; remediação automatizável em
-andamento. QG1 e QG2 permanecem documentados, e o pacote não retorna ao handoff
-até decodificar semanticamente strings JavaScript sem executar seu conteúdo.
+QG3 independente preservado: `FAIL 89/100`, confiança `0.99`. A remediação
+automatizável foi concluída e o pacote retorna ao QG4 como
+`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -40,6 +40,9 @@ humanos continuam `pending` e fail-closed.
 | QG2 registrado | `c15f5af` | `FAIL 87/100`, confiança `0.99`, antes do código. |
 | RED lexer `.mjs` | `be76515` | 26/28; um bypass literal reproduzido em cada `.mjs`. |
 | GREEN lexer `.mjs` | `0c83a5e` | 28/28; dois bypasses rejeitados e controles preservados. |
+| QG3 registrado | `1c7b0d0` | `FAIL 89/100`, confiança `0.99`, antes do código. |
+| RED strings semânticas | `626be1d` | 29/35; seis bypasses de UNC e escapes reproduzidos. |
+| GREEN strings semânticas | `ecf1865` | 35/35; matriz decodificada e escape inválido fail-closed. |
 
 Os REDs rejeitam participante, consentimento, sessão, tempos, achados ou outcome
 em `pending`; `completed` incompleto; decisão PO antecipada; email, telefone,
@@ -55,7 +58,7 @@ permanecem aceitos para evitar falsos positivos.
 | Comando/prova | Resultado |
 |---|---|
 | `node validate-operator-pilot.mjs` | `READY_FOR_HUMAN_PILOT`; sessão false, PO false |
-| `node --test validate-operator-pilot.test.mjs` | PASS; 28/28 |
+| `node --test validate-operator-pilot.test.mjs` | PASS; 35/35 |
 | `npm run test:e2e` | PASS; legado e W3.1 integrado desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -97,15 +100,15 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InProgress` após QG3.
+- Status: `InReview` após remediação do QG3.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
 - QG2 preservado: `FAIL 87/100`, confiança `0.99`.
-- QG3: `FAIL 89/100`, confiança `0.99`.
-- Finding: strings são inspecionadas como source bruto; UNC e outros valores
-  codificados por escapes podem divergir do valor semântico e burlar o scan.
-- Remediação: UNC serializado em cada `.mjs`, matriz de escapes e falha fechada
-  para escape inválido, sem `eval` ou execução de código.
-- Readiness durante a remediação: `REMEDIATING_QG3`.
+- QG3 preservado: `FAIL 89/100`, confiança `0.99`.
+- Matriz de remediação: RED `29/35`; GREEN `35/35`; UNC serializado nos dois
+  `.mjs`, escapes de barra, hexadecimal e Unicode e escape inválido cobertos.
+- Implementação: decoder manual emite valores semânticos sem execução; mantém
+  comentários visíveis, regex mascaradas e tokens independentes delimitados.
+- Readiness: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG4: pendente da matriz verde e novo handoff.
+- QG4: handoff solicitado; revisão humana ainda pendente.
