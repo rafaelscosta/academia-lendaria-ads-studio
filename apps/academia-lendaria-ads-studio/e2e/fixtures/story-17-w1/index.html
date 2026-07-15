@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Story 17.W1.1 — ProjectBrief persistent harness</title>
+  </head>
+  <body>
+    <main>
+      <h1>ProjectBrief v1 — prova persistente</h1>
+      <p id="test-boundary">Mock persistent workspace — browser contract harness, não é autenticação Supabase.</p>
+      <section id="authenticated">
+        <label>ProjectBrief JSON <input id="project-brief-file" type="file" accept="application/json" /></label>
+        <p id="import-result" role="status">Aguardando importação.</p>
+        <button id="logout" type="button">Sair</button>
+        <nav id="projects" aria-label="Projetos persistidos"></nav>
+        <dl>
+          <dt>Projeto</dt><dd id="project-id">nenhum</dd>
+          <dt>Revisão</dt><dd id="revision">nenhuma</dd>
+          <dt>Origem</dt><dd id="provenance-source">nenhuma</dd>
+          <dt>Referência</dt><dd id="provenance-reference">nenhuma</dd>
+        </dl>
+      </section>
+      <section id="logged-out" hidden>
+        <p>Sessão encerrada. O repository persistente foi preservado.</p>
+        <button id="login" type="button">Entrar</button>
+      </section>
+    </main>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

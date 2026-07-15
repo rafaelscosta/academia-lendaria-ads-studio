@@ -4,7 +4,6 @@ export const projectBriefSchema = {
   "$id": "https://marketinglendario.local/cohort/project-brief.schema.json",
   "title": "Project Brief Unico",
   "description": "Schema canonico para coletar uma unica vez os inputs usados pelas skills do Cohort de Marketing.",
-  "schemaVersion": "0.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -1004,6 +1003,10 @@ export const projectBriefSchema = {
     "fieldMeta": {
       "type": "object",
       "description": "Metadados por campo. As chaves usam dot path, ex.: project.slug.",
+      "propertyNames": {
+        "type": "string",
+        "format": "canonical-field-path"
+      },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -1019,7 +1022,10 @@ export const projectBriefSchema = {
             ]
           },
           "sourcePath": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "format": "portable-legacy-source-path"
           },
           "updatedAt": {
             "type": "string",
@@ -1072,3 +1078,122 @@ export const projectBriefSchema = {
     }
   ]
 } as const;
+export const projectBriefV1Schema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://marketinglendario.local/cohort/project-brief.v1.schema.json",
+  "title": "Project Brief Revision v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "workspaceId",
+    "projectId",
+    "revision",
+    "status",
+    "createdAt",
+    "updatedAt",
+    "data",
+    "fieldSources"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "superseded"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "data": {
+      "type": "object",
+      "$ref": "https://marketinglendario.local/cohort/project-brief.schema.json",
+      "description": "Os 120 campos canônicos são reutilizados por referência; fieldMeta migra para fieldSources.",
+      "properties": {
+        "fieldMeta": false
+      }
+    },
+    "fieldSources": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "format": "canonical-field-path"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "confirmation",
+          "updatedAt"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "artifact",
+              "inferred",
+              "migration"
+            ]
+          },
+          "confirmation": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending",
+              "not_applicable"
+            ]
+          },
+          "sourceArtifactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "format": "portable-artifact-reference"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+} as const;
+export const PROJECT_BRIEF_V1_SCHEMA_VERSION = "1.0.0" as const;
+export const PROJECT_BRIEF_V1_SCHEMA_SHA256 = "9d03852e9ad79272b1fcfa2a495e2fb285e0d224beaac15fc5be5d7c8939b231" as const;
+export const PROJECT_BRIEF_V1_PUBLIC_REF = 'cohort-de-marketing@f989ce6' as const;

@@ -16,7 +16,8 @@ import { evaluateProjectSkills } from '@/lib/readiness';
 import { DEMO_AUTH_ENABLED } from '@/lib/demo-mode';
 import { useOptionalProjectWorkspaceActions } from '@/components/project-hydration-boundary';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import { validateLegacyBrief, type ProjectBriefData } from '@/lib/project-domain';
+import { validateProjectBriefImport } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 
 const SCHEMA = projectBriefSchema as unknown as BriefJsonSchema & {
   ['x-steps']: ReadonlyArray<{ id: string; title: string; description?: string }>;
@@ -237,16 +238,20 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
     setImportError(null);
     try {
       const raw: unknown = JSON.parse(await file.text());
-      const issues = validateLegacyBrief(raw);
+      const adapted = adaptPrivateProjectBriefInput(raw);
+      const issues = validateProjectBriefImport(adapted.document);
       if (issues.length) throw new Error(formatBriefValidationIssues(issues));
-      const parsed = raw as ProjectBriefData;
+      const parsed = adapted.document;
       if (workspaceActions?.importProjectBrief) {
-        const importedProjectId = await workspaceActions.importProjectBrief(parsed);
+        const importedProjectId = await workspaceActions.importProjectBrief(raw);
         navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
         return;
       }
       if (!DEMO_AUTH_ENABLED) throw new Error('Importação indisponível fora do workspace persistente.');
-      const importedProjectId = importLegacyBrief(workspaceId, parsed);
+      if (parsed.schemaVersion !== '0.1.0') {
+        throw new Error('Importação ProjectBrief v1 exige um workspace persistente para preservar a proveniência autoritativa.');
+      }
+      const importedProjectId = importLegacyBrief(workspaceId, raw);
       navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Arquivo inválido.');
@@ -272,7 +277,7 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               event.currentTarget.value = '';
             }}
           />
-          <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar briefing legado" aria-label="Importar briefing legado">
+          <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar ProjectBrief v1 ou legado" aria-label="Importar ProjectBrief v1 ou legado">
             <Icon name="upload" size={15} />
           </button>
           <button className="asx-iconbtn" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">

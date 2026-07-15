@@ -15,6 +15,7 @@ import {
   type SkillRun,
   type WeeklyPanel,
 } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 
 export const DEMO_PROJECT_ID = 'demo-project-academia-lendaria';
 export const DEMO_WORKSPACE_ID = 'demo-spoke-academia-lendaria';
@@ -246,7 +247,7 @@ export interface ProjectState {
   createProject: (workspaceId: string, name: string) => string;
   updateBriefField: (projectId: string, path: string, value: unknown, source?: FieldSourceMeta['source']) => void;
   markFieldNotApplicable: (projectId: string, path: string) => void;
-  importLegacyBrief: (workspaceId: string, input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => string;
+  importLegacyBrief: (workspaceId: string, input: unknown) => string;
   addArtifact: (artifact: Omit<ProjectArtifact, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateArtifact: (artifactId: string, patch: Partial<ProjectArtifact>) => void;
   startSkillRun: (projectId: string, skillId: string, inputSnapshot?: Record<string, unknown>) => string;
@@ -445,7 +446,11 @@ export function createProjectStore(
         importLegacyBrief: (workspaceId, input) => {
           const now = new Date().toISOString();
           const projectId = id('project');
-          const migrated = migrateLegacyBrief(input, {
+          const adapted = adaptPrivateProjectBriefInput(input);
+          if (adapted.document.schemaVersion !== LEGACY_BRIEF_SCHEMA_VERSION) {
+            throw new Error('O modo demo aceita somente ProjectBrief 0.1.0 na fronteira legada.');
+          }
+          const migrated = migrateLegacyBrief(adapted.document, {
             id: id('brief'),
             workspaceId,
             projectId,
@@ -454,14 +459,14 @@ export function createProjectStore(
           const project: MarketingProject = {
             id: projectId,
             workspaceId,
-            slug: String(input.project.slug),
-            name: String(input.project.name || input.project.slug),
+            slug: String(adapted.document.project.slug),
+            name: String(adapted.document.project.name || adapted.document.project.slug),
             status: 'active',
             activeBriefRevisionId: migrated.document.id,
             createdAt: now,
             updatedAt: now,
           };
-          const declarations: ProjectArtifact[] = migrated.declaredArtifactTypes.map((artifactType) => ({
+          const declarations: ProjectArtifact[] = adapted.declaredArtifactTypes.map((artifactType) => ({
             id: id('artifact'),
             workspaceId,
             projectId,
