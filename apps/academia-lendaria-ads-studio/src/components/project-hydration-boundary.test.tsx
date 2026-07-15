@@ -18,6 +18,7 @@ function baseResult(overrides: Partial<UseProjectWorkspaceResult>): UseProjectWo
     status: 'ready',
     error: null,
     conflict: null,
+    loadProjectDetail: vi.fn().mockResolvedValue(undefined),
     createProject: vi.fn().mockResolvedValue('project-1'),
     importProjectBrief: vi.fn().mockResolvedValue('project-imported'),
     persistSkillRunStart: vi.fn(),

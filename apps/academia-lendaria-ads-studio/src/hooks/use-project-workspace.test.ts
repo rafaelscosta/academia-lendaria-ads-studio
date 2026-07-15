@@ -3,7 +3,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RevisionConflictError, type ProjectRepository } from '@/lib/project-repository';
+import {
+  RevisionConflictError,
+  type ProjectDetailProjection,
+  type ProjectRepository,
+} from '@/lib/project-repository';
 import {
   PROJECT_BRIEF_SCHEMA_VERSION,
   getPath,
@@ -17,7 +21,11 @@ import {
   type WeeklyPanel,
 } from '@/lib/project-domain';
 import { activeBriefFor, createProjectStore } from '@/stores/project-store';
-import { AUTOSAVE_DEBOUNCE_MS, createProjectWorkspaceController } from '@/hooks/use-project-workspace';
+import {
+  AUTOSAVE_DEBOUNCE_MS,
+  createProjectWorkspaceController,
+  type ProjectWorkspaceController,
+} from '@/hooks/use-project-workspace';
 
 /**
  * Repository fake em memória — implementa a interface completa para permitir
@@ -39,6 +47,37 @@ function createFakeRepository(): ProjectRepository {
   return {
     async listProjects(workspaceId) {
       return projects.filter((p) => p.workspaceId === workspaceId);
+    },
+    async listProjectSummaries(workspaceId) {
+      return projects.filter((p) => p.workspaceId === workspaceId);
+    },
+    async getWorkspaceOverview(workspaceId) {
+      const workspaceProjects = projects.filter((project) => project.workspaceId === workspaceId);
+      const projectIds = new Set(workspaceProjects.map((project) => project.id));
+      return {
+        projects: workspaceProjects,
+        briefRevisions: briefRevisions.filter((revision) => projectIds.has(revision.projectId)),
+        artifacts: artifacts.filter((artifact) => projectIds.has(artifact.projectId)).map((artifact) => {
+          const summary = { ...artifact };
+          delete summary.content;
+          return summary;
+        }),
+        skillRuns: skillRuns.filter((run) => projectIds.has(run.projectId)).map((run) => {
+          const summary = { ...run };
+          delete summary.proposal;
+          return summary;
+        }),
+        campaignPlans: campaignPlans.filter((plan) => projectIds.has(plan.projectId)),
+        weeklyPanels: weeklyPanels.filter((panel) => projectIds.has(panel.projectId)),
+      };
+    },
+    async getProjectDetail(workspaceId, projectId) {
+      const belongsToWorkspace = projects.some((project) => project.id === projectId && project.workspaceId === workspaceId);
+      if (!belongsToWorkspace) return { artifacts: [], skillRuns: [] };
+      return {
+        artifacts: artifacts.filter((artifact) => artifact.projectId === projectId),
+        skillRuns: skillRuns.filter((run) => run.projectId === projectId),
+      };
     },
     async getProject(workspaceId, id) {
       return projects.find((p) => p.workspaceId === workspaceId && p.id === id) ?? null;
@@ -255,6 +294,204 @@ function locatePilotBrief(startDirectory = process.cwd()): string {
 const PILOT_BRIEF_PATH = locatePilotBrief();
 
 describe('use-project-workspace — hidratação e criação', () => {
+  it.each([1, 10, 50])('hidrata %i projetos por uma projeção agregada, sem fan-out 1+5N', async (projectCount) => {
+    const base = createFakeRepository();
+    const projects = Array.from({ length: projectCount }, (_, index): MarketingProject => ({
+      id: `project-${index + 1}`,
+      workspaceId: WORKSPACE_ID,
+      slug: `project-${index + 1}`,
+      name: `Project ${index + 1}`,
+      status: 'active',
+      activeBriefRevisionId: `brief-${index + 1}`,
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    }));
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects,
+      briefRevisions: [],
+      artifacts: [],
+      skillRuns: [],
+      campaignPlans: [],
+      weeklyPanels: [],
+    });
+    const repository = Object.assign(base, { getWorkspaceOverview });
+    const listProjects = vi.spyOn(repository, 'listProjects');
+    const listBriefRevisions = vi.spyOn(repository, 'listBriefRevisions');
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+
+    await controller.hydrate();
+
+    expect(getWorkspaceOverview).toHaveBeenCalledTimes(1);
+    expect(listProjects).not.toHaveBeenCalled();
+    expect(listBriefRevisions).not.toHaveBeenCalled();
+    expect(store.getState().projects).toHaveLength(projectCount);
+    controller.destroy();
+  });
+
+  it('mantém conteúdo pesado fora do overview e revalida detalhe no repository a cada carga', async () => {
+    const base = createFakeRepository();
+    const project: MarketingProject = {
+      id: 'project-detail',
+      workspaceId: WORKSPACE_ID,
+      slug: 'project-detail',
+      name: 'Project Detail',
+      status: 'active',
+      activeBriefRevisionId: 'brief-detail',
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    };
+    const artifactSummary: ProjectArtifact = {
+      id: 'artifact-1', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Offerbook', path: 'offerbook.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const runSummary: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook', status: 'needs_review',
+      skillHash: 'hash', inputSnapshot: {}, createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const staleArtifact = { ...artifactSummary, id: 'artifact-stale', title: 'Removido depois' };
+    const staleRun = { ...runSummary, id: 'run-stale', skillId: 'removed-skill' };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [project], briefRevisions: [], artifacts: [artifactSummary], skillRuns: [runSummary],
+      campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 1' }, staleArtifact],
+        skillRuns: [{ ...runSummary, proposal: { version: 1 } }, staleRun],
+      })
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 2' }],
+        skillRuns: [{ ...runSummary, proposal: { version: 2 } }],
+      });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false }) as ProjectWorkspaceController & {
+      loadProjectDetail(projectId: string): Promise<void>;
+    };
+
+    await controller.hydrate();
+    expect(store.getState().artifacts[0]?.content).toBeUndefined();
+    expect(store.getState().skillRuns[0]?.proposal).toBeUndefined();
+
+    await controller.loadProjectDetail(project.id);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 1');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 1 });
+
+    await controller.loadProjectDetail(project.id);
+    expect(getProjectDetail).toHaveBeenCalledTimes(2);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 2');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 2 });
+    expect(store.getState().artifacts.some((artifact) => artifact.id === staleArtifact.id)).toBe(false);
+    expect(store.getState().skillRuns.some((run) => run.id === staleRun.id)).toBe(false);
+    controller.destroy();
+  });
+
+  it('descarta resposta de detalhe obsoleta e mantém falha localizada fora do status global', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'race', name: 'Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-race' });
+    let resolveFirst!: (detail: ProjectDetailProjection) => void;
+    const first = new Promise<ProjectDetailProjection>((resolvePromise) => {
+      resolveFirst = resolvePromise;
+    });
+    const newerArtifact: ProjectArtifact = {
+      id: 'artifact-new', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Novo', path: 'novo.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'novo', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ artifacts: [newerArtifact], skillRuns: [] });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.loadProjectDetail(project.id);
+    resolveFirst({ artifacts: [{ ...newerArtifact, id: 'artifact-old', content: 'antigo' }], skillRuns: [] });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-new']);
+    getProjectDetail.mockRejectedValueOnce(new Error('detalhe indisponível'));
+    await expect(controller.loadProjectDetail(project.id)).rejects.toThrow('detalhe indisponível');
+    expect(store.getState().hydration.status).toBe('ready');
+    controller.destroy();
+  });
+
+  it('não deixa resposta de detalhe iniciada antes de persistArtifact apagar a escrita confirmada', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'artifact-race', name: 'Artifact Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-artifact' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedArtifact: ProjectArtifact = {
+      id: 'artifact-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Persistido', path: 'persistido.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'conteúdo confirmado', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      upsertArtifact: vi.fn().mockResolvedValue(persistedArtifact),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistArtifact(persistedArtifact);
+    resolveDetail({
+      artifacts: [{ ...persistedArtifact, id: 'artifact-stale', content: 'snapshot antigo' }],
+      skillRuns: [],
+    });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-persisted']);
+    controller.destroy();
+  });
+
+  it('não deixa resposta de detalhe iniciada antes de persistSkillRunStart apagar o run confirmado', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'run-race', name: 'Run Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-run' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedRun: SkillRun = {
+      id: 'run-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook',
+      skillHash: 'pending', status: 'running', inputSnapshot: {},
+      createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      createSkillRun: vi.fn().mockResolvedValue(persistedRun),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistSkillRunStart({ projectId: project.id, skillId: 'offerbook', inputSnapshot: {} });
+    resolveDetail({
+      artifacts: [],
+      skillRuns: [{ ...persistedRun, id: 'run-stale', status: 'done' }],
+    });
+    await staleLoad;
+
+    expect(store.getState().skillRuns.map((run) => run.id)).toEqual(['run-persisted']);
+    controller.destroy();
+  });
+
   it('hidrata um workspace vazio como empty (sem fixture)', async () => {
     const repository = createFakeRepository();
     const store = createProjectStore({ demoEnabled: false });
@@ -628,7 +865,10 @@ describe('use-project-workspace — round-trip entre sessões', () => {
     expect(run?.status).toBe('needs_review');
     expect(run?.skillHash).toBe('sha-real-123');
     expect((run?.inputSnapshot as { jobId?: string }).jobId).toBe('job-42');
-    expect(run?.proposal).toMatchObject({ summary: 'ok' });
+    expect(run?.proposal).toBeUndefined();
+
+    await controllerB.loadProjectDetail(projectId);
+    expect(storeB.getState().skillRuns.find((candidate) => candidate.id === started.id)?.proposal).toMatchObject({ summary: 'ok' });
 
     controllerB.destroy();
   });

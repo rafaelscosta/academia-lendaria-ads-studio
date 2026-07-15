@@ -154,6 +154,8 @@ interface ArtifactRow {
   updated_at: string;
 }
 
+type ArtifactOverviewRow = Omit<ArtifactRow, 'content'>;
+
 interface SkillRunRow {
   id: string;
   workspace_id: string;
@@ -169,6 +171,8 @@ interface SkillRunRow {
   created_at: string;
   updated_at: string;
 }
+
+type SkillRunOverviewRow = Omit<SkillRunRow, 'proposal'>;
 
 interface CampaignPlanRow {
   id: string;
@@ -250,6 +254,12 @@ export function rowToArtifact(row: ArtifactRow): ProjectArtifact {
   };
 }
 
+export type ProjectArtifactOverview = Omit<ProjectArtifact, 'content'>;
+
+export function rowToArtifactOverview(row: ArtifactOverviewRow): ProjectArtifactOverview {
+  return rowToArtifact({ ...row, content: null });
+}
+
 export function rowToSkillRun(row: SkillRunRow): SkillRun {
   return {
     id: row.id,
@@ -266,6 +276,12 @@ export function rowToSkillRun(row: SkillRunRow): SkillRun {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+export type SkillRunOverview = Omit<SkillRun, 'proposal'>;
+
+export function rowToSkillRunOverview(row: SkillRunOverviewRow): SkillRunOverview {
+  return rowToSkillRun({ ...row, proposal: null });
 }
 
 // Planos de campanha e painéis semanais guardam o objeto de domínio inteiro no
@@ -383,6 +399,26 @@ export interface CreateWeeklyPanelInput {
   data: WeeklyPanel;
 }
 
+/**
+ * Projeção leve usada na abertura do Studio. Ela preserva os dados necessários
+ * para lista/overview, mas nunca transporta `ProjectArtifact.content` nem
+ * `SkillRun.proposal`; esses campos pertencem à projeção de detalhe.
+ */
+export interface ProjectWorkspaceOverview {
+  projects: MarketingProject[];
+  briefRevisions: ProjectBriefRevision[];
+  artifacts: ProjectArtifactOverview[];
+  skillRuns: SkillRunOverview[];
+  campaignPlans: CampaignPlanRevision[];
+  weeklyPanels: WeeklyPanel[];
+}
+
+/** Conteúdo pesado de um projeto, carregado apenas quando o projeto é aberto. */
+export interface ProjectDetailProjection {
+  artifacts: ProjectArtifact[];
+  skillRuns: SkillRun[];
+}
+
 export function projectInsert(input: CreateProjectInput): Record<string, unknown> {
   return {
     workspace_id: input.workspaceId,
@@ -480,6 +516,12 @@ export function weeklyPanelInsert(input: CreateWeeklyPanelInput): Record<string,
 export interface ProjectRepository {
   // Projetos
   listProjects(workspaceId: string): Promise<MarketingProject[]>;
+  /** Projeção explícita da lista de projetos, sem fan-out para entidades filhas. */
+  listProjectSummaries(workspaceId: string): Promise<MarketingProject[]>;
+  /** Overview agregado em um número constante de consultas por workspace. */
+  getWorkspaceOverview(workspaceId: string): Promise<ProjectWorkspaceOverview>;
+  /** Conteúdo pesado de artefatos/proposals, sob demanda para um único projeto. */
+  getProjectDetail(workspaceId: string, projectId: string): Promise<ProjectDetailProjection>;
   getProject(workspaceId: string, id: string): Promise<MarketingProject | null>;
   getProjectBySlug(workspaceId: string, slug: string): Promise<MarketingProject | null>;
   createProject(input: CreateProjectInput): Promise<MarketingProject>;
@@ -530,12 +572,64 @@ const BRIEF_COLS =
   'id, workspace_id, project_id, revision, schema_version, status, data, field_sources, created_at, updated_at';
 const ARTIFACT_COLS =
   'id, workspace_id, project_id, artifact_type, title, path, format, state, verification, source, content, content_hash, skill_run_id, created_at, updated_at';
+const ARTIFACT_OVERVIEW_COLS =
+  'id, workspace_id, project_id, artifact_type, title, path, format, state, verification, source, content_hash, skill_run_id, created_at, updated_at';
 const SKILL_RUN_COLS =
   'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal, proposal_hash, proposal_revision, error, created_at, updated_at';
+const SKILL_RUN_OVERVIEW_COLS =
+  'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal_hash, proposal_revision, error, created_at, updated_at';
 const CAMPAIGN_PLAN_COLS =
   'id, workspace_id, project_id, campaign_id, revision, schema_version, data, created_at, updated_at';
 const WEEKLY_PANEL_COLS =
   'id, workspace_id, project_id, campaign_id, week_start, revision, schema_version, status, data, created_at, updated_at';
+const PROJECTION_PAGE_SIZE = 1_000;
+
+interface SupabaseProjectionResult {
+  data: unknown;
+  error: { code?: string; message?: string } | null;
+}
+
+interface SupabaseKeysetQuery {
+  gt(column: string, value: string): SupabaseKeysetQuery;
+  limit(count: number): PromiseLike<SupabaseProjectionResult>;
+}
+
+/**
+ * PostgREST limita respostas a 1.000 linhas por padrão. Cada projeção mantém
+ * uma única consulta lógica, mas percorre todas as páginas sem elevar o limite
+ * global. O cursor usa exclusivamente o `id`, que é único e imutável, evitando
+ * os saltos/duplicatas de paginação por offset quando o conjunto muda entre
+ * páginas. A ordenação de apresentação é aplicada em memória após a leitura.
+ */
+async function fetchAllProjectionRows<Row extends { id: string }>(
+  entity: string,
+  createQuery: () => SupabaseKeysetQuery,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const query = createQuery();
+    const pageQuery = cursor ? query.gt('id', cursor) : query;
+    const { data, error } = await pageQuery.limit(PROJECTION_PAGE_SIZE);
+    if (error) throw toRepositoryError(error, entity);
+    const page = Array.isArray(data) ? data as Row[] : [];
+    rows.push(...page);
+    if (page.length < PROJECTION_PAGE_SIZE) return rows;
+    const nextCursor = page.at(-1)?.id;
+    if (!nextCursor || nextCursor === cursor) {
+      throw new RepositoryError('unknown', entity, `Cursor de paginação inválido em ${entity}.`);
+    }
+    cursor = nextCursor;
+  }
+}
+
+function compareText(left: string, right: string): number {
+  return left.localeCompare(right);
+}
+
+function compareNumberDescending(left: number, right: number): number {
+  return right - left;
+}
 
 /**
  * Cria o adapter Supabase do repository. O cliente é injetável (default: o
@@ -545,13 +639,77 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
   return {
     // ---- Projetos ----
     async listProjects(workspaceId) {
-      const { data, error } = await client
+      const rows = await fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
         .from('marketing_projects')
         .select(PROJECT_COLS)
         .eq('workspace_id', workspaceId)
-        .order('name');
-      if (error) throw toRepositoryError(error, 'marketing_projects');
-      return (data as MarketingProjectRow[] | null ?? []).map(rowToProject);
+        .order('id') as unknown as SupabaseKeysetQuery);
+      return rows.sort((left, right) => compareText(left.name, right.name) || compareText(left.id, right.id))
+        .map(rowToProject);
+    },
+
+    async listProjectSummaries(workspaceId) {
+      const rows = await fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
+        .from('marketing_projects')
+        .select(PROJECT_COLS)
+        .eq('workspace_id', workspaceId)
+        .order('id') as unknown as SupabaseKeysetQuery);
+      return rows.sort((left, right) => compareText(left.name, right.name) || compareText(left.id, right.id))
+        .map(rowToProject);
+    },
+
+    async getWorkspaceOverview(workspaceId) {
+      // Seis consultas lógicas por workspace, independentes de N projetos. Cada
+      // uma pagina determinística e completamente sob o limite do PostgREST.
+      const [projects, briefRevisions, artifacts, skillRuns, campaignPlans, weeklyPanels] = await Promise.all([
+        fetchAllProjectionRows<MarketingProjectRow>('marketing_projects', () => client
+          .from('marketing_projects').select(PROJECT_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<BriefRevisionRow>('project_brief_revisions', () => client
+          .from('project_brief_revisions').select(BRIEF_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<ArtifactOverviewRow>('project_artifacts', () => client
+          .from('project_artifacts').select(ARTIFACT_OVERVIEW_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<SkillRunOverviewRow>('skill_runs', () => client
+          .from('skill_runs').select(SKILL_RUN_OVERVIEW_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<CampaignPlanRow>('campaign_plan_revisions', () => client
+          .from('campaign_plan_revisions').select(CAMPAIGN_PLAN_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<WeeklyPanelRow>('ads_weekly_panels', () => client
+          .from('ads_weekly_panels').select(WEEKLY_PANEL_COLS).eq('workspace_id', workspaceId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+      ]);
+      return {
+        projects: projects.sort((left, right) => compareText(left.name, right.name) || compareText(left.id, right.id)).map(rowToProject),
+        briefRevisions: briefRevisions.sort((left, right) => compareNumberDescending(left.revision, right.revision) || compareText(left.id, right.id)).map(rowToBriefRevision),
+        artifacts: artifacts.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToArtifactOverview),
+        skillRuns: skillRuns.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToSkillRunOverview),
+        campaignPlans: campaignPlans.sort((left, right) => compareNumberDescending(left.revision, right.revision) || compareText(left.id, right.id)).map(rowToCampaignPlan),
+        weeklyPanels: weeklyPanels.sort((left, right) => compareText(right.week_start, left.week_start) || compareNumberDescending(left.revision, right.revision) || compareText(left.id, right.id)).map(rowToWeeklyPanel),
+      };
+    },
+
+    async getProjectDetail(workspaceId, projectId) {
+      const [artifacts, skillRuns] = await Promise.all([
+        fetchAllProjectionRows<ArtifactRow>('project_artifacts', () => client
+          .from('project_artifacts')
+          .select(ARTIFACT_COLS)
+          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<SkillRunRow>('skill_runs', () => client
+          .from('skill_runs')
+          .select(SKILL_RUN_COLS)
+          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
+          .order('id') as unknown as SupabaseKeysetQuery),
+      ]);
+      return {
+        artifacts: artifacts.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToArtifact),
+        skillRuns: skillRuns.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToSkillRun),
+      };
     },
 
     async getProject(workspaceId, id) {

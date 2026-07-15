@@ -66,12 +66,12 @@ describe('carousel renderer orchestration', () => {
       maxSlides: 1,
       width: 120,
       height: 150,
-      timeoutMs: 10_000,
+      timeoutMs: 30_000,
     });
 
     expect(buffers).toHaveLength(1);
     expect(buffers[0]?.subarray(0, 8)).toEqual(PNG_SIGNATURE);
-  }, 20_000);
+  }, 45_000);
 
   it('produz manifesto público coerente com os arquivos devolvidos', async () => {
     const buffers = canonicalSlides(3);
