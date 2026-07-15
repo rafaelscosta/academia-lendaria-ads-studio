@@ -89,6 +89,11 @@ describe('human review timeline projection', () => {
       source({ decision: 'reject', state: 'done', outcome: 'written' }),
       source({ decision: 'approve', state: 'rejected', outcome: 'rejected' }),
       source({ decision: 'reject', state: 'failed', outcome: 'rejected' }),
+      source({ updatedAt: '2026-02-30T12:00:00Z' }),
+      source({ updatedAt: '2025-02-29T12:00:00Z' }),
+      source({ updatedAt: '2026-07-15T24:00:00Z' }),
+      source({ updatedAt: '2026-07-15T12:00:00+24:00' }),
+      source({ updatedAt: '2026-07-15T12:00:00+02:60' }),
     ]
     for (const row of invalid) {
       const service = createHumanReviewTimelineService({ store: { listByProject: async () => [row] } })
@@ -130,6 +135,32 @@ describe('human review timeline projection', () => {
       '40000000-0000-4000-8000-000000000003',
       '40000000-0000-4000-8000-000000000002',
     ])
+  })
+
+  it('preserves a strict RFC3339 lexeme and orders sub-millisecond instants without Date normalization', async () => {
+    const exact = '2024-02-29T12:00:00.123456789+02:30'
+    const rows = [
+      source({ id: '40000000-0000-4000-8000-000000000002', updatedAt: '2026-07-15T10:00:00.000000002Z' }),
+      source({ id: '40000000-0000-4000-8000-000000000003', updatedAt: '2026-07-15T10:00:00.000000001Z' }),
+      source({ id: '40000000-0000-4000-8000-000000000004', updatedAt: exact }),
+    ]
+    const service = createHumanReviewTimelineService({ store: { listByProject: async () => rows } })
+
+    const snapshot = await service.read({ workspaceId: WORKSPACE_ID, projectId: PROJECT_ID })
+
+    expect(snapshot.events[0]?.timestamp).toBe(exact)
+    expect(snapshot.events.slice(1).map((event) => event.provenance.recordId)).toEqual([
+      '40000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000002',
+    ])
+  })
+
+  it('binds a selected run to the visible tenant-scoped event set and rejects unknown runs', async () => {
+    const service = createHumanReviewTimelineService({ store: { listByProject: async () => [source()] } })
+    await expect(service.read({ workspaceId: WORKSPACE_ID, projectId: PROJECT_ID, selectedRunId: RUN_ID } as never))
+      .resolves.toMatchObject({ events: [expect.objectContaining({ skillRunId: RUN_ID })] })
+    await expect(service.read({ workspaceId: WORKSPACE_ID, projectId: PROJECT_ID, selectedRunId: 'foreign-run' } as never))
+      .rejects.toThrow(/run|execução|timeline/i)
   })
 })
 
@@ -177,6 +208,26 @@ describe('human review timeline HTTP boundary', () => {
     expect(response.statusCode).toBe(404)
     expect(read).not.toHaveBeenCalled()
     expect(response.json()).not.toHaveProperty('events')
+    await app.close()
+  })
+
+  it('validates the selected run query and binds it to the backend service input', async () => {
+    const read = vi.fn(async () => ({ schemaVersion: 'human-review-timeline-v1', readOnly: true, journeyRef: { schemaVersion: 'project-journey-v1', publicRelease: 'cohort-de-marketing@ff1e014' }, events: [] }))
+    const app = await buildApp({
+      localRunnerToken: 'timeline-token', humanReviewTimelineService: { read } as never,
+      deriveProjectWorkspaceId: async () => WORKSPACE_ID, recoverOnBoot: false,
+    })
+    const selected = await app.inject({
+      method: 'GET', url: `/api/local/projects/${PROJECT_ID}/review-timeline?run=${RUN_ID}`,
+      headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'timeline-token' },
+    })
+    expect(selected.statusCode).toBe(200)
+    expect(read).toHaveBeenCalledWith({ workspaceId: WORKSPACE_ID, projectId: PROJECT_ID, selectedRunId: RUN_ID })
+    const invalid = await app.inject({
+      method: 'GET', url: `/api/local/projects/${PROJECT_ID}/review-timeline?run=${encodeURIComponent('bad\nrun')}`,
+      headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'timeline-token' },
+    })
+    expect(invalid.statusCode).toBe(400)
     await app.close()
   })
 })

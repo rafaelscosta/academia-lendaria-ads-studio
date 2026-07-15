@@ -37,12 +37,14 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
   - "apps/academia-lendaria-ads-studio/server/human-review-timeline.ts"
   - "apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/timeline-rfc3339.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx"
   - "apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx"
@@ -58,12 +60,14 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
   - "apps/academia-lendaria-ads-studio/server/human-review-timeline.ts"
   - "apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/timeline-rfc3339.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx"
   - "apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx"
@@ -108,12 +112,14 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts`
 - `apps/academia-lendaria-ads-studio/server/human-review-timeline.ts`
 - `apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts`
+- `apps/academia-lendaria-ads-studio/server/timeline-rfc3339.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx`
+- `apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx`
 - `apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx`
