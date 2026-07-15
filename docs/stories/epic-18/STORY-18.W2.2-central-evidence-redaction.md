@@ -39,6 +39,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts"
   - "apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
@@ -59,6 +60,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts"
   - "apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
@@ -107,6 +109,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts`
 - `apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
@@ -181,6 +184,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts`
 - `apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
