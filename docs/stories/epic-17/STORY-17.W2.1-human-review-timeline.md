@@ -87,12 +87,12 @@ affected_paths:
 
 ## Acceptance Criteria
 
-1. Cada item possui `eventId`, tipo canônico, estado, ator opaco, timestamp RFC 3339, revisão, `projectId`, `skillRunId` e referência navegável ao artefato/job quando a referência autorizada existir.
-2. A projeção ordena pelo epoch de `timestamp`, depois por `eventId`, preserva eventos rejeitados e falhos/superseded como estados neutros e colapsa apenas replays com a mesma identidade.
+1. Cada item possui `eventId`, tipo canônico, estado, ator opaco, timestamp RFC 3339 estrito e preservado sem normalização, revisão, `projectId`, `skillRunId` e referência navegável ao artefato/job quando a referência autorizada existir.
+2. A projeção ordena pelo instante exato de `timestamp`, incluindo frações submilissegundo, depois por `eventId`, preserva eventos rejeitados e falhos/superseded como estados neutros e colapsa apenas replays com a mesma identidade.
 3. O endpoint deriva `workspaceId` e projeto no backend, exige o mesmo gate loopback+token das decisões e filtra no store por ambos; projeto ausente, tenant divergente, store indisponível ou payload inválido falha fechado sem fallback local.
 4. A resposta usa somente projeções minimizadas e passa pela policy central de privacidade; nunca expõe conteúdo de proposta/artefato, erro bruto, token, PII, path absoluto, idempotency key ou journal bruto.
 5. Aprovar, rejeitar e falhar produzem tipos distintos e uma matriz fechada de decisão/estado/outcome; superseded/stale sem evento estruturado permanece falha neutra, nunca uma ação humana inferida de erro bruto. Combinação terminal incoerente invalida o snapshot inteiro.
-6. A UI consome o snapshot autoritativo de jornada de `17.W1.2`, inclusive quando concluído com `nextSkill: null`, apresenta loading/empty/error sem fabricar dados e permite navegar de uma referência autorizada à execução/revisão correspondente em desktop e mobile.
+6. A UI consome o snapshot autoritativo de jornada de `17.W1.2`, inclusive quando concluído com `nextSkill: null`, apresenta loading/empty/error sem fabricar dados e permite navegar de uma referência autorizada à execução/revisão correspondente em desktop e mobile; o parâmetro `run` é validado e só seleciona uma revisão pertencente à timeline visível do projeto e workspace correntes.
 
 ## Tasks
 
@@ -170,7 +170,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - QG1: FAIL 70/100; cinco bloqueios de identidade/coerência, ordenação, matriz terminal, jornada concluída e inferência por erro bruto.
 - RED de remediação: `99bbbd1`; 6 falhas esperadas.
 - GREEN de remediação: `fa2fa11`.
-- Testes após remediação: focused 35/35; full suite 757 pass, 5 skipped.
+- QG2: FAIL 82/100; seleção `run` não vinculada ao contexto durável e timestamps RFC 3339 sem validação civil/precisão exata.
+- RED da segunda remediação: `6fb504b`; 8 falhas esperadas.
+- GREEN da segunda remediação: `8de8048`.
+- Testes após segunda remediação: focused 41/41; full suite 763 pass, 5 skipped.
 - Gates: lint, typecheck, client build, server build, DB lint e browser desktop/mobile em PASS.
 - Evidência: `docs/stories/epic-17/evidence/STORY-17.W2.1.md`.
 
@@ -179,11 +182,13 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/server/app.ts`
 - `apps/academia-lendaria-ads-studio/server/human-review-timeline.ts`
 - `apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts`
+- `apps/academia-lendaria-ads-studio/server/timeline-rfc3339.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx`
 - `apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx`
@@ -196,7 +201,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 - QG1: **FAIL (70/100)**; cinco bloqueios devolvidos ao executor.
 - Remediação RED→GREEN concluída em `99bbbd1` e `fa2fa11`.
-- QG2 independente pendente. O executor não autocertificou a story e não marcou `Done`.
+- QG2: **FAIL (82/100)**; dois bloqueios devolvidos ao executor.
+- Segunda remediação RED→GREEN concluída em `6fb504b` e `8de8048`.
+- QG3 independente pendente. O executor não autocertificou a story e não marcou `Done`.
 
 ## Change Log
 
@@ -204,3 +211,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: preflight confirmou W1 concluída e PR #6 sem cobertura funcional equivalente; fixtures adversariais congeladas em RED.
 - 2026-07-15: projeção backend, endpoint, parser cliente e UI concluídos em GREEN; browser desktop/mobile, gates de código e provas locais de RLS/grants aprovados; story entregue em `InReview`.
 - 2026-07-15: QG1 FAIL 70/100 remediado com binding exato de projeto e identidades, ordenação por epoch, matriz terminal fechada, falha neutra sem inferência de erro e suporte à jornada concluída; reentregue para QG2.
+- 2026-07-15: QG2 FAIL 82/100 remediado com seleção `run` vinculada à timeline autorizada e parser RFC 3339 civil estrito, precisão submilissegundo e preservação do léxico; reentregue para QG3.

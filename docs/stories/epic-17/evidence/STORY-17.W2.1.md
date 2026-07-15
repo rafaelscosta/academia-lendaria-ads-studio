@@ -42,6 +42,26 @@
 - Suite completa após remediação: 84 arquivos aprovados, 2 ignorados; 757 testes
   aprovados, 5 ignorados.
 
+### Remediação após QG2
+
+- QG2: **FAIL (82/100)**, com dois bloqueios: a rota não vinculava `run` à
+  revisão durável selecionada e a validação temporal aceitava datas civis
+  impossíveis, normalizava o léxico e perdia precisão submilissegundo.
+- RED da segunda remediação: `6fb504b`; 8 falhas esperadas cobrindo rota,
+  isolamento da seleção, contexto visível e timestamps adversariais.
+- GREEN da segunda remediação: `8de8048`.
+- A rota valida `run`, o endpoint verifica que a execução pertence à projeção
+  visível do projeto/workspace e execução desconhecida ou estrangeira falha
+  fechado com indisponibilidade explícita.
+- O clique autorizado altera a URL e expõe estado, revisão e execução da revisão
+  selecionada; ele não seleciona uma skill local nem cria segunda fonte.
+- O parser RFC 3339 compartilhado valida calendário gregoriano, ano bissexto,
+  hora e offset, preserva o léxico original e ordena pelo instante exato em
+  nanossegundos, sem normalização por `Date`.
+- Focused GREEN: 4 arquivos, 41 testes aprovados.
+- Suite completa após segunda remediação: 84 arquivos aprovados, 2 ignorados;
+  763 testes aprovados, 5 ignorados.
+
 ## Gates executados
 
 | Gate | Resultado |
@@ -50,7 +70,7 @@
 | `npm run typecheck` | PASS |
 | `npm run build` | PASS |
 | `npm run build:server` | PASS |
-| `npm test` | PASS; 757 pass, 5 skipped |
+| `npm test` | PASS; 763 pass, 5 skipped |
 | Browser Chromium desktop 1440x1000 | PASS |
 | Browser Chromium mobile 390x844 | PASS |
 | `supabase db lint --local --schema public --level warning --fail-on error` | PASS; sem erros de schema |
@@ -62,8 +82,9 @@
   local e fornece um snapshot W1.2 válido e concluído (`nextSkill: null`) com IDs
   e timestamps sintéticos.
 - Desktop e mobile provaram mapa concluído mais timeline, loading, vazio, estados
-  mistos, falha HTTP sem fallback, quatro links autorizados e ausência de
-  overflow horizontal.
+  mistos, falha HTTP sem fallback, clique real em link autorizado, URL com
+  `?run=run-1`, contexto selecionado coerente, execução estrangeira indisponível
+  e ausência de overflow horizontal.
 - Erros de runtime/console: 0.
 - Nenhum payload de projeto ou cliente foi usado ou capturado.
 
@@ -85,11 +106,16 @@
   coerentes, projeto esperado, identidades/proveniência relacionadas e referência
   W1.2 pinada. HTTP/payload/release inválido permanece indisponível, sem segunda
   fonte local.
+- O parâmetro `run` passa por validação na rota e no endpoint; o backend só o
+  aceita quando a execução está na timeline tenant-scoped retornada pelo store.
+- Backend e cliente compartilham a mesma validação RFC 3339 estrita e a mesma
+  ordenação por instante exato; datas civis impossíveis não são normalizadas.
 
 ## Handoff
 
 - Status entregue pelo executor: `InReview`.
 - ACK `@dev`: implementação, testes, browser e evidências concluídos.
-- ACK `@qa`: QG1 FAIL 70/100 registrado; QG2 independente pendente.
+- ACK `@qa`: QG1 FAIL 70/100 e QG2 FAIL 82/100 registrados; QG3 independente
+  pendente.
 - Fan-in, fechamento como `Done` e atualização de `epic-17-state.json` após o
   QG permanecem reservados ao coordenador/`@devops`.

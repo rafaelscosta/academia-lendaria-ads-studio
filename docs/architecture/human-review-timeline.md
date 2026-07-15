@@ -40,20 +40,26 @@ rejeição exige `outcome: rejected`, e falha aceita somente outcomes compatíve
 com o ramo da decisão. Combinação incoerente invalida o snapshot inteiro, sem
 omitir silenciosamente o registro. Estados não terminais válidos não viram
 eventos. Replays idênticos são colapsados por `eventId`; a mesma identidade com
-conteúdo divergente invalida o snapshot. A ordenação usa epoch em milissegundos,
-depois `eventId`, independentemente do offset RFC 3339.
+conteúdo divergente invalida o snapshot. Um parser compartilhado valida o
+calendário gregoriano, anos bissextos, hora e offset do RFC 3339, preserva o
+léxico recebido e calcula o instante exato em nanossegundos sem normalização por
+`Date`. A ordenação usa esse instante exato e depois `eventId`, inclusive para
+frações submilissegundo e offsets equivalentes.
 
 ## Autorização e isolamento
 
 - O endpoint mantém o gate independente de loopback e token local.
-- O cliente informa apenas `projectId`; `workspaceId` é derivado do projeto no
-  backend.
+- O cliente informa `projectId` e pode informar a seleção opcional `run`;
+  `workspaceId` é sempre derivado do projeto no backend.
 - O adapter aplica obrigatoriamente `workspace_id = ...` e `project_id = ...`
   em cada página da consulta.
 - `service_role` fica somente no processo backend. Nenhuma migration, grant ou
   policy RLS é alterada.
 - Registro retornado fora do tenant/projeto, projeto inexistente, store
   indisponível ou contrato divergente falha fechado.
+- Quando `run` está presente, o backend exige que a execução pertença aos eventos
+  terminais projetados e visíveis para o projeto/workspace correntes. Execução
+  desconhecida ou estrangeira não produz contexto parcial.
 
 ## Minimização e privacidade
 
@@ -71,12 +77,18 @@ evento parcialmente alterado.
 
 O parser recebe o `projectId` esperado e exige chaves exatas, enums, projeto,
 relações entre tipo/estado/ator, coerência entre `eventId` e proveniência, RFC
-3339, link relativo canônico, unicidade e ordenação por epoch. A UI monta a
+3339 civil estrito, link relativo canônico, unicidade e ordenação pelo instante
+exato. A UI monta a
 timeline somente depois de validar que o `journeyRef` coincide com o snapshot
 W1.2 ativo. Uma jornada válida e concluída (`nextSkill: null`) continua exibindo
 mapa e timeline; somente falha do contrato torna a área indisponível. Loading,
 vazio e indisponibilidade são explícitos; erro nunca usa cache nem eventos locais
 como fallback.
+
+O deep link `?run=...` seleciona somente a revisão correspondente na timeline
+autorizada e mostra estado, revisão e ID da execução. Ele não altera a skill da
+jornada. Uma seleção que não pertença à projeção corrente exibe indisponibilidade
+explícita, preservando o mapa autoritativo.
 
 ## Limites conhecidos
 
