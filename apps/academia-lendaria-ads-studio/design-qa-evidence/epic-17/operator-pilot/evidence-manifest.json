@@ -7,7 +7,7 @@
   "materials": [
     {
       "path": "README.md",
-      "sha256": "5f14a45b1283af7f97fe6a88cbee0ff6cd68095cfe8749027b40d36fe3687980"
+      "sha256": "97a77793bd885b43fe9537e16e40277825dbee76897f654568339a5b5a91d070"
     },
     {
       "path": "consent-script.md",
@@ -27,7 +27,7 @@
     },
     {
       "path": "po-decision.json",
-      "sha256": "ed1ff07d6a3f1f7d1391280a0951b842ea3b6aceca8fdd2741f3a2ae3e37bcf4"
+      "sha256": "a0a0886e1d798799511105d351190a152dcd825723deba0b23c9f5354df94252"
     },
     {
       "path": "po-decision.schema.json",
@@ -43,7 +43,7 @@
     },
     {
       "path": "validate-operator-pilot.test.mjs",
-      "sha256": "a5b74aef45900c0c594e5e6fe2a76104d88e2e4ae4e0e946cb7d3570e5bdccbb"
+      "sha256": "6c447e54c6f10332b848fab3d13a84bb2067411ff8ab73e3b2f4a6eed4c29620"
     }
   ],
   "sourceAnchors": [

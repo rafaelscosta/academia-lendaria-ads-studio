@@ -34,15 +34,16 @@ async function appendSource(copyDir, name, source) {
   await writeFile(path, `${current}\n${source}\n`);
 }
 
-test('pacote canônico registra sessão bloqueada e aguarda decisão humana do PO', async () => {
+test('pacote canônico registra sessão bloqueada e decisão no-go do PO', async () => {
   const result = await validateOperatorPilotPackage({ packageDir });
-  assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
+  assert.equal(result.status, 'HUMAN_DECISION_RECORDED');
   assert.equal(result.operatorPilot.status, 'completed');
   assert.equal(result.operatorPilot.outcome, 'not-completed');
   assert.deepEqual(result.operatorPilot.session.environments, ['desktop']);
-  assert.equal(result.poDecision.status, 'pending');
+  assert.equal(result.poDecision.status, 'decided');
+  assert.equal(result.poDecision.decision, 'no-go');
   assert.equal(result.humanSessionRun, true);
-  assert.equal(result.poDecisionRun, false);
+  assert.equal(result.poDecisionRun, true);
   assert.equal(result.privacyFindings.length, 0);
 });
 
@@ -57,6 +58,16 @@ function resetOperatorToPending(value) {
   value.outcome = null;
 }
 
+function resetPoToPending(value) {
+  value.status = 'pending';
+  value.sessionRef = null;
+  value.decidedByRole = null;
+  value.decision = null;
+  value.rationale = null;
+  value.followUps = null;
+  value.decidedAt = null;
+}
+
 for (const [label, mutate] of [
   ['participante', (value) => { value.participantRef = 'synthetic-participant'; }],
   ['consentimento', (value) => { value.consent = { status: 'granted' }; }],
@@ -67,6 +78,7 @@ for (const [label, mutate] of [
 ]) {
   test(`estado pending rejeita ${label} preenchido`, async () => {
     await withPackageCopy(async (copyDir) => {
+      await mutateJson(copyDir, 'po-decision.json', resetPoToPending);
       await mutateJson(copyDir, 'operator-pilot.json', (value) => {
         resetOperatorToPending(value);
         mutate(value);
@@ -81,6 +93,7 @@ for (const [label, mutate] of [
 
 test('estado completed sem prova humana integral falha fechado', async () => {
   await withPackageCopy(async (copyDir) => {
+    await mutateJson(copyDir, 'po-decision.json', resetPoToPending);
     await mutateJson(copyDir, 'operator-pilot.json', (value) => {
       resetOperatorToPending(value);
       value.status = 'completed';
@@ -143,7 +156,7 @@ for (const [label, allowed] of [
     await withPackageCopy(async (copyDir) => {
       await writeFile(join(copyDir, 'README.md'), `${allowed}\n`);
       const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
-      assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
+      assert.equal(result.status, 'HUMAN_DECISION_RECORDED');
     });
   });
 }
@@ -176,7 +189,7 @@ for (const [name, segments] of [
       const relativeSource = `const qg2AllowedRelative = ${JSON.stringify(['docs', 'operator-pilot', 'README.md'].join('/'))};`;
       await appendSource(copyDir, name, [regexSource, urlSource, relativeSource].join('\n'));
       const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
-      assert.equal(result.status, 'AWAITING_HUMAN_PO_DECISION');
+      assert.equal(result.status, 'HUMAN_DECISION_RECORDED');
     });
   });
 }

@@ -1,23 +1,22 @@
 # Pacote do piloto humano da APP-17
 
-Status atual: `AWAITING_HUMAN_PO_DECISION`.
+Status atual: `HUMAN_DECISION_RECORDED` com decisão `no-go`.
 
 A sessão humana consentida foi registrada de forma sanitizada e terminou como
 `not-completed` após um blocker na Jornada. O registro usa apenas referências
-opacas; não contém nome, contato, gravação, screenshot ou conteúdo privado. A
-decisão do Product Owner continua `pending` e não pode ser inferida.
+opacas; não contém nome, contato, gravação, screenshot ou conteúdo privado. O
+Product Owner registrou `no-go` com follow-ups explícitos para remediação e novo
+piloto.
 
 ## Ordem humana
 
 1. O registro sanitizado da sessão está em
    [operator-pilot.json](operator-pilot.json) e valida contra
    [operator-pilot.schema.json](operator-pilot.schema.json).
-2. O PO humano revisa o blocker e preenche
-   [po-decision.json](po-decision.json) conforme
-   [po-decision.schema.json](po-decision.schema.json).
-3. Execute `node validate-operator-pilot.mjs`. Enquanto a decisão estiver
-   pendente, o resultado deve ser `AWAITING_HUMAN_PO_DECISION`; o validador só retorna
-   `HUMAN_DECISION_RECORDED` quando ambos os registros humanos forem válidos.
+2. A decisão sanitizada do PO está em [po-decision.json](po-decision.json) e
+   valida contra [po-decision.schema.json](po-decision.schema.json).
+3. Execute `node validate-operator-pilot.mjs`; o resultado esperado é
+   `HUMAN_DECISION_RECORDED`.
 
 ## Limites
 

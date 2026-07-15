@@ -2,7 +2,7 @@
 
 ## Veredito
 
-PENDING / NOT_RUN.
+NO_GO.
 
 ## Matriz
 
@@ -14,7 +14,7 @@ PENDING / NOT_RUN.
 | 17.W2.2 | reload, retry, cancel, restart e conflito |
 | 17.W2.3 | semantic queries, teclado e desktop/mobile |
 | 17.W3.1 | Playwright integrado em build de produção |
-| 17.W3.2 | readiness QG4 `PASS 99/100`; sessão consentida `not-completed` por blocker; decisão PO `NOT_RUN` |
+| 17.W3.2 | readiness QG4 `PASS 99/100`; sessão `not-completed` por blocker; decisão PO `NO_GO` |
 
 ## Gates
 
@@ -23,7 +23,7 @@ PENDING / NOT_RUN.
 - [x] Estado autoritativo após reload/restart.
 - [x] Evidência sem PII, segredo ou path absoluto.
 - [x] Fluxo sem publicação automática.
-- [ ] Sign-offs de Architect, QA e PO.
+- [x] Sign-offs de Architect e QA registrados; PO decidiu `no-go` para o piloto atual.
 
 ## Preparação W3.2
 
@@ -33,5 +33,5 @@ PENDING / NOT_RUN.
 - Vitest `89` arquivos/`797` testes, typecheck, lint e builds verdes.
 - Sessão humana registrada com referências opacas e outcome `not-completed`;
   a Jornada bloqueou no passo 2 por raiz física de artefatos ausente.
-- Decisão PO não executada nem simulada.
-- O veredito da epic permanece `PENDING / NOT_RUN` até o gate humano do PO.
+- Decisão PO `no-go` registrada com remediação e repetição do piloto obrigatórias.
+- O veredito da epic é `NO_GO`; APP-19 e release permanecem bloqueadas.
