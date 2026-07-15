@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: InReview
 story_id: "17.W2.3"
 title: "Acessibilidade dos fluxos críticos"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: reviewing
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -75,10 +75,10 @@ affected_paths:
 ## Tasks
 
 - [x] Confirmar `17.W2.1` como `Done`, baseline e ausência de PR aberto equivalente.
-- [ ] Congelar testes RED por role/name, foco, live regions e viewport.
-- [ ] Implementar correções dentro da File List aprovada sem reduzir informação ou ação.
-- [ ] Rodar unitários, axe/equivalente, E2E e roteiro manual desktop/mobile.
-- [ ] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
+- [x] Congelar testes RED por role/name, foco, live regions e viewport.
+- [x] Implementar correções dentro da File List aprovada sem reduzir informação ou ação.
+- [x] Rodar unitários, axe/equivalente, E2E e roteiro manual desktop/mobile.
+- [x] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
 
 ## File List proposta
 
@@ -132,10 +132,66 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   arquivos de acessibilidade desta story.
 - Branch isolada: `wave/17-w2/story-17.W2.3`; nenhum fan-in, push, PR ou deploy.
 
+### Execução test-first
+
+- RED `64ca406`: 5/5 testes falharam exclusivamente nos contratos congelados de
+  região/nome, foco, live regions e busca acessível em desktop/mobile.
+- GREEN `4d26d87`: semântica nativa, nomes estáveis, progressbar, feedback
+  `status`/`alert`, foco de edição com Escape/restore e estados `aria-pressed`.
+- `92ef924` ampliou a prova de teclado real para a ordem briefing e semana, sem
+  alterar comportamento produtivo.
+
+### Acceptance Criteria verification
+
+| AC | Status | Evidência |
+|---|---|---|
+| 1 | PASS | Controles críticos possuem nome estável; briefing vincula labels, erros, `aria-invalid` e `aria-describedby`; métricas semanais nomeiam valor, selo, fonte e confirmação. |
+| 2 | PASS | Ordem natural sem `tabindex` positivo; edição recebe foco, Escape fecha e restaura a ação; toggles e fluxos funcionam por teclado. |
+| 3 | PASS | Loading, indisponibilidade, erro, progresso e decisão usam `status`/`alert` atômicos e o teste rejeita duplicação. |
+| 4 | PASS | Testing Library por role/name, auditoria semântica equivalente e Chromium keyboard script aprovados. |
+| 5 | PASS | Chromium 1440x1000 e 390x844 sem overflow horizontal; ações críticas medidas com alvo mínimo de 24x24. |
+| 6 | PASS | 33 testes focais, E2E W2.1 desktop/mobile e suíte completa preservam jornada, timeline e contratos APP-18. |
+
+### File List real
+
+- `apps/academia-lendaria-ads-studio/e2e/epic-17-accessibility.spec.ts`
+- `apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx`
+- `docs/stories/epic-17/STORY-17.W2.3-critical-flow-accessibility.md`
+- `docs/stories/epic-17/evidence/STORY-17.W2.3.md`
+
+### Validação
+
+- Gate acessível: 5/5 testes aprovados com Testing Library e Chromium real.
+- Regressão focal: 4 arquivos e 33 testes aprovados.
+- Timeline W2.1: desktop/mobile aprovados, sem erro de runtime ou overflow.
+- Suíte completa: 89 arquivos aprovados, 2 skipped; 785 testes aprovados, 5 skipped.
+- Typecheck, lint sem erros e build client: `PASS`.
+- Lint mantém um warning preexistente em `src/lib/human-review-timeline.test.ts`,
+  fora da File List; nenhum warning foi introduzido pela story.
+
+### Handoff
+
+- Functional HEAD: `4d26d874290de376ea1dad52182c458746a50afb`;
+  teste final de teclado: `92ef92495cba1d9f9be7224039b2402763133a64`.
+- `@ux-design-expert`: ACK — ACs, tasks, File List e evidência completos.
+- `@qa`: PENDING — quality gate independente obrigatório no review target limpo.
+- Story em `InReview`; epic state não alterado e reservado ao fan-in.
+- Nenhum fan-in, push, PR, deploy ou alteração do canonical main.
+
 ## QA Results
 
-Preencher pelo quality gate independente.
+| Round | Executor | Veredito | Blockers | Resultado |
+|---|---|---|---:|---|
+| Executor | `@ux-design-expert` | PASS | 0 | RED/GREEN, automação semântica, teclado e viewports aprovados. |
+| QG1 | `@qa` | PENDING | — | Revisão independente aguardando review target limpo. |
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; acessibilidade, viewports, gates e dependências tornados explícitos.
+- 2026-07-15: RED/GREEN concluídos; fluxos críticos aprovados por role/name,
+  foco, live regions, teclado, auditoria equivalente e Chromium desktop/mobile;
+  handoff `InReview` entregue ao `@qa` sem alterar epic state.
