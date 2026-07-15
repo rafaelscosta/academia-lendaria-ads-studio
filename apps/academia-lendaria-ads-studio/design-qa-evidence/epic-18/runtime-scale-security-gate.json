@@ -1,11 +1,18 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "storyId": "18.W3.1",
   "result": "PASS",
   "profile": "local",
-  "evaluatedHead": "e64ac6e79db839db6fab9100bfc81213ea039f8a",
+  "functionalHead": "8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0",
+  "functionalTree": "e28ba86599035873d9885a9ba5f67c92d5d12316",
+  "governanceHash": "eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458",
+  "commandManifestHash": "9f8ad2fd02eb2b15e26e0868eeb2e2b111c1875e97255e5c870fa15e073ca9eb",
   "branch": "wave/18-w3/story-18.W3.1",
   "governance": {
+    "canonicalRef": {
+      "config": "runtime-scale-gate.yaml",
+      "schema": "runtime-scale-gate.schema.json"
+    },
     "volumes": {
       "projects": 1005,
       "campaigns": 1005,
@@ -14,12 +21,92 @@
       "events": 10050
     },
     "budgets": {
-      "syntheticWorkloadMs": 2500,
-      "gateTotalMs": 1200000
+      "syntheticWorkloadMs": 250,
+      "gateTotalMs": 180000
     },
     "security": {
       "requireLocalSupabase": true,
       "requireRetentionRoundTrip": true
+    },
+    "boundaries": {
+      "hydration-1005": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 500,
+        "minResultCount": 1,
+        "minWorkUnits": 1005
+      },
+      "stream-fallback": {
+        "maxDurationMs": 15000,
+        "minOutputBytes": 500,
+        "minResultCount": 74,
+        "minWorkUnits": 2
+      },
+      "journal-recovery": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 51,
+        "minWorkUnits": 2
+      },
+      "retention-redaction": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 31,
+        "minWorkUnits": 3
+      },
+      "composition-lifecycle-observability": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 18,
+        "minWorkUnits": 4
+      },
+      "retention-down-forward": {
+        "maxDurationMs": 120000,
+        "minOutputBytes": 1000,
+        "minResultCount": 3,
+        "minWorkUnits": 6
+      },
+      "supabase-db-tests": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 500,
+        "minResultCount": 195,
+        "minWorkUnits": 10
+      },
+      "supabase-db-lint": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 50,
+        "minResultCount": 2,
+        "minWorkUnits": 2
+      },
+      "quality-suite": {
+        "maxDurationMs": 60000,
+        "minOutputBytes": 1000,
+        "minResultCount": 763,
+        "minWorkUnits": 86
+      },
+      "typecheck": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 100,
+        "minResultCount": 31,
+        "minWorkUnits": 41
+      },
+      "lint": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 50,
+        "minResultCount": 1,
+        "minWorkUnits": 1
+      },
+      "server-build": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 100,
+        "minResultCount": 1,
+        "minWorkUnits": 1
+      },
+      "client-build": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 500,
+        "minResultCount": 433,
+        "minWorkUnits": 433
+      }
     }
   },
   "synthetic": {
@@ -34,76 +121,119 @@
     "replayedEvents": 10050,
     "duplicateTerminalEffects": 0,
     "orphanArtifacts": 0,
-    "durationMs": 2
+    "durationMs": 3
   },
   "commands": [
     {
       "id": "hydration-1005",
       "status": "PASS",
-      "durationMs": 1624
+      "durationMs": 1436,
+      "outputBytes": 1388,
+      "resultCount": 1,
+      "workUnits": 1005
     },
     {
       "id": "stream-fallback",
       "status": "PASS",
-      "durationMs": 2186
+      "durationMs": 3240,
+      "outputBytes": 17185,
+      "resultCount": 74,
+      "workUnits": 2
     },
     {
       "id": "journal-recovery",
       "status": "PASS",
-      "durationMs": 1145
+      "durationMs": 4882,
+      "outputBytes": 445,
+      "resultCount": 51,
+      "workUnits": 2
     },
     {
       "id": "retention-redaction",
       "status": "PASS",
-      "durationMs": 722
+      "durationMs": 1052,
+      "outputBytes": 466,
+      "resultCount": 31,
+      "workUnits": 3
     },
     {
       "id": "composition-lifecycle-observability",
       "status": "PASS",
-      "durationMs": 1740
+      "durationMs": 2059,
+      "outputBytes": 1894,
+      "resultCount": 18,
+      "workUnits": 4
     },
     {
       "id": "retention-down-forward",
       "status": "PASS",
-      "durationMs": 29966
+      "durationMs": 72049,
+      "outputBytes": 24802,
+      "resultCount": 3,
+      "workUnits": 6
     },
     {
       "id": "supabase-db-tests",
       "status": "PASS",
-      "durationMs": 1384
+      "durationMs": 1836,
+      "outputBytes": 3651,
+      "resultCount": 195,
+      "workUnits": 10
     },
     {
       "id": "supabase-db-lint",
       "status": "PASS",
-      "durationMs": 92
+      "durationMs": 130,
+      "outputBytes": 329,
+      "resultCount": 2,
+      "workUnits": 2
     },
     {
       "id": "quality-suite",
       "status": "PASS",
-      "durationMs": 18991
+      "durationMs": 17007,
+      "outputBytes": 43929,
+      "resultCount": 764,
+      "workUnits": 86
     },
     {
       "id": "typecheck",
       "status": "PASS",
-      "durationMs": 7844
+      "durationMs": 9237,
+      "outputBytes": 801,
+      "resultCount": 31,
+      "workUnits": 41
     },
     {
       "id": "lint",
       "status": "PASS",
-      "durationMs": 6984
+      "durationMs": 7229,
+      "outputBytes": 55,
+      "resultCount": 1,
+      "workUnits": 1
     },
     {
       "id": "server-build",
       "status": "PASS",
-      "durationMs": 2945
+      "durationMs": 3287,
+      "outputBytes": 121,
+      "resultCount": 1,
+      "workUnits": 1
     },
     {
       "id": "client-build",
       "status": "PASS",
-      "durationMs": 2103
+      "durationMs": 3920,
+      "outputBytes": 3721,
+      "resultCount": 433,
+      "workUnits": 433
     }
   ],
-  "totalDurationMs": 77729,
+  "totalDurationMs": 127372,
+  "diffPrivacy": {
+    "result": "PASS",
+    "scannedAddedLines": 1242
+  },
   "evidence": "design-qa-evidence/epic-18/runtime-scale-security-gate.json",
   "payloadsRecorded": false,
   "deploymentPerformed": false,
