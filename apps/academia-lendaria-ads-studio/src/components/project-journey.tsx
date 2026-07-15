@@ -126,7 +126,12 @@ function SkillNode({
   const skill = skillCatalog.skills.find((candidate) => candidate.id === evaluation.skillId);
   const state = stateFor(evaluation);
   return (
-    <button type="button" className={`cms-skill-node is-${state} ${selected ? 'is-selected' : ''}`} onClick={onSelect}>
+    <button
+      type="button"
+      className={`cms-skill-node is-${state} ${selected ? 'is-selected' : ''}`}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
       <span className={`cms-state-dot is-${state}`} />
       <span className="cms-skill-node__copy">
         <strong>{skill?.title}</strong>
@@ -844,10 +849,10 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
           <h1 className="asx-page-head__title">Mapa do <em>trabalho</em></h1>
         </div>
         <div className="cms-segmented" aria-label="Visualização">
-          <button type="button" className={viewMode === 'flow' ? 'is-active' : ''} onClick={() => setViewMode('flow')} title="Fluxo" aria-label="Fluxo">
+          <button type="button" className={viewMode === 'flow' ? 'is-active' : ''} aria-pressed={viewMode === 'flow'} onClick={() => setViewMode('flow')} title="Fluxo" aria-label="Fluxo">
             <Icon name="network" size={15} />
           </button>
-          <button type="button" className={viewMode === 'grid' ? 'is-active' : ''} onClick={() => setViewMode('grid')} title="Grade" aria-label="Grade">
+          <button type="button" className={viewMode === 'grid' ? 'is-active' : ''} aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} title="Grade" aria-label="Grade">
             <Icon name="view-grid" size={15} />
           </button>
         </div>
@@ -860,7 +865,7 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
       <div className="cms-journey-toolbar">
         <label className="cms-search-control">
           <Icon name="search" size={14} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar skill" />
+          <input aria-label="Buscar skill" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar skill" />
         </label>
         <select className="al-input" value={phase} onChange={(event) => setPhase(event.target.value)} aria-label="Filtrar por fase">
           <option value="all">Todas as fases</option>
@@ -991,7 +996,7 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
               <span>Execução</span>
               <strong>{STATE_LABELS[latestRun.status] ?? latestRun.status}</strong>
               {latestLiveView && (latestRun.status === 'running' || latestRun.status === 'queued') ? (
-                <small className="cms-run-progress">
+                <small className="cms-run-progress" role="status" aria-label="Progresso da execução" aria-atomic="true">
                   {currentStepLabel(latestLiveView) ?? 'Preparando execução'}
                   {latestLiveView.attempt > 1 ? ` · tentativa #${latestLiveView.attempt}` : ''}
                 </small>
@@ -1081,7 +1086,7 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
             />
           ) : null}
 
-          {runtimeError ? <div className="cms-inline-error cms-runtime-error">{runtimeError}</div> : null}
+          {runtimeError ? <div className="cms-inline-error cms-runtime-error" role="alert">{runtimeError}</div> : null}
 
           {pendingQuestions.length === 0 ? <div className="cms-skill-detail__actions">
             {selectedEvaluation.action === 'fill_field' && !isExternalResearchSelected && !isVisualProductionSelected && !isBrandDesignSelected ? (

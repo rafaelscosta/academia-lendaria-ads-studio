@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Icon } from '@/lib/lendaria-ds';
 import type { ProjectArtifact } from '@/lib/project-domain';
 import type { ApprovalArtifactInput, ApprovalPlan, FileChangeType } from '@/lib/artifact-approval';
@@ -54,6 +54,20 @@ export function ArtifactApprovalReview({
 }: ArtifactApprovalReviewProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(artifacts[0]?.content ?? '');
+  const editActionsRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const restoreEditFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (editing) {
+      editorRef.current?.focus();
+      return;
+    }
+    if (restoreEditFocusRef.current) {
+      restoreEditFocusRef.current = false;
+      editActionsRef.current?.querySelector<HTMLButtonElement>('[data-review-edit]')?.focus();
+    }
+  }, [editing]);
 
   const warnings = [...(plan?.warnings ?? []), ...proposalWarnings];
   // Affected files: the accurate backend diff when present, else the proposal's
@@ -75,18 +89,28 @@ export function ArtifactApprovalReview({
     if (!onEdit || !artifacts[0]) return;
     const [first, ...rest] = artifacts;
     onEdit([{ ...first, content: draft }, ...rest]);
+    restoreEditFocusRef.current = true;
+    setEditing(false);
+  }
+
+  function closeEditor() {
+    restoreEditFocusRef.current = true;
     setEditing(false);
   }
 
   return (
-    <div className="cms-proposal-review" data-testid="artifact-approval-review">
+    <section className="cms-proposal-review" data-testid="artifact-approval-review" aria-labelledby="artifact-approval-title">
+      <h3 id="artifact-approval-title">Revisão de artefatos</h3>
       <strong>Proposta para revisão</strong>
       <p>{proposalSummary}</p>
 
       <div className="cms-approval-section">
-        <span className="cms-approval-label">
-          Arquivos afetados {planLoading ? '· carregando diff…' : ''}
-        </span>
+        <span className="cms-approval-label">Arquivos afetados</span>
+        {planLoading ? (
+          <span role="status" aria-label="Carregando diff de aprovação" className="cms-live-status">
+            Carregando diff…
+          </span>
+        ) : null}
         <ul className="cms-approval-files">
           {files.map((file) => (
             <li key={file.path} className="cms-approval-file">
@@ -146,19 +170,28 @@ export function ArtifactApprovalReview({
         <div className="cms-approval-edit">
           <label className="cms-operator-input">
             <span>Editar proposta (gera nova revisão)</span>
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
+            <textarea
+              ref={editorRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                closeEditor();
+              }}
+            />
           </label>
           <div>
             <Button size="sm" onClick={saveEdit} disabled={busy}>
               <Icon name="check" size={12} /> Salvar edição
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setEditing(false)} disabled={busy}>
+            <Button size="sm" variant="outline" onClick={closeEditor} disabled={busy}>
               Cancelar
             </Button>
           </div>
         </div>
       ) : (
-        <div>
+        <div ref={editActionsRef}>
           <Button size="sm" onClick={onApprove} disabled={busy}>
             <Icon name="check" size={12} /> Aprovar
           </Button>
@@ -167,6 +200,7 @@ export function ArtifactApprovalReview({
           </Button>
           {onEdit ? (
             <Button
+              data-review-edit
               size="sm"
               variant="outline"
               onClick={() => {
@@ -181,7 +215,7 @@ export function ArtifactApprovalReview({
         </div>
       )}
 
-      {error ? <span className="cms-approval-error">{error}</span> : null}
-    </div>
+      {error ? <span className="cms-approval-error" role="alert">{error}</span> : null}
+    </section>
   );
 }
