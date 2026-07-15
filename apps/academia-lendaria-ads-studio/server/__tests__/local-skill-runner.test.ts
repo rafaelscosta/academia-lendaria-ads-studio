@@ -963,7 +963,7 @@ describe('local skill runner endpoint', () => {
   it('propagates the AbortSignal to the Codex execution and cleans up (AC4)', async () => {
     const controller = new AbortController();
     const execute = vi.fn(({ signal }: { signal?: AbortSignal }) =>
-      new Promise<void>((_resolve, reject) => {
+      new Promise<string>((_resolve, reject) => {
         if (signal?.aborted) return reject(new LocalSkillRunAbortError());
         signal?.addEventListener('abort', () => reject(new LocalSkillRunAbortError()));
       }),
