@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_PROJECT_ID, DEMO_WORKSPACE_ID, useProjectStore } from '@/stores/project-store';
-import { skillCatalog } from '@/generated/skill-catalog';
+import {
+  publicSkillCatalog,
+  publicSkillContract,
+  skillCatalog,
+  skillReadinessContractRefs,
+} from '@/generated/skill-catalog';
 import type { SkillRun } from '@/lib/project-domain';
 import {
   ProjectWorkspaceActionsProvider,
@@ -42,6 +47,41 @@ import { ProjectJourney } from '@/components/project-journey';
 
 const SKILL_ID = 'offerbook';
 const SKILL_TITLE = skillCatalog.skills.find((skill) => skill.id === SKILL_ID)?.title ?? SKILL_ID;
+const SHA = 'a'.repeat(64);
+
+function journeyPayload(nextSkillId: string | null = 'avatar-funil') {
+  const rule = nextSkillId
+    ? (publicSkillCatalog.skills.find((skill) => skill.id === nextSkillId) ? nextSkillId : null)
+    : null;
+  return {
+    schemaVersion: 'project-journey-v1', readOnly: true,
+    contractRefs: JSON.parse(JSON.stringify({ ...publicSkillContract, ...skillReadinessContractRefs })),
+    decision: {
+      schemaVersion: 'skill-readiness-decision-v1',
+      state: rule ? 'available' : 'done',
+      nextSkill: rule ? { id: rule, command: `/${rule}`, state: 'available', priority: 1 } : null,
+      metRequirements: { fields: [], artifacts: [], paths: [] },
+      missingRequirements: { fields: [], artifacts: [], paths: [], recommended: [] },
+      evidence: {
+        projectBrief: { present: true, contract: 'project-brief-v1', status: 'active' },
+        artifactIndex: { present: true, contract: 'artifact-index-v1', total: 0, confirmed: 0, pendingConfirmation: 0 },
+      },
+      reason: 'fixture pública',
+    },
+    skills: publicSkillCatalog.skills.map((skill) => ({
+      skillId: skill.id, state: 'available', requirements: [],
+    })),
+    sourceHashes: {
+      projectBrief: SHA, artifactIndex: SHA,
+      catalog: publicSkillContract.catalogSha256,
+      rules: publicSkillContract.rulesSha256,
+    },
+  };
+}
+
+async function waitForPublicJourney() {
+  await screen.findByRole('heading', { name: /Mapa do/i });
+}
 
 /** Seed a durable run in the store with a backend jobId, as a reload would rehydrate. */
 function seedRun(status: 'running' | 'failed', jobId = 'job-1'): string {
@@ -58,11 +98,13 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     startSkillRun.mockClear();
     cancelSkillRun.mockClear();
     retrySkillRun.mockClear();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(journeyPayload('offerbook')), { status: 200 })));
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
   it('renders the journey map', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
     expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Carregando.*contrato público/i)).toBeInTheDocument();
@@ -76,31 +118,26 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
   });
 
   it('fails closed when the public decision has no nextSkill instead of selecting a local next action', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      schemaVersion: 'project-journey-v1', readOnly: true,
-      contractRefs: { schemaVersion: 'skill-readiness-contract-refs-v1' },
-      decision: { schemaVersion: 'skill-readiness-decision-v1', state: 'done', nextSkill: null },
-      skills: [], sourceHashes: {},
-    }), { status: 200 })));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(journeyPayload(null)), { status: 200 })));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
     expect(await screen.findByRole('status', { name: /Jornada indisponível/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
   });
 
   it('apresenta literalmente o snapshot público, incluindo nome, role e estado dos requisitos', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      schemaVersion: 'project-journey-v1', readOnly: true,
-      contractRefs: { schemaVersion: 'skill-readiness-contract-refs-v1' },
-      decision: { schemaVersion: 'skill-readiness-decision-v1', state: 'almost', nextSkill: { id: 'offerbook', command: '/offerbook', state: 'almost', priority: 5 } },
-      skills: [{
-        skillId: 'offerbook', state: 'almost', requirements: [
-          { name: 'project.slug', role: 'required_field', status: 'met', reason: 'required_field:met' },
-          { name: 'offer.name', role: 'required_field', status: 'missing', reason: 'required_field:missing' },
-          { name: 'Afiliado', role: 'scope', status: 'not_applicable', reason: 'contexto declarado' },
-        ],
-      }], sourceHashes: {},
-    }), { status: 200 })));
+    const payload = journeyPayload('offerbook');
+    payload.decision.state = 'almost';
+    payload.decision.nextSkill!.state = 'almost';
+    const offerbook = payload.skills.find((skill) => skill.skillId === 'offerbook')!;
+    offerbook.state = 'almost';
+    offerbook.requirements = [
+      { name: 'project.slug', role: 'required_field', status: 'met', reason: 'required_field:met' },
+      { name: 'offer.name', role: 'required_field', status: 'missing', reason: 'required_field:missing' },
+      { name: 'Afiliado', role: 'scope', status: 'not_applicable', reason: 'contexto declarado' },
+    ] as never;
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 })));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]!);
     expect(await screen.findByText('offer.name · required_field · missing')).toBeInTheDocument();
     expect(screen.getByText('project.slug · required_field · met')).toBeInTheDocument();
@@ -113,6 +150,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       skillRuns: state.skillRuns.filter((run) => run.skillId !== 'avatar-funil'),
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('avatar-funil')[0]);
 
     expect(screen.getByRole('group', { name: 'Modo da pesquisa' })).toBeInTheDocument();
@@ -145,6 +183,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       skillRuns: state.skillRuns.filter((run) => run.skillId !== 'avatar-funil'),
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('avatar-funil')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Material colado' }));
     fireEvent.click(screen.getByRole('button', { name: /Executar skill|Gerar proposta|Executar etapa guiada/i }));
@@ -165,6 +204,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       },
     });
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('avatar-funil')[0]);
     fireEvent.change(screen.getByLabelText('Confirma o recorte do avatar?'), { target: { value: 'Confirmo.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar com respostas' }));
@@ -184,6 +224,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       skillRuns: state.skillRuns.filter((run) => run.skillId !== 'design-md'),
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('design-md')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'URL pública' }));
     fireEvent.change(screen.getByLabelText('URL pública da marca'), { target: { value: 'https://marca.example/identidade' } });
@@ -205,6 +246,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       skillRuns: state.skillRuns.filter((run) => run.skillId !== 'design-md'),
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('design-md')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Moodboard' }));
     const files = Array.from({ length: 6 }, (_, index) => new File(
@@ -238,6 +280,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
       skillRuns: state.skillRuns.filter((run) => run.skillId !== 'criativos-funil'),
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText('criativos-funil')[0]!);
 
     expect(screen.getByLabelText('Configuração da produção visual')).toBeInTheDocument();
@@ -313,6 +356,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
   it('shows a Cancelar control and persists the confirmed cancellation (AC4)', async () => {
     const runId = seedRun('running', 'job-active');
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     // Select the seeded skill so its run surfaces in the detail panel.
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
     const cancelButton = screen.getByRole('button', { name: /Cancelar/i });
@@ -323,18 +367,20 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     });
   });
 
-  it('shows a Repetir control for a failed run and calls retry on click (AC4)', () => {
+  it('shows a Repetir control for a failed run and calls retry on click (AC4)', async () => {
     seedRun('failed', 'job-failed');
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
     const retryButton = screen.getByRole('button', { name: /Repetir/i });
     fireEvent.click(retryButton);
     expect(retrySkillRun).toHaveBeenCalledWith('job-failed');
   });
 
-  it('does not issue overlapping retry POSTs on a double-click (in-flight guard, QA-W2B1-01)', () => {
+  it('does not issue overlapping retry POSTs on a double-click (in-flight guard, QA-W2B1-01)', async () => {
     seedRun('failed', 'job-guard');
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
     const retryButton = screen.getByRole('button', { name: /Repetir/i });
     // Dois cliques na mesma janela síncrona: o guard duro deixa passar só um POST.
@@ -351,6 +397,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     act(() => {
       useProjectStore.getState().updateSkillRun(runId, { status: 'cancelled' });
     });
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
     fireEvent.click(screen.getByRole('button', { name: /Repetir/i }));
 
@@ -397,7 +444,10 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
     startSkillRun.mockClear();
     cancelSkillRun.mockClear();
     retrySkillRun.mockClear();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(journeyPayload('offerbook')), { status: 200 })));
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('reata pelo jobId e persiste a transição terminal pelo repository (ações do workspace)', () => {
     const runId = seedRun('running', 'job-real');
@@ -437,6 +487,7 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
         <ProjectJourney projectId={DEMO_PROJECT_ID} />
       </ProjectWorkspaceActionsProvider>,
     );
+    await waitForPublicJourney();
     fireEvent.click(screen.getByRole('button', { name: /Executar etapa guiada|Executar skill/i }));
 
     // 202 primeiro (jobId durável), depois o pointer via repository carregando o jobId.
@@ -475,6 +526,7 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
         <ProjectJourney projectId={DEMO_PROJECT_ID} />
       </ProjectWorkspaceActionsProvider>,
     );
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
     fireEvent.change(screen.getByLabelText('Qual é a oferta principal?'), { target: { value: 'Cohort de Marketing' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continuar com respostas' }));
@@ -502,7 +554,7 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
     expect(screen.queryByText('Cancelada')).not.toBeInTheDocument();
   });
 
-  it('mantém a continuação ativa visível mesmo quando o checkpoint supersedido recebe updatedAt mais novo', () => {
+  it('mantém a continuação ativa visível mesmo quando o checkpoint supersedido recebe updatedAt mais novo', async () => {
     const store = useProjectStore.getState();
     const parentRunId = store.startSkillRun(DEMO_PROJECT_ID, SKILL_ID, { jobId: 'job-parent' });
     store.updateSkillRun(parentRunId, { status: 'cancelled' });
@@ -514,6 +566,7 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
     store.updateSkillRun(parentRunId, { status: 'cancelled', error: `Continuação registrada no run ${continuationRunId}.` });
 
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]);
 
     expect(screen.getByText('Em execução')).toBeInTheDocument();

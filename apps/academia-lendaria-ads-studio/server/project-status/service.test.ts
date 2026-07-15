@@ -58,6 +58,7 @@ describe('project status read-only service', () => {
       },
     })
     const first = await service.read('p1')
+    await writeFile(join(projectsRoot, 'cliente-x', 'avatar.md'), '# Avatar externo\n')
     artifacts = [{ artifactType: 'avatar', path: 'avatar.md', verification: 'confirmed' }]
     const refreshed = await service.read('p1')
     expect(first.skills.find((skill) => skill.skillId === 'avatar-funil')?.state).not.toBe('done')

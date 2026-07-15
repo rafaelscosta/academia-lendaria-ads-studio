@@ -6,9 +6,11 @@ import {
   createReadinessContractRefs,
   decideNextSkill,
   evaluatePublicSkills,
+  type PublicArtifactIndex,
   type PublicSkillCatalog,
   type PublicSkillUnlockRules,
 } from './status.js'
+import { decideNextSkill as decidePinnedNextSkill } from './public-skill-readiness.mjs'
 
 const catalog = {
   schemaVersion: '1.0.0',
@@ -47,8 +49,10 @@ const brief = {
   data: { schemaVersion: '0.1.0', project: { slug: 'cliente-sintetico' }, offer: {} },
 } as const
 
-const emptyIndex = {
+const emptyIndex: PublicArtifactIndex = {
   schemaVersion: 'artifact-index-v1',
+  project: { slug: 'cliente-sintetico' },
+  rules: { schemaVersion: '0.1.0', confirmationRequiredByDefault: true },
   entries: [],
   summary: { total: 0, confirmed: 0, pendingConfirmation: 0 },
 }
@@ -132,6 +136,23 @@ describe('public project-journey contract', () => {
       rules, contractRefs: refs, evaluatedSkills: [...evaluations, evaluations[0]!],
       projectBrief: brief, artifactIndex: emptyIndex,
     })).toThrowError(expect.objectContaining({ code: 'INVALID_SKILL_EVALUATION' }))
+  })
+
+  it('retorna o mesmo código fail-closed do módulo público vendorizado para entrada adversarial idêntica', () => {
+    const refs = createReadinessContractRefs(rules)
+    const adversarial = {
+      rules,
+      contractRefs: { ...refs, privateFallback: true },
+      evaluatedSkills: evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex }),
+      projectBrief: brief,
+      artifactIndex: emptyIndex,
+    }
+    const errorCode = (run: () => unknown) => {
+      try { run() } catch (error) { return (error as { code?: unknown }).code }
+      return 'accepted'
+    }
+    expect(errorCode(() => decideNextSkill(adversarial as never))).toBe('INVALID_CONTRACT_REFS')
+    expect(errorCode(() => decidePinnedNextSkill(adversarial))).toBe('INVALID_CONTRACT_REFS')
   })
 
   it('valida o ArtifactIndex público completo, o slug e a proveniência glob antes de calcular', () => {

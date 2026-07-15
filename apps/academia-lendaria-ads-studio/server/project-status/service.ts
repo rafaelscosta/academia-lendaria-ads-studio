@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { lstat, readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { lstat, readFile, realpath } from 'node:fs/promises'
+import { relative, resolve } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   PUBLIC_PROJECT_JOURNEY_CONTRACT,
@@ -10,6 +10,7 @@ import {
   type PublicProjectBrief,
   type PublicSkillCatalog,
   type PublicSkillUnlockRules,
+  matchesArtifactGlob,
 } from './status.js'
 
 export interface ProjectStatusArtifact {
@@ -37,7 +38,7 @@ export interface ProjectStatusResult extends ProjectJourneySnapshot {
 export interface ProjectStatusService { read(projectId: string): Promise<ProjectStatusResult> }
 
 export class ProjectStatusError extends Error {
-  readonly code: 'project-not-found' | 'project-brief-not-found' | 'invalid-project-slug' | 'symlink-rejected' | 'public-contract-mismatch'
+  readonly code: 'project-not-found' | 'project-brief-not-found' | 'invalid-project-slug' | 'symlink-rejected' | 'public-contract-mismatch' | 'invalid-artifact-index'
 
   constructor(code: ProjectStatusError['code'], message: string) {
     super(message)
@@ -72,18 +73,61 @@ async function loadPublicContracts(repoRoot: string): Promise<{ catalog: PublicS
   return { catalog, rules }
 }
 
-function artifactIndexFor(artifacts: ProjectStatusArtifact[]): PublicArtifactIndex {
+async function artifactIndexFor(input: {
+  projectSlug: string
+  projectRoot: string
+  artifacts: ProjectStatusArtifact[]
+  rules: PublicSkillUnlockRules
+}): Promise<PublicArtifactIndex> {
+  const canonicalRoot = await realpath(input.projectRoot).catch(() => null)
+  if (!canonicalRoot) throw new ProjectStatusError('invalid-artifact-index', 'A raiz dos artefatos não existe ou não pode ser resolvida.')
   const byPath = new Map<string, PublicArtifactIndex['entries'][number]>()
-  for (const artifact of artifacts) {
-    if (!artifact.artifactType || !artifact.path) continue
+  for (const artifact of input.artifacts) {
+    if (!artifact.artifactType || !artifact.path) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não possui tipo ou path público.')
+    }
+    const declaredPatterns = input.rules.artifactGlobs[artifact.artifactType]
+    const patterns = declaredPatterns?.filter((pattern) => matchesArtifactGlob(artifact.path, pattern)) ?? []
+    if (patterns.length === 0) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não corresponde aos globs da release pública.')
+    }
+    const candidate = resolve(canonicalRoot, artifact.path)
+    const canonicalFile = await realpath(candidate).catch(() => null)
+    const confined = canonicalFile ? relative(canonicalRoot, canonicalFile) : '..'
+    if (!canonicalFile || confined === '..' || confined.startsWith('../') || resolve(canonicalRoot, confined) !== canonicalFile) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
+    }
+    const info = await lstat(canonicalFile)
+    if (!info.isFile()) throw new ProjectStatusError('invalid-artifact-index', 'Uma entrada do ArtifactIndex não é arquivo regular.')
+    const bytes = await readFile(canonicalFile)
     const confirmationStatus = artifact.verification === 'confirmed' ? 'confirmed' as const : 'pending_confirmation' as const
-    const key = `${artifact.artifactType}\u0000${artifact.path}`
-    const previous = byPath.get(key)
-    if (!previous || confirmationStatus === 'confirmed') byPath.set(key, { artifactType: artifact.artifactType, path: artifact.path, confirmationStatus })
+    const entry: PublicArtifactIndex['entries'][number] = {
+      artifactType: artifact.artifactType,
+      path: artifact.path,
+      sha256: hash(bytes),
+      sizeBytes: bytes.byteLength,
+      origin: { kind: 'declared_glob', rule: `artifactGlobs.${artifact.artifactType}`, patterns: [...patterns].sort() },
+      confirmationStatus,
+      satisfiesCriticalRequirement: confirmationStatus === 'confirmed',
+    }
+    const previous = byPath.get(artifact.path)
+    if (previous && previous.artifactType !== artifact.artifactType) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um path corresponde a mais de um tipo de artefato.')
+    }
+    if (!previous || confirmationStatus === 'confirmed') byPath.set(artifact.path, entry)
   }
   const entries = [...byPath.values()].sort((left, right) => left.path.localeCompare(right.path) || left.artifactType.localeCompare(right.artifactType))
   const confirmed = entries.filter((entry) => entry.confirmationStatus === 'confirmed').length
-  return { schemaVersion: 'artifact-index-v1', entries, summary: { total: entries.length, confirmed, pendingConfirmation: entries.length - confirmed } }
+  return {
+    schemaVersion: 'artifact-index-v1',
+    project: { slug: input.projectSlug },
+    rules: {
+      schemaVersion: '0.1.0',
+      confirmationRequiredByDefault: input.rules.artifactIndex.confirmationRequiredByDefault,
+    },
+    entries,
+    summary: { total: entries.length, confirmed, pendingConfirmation: entries.length - confirmed },
+  }
 }
 
 export function createProjectStatusService(input: { store: ProjectStatusStore; projectsRoot: string; repoRoot?: string }): ProjectStatusService {
@@ -92,7 +136,8 @@ export function createProjectStatusService(input: { store: ProjectStatusStore; p
       const project = await input.store.getProject(projectId)
       if (!project) throw new ProjectStatusError('project-not-found', 'Projeto não encontrado.')
       assertSafeSlug(project.slug)
-      const rootStats = await lstat(resolve(input.projectsRoot, project.slug)).catch(() => null)
+      const projectRoot = resolve(input.projectsRoot, project.slug)
+      const rootStats = await lstat(projectRoot).catch(() => null)
       if (rootStats?.isSymbolicLink()) throw new ProjectStatusError('symlink-rejected', 'A raiz do projeto não pode ser um symlink.')
       const [contracts, projectBrief, artifacts] = await Promise.all([
         loadPublicContracts(input.repoRoot ?? resolve(input.projectsRoot, '..')),
@@ -100,7 +145,12 @@ export function createProjectStatusService(input: { store: ProjectStatusStore; p
         input.store.listArtifacts(project.id),
       ])
       if (!projectBrief) throw new ProjectStatusError('project-brief-not-found', 'O projeto não possui ProjectBrief ativo no contrato v1.')
-      const artifactIndex = artifactIndexFor(artifacts)
+      const artifactIndex = await artifactIndexFor({
+        projectSlug: project.slug,
+        projectRoot,
+        artifacts,
+        rules: contracts.rules,
+      })
       const snapshot = createProjectJourneySnapshot({
         projectSlug: project.slug,
         catalog: contracts.catalog,

@@ -1,3 +1,8 @@
+import {
+  SkillReadinessError as PinnedSkillReadinessError,
+  decideNextSkill as decidePinnedNextSkill,
+} from './public-skill-readiness.mjs'
+
 export type PublicReadinessState = 'available' | 'recommended' | 'almost' | 'blocked' | 'not_applicable' | 'done'
 
 export interface PublicSkillCatalog {
@@ -38,11 +43,17 @@ export interface PublicProjectBrief {
 export interface PublicArtifactIndexEntry {
   artifactType: string
   path: string
+  sha256: string
+  sizeBytes: number
+  origin: { kind: 'declared_glob'; rule: string; patterns: string[] }
   confirmationStatus: 'confirmed' | 'pending_confirmation'
+  satisfiesCriticalRequirement: boolean
 }
 
 export interface PublicArtifactIndex {
-  schemaVersion: string
+  schemaVersion: 'artifact-index-v1'
+  project: { slug: string }
+  rules: { schemaVersion: '0.1.0'; confirmationRequiredByDefault: boolean }
   entries: PublicArtifactIndexEntry[]
   summary: { total: number; confirmed: number; pendingConfirmation: number }
 }
@@ -104,24 +115,87 @@ export class ProjectJourneyError extends Error {
 }
 
 const PUBLIC_STATES: PublicReadinessState[] = ['available', 'recommended', 'almost', 'blocked', 'not_applicable', 'done']
-const SELECTABLE_STATES = new Set<PublicReadinessState>(['available', 'recommended', 'almost', 'blocked'])
 // Explicitly reject C0/C1 controls in public artifact paths.
 // eslint-disable-next-line no-control-regex
 const SAFE_PATH = /^(?!\/)(?![A-Za-z]:[\\/])(?!.*\\)(?!.*(?:^|\/)\.\.?(?:\/|$))[^\u0000-\u001f\u007f-\u009f]+$/u
+const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const SAFE_TYPE = /^[A-Za-z][A-Za-z0-9]*$/
 const SENSITIVE_TOKENS = new Set([
   'credential', 'credentials', 'credencial', 'credenciais', 'env', 'password', 'passwords',
   'private', 'privado', 'secret', 'secrets', 'segredo', 'segredos', 'senha', 'senhas',
   'token', 'tokens',
 ])
+const SENSITIVE_PATTERNS = [
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/,
+  /\bsk-(?:live-|test-|proj-)?[A-Za-z0-9_-]{20,}\b/,
+  /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/i,
+  /\bglpat-[A-Za-z0-9_-]{20,}\b/i,
+  /\bnpm_[A-Za-z0-9]{30,}\b/i,
+  /\bpypi-[A-Za-z0-9_-]{20,}\b/i,
+  /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/i,
+  /\bAIza[A-Za-z0-9_-]{30,}\b/,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b/,
+]
 
 function fail(code: string, message: string): never { throw new ProjectJourneyError(code, message) }
 function isRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value) }
 function sorted(values: readonly string[]): string[] { return [...new Set(values)].sort((a, b) => a.localeCompare(b)) }
 function sameSet(left: Iterable<string>, right: Iterable<string>): boolean { return JSON.stringify(sorted([...left])) === JSON.stringify(sorted([...right])) }
 function safeList(value: unknown): value is string[] { return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0) && new Set(value).size === value.length }
+function exactKeys(value: unknown, expected: readonly string[]): boolean {
+  return isRecord(value) && Object.keys(value).sort().join('|') === [...expected].sort().join('|')
+}
 function safePath(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 512 && SAFE_PATH.test(value)
     && value.split('/').every((segment) => segment.length > 0 && !segment.toLowerCase().split(/[._-]+/).some((token) => SENSITIVE_TOKENS.has(token)))
+}
+function assertSafeReference(value: string): void {
+  if (SENSITIVE_PATTERNS.some((pattern) => pattern.test(value))) fail('INVALID_ARTIFACT_INDEX', 'Um path de artefato contém uma assinatura sensível.')
+}
+function matchArtifactSegment(value: string, pattern: string): boolean {
+  if (value.includes('/') || pattern.includes('/')) return false
+  let previous = Array(pattern.length + 1).fill(false) as boolean[]
+  previous[0] = true
+  for (let patternIndex = 1; patternIndex <= pattern.length; patternIndex += 1) {
+    if (pattern[patternIndex - 1] === '*') previous[patternIndex] = previous[patternIndex - 1]!
+  }
+  for (let valueIndex = 1; valueIndex <= value.length; valueIndex += 1) {
+    const current = Array(pattern.length + 1).fill(false) as boolean[]
+    for (let patternIndex = 1; patternIndex <= pattern.length; patternIndex += 1) {
+      const token = pattern[patternIndex - 1]
+      if (token === '*') current[patternIndex] = current[patternIndex - 1]! || previous[patternIndex]!
+      else if (token === '?' || token === value[valueIndex - 1]) current[patternIndex] = previous[patternIndex - 1]!
+    }
+    previous = current
+  }
+  return previous[pattern.length]!
+}
+export function matchesArtifactGlob(relativePath: string, pattern: string): boolean {
+  if (!safePath(relativePath) || !safePath(pattern)
+    || pattern.split('/').at(-1) === '**'
+    || pattern.split('/').some((part) => part === '**' ? false : part.includes('**'))) return false
+  const valueSegments = relativePath.split('/')
+  const patternSegments = pattern.split('/')
+  const memo = new Map<string, boolean>()
+  const matches = (valueIndex: number, patternIndex: number): boolean => {
+    const key = `${valueIndex}:${patternIndex}`
+    const known = memo.get(key)
+    if (known != null) return known
+    let result: boolean
+    if (patternIndex === patternSegments.length) result = valueIndex === valueSegments.length
+    else if (patternSegments[patternIndex] === '**') {
+      result = matches(valueIndex, patternIndex + 1)
+        || (valueIndex < valueSegments.length && matches(valueIndex + 1, patternIndex))
+    } else {
+      result = valueIndex < valueSegments.length
+        && matchArtifactSegment(valueSegments[valueIndex]!, patternSegments[patternIndex]!)
+        && matches(valueIndex + 1, patternIndex + 1)
+    }
+    memo.set(key, result)
+    return result
+  }
+  return matches(0, 0)
 }
 function getPath(document: Record<string, unknown>, dottedPath: string): unknown {
   return dottedPath.split('.').reduce<unknown>((value, key) => isRecord(value) ? value[key] : undefined, document)
@@ -173,33 +247,62 @@ export function createReadinessContractRefs(rules: PublicSkillUnlockRules): Read
   }
 }
 
-function validateEvidence(projectBrief: PublicProjectBrief | null, artifactIndex: PublicArtifactIndex | null, refs: ReadinessContractRefs): void {
+function validateEvidence(
+  projectBrief: PublicProjectBrief | null,
+  artifactIndex: PublicArtifactIndex | null,
+  refs: ReadinessContractRefs,
+  rules?: PublicSkillUnlockRules,
+  projectSlug?: string,
+): void {
   if (projectBrief && (projectBrief.schemaVersion !== '1.0.0' || !['draft', 'active', 'superseded'].includes(projectBrief.status) || !isRecord(projectBrief.data))) {
     fail('INVALID_PROJECT_BRIEF_VERSION', 'O ProjectBrief está ausente, malformado ou em versão não suportada.')
   }
   if (!artifactIndex) return
-  if (artifactIndex.schemaVersion !== 'artifact-index-v1' || !Array.isArray(artifactIndex.entries) || !isRecord(artifactIndex.summary)) {
-    fail('INVALID_ARTIFACT_INDEX_VERSION', 'O ArtifactIndex está ausente, malformado ou em versão não suportada.')
+  if (!rules
+    || !exactKeys(artifactIndex, ['schemaVersion', 'project', 'rules', 'entries', 'summary'])
+    || artifactIndex.schemaVersion !== 'artifact-index-v1'
+    || !exactKeys(artifactIndex.project, ['slug']) || !SAFE_SLUG.test(artifactIndex.project.slug)
+    || (projectSlug != null && artifactIndex.project.slug !== projectSlug)
+    || !exactKeys(artifactIndex.rules, ['schemaVersion', 'confirmationRequiredByDefault'])
+    || artifactIndex.rules.schemaVersion !== rules.schemaVersion
+    || artifactIndex.rules.confirmationRequiredByDefault !== rules.artifactIndex.confirmationRequiredByDefault
+    || !Array.isArray(artifactIndex.entries)
+    || !exactKeys(artifactIndex.summary, ['total', 'confirmed', 'pendingConfirmation'])) {
+    fail('INVALID_ARTIFACT_INDEX', 'O ArtifactIndex não corresponde ao contrato v1 ou pertence a outro projeto.')
+  }
+  const paths = new Set<string>()
+  for (const entry of artifactIndex.entries) {
+    const patterns = rules.artifactGlobs[entry.artifactType]
+    if (!exactKeys(entry, ['artifactType', 'path', 'sha256', 'sizeBytes', 'origin', 'confirmationStatus', 'satisfiesCriticalRequirement'])
+      || !SAFE_TYPE.test(entry.artifactType) || !refs.artifactTypes.includes(entry.artifactType)
+      || !safePath(entry.path) || !/^[a-f0-9]{64}$/.test(entry.sha256)
+      || !Number.isSafeInteger(entry.sizeBytes) || entry.sizeBytes < 0
+      || !exactKeys(entry.origin, ['kind', 'rule', 'patterns']) || entry.origin.kind !== 'declared_glob'
+      || entry.origin.rule !== `artifactGlobs.${entry.artifactType}`
+      || !Array.isArray(entry.origin.patterns) || entry.origin.patterns.length === 0
+      || !patterns || !entry.origin.patterns.every((pattern) => patterns.includes(pattern) && matchesArtifactGlob(entry.path, pattern))
+      || !['confirmed', 'pending_confirmation'].includes(entry.confirmationStatus)
+      || entry.satisfiesCriticalRequirement !== (entry.confirmationStatus === 'confirmed')
+      || paths.has(entry.path)) {
+      fail('INVALID_ARTIFACT_INDEX', 'Uma entrada do ArtifactIndex é inválida ou não corresponde à proveniência pública.')
+    }
+    for (const reference of [entry.artifactType, entry.path, entry.origin.kind, entry.origin.rule, ...entry.origin.patterns]) assertSafeReference(reference)
+    paths.add(entry.path)
   }
   const confirmed = artifactIndex.entries.filter((entry) => entry.confirmationStatus === 'confirmed').length
   if (artifactIndex.summary.total !== artifactIndex.entries.length || artifactIndex.summary.confirmed !== confirmed
     || artifactIndex.summary.pendingConfirmation !== artifactIndex.entries.length - confirmed) {
     fail('INVALID_ARTIFACT_INDEX', 'O resumo do ArtifactIndex é inconsistente.')
   }
-  for (const entry of artifactIndex.entries) {
-    if (!refs.artifactTypes.includes(entry.artifactType) || !safePath(entry.path)
-      || !['confirmed', 'pending_confirmation'].includes(entry.confirmationStatus)) {
-      fail('INVALID_ARTIFACT_INDEX', 'Uma entrada do ArtifactIndex não corresponde às categorias públicas.')
-    }
-  }
 }
 
 export function evaluatePublicSkills(input: {
-  catalog: PublicSkillCatalog; rules: PublicSkillUnlockRules; projectBrief: PublicProjectBrief | null; artifactIndex: PublicArtifactIndex | null
+  catalog: PublicSkillCatalog; rules: PublicSkillUnlockRules; projectBrief: PublicProjectBrief | null;
+  artifactIndex: PublicArtifactIndex | null; projectSlug?: string
 }): PublicSkillEvaluation[] {
   validateInputs(input.catalog, input.rules)
   const refs = createReadinessContractRefs(input.rules)
-  validateEvidence(input.projectBrief, input.artifactIndex, refs)
+  validateEvidence(input.projectBrief, input.artifactIndex, refs, input.rules, input.projectSlug)
   const data = input.projectBrief?.data ?? {}
   const artifacts = new Set(input.artifactIndex?.entries.filter((entry) => entry.confirmationStatus === 'confirmed').map((entry) => entry.artifactType) ?? [])
   const conditionMatches = (condition: PublicCondition) => {
@@ -235,63 +338,15 @@ export function evaluatePublicSkills(input: {
   })
 }
 
-function validateEvaluations(rules: PublicSkillUnlockRules, refs: ReadinessContractRefs, evaluations: PublicSkillEvaluation[]): void {
-  if (!Array.isArray(evaluations) || !sameSet(evaluations.map((item) => item.skillId), Object.keys(rules.skills))) fail('INVALID_SKILL_EVALUATION', 'A avaliação pública diverge das regras.')
-  for (const item of evaluations) {
-    if (!PUBLIC_STATES.includes(item.state)) fail('INVALID_SKILL_STATE', `A skill ${item.skillId} retornou estado desconhecido.`)
-    const declared = refs.skills[item.skillId]
-    if (!declared) fail('INVALID_SKILL_EVALUATION', 'A avaliação contém skill desconhecida.')
-    const subsets: Array<[string[], string[]]> = [
-      [item.missingFields, declared.requiredFields], [item.missingArtifacts, declared.requiredArtifacts],
-      [item.missingAnyOf, declared.anyOfLabels], [item.metAnyOf, declared.anyOfLabels], [item.recommendedMissing, declared.recommended],
-    ]
-    if (subsets.some(([values, allowed]) => !safeList(values) || values.some((value) => !allowed.includes(value)))) {
-      fail('UNDECLARED_REQUIREMENT_REFERENCE', `A avaliação de ${item.skillId} contém referência não declarada.`)
-    }
-  }
-}
-
 export function decideNextSkill(input: {
   rules: PublicSkillUnlockRules; contractRefs: ReadinessContractRefs; evaluatedSkills: PublicSkillEvaluation[];
   projectBrief: PublicProjectBrief | null; artifactIndex: PublicArtifactIndex | null
 }): PublicReadinessDecision {
-  validateInputs({ schemaVersion: '1.0.0', skills: Object.keys(input.rules.skills).map((id, order) => ({ id, order })) }, input.rules)
-  if (input.contractRefs.schemaVersion !== 'skill-readiness-contract-refs-v1'
-    || input.contractRefs.rulesSchemaVersion !== '0.1.0' || input.contractRefs.projectBriefSchemaVersion !== '1.0.0'
-    || input.contractRefs.artifactIndexSchemaVersion !== 'artifact-index-v1'
-    || !sameSet(Object.keys(input.contractRefs.skills), Object.keys(input.rules.skills))) fail('INVALID_CONTRACT_REFS', 'As referências públicas estão ausentes ou divergentes.')
-  validateEvidence(input.projectBrief, input.artifactIndex, input.contractRefs)
-  validateEvaluations(input.rules, input.contractRefs, input.evaluatedSkills)
-  const selected = input.evaluatedSkills
-    .filter((item) => input.rules.skills[item.skillId]!.recommendationEligible && SELECTABLE_STATES.has(item.state))
-    .map((item) => ({ item, rule: input.rules.skills[item.skillId]! }))
-    .sort((left, right) => left.rule.priority - right.rule.priority || left.item.skillId.localeCompare(right.item.skillId))[0]
-  const metRequirements = selected ? {
-    fields: sorted((selected.rule.requiredFields ?? []).filter((field) => !selected.item.missingFields.includes(field))),
-    artifacts: sorted((selected.rule.requiredArtifacts ?? []).filter((artifact) => !selected.item.missingArtifacts.includes(artifact))),
-    paths: sorted(selected.item.metAnyOf),
-  } : { fields: [], artifacts: [], paths: [] }
-  const missingRequirements = selected ? {
-    fields: sorted(selected.item.missingFields), artifacts: sorted(selected.item.missingArtifacts),
-    paths: sorted(selected.item.missingAnyOf), recommended: sorted(selected.item.recommendedMissing),
-  } : { fields: [], artifacts: [], paths: [], recommended: [] }
-  const eligibleStates = input.evaluatedSkills.filter((item) => input.rules.skills[item.skillId]!.recommendationEligible).map((item) => item.state)
-  const terminalState: PublicReadinessState = eligibleStates.includes('blocked') ? 'blocked'
-    : eligibleStates.includes('done') ? 'done'
-      : eligibleStates.length && eligibleStates.every((state) => state === 'not_applicable') ? 'not_applicable' : 'done'
-  const hardMissing = missingRequirements.fields.length + missingRequirements.artifacts.length + missingRequirements.paths.length
-  const reason = selected
-    ? `Próxima skill: ${selected.rule.command} (estado ${selected.item.state}, prioridade ${selected.rule.priority}). ${hardMissing > 0 ? `Faltam ${hardMissing} requisitos obrigatórios declarados; abra o detalhe para resolvê-los.` : missingRequirements.recommended.length ? `Requisitos obrigatórios atendidos; ${missingRequirements.recommended.length} recomendações de qualidade seguem pendentes.` : 'Todos os requisitos declarados estão atendidos.'}`
-    : 'Nenhuma próxima skill elegível: a rota está concluída, não aplicável ou bloqueada pelas regras declaradas.'
-  return {
-    schemaVersion: 'skill-readiness-decision-v1', state: selected?.item.state ?? terminalState,
-    nextSkill: selected ? { id: selected.item.skillId, command: selected.rule.command, state: selected.item.state, priority: selected.rule.priority } : null,
-    metRequirements, missingRequirements,
-    evidence: {
-      projectBrief: { present: input.projectBrief != null, contract: input.projectBrief ? 'project-brief-v1' : 'none', status: input.projectBrief?.status ?? 'not_present' },
-      artifactIndex: { present: input.artifactIndex != null, contract: input.artifactIndex ? 'artifact-index-v1' : 'none', total: input.artifactIndex?.summary.total ?? 0, confirmed: input.artifactIndex?.summary.confirmed ?? 0, pendingConfirmation: input.artifactIndex?.summary.pendingConfirmation ?? 0 },
-    },
-    reason,
+  try {
+    return decidePinnedNextSkill(input) as PublicReadinessDecision
+  } catch (error) {
+    if (error instanceof PinnedSkillReadinessError) throw new ProjectJourneyError(error.code, error.message)
+    throw error
   }
 }
 
@@ -308,7 +363,6 @@ export function createProjectJourneySnapshot(input: {
   projectBrief: PublicProjectBrief | null; artifactIndex: PublicArtifactIndex | null;
   contract: typeof PUBLIC_PROJECT_JOURNEY_CONTRACT
 }): ProjectJourneySnapshot {
-  void input.projectSlug
   validatePinnedContract(input.contract)
   validateInputs(input.catalog, input.rules)
   const refs = createReadinessContractRefs(input.rules)

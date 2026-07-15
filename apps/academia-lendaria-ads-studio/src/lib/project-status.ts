@@ -11,8 +11,16 @@ export interface ProjectStatusView {
     rulesVersion: '0.1.0';
     rulesSha256: string;
     schemaVersion: 'skill-readiness-contract-refs-v1';
+    rulesSchemaVersion: '0.1.0';
     projectBriefSchemaVersion: '1.0.0';
     artifactIndexSchemaVersion: 'artifact-index-v1';
+    artifactTypes: string[];
+    skills: Record<string, {
+      requiredFields: string[];
+      requiredArtifacts: string[];
+      anyOfLabels: string[];
+      recommended: string[];
+    }>;
   };
   decision: {
     schemaVersion: 'skill-readiness-decision-v1';
@@ -21,6 +29,10 @@ export interface ProjectStatusView {
     reason: string;
     metRequirements: { fields: string[]; artifacts: string[]; paths: string[] };
     missingRequirements: { fields: string[]; artifacts: string[]; paths: string[]; recommended: string[] };
+    evidence: {
+      projectBrief: { present: boolean; contract: 'project-brief-v1' | 'none'; status: string };
+      artifactIndex: { present: boolean; contract: 'artifact-index-v1' | 'none'; total: number; confirmed: number; pendingConfirmation: number };
+    };
   };
   skills: Array<{
     skillId: string;
@@ -46,24 +58,145 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+const PINNED = {
+  publicRelease: 'cohort-de-marketing@ff1e014',
+  catalogVersion: '1.0.0',
+  catalogSha256: 'f1c0818e5a858567a9ecf73be8c0ec56211d66fb257b764587d23396c24b38e2',
+  rulesVersion: '0.1.0',
+  rulesSha256: 'c74d592979332212a639385058f52eb8327e3b4495bff352d61ed7845346e75c',
+} as const;
+const STATES = new Set<ProjectJourneyState>(['available', 'recommended', 'almost', 'blocked', 'not_applicable', 'done']);
+const ROLES = new Set<ProjectJourneyRequirementRole>(['required_field', 'required_artifact', 'alternative', 'recommended_field', 'recommended_artifact', 'scope']);
+const STATUSES = new Set(['met', 'missing', 'not_applicable']);
+const SHA256 = /^[a-f0-9]{64}$/;
+
+function exactKeys(value: unknown, expected: readonly string[]): value is Record<string, unknown> {
+  return isRecord(value) && Object.keys(value).sort().join('|') === [...expected].sort().join('|');
+}
+
+function strings(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0)
+    && new Set(value).size === value.length;
+}
+
+function sortedStrings(value: unknown): value is string[] {
+  return strings(value) && value.every((item, index, values) => index === 0 || values[index - 1]!.localeCompare(item) <= 0);
+}
+
+function requirementSummary(value: unknown, recommended = false): boolean {
+  const keys = recommended ? ['fields', 'artifacts', 'paths', 'recommended'] : ['fields', 'artifacts', 'paths'];
+  return exactKeys(value, keys) && keys.every((key) => sortedStrings(value[key]));
+}
+
+function validContractRefs(value: unknown): boolean {
+  if (!exactKeys(value, [
+    'publicRelease', 'catalogVersion', 'catalogSha256', 'rulesVersion', 'rulesSha256',
+    'schemaVersion', 'rulesSchemaVersion', 'projectBriefSchemaVersion',
+    'artifactIndexSchemaVersion', 'artifactTypes', 'skills',
+  ])
+    || value.publicRelease !== PINNED.publicRelease
+    || value.catalogVersion !== PINNED.catalogVersion
+    || value.catalogSha256 !== PINNED.catalogSha256
+    || value.rulesVersion !== PINNED.rulesVersion
+    || value.rulesSha256 !== PINNED.rulesSha256
+    || value.schemaVersion !== 'skill-readiness-contract-refs-v1'
+    || value.rulesSchemaVersion !== '0.1.0'
+    || value.projectBriefSchemaVersion !== '1.0.0'
+    || value.artifactIndexSchemaVersion !== 'artifact-index-v1'
+    || !sortedStrings(value.artifactTypes)
+    || !isRecord(value.skills)) return false;
+  return Object.entries(value.skills).every(([skillId, refs]) => /^[a-z0-9][a-z0-9-]*$/.test(skillId)
+    && exactKeys(refs, ['requiredFields', 'requiredArtifacts', 'anyOfLabels', 'recommended'])
+    && [refs.requiredFields, refs.requiredArtifacts, refs.anyOfLabels, refs.recommended].every(sortedStrings));
+}
+
+function validEvidence(value: unknown): boolean {
+  if (!exactKeys(value, ['projectBrief', 'artifactIndex'])
+    || !exactKeys(value.projectBrief, ['present', 'contract', 'status'])
+    || typeof value.projectBrief.present !== 'boolean'
+    || !['project-brief-v1', 'none'].includes(String(value.projectBrief.contract))
+    || typeof value.projectBrief.status !== 'string'
+    || !exactKeys(value.artifactIndex, ['present', 'contract', 'total', 'confirmed', 'pendingConfirmation'])
+    || typeof value.artifactIndex.present !== 'boolean'
+    || !['artifact-index-v1', 'none'].includes(String(value.artifactIndex.contract))) return false;
+  const total = value.artifactIndex.total;
+  const confirmed = value.artifactIndex.confirmed;
+  const pending = value.artifactIndex.pendingConfirmation;
+  return [total, confirmed, pending].every((item) => Number.isSafeInteger(item) && Number(item) >= 0)
+    && total === Number(confirmed) + Number(pending);
+}
+
+function validDecision(value: unknown): boolean {
+  if (!exactKeys(value, ['schemaVersion', 'state', 'nextSkill', 'metRequirements', 'missingRequirements', 'evidence', 'reason'])
+    || value.schemaVersion !== 'skill-readiness-decision-v1'
+    || !STATES.has(value.state as ProjectJourneyState)
+    || typeof value.reason !== 'string'
+    || !requirementSummary(value.metRequirements)
+    || !requirementSummary(value.missingRequirements, true)
+    || !validEvidence(value.evidence)) return false;
+  if (value.nextSkill === null) return true;
+  return exactKeys(value.nextSkill, ['id', 'command', 'state', 'priority'])
+    && typeof value.nextSkill.id === 'string'
+    && value.nextSkill.command === `/${value.nextSkill.id}`
+    && STATES.has(value.nextSkill.state as ProjectJourneyState)
+    && Number.isSafeInteger(value.nextSkill.priority) && Number(value.nextSkill.priority) >= 0;
+}
+
+function validSkills(value: unknown): value is ProjectStatusView['skills'] {
+  return Array.isArray(value) && value.every((skill) => {
+    const allowed = isRecord(skill) && Object.hasOwn(skill, 'reason')
+      ? ['skillId', 'state', 'requirements', 'reason'] : ['skillId', 'state', 'requirements'];
+    return exactKeys(skill, allowed)
+      && typeof skill.skillId === 'string'
+      && STATES.has(skill.state as ProjectJourneyState)
+      && (!Object.hasOwn(skill, 'reason') || typeof skill.reason === 'string')
+      && Array.isArray(skill.requirements)
+      && skill.requirements.every((requirement) => exactKeys(requirement, ['name', 'role', 'status', 'reason'])
+        && typeof requirement.name === 'string' && requirement.name.length > 0
+        && ROLES.has(requirement.role as ProjectJourneyRequirementRole)
+        && STATUSES.has(String(requirement.status))
+        && typeof requirement.reason === 'string');
+  }) && new Set(value.map((skill) => skill.skillId)).size === value.length;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value as Record<string, unknown>)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function parseProjectStatus(value: unknown): ProjectStatusView {
-  if (!isRecord(value) || value.schemaVersion !== 'project-journey-v1' || value.readOnly !== true
-    || !isRecord(value.decision) || value.decision.schemaVersion !== 'skill-readiness-decision-v1'
-    || !isRecord(value.contractRefs) || value.contractRefs.schemaVersion !== 'skill-readiness-contract-refs-v1'
-    || !Array.isArray(value.skills)) {
+  if (!exactKeys(value, ['schemaVersion', 'readOnly', 'contractRefs', 'decision', 'skills', 'sourceHashes'])
+    || value.schemaVersion !== 'project-journey-v1' || value.readOnly !== true
+    || !validContractRefs(value.contractRefs)
+    || !validDecision(value.decision)
+    || !validSkills(value.skills)
+    || !exactKeys(value.sourceHashes, ['projectBrief', 'artifactIndex', 'catalog', 'rules'])
+    || ![value.sourceHashes.projectBrief, value.sourceHashes.artifactIndex, value.sourceHashes.catalog, value.sourceHashes.rules]
+      .every((candidate) => typeof candidate === 'string' && SHA256.test(candidate))
+    || value.sourceHashes.catalog !== PINNED.catalogSha256
+    || value.sourceHashes.rules !== PINNED.rulesSha256) {
     throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
   }
   const snapshot = value as unknown as Omit<ProjectStatusView, 'nextCommand' | 'completed' | 'total' | 'pending' | 'divergences'>;
+  const refSkillIds = Object.keys(snapshot.contractRefs.skills).sort();
+  const snapshotSkillIds = snapshot.skills.map((skill) => skill.skillId).sort();
+  if (JSON.stringify(refSkillIds) !== JSON.stringify(snapshotSkillIds)
+    || (snapshot.decision.nextSkill && !refSkillIds.includes(snapshot.decision.nextSkill.id))) {
+    throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
+  }
   const completed = snapshot.skills.filter((skill) => skill.state === 'done').length;
   const pending = snapshot.skills.filter((skill) => skill.requirements.some((requirement) => requirement.status === 'missing')).length;
-  return {
+  return deepFreeze({
     ...snapshot,
     nextCommand: snapshot.decision.nextSkill?.command ?? '',
     completed,
     total: snapshot.skills.length,
     pending: { open: pending },
     divergences: [],
-  };
+  });
 }
 
 export async function fetchProjectStatus(projectId: string, signal?: AbortSignal): Promise<ProjectStatusView> {
