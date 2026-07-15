@@ -20,6 +20,7 @@ function baseResult(overrides: Partial<UseProjectWorkspaceResult>): UseProjectWo
     conflict: null,
     loadProjectDetail: vi.fn().mockResolvedValue(undefined),
     createProject: vi.fn().mockResolvedValue('project-1'),
+    archiveProject: vi.fn().mockResolvedValue(undefined),
     importProjectBrief: vi.fn().mockResolvedValue('project-imported'),
     persistSkillRunStart: vi.fn(),
     persistSkillRunUpdate: vi.fn().mockResolvedValue(undefined),

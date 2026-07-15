@@ -29,7 +29,8 @@ const NOW = '2026-07-09T12:00:00.000Z';
  * `demoEnabled` explícito, então este helper só decide o default real/app.
  */
 function defaultDemoEnabled(): boolean {
-  return import.meta.env.MODE !== 'test' && import.meta.env.VITE_DEMO_AUTH === 'true';
+  const viteEnv = import.meta.env as ImportMetaEnv | undefined;
+  return viteEnv?.MODE !== 'test' && viteEnv?.VITE_DEMO_AUTH === 'true';
 }
 
 function id(prefix: string): string {
@@ -282,6 +283,8 @@ export interface ProjectState {
   clearConflict: () => void;
   /** Aplica um projeto + sua 1ª revisão recém-criados no repository (controller). */
   applyCreatedProject: (project: MarketingProject, brief: ProjectBriefRevision) => void;
+  /** Remove um projeto arquivado e todas as suas projeções do cache operacional. */
+  applyArchivedProject: (projectId: string) => void;
   /**
    * Instala `revision` como a revisão ativa de `projectId` (supersedendo a
    * anterior) e limpa qualquer conflito pendente. Serve tanto para o autosave
@@ -575,7 +578,9 @@ export function createProjectStore(
             skillRuns: snapshot.skillRuns,
             ...(snapshot.campaignPlans ? { campaignPlans: latestCampaignPlans(snapshot.campaignPlans) } : {}),
             ...(snapshot.weeklyPanels ? { weeklyPanels: snapshot.weeklyPanels } : {}),
-            activeProjectId: snapshot.activeProjectId ?? get().activeProjectId,
+            activeProjectId: Object.prototype.hasOwnProperty.call(snapshot, 'activeProjectId')
+              ? snapshot.activeProjectId ?? null
+              : get().activeProjectId,
             hydration: { status: snapshot.projects.length ? 'ready' : 'empty', error: null, conflict: null },
           }),
         clearAll: () =>
@@ -598,6 +603,22 @@ export function createProjectStore(
             activeProjectId: project.id,
             hydration: { status: 'ready', error: null, conflict: null },
           })),
+        applyArchivedProject: (projectId) =>
+          set((state) => {
+            const projects = state.projects.filter((project) => project.id !== projectId);
+            return {
+              projects,
+              briefRevisions: state.briefRevisions.filter((revision) => revision.projectId !== projectId),
+              artifacts: state.artifacts.filter((artifact) => artifact.projectId !== projectId),
+              skillRuns: state.skillRuns.filter((run) => run.projectId !== projectId),
+              campaignPlans: state.campaignPlans.filter((plan) => plan.projectId !== projectId),
+              weeklyPanels: state.weeklyPanels.filter((panel) => panel.projectId !== projectId),
+              activeProjectId: state.activeProjectId === projectId
+                ? projects[0]?.id ?? null
+                : state.activeProjectId,
+              hydration: { status: projects.length ? 'ready' : 'empty', error: null, conflict: null },
+            };
+          }),
         applyBriefRevision: (projectId, revision) =>
           set((state) => ({
             briefRevisions: [

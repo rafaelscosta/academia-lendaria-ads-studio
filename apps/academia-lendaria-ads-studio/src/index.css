@@ -385,6 +385,26 @@
   padding: 46px 0;
 }
 
+.cms-projects-page__content {
+  display: contents;
+}
+
+.cms-project-manager {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.cms-project-manager:hover,
+.cms-project-manager:focus-visible {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cms-projects-head {
   align-items: flex-end;
 }
@@ -568,22 +588,60 @@
 
 .cms-project-card {
   min-width: 0;
-  min-height: 76px;
+  min-height: 98px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-base);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.cms-project-card__open {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-base);
+  border: 0;
   color: var(--foreground);
-  background: var(--card);
+  background: transparent;
   cursor: pointer;
   text-align: left;
 }
 
-.cms-project-card:hover {
+.cms-project-card:hover,
+.cms-project-card:focus-within {
   border-color: var(--hairline-strong);
+}
+
+.cms-project-card__open:hover,
+.cms-project-card__open:focus-visible {
+  background: hsl(var(--foreground-hsl) / 0.035);
+}
+
+.cms-project-card__archive {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: pointer;
+  font-size: 9px;
+}
+
+.cms-project-card__archive:hover,
+.cms-project-card__archive:focus-visible {
+  color: var(--foreground);
   background: hsl(var(--foreground-hsl) / 0.035);
 }
 
@@ -597,6 +655,51 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cms-confirm-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: hsl(0 0% 0% / 0.72);
+}
+
+.cms-confirm-dialog {
+  width: min(440px, 100%);
+  padding: 22px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-base);
+  background: var(--card);
+  box-shadow: 0 24px 80px hsl(0 0% 0% / 0.5);
+}
+
+.cms-confirm-dialog h2 {
+  margin: 7px 0 8px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.cms-confirm-dialog > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cms-confirm-dialog > p strong,
+.cms-confirm-dialog > p code {
+  color: var(--foreground);
+}
+
+.cms-confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
 }
 
 .cms-project-card__copy strong {
@@ -1772,6 +1875,92 @@
   color: var(--foreground);
   font-size: 10px;
   text-decoration: none;
+}
+
+.cms-public-requirements {
+  gap: 12px;
+}
+
+.cms-public-requirements > h3,
+.cms-requirement-group h4 {
+  margin: 0;
+  color: var(--foreground);
+}
+
+.cms-public-requirements > h3 {
+  font-size: 12px;
+}
+
+.cms-public-requirements > p,
+.cms-requirement-group > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.cms-requirement-group {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.cms-requirement-group.is-recommended {
+  background: hsl(var(--primary-hsl) / 0.035);
+}
+
+.cms-requirement-group h4 {
+  font-size: 10px;
+}
+
+.cms-requirement-group ul,
+.cms-requirements-completed ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cms-requirement-group li > a,
+.cms-requirement-group li > span,
+.cms-requirements-completed li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--foreground);
+  font-size: 10px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.cms-requirement-group li > a:hover {
+  text-decoration: underline;
+}
+
+.cms-requirement-group li span span,
+.cms-requirement-group li > span small,
+.cms-requirements-completed li span {
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+  font-size: 8px;
+  font-weight: 400;
+}
+
+.cms-requirements-completed {
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+
+.cms-requirements-completed summary {
+  cursor: pointer;
+}
+
+.cms-requirements-completed ul {
+  margin-top: 8px;
 }
 
 .cms-run-status {

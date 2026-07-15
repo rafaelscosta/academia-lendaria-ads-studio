@@ -55,6 +55,13 @@ export const AUTOSAVE_DEBOUNCE_MS = 800;
  */
 export const PENDING_SKILL_HASH = 'pending';
 
+class ProjectArchivingError extends Error {
+  constructor() {
+    super('O projeto está sendo arquivado e não aceita novas alterações.');
+    this.name = 'ProjectArchivingError';
+  }
+}
+
 function canonicalJsonValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalJsonValue);
   if (value && typeof value === 'object') {
@@ -106,6 +113,8 @@ export interface ProjectWorkspaceController {
   /** Revalida conteúdo pesado no repository quando um projeto é aberto. */
   loadProjectDetail: (projectId: string) => Promise<void>;
   createProject: (name: string) => Promise<string>;
+  /** Arquiva sem apagar histórico nem tocar na raiz física do projeto. */
+  archiveProject: (projectId: string) => Promise<void>;
   importProjectBrief: (input: unknown) => Promise<string>;
   /** Força o flush imediato do autosave pendente de um projeto (ignora o debounce). */
   flush: (projectId: string) => Promise<void>;
@@ -429,6 +438,12 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   const pendingPanels = new Map<string, WeeklyPanel>();
   const planPipelines = new Map<string, Promise<void>>();
   const panelPipelines = new Map<string, Promise<void>>();
+  const artifactPipelines = new Map<string, Promise<void>>();
+  const artifactPipelineProjects = new Map<string, string>();
+  const artifactDurableIds = new Map<string, string>();
+  const projectMutationTails = new Map<string, Promise<void>>();
+  const archivingProjects = new Set<string>();
+  const projectPersistenceErrors = new Map<string, Map<string, string>>();
   const detailRequestGenerations = new Map<string, number>();
   let destroyed = false;
 
@@ -436,17 +451,77 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     detailRequestGenerations.set(projectId, (detailRequestGenerations.get(projectId) ?? 0) + 1);
   }
 
-  async function persistForProject<T>(projectId: string, mutation: () => Promise<T>): Promise<T> {
-    const persisted = await mutation();
-    // O commit no repository acontece antes do cache. Invalide imediatamente
-    // qualquer detail request iniciado contra a versão anterior.
-    invalidateProjectDetail(projectId);
-    return persisted;
+  function planPersistenceKey(campaignId: string): string {
+    return `plan:${campaignId}`;
+  }
+
+  function panelPersistenceKey(campaignId: string, weekStart: string): string {
+    return `panel:${campaignId}:${weekStart}`;
+  }
+
+  function artifactPersistenceKey(artifact: ProjectArtifact): string {
+    return `artifact:${artifact.id || artifact.path}`;
+  }
+
+  function clearRecoveredPersistenceError(projectId: string, persistenceKey: string): void {
+    const projectErrors = projectPersistenceErrors.get(projectId);
+    if (!projectErrors?.has(persistenceKey)) return;
+    const persistenceMessagesBeforeClear = new Set(
+      [...projectPersistenceErrors.values()].flatMap((errors) => [...errors.values()]),
+    );
+    projectErrors.delete(persistenceKey);
+    if (projectErrors.size === 0) projectPersistenceErrors.delete(projectId);
+
+    const remainingMessage = [...projectPersistenceErrors.values()]
+      .flatMap((errors) => [...errors.values()])
+      .at(-1);
+    if (remainingMessage) {
+      store.getState().setHydrationError(remainingMessage);
+      return;
+    }
+    const hydration = store.getState().hydration;
+    if (hydration.status === 'error' && hydration.error && persistenceMessagesBeforeClear.has(hydration.error)) {
+      store.getState().clearConflict();
+    }
+  }
+
+  async function persistForProject<T>(
+    projectId: string,
+    mutation: () => Promise<T>,
+    options: { allowDuringArchive?: boolean } = {},
+  ): Promise<T> {
+    if (archivingProjects.has(projectId) && !options.allowDuringArchive) {
+      throw new ProjectArchivingError();
+    }
+
+    const previous = projectMutationTails.get(projectId) ?? Promise.resolve();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const tail = previous.catch(() => undefined).then(() => gate);
+    projectMutationTails.set(projectId, tail);
+    await previous.catch(() => undefined);
+
+    if (archivingProjects.has(projectId) && !options.allowDuringArchive) {
+      release();
+      if (projectMutationTails.get(projectId) === tail) projectMutationTails.delete(projectId);
+      throw new ProjectArchivingError();
+    }
+
+    try {
+      const persisted = await mutation();
+      // O commit no repository acontece antes do cache. Invalide imediatamente
+      // qualquer detail request iniciado contra a versão anterior.
+      invalidateProjectDetail(projectId);
+      return persisted;
+    } finally {
+      release();
+      if (projectMutationTails.get(projectId) === tail) projectMutationTails.delete(projectId);
+    }
   }
 
   async function loadWorkspaceSnapshot() {
     const overview = await repository.getWorkspaceOverview(workspaceId);
-    const projects = overview.projects.filter((project) => Boolean(project.activeBriefRevisionId));
+    const projects = overview.projects.filter((project) => project.status === 'active' && Boolean(project.activeBriefRevisionId));
     const activeProjectIds = new Set(projects.map((project) => project.id));
     return {
       projects,
@@ -468,7 +543,13 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     try {
       const snapshot = await loadWorkspaceSnapshot();
       if (destroyed) return;
-      store.getState().replaceAll({ ...snapshot, activeProjectId: store.getState().activeProjectId });
+      const currentActiveId = store.getState().activeProjectId;
+      store.getState().replaceAll({
+        ...snapshot,
+        activeProjectId: currentActiveId && snapshot.projects.some((project) => project.id === currentActiveId)
+          ? currentActiveId
+          : null,
+      });
     } catch (error) {
       if (destroyed) return;
       if (isNetworkError(error)) store.getState().setHydrationOffline();
@@ -484,7 +565,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       // Sem memoização intencional: o repository é a fonte autoritativa e cada
       // abertura/retry deve revalidar o detalhe, não confiar no Zustand.
       const detail = await repository.getProjectDetail(workspaceId, projectId);
-      if (destroyed || detailRequestGenerations.get(projectId) !== generation) return;
+      if (destroyed || archivingProjects.has(projectId) || detailRequestGenerations.get(projectId) !== generation) return;
       const state = store.getState();
       const reconciled = reconcileProjectRecoveryDetail({
         workspaceId,
@@ -624,8 +705,123 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     return updatedProject.id;
   }
 
+  async function archiveProject(projectId: string): Promise<void> {
+    if (destroyed) throw new Error('Workspace indisponível.');
+    const project = store.getState().projects.find((candidate) => candidate.id === projectId);
+    if (!project) throw new Error('Projeto não encontrado neste workspace.');
+    if (demoEnabled) {
+      store.getState().applyArchivedProject(projectId);
+      return;
+    }
+
+    if (archivingProjects.has(projectId)) throw new ProjectArchivingError();
+    archivingProjects.add(projectId);
+    let projectionsSafelyDrained = false;
+    try {
+      // Fecha a entrada para novas mutações, cancela autosaves ainda não iniciados
+      // e drena a última edição do briefing antes do commit do archive.
+      const pendingBrief = timers.get(projectId);
+      if (pendingBrief) {
+        clearTimeout(pendingBrief);
+        timers.delete(projectId);
+        await flush(projectId, true);
+      }
+
+      const drainedPlans: CampaignPlanRevision[] = [];
+      const drainedPanels: WeeklyPanel[] = [];
+      for (const [key, plan] of pendingPlans) {
+        if (plan.projectId !== projectId) continue;
+        pendingPlans.delete(key);
+        const timer = planTimers.get(key);
+        if (timer) clearTimeout(timer);
+        planTimers.delete(key);
+        drainedPlans.push(plan);
+      }
+      for (const [key, panel] of pendingPanels) {
+        if (panel.projectId !== projectId) continue;
+        pendingPanels.delete(key);
+        const timer = panelTimers.get(key);
+        if (timer) clearTimeout(timer);
+        panelTimers.delete(key);
+        drainedPanels.push(panel);
+      }
+
+      for (const plan of drainedPlans) {
+        try {
+          await persistCampaignPlan(plan, true);
+        } catch (error) {
+          reportPersistenceError(error, plan.projectId, planPersistenceKey(plan.campaignId));
+          throw error;
+        }
+      }
+      for (const panel of drainedPanels) {
+        try {
+          await persistWeeklyPanel(panel, true);
+        } catch (error) {
+          reportPersistenceError(
+            error,
+            panel.projectId,
+            panelPersistenceKey(panel.campaignId, panel.weekStart),
+          );
+          throw error;
+        }
+      }
+
+      // Timers que já dispararam carregam a própria cópia da projeção. Aguarde
+      // esses pipelines também; persistForProject os ordena antes do archive.
+      const projectionState = store.getState();
+      const inFlightProjectionWrites = [
+        ...projectionState.campaignPlans
+          .filter((plan) => plan.projectId === projectId)
+          .map((plan) => planPipelines.get(plan.campaignId)),
+        ...projectionState.weeklyPanels
+          .filter((panel) => panel.projectId === projectId)
+          .map((panel) => panelPipelines.get(`${panel.campaignId}:${panel.weekStart}`)),
+        ...[...artifactPipelines.entries()]
+          .filter(([key]) => artifactPipelineProjects.get(key) === projectId)
+          .map(([, pipeline]) => pipeline),
+      ].filter((pipeline): pipeline is Promise<void> => Boolean(pipeline));
+      await Promise.all(inFlightProjectionWrites);
+
+      const persistenceError = [...(projectPersistenceErrors.get(projectId)?.values() ?? [])].at(-1);
+      if (persistenceError) throw new Error(persistenceError);
+      const hydration = store.getState().hydration;
+      if (hydration.status === 'error' || hydration.status === 'offline' || hydration.status === 'conflict') {
+        throw new Error(hydration.error ?? hydration.conflict?.message ?? 'Não foi possível salvar antes de arquivar.');
+      }
+      projectionsSafelyDrained = true;
+      await persistForProject(
+        projectId,
+        () => repository.updateProject(workspaceId, projectId, { status: 'archived' }),
+        { allowDuringArchive: true },
+      );
+      if (!destroyed) store.getState().applyArchivedProject(projectId);
+    } catch (error) {
+      archivingProjects.delete(projectId);
+      if (!projectionsSafelyDrained && !destroyed) {
+        const current = store.getState();
+        const failedKeys = projectPersistenceErrors.get(projectId);
+        current.campaignPlans
+          .filter((plan) => plan.projectId === projectId && failedKeys?.has(planPersistenceKey(plan.campaignId)))
+          .forEach((plan) => schedulePlanPersist(plan));
+        current.weeklyPanels
+          .filter((panel) => (
+            panel.projectId === projectId &&
+            failedKeys?.has(panelPersistenceKey(panel.campaignId, panel.weekStart))
+          ))
+          .forEach((panel) => schedulePanelPersist(panel));
+        current.artifacts
+          .filter((artifact) => (
+            artifact.projectId === projectId && failedKeys?.has(artifactPersistenceKey(artifact))
+          ))
+          .forEach((artifact) => scheduleArtifactPersist(artifact));
+      }
+      throw error;
+    }
+  }
+
   function scheduleFlush(projectId: string) {
-    if (demoEnabled || destroyed) return;
+    if (demoEnabled || destroyed || archivingProjects.has(projectId)) return;
     const existing = timers.get(projectId);
     if (existing) clearTimeout(existing);
     timers.set(
@@ -637,13 +833,14 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     );
   }
 
-  async function flush(projectId: string): Promise<void> {
+  async function flush(projectId: string, allowDuringArchive = false): Promise<void> {
+    const acceptedBeforeArchive = allowDuringArchive || !archivingProjects.has(projectId);
     const pending = timers.get(projectId);
     if (pending) {
       clearTimeout(pending);
       timers.delete(projectId);
     }
-    if (demoEnabled || destroyed) return;
+    if (demoEnabled || destroyed || !acceptedBeforeArchive) return;
 
     const state = store.getState();
     if (state.hydration.status === 'conflict') return; // aguarda reconciliação explícita antes de tentar de novo
@@ -659,12 +856,16 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
         status: 'active',
         data: brief.data,
         fieldSources: brief.fieldSources,
-      }));
-      await persistForProject(projectId, () => repository.updateProject(project.workspaceId, projectId, { activeBriefRevisionId: created.id }));
-      if (destroyed) return;
+      }), { allowDuringArchive: acceptedBeforeArchive });
+      await persistForProject(
+        projectId,
+        () => repository.updateProject(project.workspaceId, projectId, { activeBriefRevisionId: created.id }),
+        { allowDuringArchive: acceptedBeforeArchive },
+      );
+      if (destroyed || archivingProjects.has(projectId)) return;
       store.getState().applyBriefRevision(projectId, created);
     } catch (error) {
-      if (destroyed) return;
+      if (destroyed || error instanceof ProjectArchivingError) return;
       if (error instanceof RevisionConflictError) {
         store.getState().flagConflict(projectId, error.message);
       } else if (isNetworkError(error)) {
@@ -723,7 +924,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       status: 'running',
       inputSnapshot: input.inputSnapshot,
     }));
-    if (!destroyed) store.getState().upsertSkillRun(run);
+    if (!destroyed && !archivingProjects.has(input.projectId)) store.getState().upsertSkillRun(run);
     return run;
   }
 
@@ -737,7 +938,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       ? await persistForProject(cachedRun.projectId, () => repository.updateSkillRun(workspaceId, runId, patch))
       : await repository.updateSkillRun(workspaceId, runId, patch);
     if (!cachedRun) invalidateProjectDetail(run.projectId);
-    if (!destroyed) store.getState().upsertSkillRun(run);
+    if (!destroyed && !archivingProjects.has(run.projectId)) store.getState().upsertSkillRun(run);
   }
 
   async function supersedeSkillRun(parentRunId: string, continuationRunId: string): Promise<void> {
@@ -750,43 +951,55 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       ? await persistForProject(cachedRun.projectId, () => repository.supersedeSkillRun(workspaceId, parentRunId, continuationRunId))
       : await repository.supersedeSkillRun(workspaceId, parentRunId, continuationRunId);
     if (!cachedRun) invalidateProjectDetail(run.projectId);
-    if (!destroyed) store.getState().upsertSkillRun(run);
+    if (!destroyed && !archivingProjects.has(run.projectId)) store.getState().upsertSkillRun(run);
   }
 
-  async function persistCampaignPlan(plan: CampaignPlanRevision): Promise<CampaignPlanRevision> {
+  async function persistCampaignPlan(plan: CampaignPlanRevision, allowDuringArchive = false): Promise<CampaignPlanRevision> {
     if (demoEnabled) return plan;
-    const latest = await repository.getLatestCampaignPlan(workspaceId, plan.campaignId);
-    const now = new Date().toISOString();
-    const persisted = await persistForProject(plan.projectId, () => repository.createCampaignPlanRevision({
-      workspaceId,
-      projectId: plan.projectId,
-      campaignId: plan.campaignId,
-      revision: (latest?.revision ?? 0) + 1,
-      data: { ...plan, updatedAt: now },
-    }));
-    if (!destroyed) store.getState().upsertCampaignPlan(persisted, false);
+    const persisted = await persistForProject(plan.projectId, async () => {
+      const latest = await repository.getLatestCampaignPlan(workspaceId, plan.campaignId);
+      const now = new Date().toISOString();
+      return repository.createCampaignPlanRevision({
+        workspaceId,
+        projectId: plan.projectId,
+        campaignId: plan.campaignId,
+        revision: (latest?.revision ?? 0) + 1,
+        data: { ...plan, updatedAt: now },
+      });
+    }, { allowDuringArchive });
+    clearRecoveredPersistenceError(plan.projectId, planPersistenceKey(plan.campaignId));
+    if (!destroyed && !archivingProjects.has(plan.projectId)) store.getState().upsertCampaignPlan(persisted, false);
     return persisted;
   }
 
-  async function persistWeeklyPanel(panel: WeeklyPanel): Promise<WeeklyPanel> {
+  async function persistWeeklyPanel(panel: WeeklyPanel, allowDuringArchive = false): Promise<WeeklyPanel> {
     if (demoEnabled) return panel;
-    const latest = await repository.getLatestWeeklyPanel(workspaceId, panel.campaignId, panel.weekStart);
-    const persisted = await persistForProject(panel.projectId, () => repository.createWeeklyPanelRevision({
-      workspaceId,
-      projectId: panel.projectId,
-      campaignId: panel.campaignId,
-      weekStart: panel.weekStart,
-      revision: (latest?.revision ?? 0) + 1,
-      status: panel.status,
-      data: { ...panel },
-    }));
-    if (!destroyed) store.getState().upsertWeeklyPanel(persisted, false);
+    const persisted = await persistForProject(panel.projectId, async () => {
+      const latest = await repository.getLatestWeeklyPanel(workspaceId, panel.campaignId, panel.weekStart);
+      return repository.createWeeklyPanelRevision({
+        workspaceId,
+        projectId: panel.projectId,
+        campaignId: panel.campaignId,
+        weekStart: panel.weekStart,
+        revision: (latest?.revision ?? 0) + 1,
+        status: panel.status,
+        data: { ...panel },
+      });
+    }, { allowDuringArchive });
+    clearRecoveredPersistenceError(panel.projectId, panelPersistenceKey(panel.campaignId, panel.weekStart));
+    if (!destroyed && !archivingProjects.has(panel.projectId)) store.getState().upsertWeeklyPanel(persisted, false);
     return persisted;
   }
 
-  async function persistArtifact(artifact: ProjectArtifact): Promise<ProjectArtifact> {
+  async function persistArtifact(artifact: ProjectArtifact, allowDuringArchive = false): Promise<ProjectArtifact> {
     if (demoEnabled) return artifact;
+    const persistenceKey = artifactPersistenceKey(artifact);
+    const durableId = artifactDurableIds.get(persistenceKey)
+      ?? (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(artifact.id)
+        ? artifact.id
+        : undefined);
     const input: UpsertArtifactInput = {
+      ...(durableId ? { id: durableId } : {}),
       workspaceId: artifact.workspaceId,
       projectId: artifact.projectId,
       artifactType: artifact.artifactType,
@@ -800,31 +1013,46 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       ...(artifact.hash !== undefined ? { hash: artifact.hash } : {}),
       ...(artifact.skillRunId !== undefined ? { skillRunId: artifact.skillRunId } : {}),
     };
-    const persisted = await persistForProject(artifact.projectId, () => repository.upsertArtifact(input));
-    if (!destroyed) store.getState().upsertArtifact(persisted, false);
+    const persisted = await persistForProject(
+      artifact.projectId,
+      () => repository.upsertArtifact(input),
+      { allowDuringArchive },
+    );
+    artifactDurableIds.set(persistenceKey, persisted.id);
+    artifactDurableIds.set(artifactPersistenceKey(persisted), persisted.id);
+    clearRecoveredPersistenceError(artifact.projectId, persistenceKey);
+    if (!destroyed && !archivingProjects.has(artifact.projectId)) store.getState().upsertArtifact(persisted, false);
     return persisted;
   }
 
-  function reportPersistenceError(error: unknown): void {
-    if (!destroyed) store.getState().setHydrationError(messageFor(error));
+  function reportPersistenceError(error: unknown, projectId: string, persistenceKey: string): void {
+    if (destroyed || error instanceof ProjectArchivingError) return;
+    const message = messageFor(error);
+    const projectErrors = projectPersistenceErrors.get(projectId) ?? new Map<string, string>();
+    projectErrors.set(persistenceKey, message);
+    projectPersistenceErrors.set(projectId, projectErrors);
+    store.getState().setHydrationError(message);
   }
 
   function enqueuePlanPersist(key: string): void {
     const latest = pendingPlans.get(key);
     pendingPlans.delete(key);
+    const acceptedBeforeArchive = latest ? !archivingProjects.has(latest.projectId) : false;
     const previous = planPipelines.get(key) ?? Promise.resolve();
     const next = previous
       .catch(() => undefined)
       .then(async () => {
-        if (latest) await persistCampaignPlan(latest);
+        if (latest) await persistCampaignPlan(latest, acceptedBeforeArchive);
         if (pendingPlans.has(key)) enqueuePlanPersist(key);
       })
-      .catch(reportPersistenceError);
+      .catch((error) => {
+        if (latest) reportPersistenceError(error, latest.projectId, planPersistenceKey(latest.campaignId));
+      });
     planPipelines.set(key, next);
   }
 
   function schedulePlanPersist(plan: CampaignPlanRevision, immediate = false): void {
-    if (demoEnabled || destroyed) return;
+    if (demoEnabled || destroyed || archivingProjects.has(plan.projectId)) return;
     const key = plan.campaignId;
     pendingPlans.set(key, plan);
     const existing = planTimers.get(key);
@@ -841,30 +1069,46 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   }
 
   function schedulePanelPersist(panel: WeeklyPanel): void {
-    if (demoEnabled || destroyed) return;
+    if (demoEnabled || destroyed || archivingProjects.has(panel.projectId)) return;
     const key = `${panel.campaignId}:${panel.weekStart}`;
     pendingPanels.set(key, panel);
     const existing = panelTimers.get(key);
     if (existing) clearTimeout(existing);
     panelTimers.set(key, setTimeout(() => {
       panelTimers.delete(key);
+      const latest = pendingPanels.get(key);
+      pendingPanels.delete(key);
+      const acceptedBeforeArchive = latest ? !archivingProjects.has(latest.projectId) : false;
       const previous = panelPipelines.get(key) ?? Promise.resolve();
       const next = previous
         .catch(() => undefined)
         .then(async () => {
-          const latest = pendingPanels.get(key);
-          pendingPanels.delete(key);
-          if (latest) await persistWeeklyPanel(latest);
+          if (latest) await persistWeeklyPanel(latest, acceptedBeforeArchive);
           if (pendingPanels.has(key)) schedulePanelPersist(pendingPanels.get(key)!);
         })
-        .catch(reportPersistenceError);
+        .catch((error) => {
+          if (latest) reportPersistenceError(
+            error,
+            latest.projectId,
+            panelPersistenceKey(latest.campaignId, latest.weekStart),
+          );
+        });
       panelPipelines.set(key, next);
     }, AUTOSAVE_DEBOUNCE_MS));
   }
 
   function scheduleArtifactPersist(artifact: ProjectArtifact): void {
-    if (demoEnabled || destroyed) return;
-    void persistArtifact(artifact).catch(reportPersistenceError);
+    if (demoEnabled || destroyed || archivingProjects.has(artifact.projectId)) return;
+    const key = artifactPersistenceKey(artifact);
+    const acceptedBeforeArchive = !archivingProjects.has(artifact.projectId);
+    const previous = artifactPipelines.get(key) ?? Promise.resolve();
+    const next = previous
+      .catch(() => undefined)
+      .then(() => persistArtifact(artifact, acceptedBeforeArchive))
+      .then(() => undefined)
+      .catch((error) => reportPersistenceError(error, artifact.projectId, key));
+    artifactPipelines.set(key, next);
+    artifactPipelineProjects.set(key, artifact.projectId);
   }
 
   async function retry(): Promise<void> {
@@ -890,6 +1134,12 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     panelTimers.clear();
     pendingPlans.clear();
     pendingPanels.clear();
+    artifactPipelines.clear();
+    artifactPipelineProjects.clear();
+    artifactDurableIds.clear();
+    projectMutationTails.clear();
+    archivingProjects.clear();
+    projectPersistenceErrors.clear();
     detailRequestGenerations.clear();
     if (!demoEnabled) store.getState().bindPersistence(null);
   }
@@ -898,6 +1148,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     hydrate,
     loadProjectDetail,
     createProject,
+    archiveProject,
     importProjectBrief,
     flush,
     resolveConflict,
@@ -919,6 +1170,8 @@ export interface UseProjectWorkspaceResult {
   loadProjectDetail: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
   createProject: (name: string) => Promise<string>;
+  /** Arquiva o projeto; dados e filesystem permanecem preservados. */
+  archiveProject: (projectId: string) => Promise<void>;
   importProjectBrief: (input: unknown) => Promise<string>;
   /** Persiste o pointer durável de um skill run recém-iniciado (repo+cache real; cache no demo). */
   persistSkillRunStart: (input: PersistSkillRunStartInput) => Promise<SkillRun>;
@@ -965,6 +1218,11 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     return controllerRef.current.createProject(name);
   }, []);
 
+  const archiveProject = useCallback(async (projectId: string): Promise<void> => {
+    if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
+    return controllerRef.current.archiveProject(projectId);
+  }, []);
+
   const importProjectBrief = useCallback(async (input: unknown): Promise<string> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
     return controllerRef.current.importProjectBrief(input);
@@ -1000,6 +1258,7 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     conflict: hydration.conflict,
     loadProjectDetail,
     createProject,
+    archiveProject,
     importProjectBrief,
     persistSkillRunStart,
     persistSkillRunUpdate,

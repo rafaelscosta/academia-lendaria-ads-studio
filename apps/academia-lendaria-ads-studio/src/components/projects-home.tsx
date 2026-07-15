@@ -6,6 +6,7 @@ import { useSpokeStore } from '@/stores/spoke-store';
 import { DEMO_AUTH_ENABLED, signOutDemo } from '@/lib/demo-mode';
 import { supabase } from '@/lib/supabase';
 import { useProjectWorkspaceActions } from '@/components/project-hydration-boundary';
+import type { MarketingProject } from '@/lib/project-domain';
 
 interface IntakeSource {
   slug: string;
@@ -111,7 +112,10 @@ export function ProjectsHome() {
   const projects = useProjectStore((state) => state.projects);
   const createDemoProject = useProjectStore((state) => state.createProject);
   const setActiveProject = useProjectStore((state) => state.setActiveProject);
-  const { createProject: createPersistentProject } = useProjectWorkspaceActions();
+  const {
+    createProject: createPersistentProject,
+    archiveProject: archivePersistentProject,
+  } = useProjectWorkspaceActions();
   const activeSpokeId = useSpokeStore((state) => state.activeSpokeId);
   const resetSpokes = useSpokeStore((state) => state.reset);
   const [creating, setCreating] = useState(false);
@@ -128,14 +132,65 @@ export function ProjectsHome() {
   const [intakeRetry, setIntakeRetry] = useState<IntakeRetry>('sources');
   const [intakeSuccess, setIntakeSuccess] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<MarketingProject | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const archiveDialogRef = useRef<HTMLElement>(null);
+  const archiveTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pageContentRef = useRef<HTMLDivElement>(null);
+  const archivingRef = useRef(archiving);
   const visibleProjects = projects.filter((project) => !activeSpokeId || project.workspaceId === activeSpokeId);
+
+  useEffect(() => {
+    archivingRef.current = archiving;
+  }, [archiving]);
 
   useEffect(() => {
     if (!visibleProjects.some((project) => project.id === intakeProjectId)) {
       setIntakeProjectId(visibleProjects[0]?.id ?? '');
     }
   }, [intakeProjectId, visibleProjects]);
+
+  useEffect(() => {
+    if (!archiveTarget) return undefined;
+    const pageContent = pageContentRef.current;
+    pageContent?.setAttribute('inert', '');
+    const focusableSelector = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !archivingRef.current) {
+        setArchiveTarget(null);
+        setArchiveError(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(archiveDialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        archiveDialogRef.current?.focus();
+        return;
+      }
+      const first = focusable[0]!;
+      const last = focusable.at(-1)!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleDialogKeys);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeys);
+      pageContent?.removeAttribute('inert');
+      window.requestAnimationFrame(() => {
+        const target = archiveTriggerRef.current;
+        if (target?.isConnected) target.focus();
+        else document.querySelector<HTMLElement>('[data-projects-focus-fallback]')?.focus();
+      });
+    };
+  }, [archiveTarget]);
 
   async function loadIntakeSources() {
     if (DEMO_AUTH_ENABLED) return;
@@ -226,6 +281,20 @@ export function ProjectsHome() {
     navigate({ to: '/' });
   }
 
+  async function confirmArchive() {
+    if (!archiveTarget || archiving) return;
+    setArchiving(true);
+    setArchiveError(null);
+    try {
+      await archivePersistentProject(archiveTarget.id);
+      setArchiveTarget(null);
+    } catch {
+      setArchiveError('Não foi possível arquivar agora. O projeto continua disponível; tente novamente.');
+    } finally {
+      setArchiving(false);
+    }
+  }
+
   async function previewIntake() {
     if (!intakeProjectId || !intakeSourceSlug) return;
     setIntakeLoading(true);
@@ -272,6 +341,7 @@ export function ProjectsHome() {
 
   return (
     <div className="cms-projects-page">
+      <div ref={pageContentRef} className="cms-projects-page__content">
       <header className="asx-topbar cms-topbar">
         <div className="asx-brand">
           <span className="asx-wordmark">Lendár<em>[IA]</em></span>
@@ -296,7 +366,7 @@ export function ProjectsHome() {
                 {showingIntake ? 'Fechar materiais' : 'Trazer materiais'}
               </Button>
             ) : null}
-            <Button onClick={() => setCreating((value) => !value)}>
+            <Button data-projects-focus-fallback onClick={() => setCreating((value) => !value)}>
               <Icon name={creating ? 'xmark' : 'plus'} size={14} />
               {creating ? 'Cancelar' : 'Novo projeto'}
             </Button>
@@ -452,17 +522,80 @@ export function ProjectsHome() {
 
         <section className="cms-project-grid" aria-label="Projetos">
           {visibleProjects.map((project) => (
-            <button key={project.id} type="button" className="cms-project-card" onClick={() => openProject(project.id)}>
-              <span className="cms-project-card__icon"><Icon name="folder" size={18} /></span>
-              <span className="cms-project-card__copy">
-                <strong>{project.name}</strong>
-                <span>{project.slug}</span>
-              </span>
-              <Icon name="nav-arrow-right" size={15} />
-            </button>
+            <article key={project.id} className="cms-project-card">
+              <button type="button" className="cms-project-card__open" onClick={() => openProject(project.id)}>
+                <span className="cms-project-card__icon"><Icon name="folder" size={18} /></span>
+                <span className="cms-project-card__copy">
+                  <strong>{project.name}</strong>
+                  <span>{project.slug}</span>
+                </span>
+                <Icon name="nav-arrow-right" size={15} />
+              </button>
+              <button
+                type="button"
+                className="cms-project-card__archive"
+                onClick={(event) => {
+                  archiveTriggerRef.current = event.currentTarget;
+                  setArchiveError(null);
+                  setArchiveTarget(project);
+                }}
+                aria-label={`Arquivar projeto ${project.name}`}
+              >
+                <Icon name="archive" size={13} /> Arquivar
+              </button>
+            </article>
           ))}
         </section>
       </main>
+      </div>
+
+      {archiveTarget ? (
+        <div
+          className="cms-confirm-backdrop"
+          role="presentation"
+          onMouseDown={() => {
+            if (!archiving) {
+              setArchiveTarget(null);
+              setArchiveError(null);
+            }
+          }}
+        >
+          <section
+            ref={archiveDialogRef}
+            className="cms-confirm-dialog"
+            role="dialog"
+            tabIndex={-1}
+            aria-modal="true"
+            aria-labelledby="archive-project-title"
+            aria-describedby="archive-project-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <span className="cms-kicker">Organização do workspace</span>
+            <h2 id="archive-project-title">Arquivar projeto?</h2>
+            <p id="archive-project-description">
+              <strong>{archiveTarget.name}</strong> deixará de aparecer na operação atual. Dados, histórico e arquivos permanecem preservados no banco e no disco; a recuperação depende de suporte técnico. O endereço <code>{archiveTarget.slug}</code> continuará reservado.
+            </p>
+            {archiveError ? <div className="cms-inline-recovery" role="alert">{archiveError}</div> : null}
+            <div className="cms-confirm-dialog__actions">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={archiving}
+                autoFocus
+                onClick={() => {
+                  setArchiveTarget(null);
+                  setArchiveError(null);
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button type="button" disabled={archiving} onClick={() => void confirmArchive()}>
+                {archiving ? 'Arquivando...' : archiveError ? 'Tentar novamente' : 'Arquivar projeto'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

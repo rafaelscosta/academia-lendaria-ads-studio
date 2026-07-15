@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Button, Icon } from '@/lib/lendaria-ds';
 import { skillCatalog } from '@/generated/skill-catalog';
+import { projectBriefSchema } from '@/generated/project-brief-schema';
 import {
   executionParityForSkill,
   panelActionLabel,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/skill-execution-parity';
 import type { SkillEvaluation } from '@/lib/readiness';
 import { fetchProjectStatus, type ProjectStatusView } from '@/lib/project-status';
+import { briefFieldLabel, type BriefJsonSchema } from '@/lib/briefing-fields';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
 import { buildTrafficPanelContext } from '@/lib/traffic-panel';
 import { trafficApprovalBlockReason, trafficWorkflowBlockReason } from '@/lib/traffic-workflow';
@@ -112,6 +114,113 @@ function evaluationsFromSnapshot(snapshot: ProjectStatusView, runs: SkillRun[]):
       reason: projected.reason, action,
     };
   });
+}
+
+type JourneyRequirement = ProjectStatusView['skills'][number]['requirements'][number];
+const PROJECT_BRIEF_SCHEMA = projectBriefSchema as unknown as BriefJsonSchema;
+
+function requirementLabel(requirement: JourneyRequirement): string {
+  return requirement.name.includes('.')
+    ? briefFieldLabel(PROJECT_BRIEF_SCHEMA, requirement.name)
+    : requirement.name;
+}
+
+function RequirementAction({ requirement, projectId }: { requirement: JourneyRequirement; projectId: string }) {
+  const label = requirementLabel(requirement);
+  if (requirement.role.endsWith('_field') && requirement.name.includes('.')) {
+    return (
+      <Link
+        to="/projects/$projectId/briefing/$sectionId"
+        params={{ projectId, sectionId: requirement.name.split('.')[0] ?? 'project' }}
+      >
+        {label}<span>Falta completar</span>
+      </Link>
+    );
+  }
+  if (requirement.role.endsWith('_artifact')) {
+    return (
+      <Link to="/projects/$projectId/artifacts" params={{ projectId }}>
+        {label}<span>Falta completar</span>
+      </Link>
+    );
+  }
+  return <span>{label}<small>Falta completar</small></span>;
+}
+
+function ProjectJourneyRequirements({
+  requirements,
+  projectId,
+  skillId,
+}: {
+  requirements: JourneyRequirement[];
+  projectId: string;
+  skillId: string;
+}) {
+  const missing = requirements.filter((requirement) => requirement.status === 'missing');
+  const blockers = missing.filter((requirement) => requirement.role === 'required_field' || requirement.role === 'required_artifact');
+  const alternatives = requirements.filter((requirement) => requirement.role === 'alternative');
+  const alternativeSatisfied = alternatives.some((requirement) => requirement.status === 'met');
+  const recommended = missing.filter((requirement) => requirement.role === 'recommended_field' || requirement.role === 'recommended_artifact');
+  const completed = requirements.filter((requirement) => requirement.role !== 'alternative' && requirement.status === 'met');
+  const headingId = `requirements-${skillId.replace(/[^a-z0-9-]/gi, '-')}`;
+
+  return (
+    <section className="cms-detail-block cms-public-requirements" aria-labelledby={headingId}>
+      <h3 id={headingId}>Antes de começar</h3>
+      <p>{completed.length} {completed.length === 1 ? 'requisito atendido' : 'requisitos atendidos'}.</p>
+
+      {blockers.length > 0 ? (
+        <div className="cms-requirement-group">
+          <h4>Para liberar esta etapa</h4>
+          <ul>
+            {blockers.map((requirement) => (
+              <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {alternatives.length > 0 ? (
+        <div className="cms-requirement-group">
+          <h4>{alternativeSatisfied ? 'Uma destas opções já foi atendida' : 'Escolha uma destas opções'}</h4>
+          {alternativeSatisfied ? (
+            <p role="status">Uma opção atendida. Esta condição já está liberada.</p>
+          ) : (
+            <>
+              <p>Basta concluir uma opção para liberar esta etapa.</p>
+              <ul>
+                {alternatives.map((requirement) => (
+                  <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {recommended.length > 0 ? (
+        <div className="cms-requirement-group is-recommended">
+          <h4>Recomendado para melhorar o resultado</h4>
+          <ul>
+            {recommended.map((requirement) => (
+              <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {completed.length > 0 ? (
+        <details className="cms-requirements-completed">
+          <summary>{completed.length} {completed.length === 1 ? 'item concluído' : 'itens concluídos'}</summary>
+          <ul>
+            {completed.map((requirement) => (
+              <li key={`${requirement.role}:${requirement.name}`}>{requirementLabel(requirement)} <span>Concluído</span></li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
 }
 
 function SkillNode({
@@ -953,42 +1062,11 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
           ) : null}
 
           {selectedJourneySkill?.requirements.length ? (
-            <div className="cms-detail-block" aria-label="Requisitos da skill">
-              <strong>Requisitos públicos</strong>
-              <ul>
-                {selectedJourneySkill.requirements.map((requirement) => (
-                  <li
-                    key={`${requirement.role}:${requirement.name}`}
-                    data-requirement-role={requirement.role}
-                    data-requirement-status={requirement.status}
-                  >
-                    {requirement.name} · {requirement.role} · {requirement.status}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {selectedEvaluation.missingFields.length ? (
-            <div className="cms-detail-block">
-              <strong>Dados pendentes</strong>
-              {selectedEvaluation.missingFields.slice(0, 5).map((path) => (
-                <Link key={path} to="/projects/$projectId/briefing/$sectionId" params={{ projectId, sectionId: path.split('.')[0] ?? sectionId }}>
-                  <Icon name="edit-pencil" size={12} /> {path.split('.').at(-1)}
-                </Link>
-              ))}
-            </div>
-          ) : null}
-
-          {selectedEvaluation.missingArtifacts.length ? (
-            <div className="cms-detail-block">
-              <strong>Artefatos pendentes</strong>
-              {selectedEvaluation.missingArtifacts.slice(0, 5).map((artifact) => (
-                <Link key={artifact} to="/projects/$projectId/artifacts" params={{ projectId }}>
-                  <Icon name="page" size={12} /> {artifact}
-                </Link>
-              ))}
-            </div>
+            <ProjectJourneyRequirements
+              requirements={selectedJourneySkill.requirements}
+              projectId={projectId}
+              skillId={selectedJourneySkill.skillId}
+            />
           ) : null}
 
           {latestRun ? (

@@ -17,8 +17,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * não existe no monorepo — usamos `@supabase/supabase-js` direto com este wrapper.
  */
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const viteEnv = import.meta.env as ImportMetaEnv | undefined;
+const SUPABASE_URL = viteEnv?.VITE_SUPABASE_URL
+  ?? (typeof process !== 'undefined' ? process.env.VITE_SUPABASE_URL : undefined);
+const SUPABASE_ANON_KEY = viteEnv?.VITE_SUPABASE_ANON_KEY
+  ?? (typeof process !== 'undefined' ? process.env.VITE_SUPABASE_ANON_KEY : undefined);
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   // Falha cedo e clara em vez de um 401 opaco em runtime.

@@ -464,6 +464,321 @@ describe('use-project-workspace — hidratação e criação', () => {
     controller.destroy();
   });
 
+  it('arquiva por update, limpa o cache e mantém o projeto invisível após nova hidratação', async () => {
+    const repository = createFakeRepository();
+    const project = await repository.createProject({ workspaceId: WORKSPACE_ID, slug: 'antigo', name: 'Antigo' });
+    const brief = await repository.createBriefRevision({
+      workspaceId: WORKSPACE_ID,
+      projectId: project.id,
+      revision: 1,
+      status: 'active',
+      data: { schemaVersion: '0.1.0', project: { slug: 'antigo', name: 'Antigo' } },
+      fieldSources: {},
+    });
+    await repository.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: brief.id });
+    const updateProject = vi.spyOn(repository, 'updateProject');
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+    store.getState().setActiveProject(project.id);
+
+    const pendingPlan = {
+      id: 'pending-plan', projectId: project.id, campaignId: 'campaign-archive', revision: 0,
+      schemaVersion: '1.0.0', sourceBrief: { id: brief.id, revision: 1 }, platform: 'meta',
+      objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+      tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+      manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+    } as unknown as CampaignPlanRevision;
+    const pendingPanel = {
+      id: 'pending-panel', projectId: project.id, campaignId: 'campaign-archive', weekStart: '2026-07-13',
+      revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+      reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+      decision: { status: 'pending' }, events: [],
+    } as unknown as WeeklyPanel;
+    store.getState().upsertCampaignPlan(pendingPlan);
+    store.getState().upsertWeeklyPanel(pendingPanel);
+
+    await controller.archiveProject(project.id);
+
+    expect(updateProject).toHaveBeenCalledWith(WORKSPACE_ID, project.id, { status: 'archived' });
+    expect(store.getState().projects).toEqual([]);
+    expect(store.getState().activeProjectId).toBeNull();
+    expect((await repository.getProject(WORKSPACE_ID, project.id))?.status).toBe('archived');
+    expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, project.id)).toHaveLength(1);
+    expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-archive')).toHaveLength(1);
+
+    const freshStore = createProjectStore({ demoEnabled: false });
+    const freshController = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: freshStore, demoEnabled: false });
+    await freshController.hydrate();
+    expect(freshStore.getState().projects).toEqual([]);
+    freshController.destroy();
+    controller.destroy();
+  });
+
+  it('drena autosave já em voo antes do archive sem ressuscitar projeções no cache', async () => {
+    vi.useFakeTimers();
+    try {
+      const repository = createFakeRepository();
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Race');
+      const originalCreateBriefRevision = repository.createBriefRevision;
+      let mutationStarted!: () => void;
+      let releaseMutation!: () => void;
+      const started = new Promise<void>((resolve) => { mutationStarted = resolve; });
+      const blocked = new Promise<void>((resolve) => { releaseMutation = resolve; });
+      repository.createBriefRevision = vi.fn(async (input) => {
+        if (input.projectId === projectId && input.revision === 2) {
+          mutationStarted();
+          await blocked;
+        }
+        return originalCreateBriefRevision(input);
+      });
+
+      store.getState().updateBriefField(projectId, 'offer.promise', 'Edição imediatamente anterior ao archive');
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 1);
+      await started;
+
+      const archive = controller.archiveProject(projectId);
+      expect(store.getState().projects.some((project) => project.id === projectId)).toBe(true);
+      releaseMutation();
+      await archive;
+
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(await repository.listBriefRevisions(WORKSPACE_ID, projectId)).toHaveLength(2);
+      expect(store.getState().projects.some((project) => project.id === projectId)).toBe(false);
+      expect(store.getState().briefRevisions.some((revision) => revision.projectId === projectId)).toBe(false);
+      expect(store.getState().hydration.status).not.toBe('error');
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('mantém a projeção pendente agendada quando o drain do archive falha', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('plan persistence unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const repository: ProjectRepository = { ...base, createCampaignPlanRevision };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Retry');
+      const plan = {
+        id: 'retry-plan', projectId, campaignId: 'campaign-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision;
+      store.getState().upsertCampaignPlan(plan);
+
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('plan persistence unavailable');
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('active');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(createCampaignPlanRevision).toHaveBeenCalledTimes(2);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('recupera pipelines em voo de plano e painel antes de permitir novo archive', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('plan pipeline unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const createWeeklyPanelRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('panel pipeline unavailable'))
+        .mockImplementation(base.createWeeklyPanelRevision);
+      const repository: ProjectRepository = {
+        ...base,
+        createCampaignPlanRevision,
+        createWeeklyPanelRevision,
+      };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Pipeline Retry');
+      const plan = {
+        id: 'pipeline-retry-plan', projectId, campaignId: 'campaign-pipeline-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-pipeline-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision;
+      const panel = {
+        id: 'pipeline-retry-panel', projectId, campaignId: 'campaign-pipeline-retry', weekStart: '2026-07-13',
+        revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+        reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+        decision: { status: 'pending' }, events: [],
+      } as unknown as WeeklyPanel;
+      store.getState().upsertCampaignPlan(plan);
+      store.getState().upsertWeeklyPanel(panel);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('error');
+
+      await expect(controller.archiveProject(projectId)).rejects.toThrow(/pipeline unavailable/);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('active');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-pipeline-retry')).toHaveLength(1);
+
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(createCampaignPlanRevision).toHaveBeenCalledTimes(2);
+      expect(createWeeklyPanelRevision).toHaveBeenCalledTimes(2);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('não deixa o sucesso do painel mascarar uma falha pendente do plano', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('asymmetric plan unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const createWeeklyPanelRevision = vi.fn(base.createWeeklyPanelRevision);
+      const repository: ProjectRepository = {
+        ...base,
+        createCampaignPlanRevision,
+        createWeeklyPanelRevision,
+      };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Asymmetric Retry');
+      store.getState().upsertCampaignPlan({
+        id: 'asymmetric-plan', projectId, campaignId: 'campaign-asymmetric', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-asymmetric', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision);
+      store.getState().upsertWeeklyPanel({
+        id: 'asymmetric-panel', projectId, campaignId: 'campaign-asymmetric', weekStart: '2026-07-13',
+        revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+        reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+        decision: { status: 'pending' }, events: [],
+      } as unknown as WeeklyPanel);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(createWeeklyPanelRevision).toHaveBeenCalledTimes(1);
+      expect(store.getState().hydration.error).toBe('asymmetric plan unavailable');
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('asymmetric plan unavailable');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-asymmetric')).toHaveLength(1);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reagenda artefato falho sem deixar outro sucesso mascarar sua perda', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const upsertArtifact = vi.fn()
+        .mockRejectedValueOnce(new Error('artifact persistence unavailable'))
+        .mockImplementation(base.upsertArtifact);
+      const repository: ProjectRepository = { ...base, upsertArtifact };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Artifact Retry');
+      store.getState().upsertArtifact({
+        id: 'artifact-retry', workspaceId: WORKSPACE_ID, projectId, artifactType: 'offerbook',
+        title: 'Offerbook pendente', path: 'offerbook.md', format: 'markdown', state: 'proposal',
+        verification: 'pending', source: 'skill_run', createdAt: '2026-07-15T12:00:00.000Z',
+        updatedAt: '2026-07-15T12:00:00.000Z',
+      });
+      store.getState().upsertCampaignPlan({
+        id: 'artifact-companion-plan', projectId, campaignId: 'campaign-artifact-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-artifact-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.error).toBe('artifact persistence unavailable');
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('artifact persistence unavailable');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      expect(await repository.listArtifacts(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(upsertArtifact).toHaveBeenCalledTimes(2);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('drena versões de artefato aceitas antes do archive mesmo quando ainda aguardam o pipeline', async () => {
+    const base = createFakeRepository();
+    let releaseFirst!: () => void;
+    let firstStarted!: () => void;
+    const blocked = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const started = new Promise<void>((resolve) => { firstStarted = resolve; });
+    let artifactCalls = 0;
+    const durableOrder: string[] = [];
+    const upsertArtifact = vi.fn(async (input: Parameters<ProjectRepository['upsertArtifact']>[0]) => {
+      artifactCalls += 1;
+      if (artifactCalls === 1) {
+        firstStarted();
+        await blocked;
+      }
+      const persisted = await base.upsertArtifact(input);
+      durableOrder.push(`artifact:${input.title}`);
+      return persisted;
+    });
+    const updateProject = vi.fn(async (...args: Parameters<ProjectRepository['updateProject']>) => {
+      const updated = await base.updateProject(...args);
+      if (args[2].status === 'archived') durableOrder.push('project:archived');
+      return updated;
+    });
+    const repository: ProjectRepository = { ...base, upsertArtifact, updateProject };
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    const projectId = await controller.createProject('Archive Artifact Queue');
+    const artifact: ProjectArtifact = {
+      id: 'artifact-queued', workspaceId: WORKSPACE_ID, projectId, artifactType: 'offerbook',
+      title: 'Versão 1', path: 'offerbook.md', format: 'markdown', state: 'proposal',
+      verification: 'pending', source: 'skill_run', createdAt: '2026-07-15T12:00:00.000Z',
+      updatedAt: '2026-07-15T12:00:00.000Z',
+    };
+    store.getState().upsertArtifact(artifact);
+    await started;
+    store.getState().upsertArtifact({ ...artifact, title: 'Versão 2' });
+
+    const archive = controller.archiveProject(projectId);
+    releaseFirst();
+    await archive;
+
+    expect(upsertArtifact).toHaveBeenCalledTimes(2);
+    expect(durableOrder).toEqual(['artifact:Versão 1', 'artifact:Versão 2', 'project:archived']);
+    expect((await repository.listArtifacts(WORKSPACE_ID, projectId))[0]?.title).toBe('Versão 2');
+    controller.destroy();
+  });
+
   it('mantém conteúdo pesado fora do overview e revalida detalhe no repository a cada carga', async () => {
     const base = createFakeRepository();
     const project: MarketingProject = {

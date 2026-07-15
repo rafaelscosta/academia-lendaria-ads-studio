@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { flattenBriefSection, sectionProgress, validateBriefField, type BriefJsonSchema } from '@/lib/briefing-fields';
+import { briefFieldLabel, flattenBriefSection, sectionProgress, validateBriefField, type BriefJsonSchema } from '@/lib/briefing-fields';
 
 const schema: BriefJsonSchema = {
   properties: {
     project: {
       required: ['slug'],
       properties: {
-        slug: { type: 'string', pattern: '^[a-z0-9-]+$' },
+        slug: { type: 'string', title: 'Slug técnico', pattern: '^[a-z0-9-]+$' },
         approved: { type: 'boolean' },
         profile: {
           type: 'object',
@@ -39,5 +39,11 @@ describe('briefing fields', () => {
       project: { slug: 'demo', approved: false, profile: { score: 0 } },
     });
     expect(progress).toEqual({ filled: 3, total: 3 });
+  });
+
+  it('resolves public labels from domain overrides, schema titles and a readable fallback', () => {
+    expect(briefFieldLabel(schema, 'project.slug')).toBe('Projeto identificado');
+    expect(briefFieldLabel(schema, 'project.profile.score')).toBe('Score');
+    expect(briefFieldLabel(schema, 'project.unknownField')).toBe('Unknown field');
   });
 });
