@@ -3,7 +3,7 @@
   "epic_id": "18",
   "namespace": "APP",
   "title": "Confianca, privacidade e escala do runtime",
-  "status": "Ready",
+  "status": "in_progress",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
@@ -75,7 +75,7 @@
     {
       "wave_id": "W2",
       "name": "Governanca e observabilidade",
-      "status": "ready",
+      "status": "in_progress",
       "baseline_ref": "5f15f3ce9f4a94c27f688a5e3165d164824d81dd",
       "dispatch_policy": "sequential-dependency-gated",
       "parallel_groups": [
@@ -93,7 +93,7 @@
         {
           "story_id": "18.W2.1",
           "title": "Política de retenção de jobs e evidências",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
