@@ -1,0 +1,101 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it } from 'vitest'
+import {
+  RETENTION_CATEGORIES,
+  createSupabaseEvidenceRetentionStore,
+  parseRuntimeGovernance,
+} from './evidence-retention.js'
+
+const POLICY = `
+schemaVersion: 1
+retention:
+  defaultMode: dry-run
+  retryGraceDays: 7
+  categories:
+    input: { retentionDays: 30, action: redact, owner: runtime, reason: data-minimization, overrideAudited: true }
+    log: { retentionDays: 30, action: compact, owner: runtime, reason: bounded-history, overrideAudited: true }
+    proposal: { retentionDays: 90, action: redact, owner: product, reason: data-minimization, overrideAudited: true }
+    failure: { retentionDays: 90, action: compact, owner: runtime, reason: recovery-history, overrideAudited: true }
+    artifact: { retentionDays: 180, action: delete, owner: product, reason: stale-artifacts, overrideAudited: true }
+    decision: { retentionDays: 365, action: compact, owner: product, reason: decision-minimization, overrideAudited: true }
+    approved_evidence: { retentionDays: 2555, action: retain, owner: legal, reason: approved-audit-evidence, overrideAudited: true }
+`
+
+describe('runtime evidence retention policy', () => {
+  it('loads the versioned fail-closed contract with all categories', () => {
+    const policy = parseRuntimeGovernance(POLICY)
+    expect(policy.schemaVersion).toBe(1)
+    expect(Object.keys(policy.retention.categories).sort()).toEqual([...RETENTION_CATEGORIES].sort())
+    expect(policy.retention.defaultMode).toBe('dry-run')
+  })
+
+  it.each([
+    ['missing category', POLICY.replace(/\n    decision:.*$/, '')],
+    ['unknown action', POLICY.replace('action: redact', 'action: purge')],
+    ['destructive approved evidence', POLICY.replace('action: retain, owner: legal', 'action: delete, owner: legal')],
+    ['missing owner', POLICY.replace('owner: runtime, reason: data-minimization', 'owner: "", reason: data-minimization')],
+  ])('fails closed for %s', (_label, source) => {
+    expect(() => parseRuntimeGovernance(source)).toThrow(/runtime governance/i)
+  })
+})
+
+describe('Supabase retention adapter', () => {
+  it('starts in dry-run and sends only the validated policy and fixed clock', async () => {
+    const calls: Array<{ name: string; args: Record<string, unknown> }> = []
+    const client = {
+      async rpc(name: string, args: Record<string, unknown>) {
+        calls.push({ name, args })
+        return {
+          data: [{ category: 'log', reason: 'bounded-history', action: 'compact', candidate_count: 2, applied_count: 0 }],
+          error: null,
+        }
+      },
+    } as unknown as SupabaseClient
+    const store = createSupabaseEvidenceRetentionStore(client, parseRuntimeGovernance(POLICY))
+
+    const result = await store.run({ asOf: '2026-08-01T00:00:00.000Z' })
+
+    expect(result.mode).toBe('dry-run')
+    expect(result.totals).toEqual({ candidates: 2, applied: 0 })
+    expect(calls).toEqual([
+      {
+        name: 'run_evidence_retention',
+        args: expect.objectContaining({
+          p_apply: false,
+          p_as_of: '2026-08-01T00:00:00.000Z',
+          p_override_reason: null,
+        }),
+      },
+    ])
+  })
+
+  it('rejects mutation without explicit confirmation and an audited override reason', async () => {
+    const client = { rpc: async () => ({ data: [], error: null }) } as unknown as SupabaseClient
+    const store = createSupabaseEvidenceRetentionStore(client, parseRuntimeGovernance(POLICY))
+
+    await expect(store.run({ asOf: '2026-08-01T00:00:00.000Z', apply: true })).rejects.toThrow(/confirm/i)
+    await expect(
+      store.run({ asOf: '2026-08-01T00:00:00.000Z', apply: true, confirmApply: true }),
+    ).rejects.toThrow(/override reason/i)
+  })
+
+  it('never serializes payloads, secrets, PII or absolute paths in aggregate results', async () => {
+    const client = {
+      async rpc() {
+        return {
+          data: [{ category: 'input', reason: 'data-minimization', action: 'redact', candidate_count: 1, applied_count: 1 }],
+          error: null,
+        }
+      },
+    } as unknown as SupabaseClient
+    const store = createSupabaseEvidenceRetentionStore(client, parseRuntimeGovernance(POLICY))
+    const result = await store.run({
+      asOf: '2026-08-01T00:00:00.000Z',
+      apply: true,
+      confirmApply: true,
+      overrideReason: 'operator-approved-window-2026-08',
+    })
+
+    expect(JSON.stringify(result)).not.toMatch(/payload|secret|email|\/[A-Za-z]/i)
+  })
+})
