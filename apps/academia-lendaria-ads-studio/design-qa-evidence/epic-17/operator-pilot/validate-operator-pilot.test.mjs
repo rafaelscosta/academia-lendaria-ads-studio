@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { cp, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  READY_FOR_HUMAN_PILOT,
+  validateOperatorPilotPackage,
+} from './validate-operator-pilot.mjs';
+
+const packageDir = new URL('.', import.meta.url).pathname;
+
+async function withPackageCopy(run) {
+  const root = await mkdtemp(join(tmpdir(), 'operator-pilot-'));
+  const copyDir = join(root, 'operator-pilot');
+  await cp(packageDir, copyDir, { recursive: true });
+  try {
+    return await run(copyDir);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+async function mutateJson(copyDir, name, mutate) {
+  const path = join(copyDir, name);
+  const value = JSON.parse(await readFile(path, 'utf8'));
+  mutate(value);
+  await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+test('pacote canônico fica pronto somente para o piloto humano', async () => {
+  const result = await validateOperatorPilotPackage({ packageDir });
+  assert.equal(result.status, READY_FOR_HUMAN_PILOT);
+  assert.equal(result.operatorPilot.status, 'pending');
+  assert.equal(result.poDecision.status, 'pending');
+  assert.equal(result.humanSessionRun, false);
+  assert.equal(result.poDecisionRun, false);
+  assert.equal(result.privacyFindings.length, 0);
+});
+
+for (const [label, mutate] of [
+  ['participante', (value) => { value.participantRef = 'synthetic-participant'; }],
+  ['consentimento', (value) => { value.consent = { status: 'granted' }; }],
+  ['sessão', (value) => { value.session = { sessionRef: 'synthetic-session' }; }],
+  ['tempos', (value) => { value.steps = [{ stepId: 'brief', durationSeconds: 1 }]; }],
+  ['achados', (value) => { value.findings = [{ findingRef: 'synthetic-finding' }]; }],
+  ['resultado', (value) => { value.outcome = 'completed-without-assistance'; }],
+]) {
+  test(`estado pending rejeita ${label} preenchido`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      await mutateJson(copyDir, 'operator-pilot.json', mutate);
+      await assert.rejects(
+        validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+        /operator-pilot\.json inválido/,
+      );
+    });
+  });
+}
+
+test('estado completed sem prova humana integral falha fechado', async () => {
+  await withPackageCopy(async (copyDir) => {
+    await mutateJson(copyDir, 'operator-pilot.json', (value) => {
+      value.status = 'completed';
+      value.readiness = 'HUMAN_PILOT_COMPLETED';
+    });
+    await assert.rejects(
+      validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+      /operator-pilot\.json inválido/,
+    );
+  });
+});
+
+test('decisão do PO não pode anteceder sessão completed', async () => {
+  await withPackageCopy(async (copyDir) => {
+    await mutateJson(copyDir, 'po-decision.json', (value) => {
+      value.status = 'decided';
+      value.decision = 'go';
+    });
+    await assert.rejects(
+      validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+      /po-decision\.json inválido/,
+    );
+  });
+});
+
+for (const [label, injected] of [
+  ['email', 'participant@example.invalid'],
+  ['telefone', '+55 11 99999-9999'],
+  ['segredo', 'service_role=synthetic-secret'],
+  ['path absoluto', '/private/operator/session.json'],
+]) {
+  test(`privacy gate rejeita ${label}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      await writeFile(join(copyDir, 'README.md'), `conteúdo proibido: ${injected}\n`);
+      await assert.rejects(
+        validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+        /privacy gate reprovado/,
+      );
+    });
+  });
+}
+
+test('manifesto rejeita hash divergente', async () => {
+  await withPackageCopy(async (copyDir) => {
+    await writeFile(join(copyDir, 'README.md'), 'conteúdo sintético alterado\n');
+    await assert.rejects(validateOperatorPilotPackage({ packageDir: copyDir }), /hash divergente/);
+  });
+});
+
+test('manifesto rejeita material ausente', async () => {
+  await withPackageCopy(async (copyDir) => {
+    await unlink(join(copyDir, 'consent-script.md'));
+    await assert.rejects(validateOperatorPilotPackage({ packageDir: copyDir }), /material ausente/);
+  });
+});
+
+test('manifesto rejeita autorreferência e path fora do pacote', async () => {
+  await withPackageCopy(async (copyDir) => {
+    await mutateJson(copyDir, 'evidence-manifest.json', (value) => {
+      value.materials.push({ path: 'evidence-manifest.json', sha256: '0'.repeat(64) });
+      value.materials.push({ path: '../outside.md', sha256: '0'.repeat(64) });
+    });
+    await assert.rejects(
+      validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+      /manifesto inválido/,
+    );
+  });
+});
