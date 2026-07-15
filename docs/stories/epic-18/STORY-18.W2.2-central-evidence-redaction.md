@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: InReview
 story_id: "18.W2.2"
 title: "Redação central de evidências e intake"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: verifying
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -86,9 +86,9 @@ affected_paths:
 
 - [x] Mapear boundaries de persistência/export e confirmar que nenhum PR aberto cobre a story.
 - [x] Congelar corpus sintético e testes de regressão antes da implementação.
-- [ ] Centralizar a policy e integrar os boundaries dentro da File List aprovada.
-- [ ] Executar testes unitários, integração `intake -> job -> evidence` e scan final dos outputs.
-- [ ] Registrar evidência sanitizada, File List real e handoff ao quality gate.
+- [x] Centralizar a policy e integrar os boundaries dentro da File List aprovada.
+- [x] Executar testes unitários, integração `intake -> job -> evidence` e scan final dos outputs.
+- [x] Registrar evidência sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
@@ -142,7 +142,44 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+### Implementação
+
+- Preflight confirmou a dependência `18.W2.1` e descartou cobertura pelo PR `#6`.
+- Corpus 100% sintético e boundaries RED congelados no commit `43f8991`.
+- API central `central-evidence-redaction.v1` implementada com resultado
+  sanitizado, metadata agregada, determinismo e idempotência.
+- Intake, prompt/runner, store em memória, adapter Supabase e materializer foram
+  integrados antes de persistência/export; read Supabase também redige legado.
+- Hashes, origens relativas e IDs de correlação permanecem intactos.
+- Retention v1 preservada sem migration e sem mudanças de RLS/grants.
+
+### File List real
+
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts`
+- `apps/academia-lendaria-ads-studio/server/project-intake.ts`
+- `apps/academia-lendaria-ads-studio/server/project-intake.test.ts`
+- `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts`
+- `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
+- `apps/academia-lendaria-ads-studio/server/artifact-materializer.ts`
+- `apps/academia-lendaria-ads-studio/server/__tests__/artifact-materializer.test.ts`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/privacy-fixtures/central-redaction.v1.json`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/privacy-fixtures/sanitized-flow-output.json`
+- `docs/stories/epic-18/STORY-18.W2.2-central-evidence-redaction.md`
+- `docs/stories/epic-18/evidence/STORY-18.W2.2.md`
+
+### Validação e handoff
+
+- Full Vitest: 717 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
+- Supabase local: 195 pgTAP PASS, `db lint` sem erros e RLS ativa confirmada.
+- Privacy CLI: output sintético sanitizado aprovado.
+- Executor: `@dev`; quality gate independente requerido: `@qa`.
+- Deploy: skipped (`deploy_type: none`).
 
 ## QA Results
 
@@ -151,3 +188,4 @@ Preencher pelo quality gate independente.
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-18 W2; boundaries e corpus de privacidade tornados explícitos.
+- 2026-07-15: policy central e todos os boundaries da File List implementados em TDD; story movida para `InReview` e entregue ao `@qa`.
