@@ -93,6 +93,12 @@ import {
   type ProjectStatusService,
 } from './project-status/service.js'
 import {
+  createHumanReviewTimelineService,
+  createSupabaseHumanReviewTimelineStore,
+  HumanReviewTimelineError,
+  type HumanReviewTimelineService,
+} from './human-review-timeline.js'
+import {
   createEnvironmentBootstrapService,
   EnvironmentBootstrapError,
   type EnvironmentBootstrapService,
@@ -185,6 +191,8 @@ export interface BuildAppOptions {
   projectIntakeService?: ProjectIntakeService | null
   /** Status reconciliado e estritamente read-only do projeto. */
   projectStatusService?: ProjectStatusService | null
+  /** Timeline humana minimizada e tenant-scoped; nunca recebe workspace do cliente. */
+  humanReviewTimelineService?: HumanReviewTimelineService | null
   /** Diagnóstico canônico do /comecar e recuperações com consentimento. */
   environmentBootstrapService?: EnvironmentBootstrapService | null
   /** Runtime root for generated creative batches (injectable in tests). */
@@ -263,6 +271,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
             store: createSupabaseProjectStatusStore(backendSupabase),
             projectsRoot,
           })
+        : null
+  const humanReviewTimelineService: HumanReviewTimelineService | null =
+    options.humanReviewTimelineService !== undefined
+      ? options.humanReviewTimelineService
+      : backendSupabase
+        ? createHumanReviewTimelineService({ store: createSupabaseHumanReviewTimelineStore(backendSupabase) })
         : null
   const environmentBootstrapService = options.environmentBootstrapService !== undefined
     ? options.environmentBootstrapService
@@ -601,6 +615,24 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return true
   }
 
+  function guardHumanReviewTimelineRequest(req: FastifyRequest, reply: FastifyReply): boolean {
+    if (!isLoopbackRequest(req)) {
+      reply.status(403).send({ code: 'HUMAN_REVIEW_TIMELINE_LOOPBACK_ONLY', message: 'Este recurso só está disponível localmente.' })
+      return false
+    }
+    if (!humanReviewTimelineService || !runnerToken) {
+      reply.status(503).send({ code: 'HUMAN_REVIEW_TIMELINE_DISABLED', message: 'Histórico de revisão indisponível.' })
+      return false
+    }
+    const providedToken = req.headers[LOCAL_RUNNER_TOKEN_HEADER]
+    const auth = authorizeLocalRunnerRequest(Array.isArray(providedToken) ? providedToken[0] : providedToken, runnerToken)
+    if (!auth.ok) {
+      reply.status(auth.status).send({ code: auth.code, message: auth.message })
+      return false
+    }
+    return true
+  }
+
   function guardEnvironmentBootstrapRequest(req: FastifyRequest, reply: FastifyReply): boolean {
     if (!isLoopbackRequest(req)) {
       reply.status(403).send({ code: 'ENVIRONMENT_BOOTSTRAP_LOOPBACK_ONLY', message: 'Este recurso só está disponível localmente.' })
@@ -755,6 +787,28 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       }
       req.log.error(error, 'project status read failed')
       return reply.status(500).send({ code: 'PROJECT_STATUS_FAILED', message: 'Não foi possível reconciliar o status do projeto.' })
+    }
+  })
+
+  app.get('/api/local/projects/:projectId/review-timeline', async (req, reply) => {
+    if (!guardHumanReviewTimelineRequest(req, reply)) return reply
+    const parsed = z.object({ projectId: z.string().min(1).max(200) }).strict().safeParse(req.params)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_HUMAN_REVIEW_TIMELINE_INPUT', issues: parsed.error.issues })
+    reply.header('cache-control', 'private, no-store')
+    try {
+      const workspaceId = await deriveProjectWorkspaceId(parsed.data.projectId)
+      if (!workspaceId) {
+        return reply.status(404).send({ code: 'HUMAN_REVIEW_PROJECT_NOT_FOUND', message: 'Projeto não encontrado para a timeline.' })
+      }
+      return reply.status(200).send(await humanReviewTimelineService!.read({ workspaceId, projectId: parsed.data.projectId }))
+    } catch (error) {
+      if (error instanceof HumanReviewTimelineError) {
+        req.log.warn({ code: error.code }, 'human review timeline rejected')
+        return reply.status(error.code === 'tenant-mismatch' ? 403 : 422)
+          .send({ code: error.code, message: 'O histórico de revisão não pôde ser validado.' })
+      }
+      req.log.error(error, 'human review timeline read failed')
+      return reply.status(503).send({ code: 'HUMAN_REVIEW_TIMELINE_UNAVAILABLE', message: 'Histórico de revisão indisponível.' })
     }
   })
 

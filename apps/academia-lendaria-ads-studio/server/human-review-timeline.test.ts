@@ -102,7 +102,7 @@ describe('human review timeline projection', () => {
       select(columns: string) { calls.push(['select', columns]); return this },
       eq(column: string, value: string) { calls.push([`eq:${column}`, value]); return this },
       order(column: string, options: unknown) { calls.push([`order:${column}`, options]); return this },
-      limit(value: number) { calls.push(['limit', value]); return Promise.resolve({ data: [], error: null }) },
+      range(from: number, to: number) { calls.push(['range', [from, to]]); return Promise.resolve({ data: [], error: null }) },
     }
     const client = { from: vi.fn(() => query) }
 

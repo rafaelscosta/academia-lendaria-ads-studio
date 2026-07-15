@@ -23,6 +23,7 @@ import type { UpdateSkillRunInput } from '@/lib/project-repository';
 import { appendElicitationHistory, buildElicitationContinuation, pendingElicitationQuestions } from '@/lib/skill-elicitation';
 import { ArtifactApprovalReview } from '@/components/artifact-approval-review';
 import { VisualProductionReview } from '@/components/visual-production-review';
+import { ProjectActivity } from '@/components/project-activity';
 import { promotionArtifact } from '@/lib/creative-factory-runtime';
 import {
   buildInvalidations,
@@ -822,6 +823,8 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
       </div>
 
       <TrafficSimulationBanner />
+
+      <ProjectActivity projectId={projectId} journeySnapshot={journeySnapshot} />
 
       <div className="cms-journey-toolbar">
         <label className="cms-search-control">
