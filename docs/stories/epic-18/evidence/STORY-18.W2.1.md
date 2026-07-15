@@ -34,8 +34,8 @@ push, PR, merge, deploy remoto ou alteração no checkout canônico foi realizad
 - `npm test`: suíte completa PASS.
 - `supabase db reset --local`: migrations aplicadas; restart teve um 502
   transitório, banco permaneceu saudável e os checks subsequentes passaram.
-- `supabase test db supabase/tests/evidence_retention.sql`: 19/19 PASS.
-- `supabase test db`: 8 arquivos, 134 testes PASS.
+- `supabase test db supabase/tests/evidence_retention.sql`: 24/24 PASS.
+- `supabase test db`: 8 arquivos, 139 testes PASS.
 - `npm run lint:db`: nenhum erro em `public,private`.
 
 ## Medição sanitizada

@@ -1,10 +1,37 @@
 begin;
 
-select plan(19);
+select plan(24);
 
 select has_table('private', 'runtime_retention_runs', 'retention runs audit exists outside exposed schemas');
 select has_table('private', 'runtime_retention_audit', 'opaque retention audit exists outside exposed schemas');
 select has_table('private', 'runtime_retention_holds', 'explicit preservation holds exist');
+select has_table('private', 'runtime_retention_candidates', 'run-scoped retention staging exists outside exposed schemas');
+select results_eq(
+  $$select count(*)::bigint
+    from pg_class as relation
+    join pg_namespace as namespace on namespace.oid = relation.relnamespace
+    where namespace.nspname = 'private'
+      and relation.relname in ('runtime_retention_runs', 'runtime_retention_holds', 'runtime_retention_audit', 'runtime_retention_candidates')
+      and relation.relrowsecurity$$,
+  array[4::bigint],
+  'all private retention tables retain RLS defense in depth'
+);
+select results_eq(
+  $$select count(*)::bigint from information_schema.role_table_grants
+    where table_schema = 'private'
+      and table_name like 'runtime_retention_%'
+      and grantee in ('anon', 'authenticated')$$,
+  array[0::bigint],
+  'client roles receive no retention table privileges'
+);
+select results_eq(
+  $$select count(*)::bigint from information_schema.role_table_grants
+    where table_schema = 'private'
+      and table_name like 'runtime_retention_%'
+      and grantee = 'service_role'$$,
+  array[11::bigint],
+  'service role receives only the declared backend table privileges'
+);
 select has_function(
   'public',
   'run_evidence_retention',
@@ -114,6 +141,11 @@ select results_eq(
   )$$,
   array[0::bigint],
   'reapplying the same window is idempotent'
+);
+select results_eq(
+  $$select count(*)::bigint from private.runtime_retention_candidates$$,
+  array[0::bigint],
+  'run-scoped staging is empty after every completed call'
 );
 
 select * from finish();

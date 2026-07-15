@@ -53,6 +53,11 @@ create table if not exists private.runtime_retention_candidates (
   primary key (run_id, category, entity_id)
 );
 
+alter table private.runtime_retention_runs enable row level security;
+alter table private.runtime_retention_holds enable row level security;
+alter table private.runtime_retention_audit enable row level security;
+alter table private.runtime_retention_candidates enable row level security;
+
 revoke all on table private.runtime_retention_runs from public, anon, authenticated;
 revoke all on table private.runtime_retention_holds from public, anon, authenticated;
 revoke all on table private.runtime_retention_audit from public, anon, authenticated;
