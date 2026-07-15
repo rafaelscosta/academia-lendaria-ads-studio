@@ -26,7 +26,7 @@ import type { SkillRunJobRecord } from './types.js'
  */
 
 type Row = Record<string, unknown>
-type Filter = { op: 'eq' | 'in'; col: string; val: unknown }
+type Filter = { op: 'eq' | 'in' | 'gt'; col: string; val: unknown }
 
 class FakeQuery {
   private mode: 'select' | 'update' | 'insert' | null = null
@@ -55,11 +55,17 @@ class FakeQuery {
     this.filters.push({ op: 'in', col, val })
     return this
   }
+  gt(col: string, val: unknown): this {
+    this.filters.push({ op: 'gt', col, val })
+    return this
+  }
 
   private matches(row: Row): boolean {
-    return this.filters.every((filter) =>
-      filter.op === 'eq' ? row[filter.col] === filter.val : (filter.val as unknown[]).includes(row[filter.col]),
-    )
+    return this.filters.every((filter) => {
+      if (filter.op === 'eq') return row[filter.col] === filter.val
+      if (filter.op === 'in') return (filter.val as unknown[]).includes(row[filter.col])
+      return String(row[filter.col]) > String(filter.val)
+    })
   }
 
   private find(): Row | undefined {
@@ -202,7 +208,7 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     const rows = seedRunningRow('worker-a')
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
 
-    const winner = await store.complete('job-1', 'worker-a', COMPLETION)
+    const winner = await store.complete('job-1', 'worker-a', 1, COMPLETION)
 
     expect(winner?.status).toBe('succeeded')
     expect(winner?.proposal?.summary).toBe('ok')
@@ -215,7 +221,7 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     const rows = seedRunningRow('worker-b')
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
 
-    expect(await store.complete('job-1', 'worker-a', COMPLETION)).toBeUndefined()
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
 
     // A linha continua sendo de worker-b, sem proposal do executor obsoleto.
     const persisted = rows.get('job-1')!
@@ -228,8 +234,8 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     const rows = seedRunningRow(null, 'cancelled')
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
 
-    expect(await store.complete('job-1', 'worker-a', COMPLETION)).toBeUndefined()
-    expect(await store.fail('job-1', 'worker-a', { reason: 'boom', capabilityUnavailable: false })).toBeUndefined()
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(await store.fail('job-1', 'worker-a', 1, { reason: 'boom', capabilityUnavailable: false })).toBeUndefined()
 
     const persisted = rows.get('job-1')!
     expect(persisted.status).toBe('cancelled')
@@ -244,8 +250,8 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     // complete e fail correndo juntos (ex.: resolução tardia vs. timeout): o CAS
     // deixa passar UM — o segundo encontra o job já não-`running` e perde.
     const [completed, failed] = await Promise.all([
-      store.complete('job-1', 'worker-a', COMPLETION),
-      store.fail('job-1', 'worker-a', { reason: 'timeout', capabilityUnavailable: false }),
+      store.complete('job-1', 'worker-a', 1, COMPLETION),
+      store.fail('job-1', 'worker-a', 1, { reason: 'timeout', capabilityUnavailable: false }),
     ])
 
     const winners = [completed, failed].filter(
@@ -258,7 +264,29 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
 
   it('complete de um job inexistente retorna undefined', async () => {
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(new Map()), { now: () => TS })
-    expect(await store.complete('nope', 'worker-a', COMPLETION)).toBeUndefined()
+    expect(await store.complete('nope', 'worker-a', 1, COMPLETION)).toBeUndefined()
+  })
+
+  it('a tentativa obsoleta não pode completar nem falhar o lease atual', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.attempt = 2
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(await store.fail('job-1', 'worker-a', 1, { reason: 'stale', capabilityUnavailable: false })).toBeUndefined()
+    expect(rows.get('job-1')?.status).toBe('running')
+    expect(rows.get('job-1')?.proposal).toBeNull()
+  })
+
+  it('um lease expirado não pode completar nem falhar e permanece recuperável', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.lease_expires_at = '2026-07-09T11:59:59.000Z'
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(await store.fail('job-1', 'worker-a', 1, { reason: 'late', capabilityUnavailable: false })).toBeUndefined()
+    expect(rows.get('job-1')?.status).toBe('running')
+    expect(rows.get('job-1')?.lease_owner).toBe('worker-a')
   })
 
   it('cancel que perde o CAS devolve undefined — nunca o snapshot obsoleto `running`', async () => {
@@ -270,7 +298,7 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     // snapshot pré-update — senão o worker publicaria `cancelled` para um job que
     // o journal registra como `succeeded`.
     const [completed, cancelled] = await Promise.all([
-      store.complete('job-1', 'worker-a', COMPLETION),
+      store.complete('job-1', 'worker-a', 1, COMPLETION),
       store.cancel('job-1', 'cancelado pelo operador'),
     ])
 

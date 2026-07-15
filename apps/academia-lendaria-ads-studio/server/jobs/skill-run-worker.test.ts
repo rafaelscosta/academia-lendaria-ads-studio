@@ -95,25 +95,21 @@ describe('skill-run worker', () => {
     expect(events.some((event) => event.type === 'done')).toBe(true)
   })
 
-  it('does not publish progress or renew a lease when the fenced journal rejects a stale callback', async () => {
-    const durableStore = createInMemorySkillRunJobStore()
-    let renewals = 0
-    const fencedStore: SkillRunJobStore = {
-      ...durableStore,
-      async recordStep() {
-        return false
-      },
-      async recordLog() {
-        return false
-      },
-      async renewLease(...args) {
-        renewals += 1
-        return durableStore.renewLease(...args)
+  it('abandons proposal and terminal events when a callback finds the lease expired', async () => {
+    let clock = Date.parse('2026-07-09T12:00:00.000Z')
+    const now = () => new Date(clock).toISOString()
+    const store = createInMemorySkillRunJobStore({ now })
+    const runner: LocalSkillRunner = {
+      async run(skillId, _input, options) {
+        // Modela um callback real que chega depois do vencimento do lease.
+        clock += 31_000
+        options?.onLog?.({ level: 'info', message: 'callback tardio' })
+        return proposalResult(skillId)
       },
     }
     const bus = createSkillRunEventBus()
     const events: SkillRunEvent[] = []
-    const job = await fencedStore.create({
+    const job = await store.create({
       workspaceId: 'ws-1',
       projectId: 'project-1',
       skillId: 'offerbook',
@@ -121,11 +117,12 @@ describe('skill-run worker', () => {
     })
     bus.subscribe(job.jobId, (event) => events.push(event))
     const worker = createSkillRunWorker({
-      store: fencedStore,
-      runner: successRunner(),
+      store,
+      runner,
       bus,
       ownerId: 'worker-a',
       leaseMs: 30_000,
+      now,
     })
 
     await worker.run(job.jobId)
@@ -134,8 +131,14 @@ describe('skill-run worker', () => {
       (event) => event.type === 'progress' && ('step' in event.payload || 'log' in event.payload),
     )
     expect(journalProgress).toEqual([])
-    expect(renewals).toBe(0)
-    expect(events.filter((event) => event.type === 'done')).toHaveLength(1)
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(0)
+    expect(events.filter((event) => event.type === 'error')).toHaveLength(0)
+
+    const record = await store.get(job.jobId)
+    expect(record?.status).toBe('running')
+    expect(record?.proposal).toBeNull()
+    expect(record?.leaseExpiresAt).toBe('2026-07-09T12:00:30.000Z')
+    expect((await store.findRecoverable()).map((candidate) => candidate.jobId)).toContain(job.jobId)
   })
 
   it('cancels an in-flight run, aborting the child and recording terminal (AC4)', async () => {
@@ -301,7 +304,7 @@ describe('skill-run worker', () => {
     const racingStore: SkillRunJobStore = {
       ...store,
       async cancel(jobId) {
-        await store.complete(jobId, 'worker-a', {
+        await store.complete(jobId, 'worker-a', 1, {
           proposal: proposalResult('offerbook').proposal,
           skillHash: 'hash-1',
           model: 'test-model',
@@ -513,7 +516,7 @@ describe('skill-run worker', () => {
       async cancel(jobId) {
         cancelCalls += 1
         await persist.promise
-        await store.complete(jobId, 'worker-a', {
+        await store.complete(jobId, 'worker-a', 1, {
           proposal: proposalResult('offerbook').proposal,
           skillHash: 'hash-1',
           model: 'test-model',
