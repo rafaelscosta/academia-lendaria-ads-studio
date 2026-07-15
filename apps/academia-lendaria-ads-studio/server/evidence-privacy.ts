@@ -44,22 +44,22 @@ export interface EvidencePrivacyResult<T> {
 const REDACTION_MARKER = /^\[REDACTED:[a-z-]+\]$/
 const PRIVATE_CONTENT_KEYS = new Set(['rawcontent', 'privatecontent'])
 const CREDENTIAL_KEYS = new Set([
-  'apikey', 'api_key', 'authorization', 'clientsecret', 'client_secret', 'credential', 'credentials',
+  'accesstoken', 'access_token', 'apikey', 'api_key', 'authorization', 'clientsecret', 'client_secret', 'credential', 'credentials',
   'password', 'passphrase', 'privatekey', 'private_key', 'secret', 'service_role_key', 'token',
 ])
 const CREDENTIAL_KEY_SOURCE = [
-  'api[_-]?key', 'authorization', 'client[_-]?secret', 'credentials?', 'password', 'passphrase',
+  'access[_-]?token', 'accesstoken', 'api[_-]?key', 'authorization', 'client[_-]?secret', 'credentials?', 'password', 'passphrase',
   'private[_-]?key', 'secret', 'service[_-]?role[_-]?key', 'token',
 ].join('|')
-const PRIVATE_KEY_PATTERN = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/gi
+const PRIVATE_KEY_PATTERN = /-----BEGIN (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----[\s\S]*?-----END (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----/gi
 const CREDENTIAL_URL_PATTERN = /https?:\/\/[^\s"'<>]+/gi
 const KNOWN_SECRET_PATTERN = /(?:apify_api_|sk-|sb_(?:secret|publishable)_|ghp_|(?:EAAB|EAAJ|EAAG)|AKIA)[A-Za-z0-9_-]{8,}/gi
 const SECRET_NAME_PATTERN = /\b(?:OPENAI_API_KEY|CODEX_API_KEY|APIFY_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|LOCAL_SKILL_RUNNER_TOKEN|META_ACCESS_TOKEN|META_SYSTEM_USER_TOKEN)\b/gi
 const CREDENTIAL_PAIR_PATTERN = new RegExp(`\\b(${CREDENTIAL_KEY_SOURCE})\\s*([:=])\\s*("[^"]*"|'[^']*'|[^\\s,;]+)`, 'gi')
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi
 const PHONE_PATTERN = /(?<![A-Za-z0-9])(?:\+\d{1,3}[ .-]?)?(?:\(?\d{3}\)?[ .-]?)\d{3}[ .-]\d{4}(?![A-Za-z0-9])/g
-const POSIX_ABSOLUTE_PATH_PATTERN = /\/(?:Users|home|private|var|tmp|opt|etc)\/[^\s"'<>]+/g
-const WINDOWS_ABSOLUTE_PATH_PATTERN = /[A-Za-z]:\\(?:Users|Documents and Settings)\\[^\s"'<>]+/g
+const POSIX_ABSOLUTE_PATH_PATTERN = /\/(?:Users|home|private|var|tmp|opt|etc|root)\/[^\s"'<>]+/g
+const WINDOWS_ABSOLUTE_PATH_PATTERN = /\b[A-Za-z]:\\[^\s"'<>]+/g
 
 function increment(counts: Partial<Record<EvidencePrivacyFindingCode, number>>, code: EvidencePrivacyFindingCode): void {
   counts[code] = (counts[code] ?? 0) + 1
@@ -69,13 +69,20 @@ function isCredentialUrl(value: string): boolean {
   try {
     const parsed = new URL(value)
     if (parsed.username || parsed.password) return true
-    return [...parsed.searchParams.keys()].some((key) => CREDENTIAL_KEYS.has(key.toLowerCase()))
+    return [...parsed.searchParams.keys()].some((key) => {
+      const normalized = key.toLowerCase().replaceAll('-', '_')
+      return CREDENTIAL_KEYS.has(normalized) || CREDENTIAL_KEYS.has(normalized.replaceAll('_', ''))
+    })
   } catch {
     return false
   }
 }
 
-function redactString(value: string, counts: Partial<Record<EvidencePrivacyFindingCode, number>>): string {
+function totalOf(counts: Partial<Record<EvidencePrivacyFindingCode, number>>): number {
+  return Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0)
+}
+
+function redactScalar(value: string, counts: Partial<Record<EvidencePrivacyFindingCode, number>>): string {
   if (REDACTION_MARKER.test(value)) return value
   let redacted = value
   redacted = redacted.replace(PRIVATE_KEY_PATTERN, () => {
@@ -125,47 +132,92 @@ function marker(code: EvidencePrivacyFindingCode): string {
 
 export function redactEvidence<T>(value: T, context: { category: EvidencePrivacyCategory }): EvidencePrivacyResult<T> {
   const counts: Partial<Record<EvidencePrivacyFindingCode, number>> = {}
-  function walk(candidate: unknown): unknown {
-    if (typeof candidate === 'string') {
-      const trimmed = candidate.trim()
-      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+
+  function redactString(value: string): string {
+    if (REDACTION_MARKER.test(value)) return value
+    let decoded: unknown = value
+    let encodingLayers = 0
+    while (typeof decoded === 'string' && encodingLayers < 32) {
+      const trimmed = decoded.trim()
+      if (!(trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.startsWith('"'))) break
+      try {
+        const parsed = JSON.parse(decoded)
+        if (parsed === decoded) break
+        decoded = parsed
+        encodingLayers += 1
+      } catch {
+        break
+      }
+    }
+    if (encodingLayers > 0) {
+      const before = totalOf(counts)
+      let sanitizedDecoded = sanitizeGraph(decoded)
+      if (totalOf(counts) > before) {
         try {
-          const parsed = JSON.parse(candidate)
-          const before = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0)
-          const nested = walk(parsed)
-          const after = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0)
-          if (after > before) return JSON.stringify(nested)
+          let encoded = JSON.stringify(sanitizedDecoded)
+          for (let layer = 1; layer < encodingLayers; layer += 1) encoded = JSON.stringify(encoded)
+          return encoded
         } catch {
-          // Keep malformed/ordinary text on the scalar redaction path.
+          // A parsed JSON value cannot be circular; retain the scalar fallback if
+          // an exotic host object still refuses serialization.
         }
       }
-      return redactString(candidate, counts)
     }
-    if (Array.isArray(candidate)) return candidate.map(walk)
-    if (!candidate || typeof candidate !== 'object') return candidate
-    return Object.fromEntries(Object.entries(candidate).map(([key, entry]) => {
-      const normalizedKey = key.toLowerCase().replaceAll('-', '_')
-      const compactKey = normalizedKey.replaceAll('_', '')
-      if (CREDENTIAL_KEYS.has(normalizedKey) || CREDENTIAL_KEYS.has(compactKey)) {
-        if (typeof entry === 'string' && REDACTION_MARKER.test(entry)) return [key, entry]
-        increment(counts, 'credential')
-        return [key, marker('credential')]
-      }
-      if (PRIVATE_CONTENT_KEYS.has(compactKey)) {
-        if (typeof entry === 'string' && REDACTION_MARKER.test(entry)) return [key, entry]
-        increment(counts, 'private-content-key')
-        return [key, marker('private-content-key')]
-      }
-      return [key, walk(entry)]
-    }))
+    return redactScalar(value, counts)
   }
-  const sanitized = walk(value) as T
+
+  function sanitizeGraph(candidate: unknown): unknown {
+    if (typeof candidate === 'string') return redactString(candidate)
+    if (!candidate || typeof candidate !== 'object') return candidate
+
+    const root = Array.isArray(candidate) ? [] : {}
+    const seen = new WeakMap<object, object>([[candidate, root]])
+    const queue: Array<{ source: object; target: Record<string, unknown> | unknown[] }> = [
+      { source: candidate, target: root },
+    ]
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const { source, target } = queue[cursor]!
+      for (const [key, entry] of Object.entries(source)) {
+        const normalizedKey = key.toLowerCase().replaceAll('-', '_')
+        const compactKey = normalizedKey.replaceAll('_', '')
+        let sanitizedEntry: unknown
+        if (CREDENTIAL_KEYS.has(normalizedKey) || CREDENTIAL_KEYS.has(compactKey)) {
+          if (typeof entry === 'string' && REDACTION_MARKER.test(entry)) sanitizedEntry = entry
+          else {
+            increment(counts, 'credential')
+            sanitizedEntry = marker('credential')
+          }
+        } else if (PRIVATE_CONTENT_KEYS.has(compactKey)) {
+          if (typeof entry === 'string' && REDACTION_MARKER.test(entry)) sanitizedEntry = entry
+          else {
+            increment(counts, 'private-content-key')
+            sanitizedEntry = marker('private-content-key')
+          }
+        } else if (typeof entry === 'string') {
+          sanitizedEntry = redactString(entry)
+        } else if (entry && typeof entry === 'object') {
+          const known = seen.get(entry)
+          if (known) sanitizedEntry = known
+          else {
+            const child: Record<string, unknown> | unknown[] = Array.isArray(entry) ? [] : {}
+            seen.set(entry, child)
+            queue.push({ source: entry, target: child })
+            sanitizedEntry = child
+          }
+        } else sanitizedEntry = entry
+        ;(target as Record<string, unknown>)[key] = sanitizedEntry
+      }
+    }
+    return root
+  }
+
+  const sanitized = sanitizeGraph(value) as T
   return {
     value: sanitized,
     metadata: {
       policyVersion: EVIDENCE_PRIVACY_POLICY_VERSION,
       category: context.category,
-      total: Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0),
+      total: totalOf(counts),
       counts,
     },
   }
@@ -197,35 +249,68 @@ export function redactArtifactContent(
 
 export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
   const findings: EvidencePrivacyFinding[] = []
-  function walk(candidate: unknown, location: string): void {
+  const scanCredentialKeys = new Set([
+    'accesstoken', 'apikey', 'authorization', 'clientsecret', 'credential', 'credentials', 'password',
+    'passphrase', 'privatekey', 'secret', 'servicerolekey', 'token',
+  ])
+  const scanPrivateKeys = new Set(['rawcontent', 'privatecontent'])
+  const addMatches = (candidate: string, pattern: RegExp, code: EvidencePrivacyFindingCode, location: string): void => {
+    for (const _match of candidate.matchAll(pattern)) findings.push({ code, location })
+  }
+  const scanString = (candidate: string, location: string): void => {
+    if (REDACTION_MARKER.test(candidate)) return
+    addMatches(candidate, new RegExp(PRIVATE_KEY_PATTERN.source, 'gi'), 'private-key', location)
+    for (const match of candidate.matchAll(new RegExp(CREDENTIAL_URL_PATTERN.source, 'gi'))) {
+      if (isCredentialUrl(match[0])) findings.push({ code: 'credential-url', location })
+    }
+    addMatches(candidate, new RegExp(KNOWN_SECRET_PATTERN.source, 'gi'), 'secret', location)
+    addMatches(candidate, new RegExp(SECRET_NAME_PATTERN.source, 'gi'), 'secret', location)
+    for (const match of candidate.matchAll(new RegExp(CREDENTIAL_PAIR_PATTERN.source, 'gi'))) {
+      if (!match[0].includes('[REDACTED:')) findings.push({ code: 'credential', location })
+    }
+    addMatches(candidate, new RegExp(EMAIL_PATTERN.source, 'gi'), 'email', location)
+    addMatches(candidate, new RegExp(PHONE_PATTERN.source, 'g'), 'phone', location)
+    addMatches(candidate, new RegExp(POSIX_ABSOLUTE_PATH_PATTERN.source, 'g'), 'absolute-path', location)
+    addMatches(candidate, new RegExp(WINDOWS_ABSOLUTE_PATH_PATTERN.source, 'g'), 'absolute-path', location)
+  }
+
+  const seen = new WeakSet<object>()
+  const queue: Array<{ candidate: unknown; location: string }> = [{ candidate: value, location: '$' }]
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const { candidate, location } = queue[cursor]!
     if (typeof candidate === 'string') {
-      const counts = redactEvidence(candidate, { category: 'approved_evidence' }).metadata.counts
-      for (const [code, count] of Object.entries(counts)) {
-        for (let index = 0; index < (count ?? 0); index += 1) findings.push({ code: code as EvidencePrivacyFindingCode, location })
+      scanString(candidate, location)
+      let decoded: unknown = candidate
+      let layers = 0
+      while (typeof decoded === 'string' && layers < 32) {
+        const trimmed = decoded.trim()
+        if (!(trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.startsWith('"'))) break
+        try {
+          const parsed = JSON.parse(decoded)
+          if (parsed === decoded) break
+          decoded = parsed
+          layers += 1
+        } catch {
+          break
+        }
       }
-      return
+      if (layers > 0) queue.push({ candidate: decoded, location: `${location}#decoded` })
+      continue
     }
-    if (Array.isArray(candidate)) {
-      candidate.forEach((entry, index) => walk(entry, `${location}[${index}]`))
-      return
-    }
-    if (!candidate || typeof candidate !== 'object') return
+    if (!candidate || typeof candidate !== 'object' || seen.has(candidate)) continue
+    seen.add(candidate)
     for (const [key, entry] of Object.entries(candidate)) {
-      const child = location ? `${location}.${key}` : key
-      const normalizedKey = key.toLowerCase().replaceAll('-', '_')
-      const compactKey = normalizedKey.replaceAll('_', '')
-      if (!(typeof entry === 'string' && REDACTION_MARKER.test(entry))) {
-        if (
-          CREDENTIAL_KEYS.has(normalizedKey) || CREDENTIAL_KEYS.has(compactKey) ||
-          PRIVATE_CONTENT_KEYS.has(compactKey)
-        ) {
+      const child = Array.isArray(candidate) ? `${location}[${key}]` : `${location}.${key}`
+      const compactKey = key.toLowerCase().replaceAll('-', '').replaceAll('_', '')
+      const keyCarriesPrivatePayload = typeof entry === 'string' || Boolean(entry && typeof entry === 'object')
+      if (keyCarriesPrivatePayload && !(typeof entry === 'string' && REDACTION_MARKER.test(entry))) {
+        if (scanCredentialKeys.has(compactKey) || scanPrivateKeys.has(compactKey)) {
           findings.push({ code: 'private-content-key', location: child })
         }
       }
-      walk(entry, child)
+      queue.push({ candidate: entry, location: child })
     }
   }
-  walk(value, '$')
   return findings
 }
 

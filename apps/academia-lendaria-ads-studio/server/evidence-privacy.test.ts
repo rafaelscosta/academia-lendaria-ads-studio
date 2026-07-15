@@ -109,7 +109,7 @@ describe('evidence privacy gate', () => {
     }
 
     expect(new Set(scanEvidencePrivacy(input).map((finding) => finding.code))).toEqual(new Set([
-      'absolute-path', 'credential-url', 'private-content-key', 'private-key',
+      'absolute-path', 'credential', 'credential-url', 'private-content-key', 'private-key',
     ]))
     const result = redactEvidence(input, { category: 'approved_evidence' })
     expect(JSON.stringify(result.value)).not.toContain('SYNTHETIC_')
@@ -124,6 +124,7 @@ describe('evidence privacy gate', () => {
     const first = redactEvidence(encoded, { category: 'artifact' })
     const second = redactEvidence(first.value, { category: 'artifact' })
 
+    expect(scanEvidencePrivacy(encoded)).not.toEqual([])
     expect(first.value).not.toContain('SYNTHETIC_DOUBLE_ENCODED_TOKEN_ONLY')
     expect(first.value).toContain('research/source.json')
     expect(second.metadata.total).toBe(0)
