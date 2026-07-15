@@ -365,7 +365,10 @@ function sha256(parts) {
 }
 
 export function assertDiffAddedLinesPrivate(added) {
-  const privateKeyHeaderPattern = new RegExp(['-----BEGIN ', '.*PRIVATE KEY-----'].join(''))
+  const privateKeyHeaderPattern = new RegExp([
+    '-----BEGIN ',
+    '.*PRIVATE KEY-----',
+  ].join(''))
   const credentialPrefixes = ['s' + 'k-', 'sb_' + 'secret_', 'gh' + 'p_', 'AK' + 'IA']
   const credentialPattern = new RegExp(`(?:${credentialPrefixes.join('|')})[A-Za-z0-9_-]{12,}`)
   const unsafe = added.filter((line) => privateKeyHeaderPattern.test(line) || credentialPattern.test(line))
