@@ -3,9 +3,9 @@
   "storyId": "18.W3.1",
   "result": "PASS",
   "profile": "local",
-  "functionalHead": "8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0",
-  "functionalTree": "e28ba86599035873d9885a9ba5f67c92d5d12316",
-  "governanceHash": "eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458",
+  "functionalHead": "d77cad2636d3e74d699bc68ac526f963781650e5",
+  "functionalTree": "038c2737c161b6b8a4172a8f79983477e6d3640b",
+  "governanceHash": "cee659ee8600e602065c74f048b69a6f94a4b1635fab18a8d241395d0c563766",
   "commandManifestHash": "9f8ad2fd02eb2b15e26e0868eeb2e2b111c1875e97255e5c870fa15e073ca9eb",
   "branch": "wave/18-w3/story-18.W3.1",
   "governance": {
@@ -127,23 +127,23 @@
     {
       "id": "hydration-1005",
       "status": "PASS",
-      "durationMs": 1436,
-      "outputBytes": 1388,
+      "durationMs": 2685,
+      "outputBytes": 1391,
       "resultCount": 1,
       "workUnits": 1005
     },
     {
       "id": "stream-fallback",
       "status": "PASS",
-      "durationMs": 3240,
-      "outputBytes": 17185,
+      "durationMs": 3177,
+      "outputBytes": 17187,
       "resultCount": 74,
       "workUnits": 2
     },
     {
       "id": "journal-recovery",
       "status": "PASS",
-      "durationMs": 4882,
+      "durationMs": 1448,
       "outputBytes": 445,
       "resultCount": 51,
       "workUnits": 2
@@ -151,15 +151,15 @@
     {
       "id": "retention-redaction",
       "status": "PASS",
-      "durationMs": 1052,
+      "durationMs": 816,
       "outputBytes": 466,
-      "resultCount": 31,
+      "resultCount": 32,
       "workUnits": 3
     },
     {
       "id": "composition-lifecycle-observability",
       "status": "PASS",
-      "durationMs": 2059,
+      "durationMs": 2718,
       "outputBytes": 1894,
       "resultCount": 18,
       "workUnits": 4
@@ -167,15 +167,15 @@
     {
       "id": "retention-down-forward",
       "status": "PASS",
-      "durationMs": 72049,
-      "outputBytes": 24802,
+      "durationMs": 71316,
+      "outputBytes": 21721,
       "resultCount": 3,
       "workUnits": 6
     },
     {
       "id": "supabase-db-tests",
       "status": "PASS",
-      "durationMs": 1836,
+      "durationMs": 1240,
       "outputBytes": 3651,
       "resultCount": 195,
       "workUnits": 10
@@ -183,7 +183,7 @@
     {
       "id": "supabase-db-lint",
       "status": "PASS",
-      "durationMs": 130,
+      "durationMs": 91,
       "outputBytes": 329,
       "resultCount": 2,
       "workUnits": 2
@@ -191,15 +191,15 @@
     {
       "id": "quality-suite",
       "status": "PASS",
-      "durationMs": 17007,
-      "outputBytes": 43929,
-      "resultCount": 764,
+      "durationMs": 19212,
+      "outputBytes": 43942,
+      "resultCount": 765,
       "workUnits": 86
     },
     {
       "id": "typecheck",
       "status": "PASS",
-      "durationMs": 9237,
+      "durationMs": 7519,
       "outputBytes": 801,
       "resultCount": 31,
       "workUnits": 41
@@ -207,7 +207,7 @@
     {
       "id": "lint",
       "status": "PASS",
-      "durationMs": 7229,
+      "durationMs": 6705,
       "outputBytes": 55,
       "resultCount": 1,
       "workUnits": 1
@@ -215,7 +215,7 @@
     {
       "id": "server-build",
       "status": "PASS",
-      "durationMs": 3287,
+      "durationMs": 3013,
       "outputBytes": 121,
       "resultCount": 1,
       "workUnits": 1
@@ -223,16 +223,16 @@
     {
       "id": "client-build",
       "status": "PASS",
-      "durationMs": 3920,
+      "durationMs": 4513,
       "outputBytes": 3721,
       "resultCount": 433,
       "workUnits": 433
     }
   ],
-  "totalDurationMs": 127372,
+  "totalDurationMs": 124461,
   "diffPrivacy": {
     "result": "PASS",
-    "scannedAddedLines": 1242
+    "scannedAddedLines": 1583
   },
   "evidence": "design-qa-evidence/epic-18/runtime-scale-security-gate.json",
   "payloadsRecorded": false,
