@@ -163,7 +163,12 @@ export type SkillRunEvent =
   | SkillRunEventDone
   | SkillRunEventError
 
-export type SkillRunEventListener = (event: SkillRunEvent) => void
+export type SkillRunEventListener = (event: SkillRunEvent, eventId: string) => void
+
+export interface SkillRunEventBusOptions {
+  /** Number of sequenced events retained per job for cursor-based reconnect. */
+  replayLimit?: number
+}
 
 /**
  * In-process pub/sub for skill-run progress. Adequate for the MVP single-process
@@ -172,30 +177,58 @@ export type SkillRunEventListener = (event: SkillRunEvent) => void
  */
 export interface SkillRunEventBus {
   publish(jobId: string, event: SkillRunEvent): void
-  subscribe(jobId: string, listener: SkillRunEventListener): () => void
+  latestEventId(jobId: string): string
+  subscribe(jobId: string, listener: SkillRunEventListener, afterEventId?: string): () => void
 }
 
-export function createSkillRunEventBus(): SkillRunEventBus {
+export function createSkillRunEventBus(options: SkillRunEventBusOptions = {}): SkillRunEventBus {
+  const replayLimit = options.replayLimit ?? 256
+  if (!Number.isSafeInteger(replayLimit) || replayLimit <= 0) {
+    throw new Error('SkillRunEventBus replayLimit deve ser um inteiro maior que zero.')
+  }
   const listeners = new Map<string, Set<SkillRunEventListener>>()
+  const sequences = new Map<string, number>()
+  const history = new Map<string, Array<{ id: string; event: SkillRunEvent }>>()
   return {
     publish(jobId, event) {
+      const sequence = (sequences.get(jobId) ?? 0) + 1
+      sequences.set(jobId, sequence)
+      const record = { id: String(sequence), event }
+      const records = history.get(jobId) ?? []
+      records.push(record)
+      if (records.length > replayLimit) records.splice(0, records.length - replayLimit)
+      history.set(jobId, records)
       const set = listeners.get(jobId)
       if (!set) return
       for (const listener of [...set]) {
         try {
-          listener(event)
+          listener(event, record.id)
         } catch {
           // A failing subscriber must never break the publisher or sibling subscribers.
         }
       }
     },
-    subscribe(jobId, listener) {
+    latestEventId(jobId) {
+      return String(sequences.get(jobId) ?? 0)
+    },
+    subscribe(jobId, listener, afterEventId) {
       let set = listeners.get(jobId)
       if (!set) {
         set = new Set()
         listeners.set(jobId, set)
       }
       set.add(listener)
+      const cursor = afterEventId === undefined ? Number.POSITIVE_INFINITY : Number(afterEventId)
+      if (afterEventId !== undefined && Number.isSafeInteger(cursor) && cursor >= 0) {
+        for (const record of history.get(jobId) ?? []) {
+          if (Number(record.id) <= cursor) continue
+          try {
+            listener(record.event, record.id)
+          } catch {
+            // Replay follows the same subscriber-isolation guarantee as publish.
+          }
+        }
+      }
       return () => {
         const current = listeners.get(jobId)
         if (!current) return

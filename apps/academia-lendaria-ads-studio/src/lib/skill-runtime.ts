@@ -144,18 +144,60 @@ export interface ObserveSkillRunHandlers {
   onProgress?: (payload: SkillRunProgressPayload) => void;
   onDone?: (payload: SkillRunDonePayload) => void;
   onError?: (error: SkillRunError, status: SkillRunStatus) => void;
+  onTransportChange?: (state: SkillRunTransportState, reason: SkillRunTransportReason) => void;
 }
 
 /** Minimal EventSource contract so the transport is injectable for tests. */
 export interface EventSourceLike {
-  addEventListener(type: string, listener: (event: { data?: string }) => void): void;
+  addEventListener(type: string, listener: (event: { data?: string; lastEventId?: string }) => void): void;
   close(): void;
 }
 export type EventSourceFactory = (url: string) => EventSourceLike;
 
+export type SkillRunTransportState = 'connecting' | 'streaming' | 'degraded' | 'closed';
+export type SkillRunTransportReason =
+  | 'stream-connect'
+  | 'stream-open'
+  | 'stream-unavailable'
+  | 'transport-error'
+  | 'heartbeat-timeout'
+  | 'terminal'
+  | 'unsubscribe';
+
+export interface SkillRunTransportConfig {
+  pollIntervalMs: number;
+  heartbeatTimeoutMs: number;
+  reconnectBaseDelayMs: number;
+  reconnectMaxDelayMs: number;
+}
+
+const DEFAULT_SKILL_RUN_TRANSPORT_CONFIG: Readonly<SkillRunTransportConfig> = Object.freeze({
+  pollIntervalMs: 1_500,
+  heartbeatTimeoutMs: 35_000,
+  reconnectBaseDelayMs: 500,
+  reconnectMaxDelayMs: 10_000,
+});
+
+function resolveSkillRunTransportConfig(
+  input: Partial<SkillRunTransportConfig> = {},
+): SkillRunTransportConfig {
+  const config = { ...DEFAULT_SKILL_RUN_TRANSPORT_CONFIG, ...input };
+  for (const key of ['pollIntervalMs', 'heartbeatTimeoutMs', 'reconnectBaseDelayMs', 'reconnectMaxDelayMs'] as const) {
+    if (!Number.isFinite(config[key]) || config[key] <= 0) {
+      throw new Error(`Configuração de transporte inválida: ${key} deve ser maior que zero.`);
+    }
+  }
+  if (config.reconnectMaxDelayMs < config.reconnectBaseDelayMs) {
+    throw new Error('Configuração de transporte inválida: reconnectMaxDelayMs deve ser maior ou igual a reconnectBaseDelayMs.');
+  }
+  return config;
+}
+
 export interface ObserveSkillRunOptions {
-  /** Poll cadence for the fallback path (ms). */
+  /** @deprecated Use `transport.pollIntervalMs`. Kept for existing callers. */
   pollIntervalMs?: number;
+  /** Validated transport policy; partial overrides inherit centralized defaults. */
+  transport?: Partial<SkillRunTransportConfig>;
   /** Inject an EventSource factory (tests). Defaults to the global EventSource. */
   eventSourceFactory?: EventSourceFactory | null;
 }
@@ -171,17 +213,52 @@ export function observeSkillRun(
   handlers: ObserveSkillRunHandlers,
   options: ObserveSkillRunOptions = {},
 ): () => void {
+  const config = resolveSkillRunTransportConfig({
+    ...options.transport,
+    ...(options.pollIntervalMs === undefined ? {} : { pollIntervalMs: options.pollIntervalMs }),
+  });
   let closed = false;
   let settled = false;
-  let pollingStarted = false;
+  let state: SkillRunTransportState = 'connecting';
+  let polling = false;
   let source: EventSourceLike | undefined;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  let heartbeatTimer: ReturnType<typeof setTimeout> | undefined;
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  let reconnectAttempt = 0;
+  let cursor: string | undefined;
+  const seenEventIds = new Set<string>();
+  const seenEventOrder: string[] = [];
 
-  const stop = () => {
-    closed = true;
-    if (pollTimer) clearTimeout(pollTimer);
-    source?.close();
+  const transition = (next: SkillRunTransportState, reason: SkillRunTransportReason) => {
+    if (state === next) return;
+    state = next;
+    handlers.onTransportChange?.(next, reason);
   };
+
+  const stopPolling = () => {
+    polling = false;
+    if (pollTimer) clearTimeout(pollTimer);
+    pollTimer = undefined;
+  };
+
+  const closeSource = () => {
+    source?.close();
+    source = undefined;
+    if (heartbeatTimer) clearTimeout(heartbeatTimer);
+    heartbeatTimer = undefined;
+  };
+
+  const shutdown = (reason: 'terminal' | 'unsubscribe') => {
+    closed = true;
+    stopPolling();
+    closeSource();
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = undefined;
+    transition('closed', reason);
+  };
+
+  const stop = () => shutdown('unsubscribe');
 
   const settleTerminal = (view: SkillRunView) => {
     if (settled) return;
@@ -201,22 +278,23 @@ export function observeSkillRun(
   };
 
   const startPolling = () => {
-    if (pollingStarted) return;
-    pollingStarted = true;
+    if (polling || closed || settled) return;
+    polling = true;
     const loop = async () => {
-      if (closed) return;
+      if (closed || !polling) return;
       try {
         const view = await getSkillRunView(jobId);
+        if (closed || !polling) return;
         handlers.onSnapshot?.(view);
         if (isTerminalSkillRun(view.status)) {
           settleTerminal(view);
-          stop();
+          shutdown('terminal');
           return;
         }
       } catch {
         // Transient — keep polling until unsubscribed.
       }
-      if (!closed) pollTimer = setTimeout(() => void loop(), options.pollIntervalMs ?? 1500);
+      if (!closed && polling) pollTimer = setTimeout(() => void loop(), config.pollIntervalMs);
     };
     void loop();
   };
@@ -227,12 +305,6 @@ export function observeSkillRun(
     return null;
   };
 
-  const factory = resolveFactory();
-  if (!factory) {
-    startPolling();
-    return stop;
-  }
-
   const parse = <T,>(data: string | undefined): T | null => {
     if (!data) return null;
     try {
@@ -242,49 +314,129 @@ export function observeSkillRun(
     }
   };
 
-  source = factory(`${baseUrl()}/api/local/skill-runs/${encodeURIComponent(jobId)}/stream`);
-  source.addEventListener('snapshot', (event) => {
-    const view = parse<SkillRunView>(event.data);
-    if (view) {
-      handlers.onSnapshot?.(view);
-      if (isTerminalSkillRun(view.status)) {
-        settleTerminal(view);
-        stop();
+  const rememberEvent = (event: { lastEventId?: string }): boolean => {
+    const id = event.lastEventId;
+    if (!id) return true;
+    if (seenEventIds.has(id)) return false;
+    cursor = id;
+    seenEventIds.add(id);
+    seenEventOrder.push(id);
+    if (seenEventOrder.length > 512) {
+      const oldest = seenEventOrder.shift();
+      if (oldest) seenEventIds.delete(oldest);
+    }
+    return true;
+  };
+
+  let connect: () => void;
+
+  const scheduleReconnect = () => {
+    if (closed || settled || reconnectTimer) return;
+    const exponent = Math.min(reconnectAttempt, 20);
+    const delay = Math.min(config.reconnectBaseDelayMs * (2 ** exponent), config.reconnectMaxDelayMs);
+    reconnectAttempt += 1;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = undefined;
+      connect();
+    }, delay);
+  };
+
+  const degrade = (reason: 'transport-error' | 'heartbeat-timeout') => {
+    if (closed || settled || state === 'degraded') return;
+    closeSource();
+    transition('degraded', reason);
+    startPolling();
+    scheduleReconnect();
+  };
+
+  const armHeartbeat = () => {
+    if (heartbeatTimer) clearTimeout(heartbeatTimer);
+    heartbeatTimer = setTimeout(() => degrade('heartbeat-timeout'), config.heartbeatTimeoutMs);
+  };
+
+  const markStreamHealthy = () => {
+    if (closed || settled) return;
+    reconnectAttempt = 0;
+    stopPolling();
+    transition('streaming', 'stream-open');
+    armHeartbeat();
+  };
+
+  const factory = resolveFactory();
+  if (!factory) {
+    transition('degraded', 'stream-unavailable');
+    startPolling();
+    return stop;
+  }
+
+  connect = () => {
+    if (closed || settled) return;
+    closeSource();
+    transition('connecting', 'stream-connect');
+    const streamUrl = new URL(
+      `${baseUrl()}/api/local/skill-runs/${encodeURIComponent(jobId)}/stream`,
+      typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+    );
+    if (cursor) streamUrl.searchParams.set('cursor', cursor);
+    const resolvedUrl = baseUrl() ? streamUrl.toString() : `${streamUrl.pathname}${streamUrl.search}`;
+    try {
+      source = factory(resolvedUrl);
+    } catch {
+      transition('degraded', 'transport-error');
+      startPolling();
+      scheduleReconnect();
+      return;
+    }
+    const activeSource = source;
+    armHeartbeat();
+    activeSource.addEventListener('open', () => markStreamHealthy());
+    activeSource.addEventListener('heartbeat', () => markStreamHealthy());
+    activeSource.addEventListener('snapshot', (event) => {
+      markStreamHealthy();
+      if (!rememberEvent(event)) return;
+      const view = parse<SkillRunView>(event.data);
+      if (view) {
+        handlers.onSnapshot?.(view);
+        if (isTerminalSkillRun(view.status)) {
+          settleTerminal(view);
+          shutdown('terminal');
+        }
       }
-    }
-  });
-  source.addEventListener('progress', (event) => {
-    const payload = parse<SkillRunProgressPayload>(event.data);
-    if (payload) handlers.onProgress?.(payload);
-  });
-  source.addEventListener('done', (event) => {
-    const payload = parse<SkillRunDonePayload>(event.data);
-    if (payload && !settled) {
-      settled = true;
-      handlers.onDone?.(payload);
-    }
-    stop();
-  });
-  source.addEventListener('error', (event) => {
-    // A server-sent `error` frame carries data; a transport error does not.
-    if (event.data) {
-      const payload = parse<{ status: SkillRunStatus; error: SkillRunError }>(event.data);
+    });
+    activeSource.addEventListener('progress', (event) => {
+      markStreamHealthy();
+      if (!rememberEvent(event)) return;
+      const payload = parse<SkillRunProgressPayload>(event.data);
+      if (payload) handlers.onProgress?.(payload);
+    });
+    activeSource.addEventListener('done', (event) => {
+      markStreamHealthy();
+      if (!rememberEvent(event)) return;
+      const payload = parse<SkillRunDonePayload>(event.data);
       if (payload && !settled) {
         settled = true;
-        handlers.onError?.(payload.error, payload.status);
+        handlers.onDone?.(payload);
       }
-      stop();
-    } else if (!closed) {
-      // Transport dropped — degrade to polling (AC3 fallback).
-      source?.close();
-      source = undefined;
-      startPolling();
-    }
-  });
+      shutdown('terminal');
+    });
+    activeSource.addEventListener('error', (event) => {
+      // A server-sent `error` frame carries data; a transport error does not.
+      if (event.data) {
+        markStreamHealthy();
+        if (!rememberEvent(event)) return;
+        const payload = parse<{ status: SkillRunStatus; error: SkillRunError }>(event.data);
+        if (payload && !settled) {
+          settled = true;
+          handlers.onError?.(payload.error, payload.status);
+        }
+        shutdown('terminal');
+      } else {
+        degrade('transport-error');
+      }
+    });
+  };
 
-  // SSE carries low-latency progress; polling is a reconciliation watchdog.
-  // A proxy may keep a socket nominally open while dropping the terminal frame.
-  startPolling();
+  connect();
 
   return stop;
 }

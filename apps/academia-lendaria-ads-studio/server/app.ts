@@ -103,6 +103,24 @@ import {
   type CreativeCatalogService,
 } from './creative-factory/catalog.js'
 
+export interface SkillRunStreamConfig {
+  heartbeatIntervalMs: number
+  replayLimit: number
+}
+
+const skillRunStreamConfigSchema = z.object({
+  heartbeatIntervalMs: z.number().int().positive(),
+  replayLimit: z.number().int().positive().max(10_000),
+}).strict()
+
+function resolveSkillRunStreamConfig(input: Partial<SkillRunStreamConfig> = {}): SkillRunStreamConfig {
+  return skillRunStreamConfigSchema.parse({
+    heartbeatIntervalMs: 10_000,
+    replayLimit: 256,
+    ...input,
+  })
+}
+
 export interface BuildAppOptions {
   /**
    * Gate#1 campaign/economics repo (STORY-AL-ADS-1.6). Seu único consumidor era
@@ -131,6 +149,8 @@ export interface BuildAppOptions {
   skillJobStore?: SkillRunJobStore
   /** Bus de progresso SSE injetável (testes). */
   skillRunEventBus?: SkillRunEventBus
+  /** Política validada do SSE: heartbeat e janela de replay por cursor. */
+  skillRunStream?: Partial<SkillRunStreamConfig>
   /** Id do owner do lease deste processo (recovery — AC5). */
   workerOwnerId?: string
   /** Duração do lease de recovery em ms. */
@@ -172,6 +192,7 @@ export interface BuildAppOptions {
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const skillRunStream = resolveSkillRunStreamConfig(options.skillRunStream)
   const cohortRepoRoot = options.cohortRepoRoot ?? process.env.COHORT_REPO_ROOT ?? resolvePath(process.cwd(), '../..')
   const projectsRoot = resolvePath(cohortRepoRoot, 'projetos')
   const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
@@ -200,7 +221,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const skillJobStore: SkillRunJobStore =
     options.skillJobStore ??
     (backendSupabase ? createSupabaseSkillRunJobStore(backendSupabase) : createInMemorySkillRunJobStore())
-  const skillRunBus: SkillRunEventBus = options.skillRunEventBus ?? createSkillRunEventBus()
+  const skillRunBus: SkillRunEventBus = options.skillRunEventBus ?? createSkillRunEventBus({ replayLimit: skillRunStream.replayLimit })
   const workerOwnerId = options.workerOwnerId ?? `bff-${randomUUID()}`
 
   // Aprovação de artefatos em duas fases (STORY-8.W2.3). A materialização é
@@ -1030,6 +1051,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.get('/api/local/skill-runs/:jobId/stream', async (req, reply) => {
     if (!guardSkillRunRequest(req, reply)) return reply
     const { jobId } = req.params as { jobId: string }
+    const cursorHeader = Array.isArray(req.headers['last-event-id'])
+      ? req.headers['last-event-id'][0]
+      : req.headers['last-event-id']
+    const cursor = z.string().regex(/^\d+$/).optional().safeParse(
+      (req.query as { cursor?: string }).cursor ?? cursorHeader,
+    )
+    if (!cursor.success) {
+      return reply.status(400).send({ code: 'INVALID_SKILL_RUN_CURSOR', message: 'Cursor SSE inválido.' })
+    }
+    // Capture antes da projeção: o replay cobre eventos publicados entre esta
+    // marca e o subscribe, eliminando a janela de perda no handshake inicial.
+    const replayAfter = cursor.data ?? skillRunBus.latestEventId(jobId)
     const view = await skillJobStore.view(jobId)
     if (!view) {
       return reply.status(404).send({ code: 'SKILL_RUN_NOT_FOUND', message: `Run ${jobId} não encontrado.` })
@@ -1042,10 +1075,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     // Snapshot inicial (NFR9 — subscriber tardio vê o estado corrente); polling
     // lê a MESMA projeção.
     reply.raw.write(`event: snapshot\ndata: ${JSON.stringify({ type: 'snapshot', payload: view })}\n\n`)
-    const unsubscribe = skillRunBus.subscribe(jobId, (event) => {
-      reply.raw.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
-    })
-    const keepAlive = setInterval(() => reply.raw.write(`: keep-alive\n\n`), 15_000)
+    const unsubscribe = skillRunBus.subscribe(jobId, (event, eventId) => {
+      reply.raw.write(`id: ${eventId}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+    }, replayAfter)
+    const keepAlive = setInterval(() => {
+      if (reply.raw.destroyed) return
+      reply.raw.write(`event: heartbeat\ndata: ${JSON.stringify({ type: 'heartbeat', payload: { timestamp: new Date().toISOString() } })}\n\n`)
+    }, skillRunStream.heartbeatIntervalMs)
     req.raw.on('close', () => {
       clearInterval(keepAlive)
       unsubscribe()

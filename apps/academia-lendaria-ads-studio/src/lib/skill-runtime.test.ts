@@ -9,6 +9,7 @@ import {
   type EventSourceLike,
   type SkillRunView,
 } from './skill-runtime';
+import { createSkillRunEventBus, type SkillRunEvent } from '../../server/jobs/events.js';
 
 function jsonResponse(body: unknown, init: { ok?: boolean; status?: number } = {}): Response {
   return {
@@ -203,7 +204,10 @@ describe('skill-runtime client', () => {
     let sourceIndex = 0;
     const onProgress = vi.fn();
     const onDone = vi.fn();
-    fetchMock.mockResolvedValueOnce(jsonResponse(SUCCEEDED));
+    let resolvePoll!: (response: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => {
+      resolvePoll = resolve;
+    }));
 
     observeSkillRun(
       'job-1',
@@ -221,7 +225,8 @@ describe('skill-runtime client', () => {
     sources[1].emit('open');
     sources[1].emit('progress', progress, '9');
     sources[1].emit('done', { jobId: 'job-1', proposal: SUCCEEDED.proposal, skillHash: 'hash-1', model: 'test-model' }, '10');
-    await vi.runAllTimersAsync();
+    resolvePoll(jsonResponse(SUCCEEDED));
+    await Promise.resolve();
 
     expect(onProgress).toHaveBeenCalledOnce();
     expect(onDone).toHaveBeenCalledOnce();
@@ -233,6 +238,22 @@ describe('skill-runtime client', () => {
       eventSourceFactory: null,
       transport: { heartbeatTimeoutMs: 0 },
     })).toThrow(/heartbeatTimeoutMs/);
+  });
+
+  it('replays only sequenced server events newer than the reconnect cursor', () => {
+    const bus = createSkillRunEventBus({ replayLimit: 4 });
+    const event = (timestamp: string): SkillRunEvent => ({
+      type: 'progress',
+      payload: { jobId: 'job-1', status: 'running', attempt: 1, timestamp },
+    });
+    bus.publish('job-1', event('t1'));
+    bus.publish('job-1', event('t2'));
+    const replayed: string[] = [];
+    const unsubscribe = bus.subscribe('job-1', (_payload, eventId) => replayed.push(eventId), '1');
+    bus.publish('job-1', event('t3'));
+    unsubscribe();
+
+    expect(replayed).toEqual(['2', '3']);
   });
 
   it('observeSkillRun falls back to polling when EventSource is unavailable (AC3)', async () => {
