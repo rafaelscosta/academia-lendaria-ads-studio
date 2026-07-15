@@ -186,16 +186,19 @@ export async function runWorkspaceHydrationBenchmark(projectCount: number) {
   return {
     projects: projectCount,
     before: {
+      logicalQueries: 1 + (5 * projectCount),
       requests: beforeFixture.executions.length,
       bytes: jsonBytes(before.value),
       durationMs: before.durationMs,
     },
     afterOverview: {
+      logicalQueries: 6,
       requests: afterOverviewRequests,
       bytes: jsonBytes(after.value),
       durationMs: after.durationMs,
     },
     onDemandDetail: {
+      logicalQueries: 2,
       requests: detailRequests,
       bytes: jsonBytes(detail.value),
       durationMs: detail.durationMs,
@@ -203,7 +206,7 @@ export async function runWorkspaceHydrationBenchmark(projectCount: number) {
   };
 }
 
-export function parseBenchmarkSizes(raw = '1,10,50,250'): number[] {
+export function parseBenchmarkSizes(raw = '1,10,50,250,1005'): number[] {
   const sizes = String(raw).split(',').map((value) => Number(value));
   if (sizes.some((value) => !Number.isSafeInteger(value) || value <= 0 || value > 5_000)) {
     throw new Error('Use --sizes com inteiros entre 1 e 5000, separados por vírgula.');
