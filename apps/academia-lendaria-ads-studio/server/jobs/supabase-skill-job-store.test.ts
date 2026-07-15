@@ -610,8 +610,19 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
 
     // Devolve o que o job REALMENTE é — o chamador vê `succeeded` e não trata isso
     // como um cancelamento bem-sucedido.
-    expect(result?.status).toBe('succeeded')
+    expect(result).toMatchObject({ transitioned: false, record: { status: 'succeeded' } })
     expect(rows.get('job-1')?.status).toBe('succeeded')
+  })
+
+  it('cancel Supabase distingue CAS vencedor de replay já cancelled', async () => {
+    const rows = seedRunningRow('worker-a')
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    const first = await store.cancel('job-1', 'cancelado pelo operador')
+    const replay = await store.cancel('job-1', 'cancelado novamente')
+
+    expect(first).toMatchObject({ transitioned: true, record: { status: 'cancelled' } })
+    expect(replay).toMatchObject({ transitioned: false, record: { status: 'cancelled' } })
   })
 })
 
