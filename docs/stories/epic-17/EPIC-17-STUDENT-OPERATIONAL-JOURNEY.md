@@ -2,7 +2,9 @@
 
 ## Status
 
-Draft. Depende do Gate 0 e do contrato público PUB-16.
+Ready para a W1, com dispatch condicionado às dependências públicas declaradas.
+O Gate 0 local autoriza implementação sobre a baseline `658f848`; push, PR,
+merge e release permanecem bloqueados.
 
 ## Objetivo
 
@@ -27,17 +29,24 @@ ProjectBrief v1 -> readiness -> skill run -> proposal/artifact
 
 | Onda | Story | Entrega | Dependências |
 |---|---|---|---|
-| W1 | 17.W1.1 | Intake e retomada com ProjectBrief v1 | Gate 0, PUB-16.W1.1 |
-| W1 | 17.W1.2 | Jornada e próxima skill determinísticas | 17.W1.1, PUB-16.W2.3 |
+| W1 | 17.W1.1 | Intake e retomada com ProjectBrief v1 | Gate 0, 16.W1.1 pública |
+| W1 | 17.W1.2 | Jornada e próxima skill determinísticas | 17.W1.1, 16.W2.3 pública |
 | W2 | 17.W2.1 | Timeline de revisão humana | 17.W1.1 |
 | W2 | 17.W2.2 | Recovery da jornada | 17.W1.2, 17.W2.1, APP-18.W1.2 |
 | W2 | 17.W2.3 | Acessibilidade dos fluxos críticos | 17.W1.2, 17.W2.1 |
 | W3 | 17.W3.1 | E2E integrado | W2 |
 | W3 | 17.W3.2 | Piloto com operador real | 17.W3.1 |
 
+## Ordem de dispatch da W1
+
+1. `17.W1.1` após o contrato público `16.W1.1` estar congelado e verificável.
+2. `17.W1.2` somente após `17.W1.1` e a readiness pública `16.W2.3` estarem concluídas.
+
+As duas stories compartilham `scripts/generate-skill-catalog.mjs`; portanto a W1
+é sequencial mesmo que a maior parte dos arquivos de domínio seja distinta.
+
 ## Gate de conclusão
 
 A epic só pode ficar `Done` quando a mesma jornada passar em desktop/mobile,
 sobreviver aos cenários de recovery e for concluída por operador-alvo sem ajuda
 de desenvolvimento.
-

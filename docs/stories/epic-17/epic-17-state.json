@@ -3,43 +3,67 @@
   "epic_id": "17",
   "namespace": "APP",
   "title": "Jornada operacional completa do aluno",
-  "status": "Draft",
+  "status": "Ready",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
+  "baseline_ref": "658f848178d7673a348e0d1d632a4f647a6c8e2e",
   "depends_on": [
     "GATE-0",
-    "PUB-16"
+    "16.W1.1",
+    "16.W2.3"
   ],
-  "implementation_authorized": false,
+  "implementation_authorized": true,
   "waves": [
     {
       "wave_id": "W1",
       "name": "Contrato e orientação",
-      "status": "planned",
+      "status": "ready",
+      "parallel_groups": [
+        [
+          "17.W1.1"
+        ],
+        [
+          "17.W1.2"
+        ]
+      ],
       "stories": [
         {
           "story_id": "17.W1.1",
           "title": "Intake e retomada com ProjectBrief v1",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
-          "quality_gate": "@qa",
+          "quality_gate": "@architect",
+          "model": "sonnet",
           "depends_on": [
             "GATE-0",
-            "PUB-16.W1.1"
+            "16.W1.1"
+          ],
+          "consumes_artifacts_of": [
+            "16.W1.1"
           ]
         },
         {
           "story_id": "17.W1.2",
           "title": "Jornada e próxima skill determinísticas",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@qa",
+          "model": "sonnet",
           "depends_on": [
             "17.W1.1",
-            "PUB-16.W2.3"
+            "16.W2.3"
+          ],
+          "consumes_artifacts_of": [
+            "16.W2.3"
           ]
         }
       ]
@@ -48,6 +72,17 @@
       "wave_id": "W2",
       "name": "Revisão e recovery",
       "status": "planned",
+      "parallel_groups": [
+        [
+          "17.W2.1"
+        ],
+        [
+          "17.W2.2"
+        ],
+        [
+          "17.W2.3"
+        ]
+      ],
       "stories": [
         {
           "story_id": "17.W2.1",
@@ -91,6 +126,14 @@
       "wave_id": "W3",
       "name": "Prova ponta a ponta",
       "status": "planned",
+      "parallel_groups": [
+        [
+          "17.W3.1"
+        ],
+        [
+          "17.W3.2"
+        ]
+      ],
       "stories": [
         {
           "story_id": "17.W3.1",
@@ -119,4 +162,3 @@
     }
   ]
 }
-
