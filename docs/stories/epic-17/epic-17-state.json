@@ -3,8 +3,8 @@
   "epic_id": "17",
   "namespace": "APP",
   "title": "Jornada operacional completa do aluno",
-  "status": "in_progress",
-  "verification_verdict": "NOT_RUN",
+  "status": "blocked",
+  "verification_verdict": "FAIL",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
   "baseline_ref": "658f848178d7673a348e0d1d632a4f647a6c8e2e",
@@ -152,7 +152,7 @@
     {
       "wave_id": "W3",
       "name": "Prova ponta a ponta",
-      "status": "in_progress",
+      "status": "completed",
       "parallel_groups": [
         [
           "17.W3.1"
@@ -177,12 +177,14 @@
         {
           "story_id": "17.W3.2",
           "title": "Piloto com operador real sem assistência",
-          "status": "InReview",
+          "status": "Done",
           "implementation_authorized": true,
           "pilot_readiness": "READY_FOR_HUMAN_PILOT",
           "pilot_readiness_gate": "PASS",
-          "human_session": "NOT_RUN",
-          "po_decision": "NOT_RUN",
+          "human_session": "COMPLETED",
+          "pilot_outcome": "NOT_COMPLETED",
+          "po_decision": "NO_GO",
+          "quality_gate_verdict": "FAIL",
           "task_mode": "VALIDAR",
           "executor": "@qa",
           "quality_gate": "@po",
