@@ -1,62 +1,104 @@
 import { describe, expect, it } from 'vitest'
-import type { BookDoFunilState } from '../document-pack/book-reconciler.js'
-import { evaluateProjectStatus, parseProjectPendings, renderProjectStatusMarkdown } from './status.js'
+import {
+  ProjectJourneyError,
+  createProjectJourneySnapshot,
+  createReadinessContractRefs,
+  decideNextSkill,
+  evaluatePublicSkills,
+  type PublicSkillCatalog,
+  type PublicSkillUnlockRules,
+} from './status.js'
 
-const book: BookDoFunilState = {
+const catalog = {
   schemaVersion: '1.0.0',
-  projectSlug: 'cliente-x',
-  cards: [
-    { id: 'avatar-funil', title: 'Avatar', phase: 'Pesquisa', status: 'feito', link: 'avatar.html', versions: [{ revision: 1, link: 'avatar.r1.html' }] },
-    { id: 'offerbook', title: 'Offerbook', phase: 'Oferta e Fundação', status: 'feito', link: 'offerbook.html', versions: [{ revision: 1, link: 'offerbook.r1.html' }] },
+  skills: [
+    { id: 'zeta', order: 2 },
+    { id: 'alpha', order: 1 },
   ],
-  current: { completedSkillId: 'offerbook', nextCommand: '/design-md' },
+  edges: [],
+} as unknown as PublicSkillCatalog
+
+function rule(priority: number, overrides: Record<string, unknown> = {}) {
+  return {
+    command: '/fixture', priority, recommendationEligible: true,
+    primaryArtifacts: [], requiredFields: [], requiredArtifacts: [],
+    recommendedFields: [], recommendedArtifacts: [], anyOf: [],
+    ...overrides,
+  }
 }
 
-describe('project status reconciliation', () => {
-  it('aponta a primeira lacuna do filesystem e expõe drift entre as três fontes', () => {
-    const status = evaluateProjectStatus({
-      projectSlug: 'cliente-x',
-      filesystemPaths: ['avatar.md', 'offerbook.md', 'criativos/banner.png'],
-      artifacts: [
-        { artifactType: 'avatar', path: 'avatar.md', verification: 'confirmed' },
-        { artifactType: 'offerbook', path: 'offerbook.md', verification: 'confirmed' },
-        { artifactType: 'design', path: 'DESIGN.md', verification: 'confirmed' },
-      ],
-      book,
+const rules = {
+  schemaVersion: '0.1.0',
+  states: ['available', 'recommended', 'almost', 'blocked', 'not_applicable', 'done'],
+  artifactGlobs: { avatar: ['avatar.md'] },
+  artifactIndex: { schemaVersion: 'artifact-index-v1', confirmationRequiredByDefault: true },
+  skills: {
+    zeta: rule(10, { command: '/zeta' }),
+    alpha: rule(10, {
+      command: '/alpha', requiredFields: ['project.slug'], recommendedFields: ['offer.name'],
+      anyOf: [{ label: 'Oferta definida', fields: ['offer.name'] }],
+    }),
+  },
+} as unknown as PublicSkillUnlockRules
+
+const brief = {
+  schemaVersion: '1.0.0', status: 'draft',
+  data: { schemaVersion: '0.1.0', project: { slug: 'cliente-sintetico' }, offer: {} },
+}
+
+const emptyIndex = {
+  schemaVersion: 'artifact-index-v1',
+  entries: [],
+  summary: { total: 0, confirmed: 0, pendingConfirmation: 0 },
+}
+
+describe('public project-journey contract', () => {
+  it('reproduz a decisão pública por prioridade e skill_id, independente da ordem', () => {
+    const refs = createReadinessContractRefs(rules)
+    const evaluated = evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex })
+    const first = decideNextSkill({ rules, contractRefs: refs, evaluatedSkills: evaluated, projectBrief: brief, artifactIndex: emptyIndex })
+    const second = decideNextSkill({
+      rules: { ...rules, skills: { alpha: rules.skills.alpha, zeta: rules.skills.zeta } },
+      contractRefs: refs,
+      evaluatedSkills: [...evaluated].reverse(),
+      projectBrief: brief,
+      artifactIndex: emptyIndex,
     })
-
-    expect(status.completed).toBe(2)
-    expect(status.nextCommand).toBe('/design-md')
-    expect(status.alternatives).toContainEqual({ id: 'creatives', path: 'criativos/', skillId: 'criativos-funil' })
-    expect(status.divergences).toContainEqual({ pieceId: 'design', missing: ['filesystem', 'book'] })
-    expect(renderProjectStatusMarkdown(status)).toContain('DESIGN.md <- você está aqui')
+    expect(second).toEqual(first)
+    expect(first.nextSkill?.id).toBe('alpha')
+    expect(first.state).toBe('almost')
   })
 
-  it('conta pendências por chave única e mantém duplicata aberta de forma conservadora', () => {
-    const pending = parseProjectPendings('- [x] Checkout <!-- key: checkout-link -->\n- [ ] Pixel <!-- key: pixel-id -->\n- [ ] Checkout em outro arquivo <!-- key: checkout-link -->')
-    expect(pending).toEqual([
-      { key: 'checkout-link', resolved: false },
-      { key: 'pixel-id', resolved: false },
-    ])
-  })
-
-  it('fecha em CRO quando as onze peças existem', () => {
-    const files = ['avatar.md', 'offerbook.md', 'DESIGN.md', 'funil.md', 'copy.md', 'pagina/index.html', 'emails/venda.html', 'conteudo/post.md', 'recuperacao.md', 'backend-funil.md', 'cro.md']
-    const status = evaluateProjectStatus({ projectSlug: 'completo', filesystemPaths: files, artifacts: [], book: null })
-    expect(status.completed).toBe(11)
-    expect(status.nextCommand).toBe('/cro-funil')
-  })
-
-  it('respeita Perfil afiliado e o próximo formato prescrito no mapa', () => {
-    const status = evaluateProjectStatus({
-      projectSlug: 'afiliado-x', filesystemPaths: ['avatar.md', 'offerbook.md', 'DESIGN.md', 'funil.md'], artifacts: [], book: null,
-      profileMarkdown: '**Situação de partida:** afiliado\n**Destino do fechamento:** reunião\n',
-      funnelMarkdown: '| VSL | ← PRÓXIMO |',
+  it('explica met, missing e not_applicable com nomes/roles estáveis sem copiar valores', () => {
+    const snapshot = createProjectJourneySnapshot({
+      projectSlug: 'cliente-sintetico', catalog, rules, projectBrief: brief, artifactIndex: emptyIndex,
+      contract: {
+        publicRelease: 'cohort-de-marketing@ff1e014', catalogVersion: '1.0.0',
+        catalogSha256: 'a'.repeat(64), rulesVersion: '0.1.0', rulesSha256: 'b'.repeat(64),
+      },
     })
-    expect(status.profile.affiliate).toBe(true)
-    expect(status.total).toBe(10)
-    expect(status.pieces.find((piece) => piece.id === 'backend')).toMatchObject({ applicable: false, converged: true })
-    expect(status.nextCommand).toBe('/vsl-funil')
-    expect(status.guidance).toContain('back-end próprio')
+    const alpha = snapshot.skills.find((skill) => skill.skillId === 'alpha')
+    expect(alpha?.requirements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: 'project.slug', role: 'required_field', status: 'met' }),
+      expect.objectContaining({ name: 'Oferta definida', role: 'alternative', status: 'missing' }),
+      expect.objectContaining({ name: 'offer.name', role: 'recommended_field', status: 'missing' }),
+    ]))
+    expect(JSON.stringify(snapshot)).not.toContain('cliente-sintetico')
+    expect(snapshot.contractRefs.publicRelease).toBe('cohort-de-marketing@ff1e014')
+  })
+
+  it('falha fechado para versão, comando ou hash público divergente', () => {
+    expect(() => createProjectJourneySnapshot({
+      projectSlug: 'fixture', catalog: { ...catalog, schemaVersion: '9.9.9' }, rules,
+      projectBrief: brief, artifactIndex: emptyIndex,
+      contract: { publicRelease: 'cohort-de-marketing@ff1e014', catalogVersion: '1.0.0', catalogSha256: 'a'.repeat(64), rulesVersion: '0.1.0', rulesSha256: 'b'.repeat(64) },
+    })).toThrow(ProjectJourneyError)
+    expect(() => decideNextSkill({
+      rules: { ...rules, skills: { ...rules.skills, alpha: { ...rules.skills.alpha, command: '/outro' } } },
+      contractRefs: createReadinessContractRefs(rules),
+      evaluatedSkills: evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex }),
+      projectBrief: brief,
+      artifactIndex: emptyIndex,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_SKILL_COMMAND' }))
   })
 })
