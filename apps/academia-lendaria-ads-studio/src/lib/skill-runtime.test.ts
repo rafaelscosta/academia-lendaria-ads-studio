@@ -71,6 +71,7 @@ describe('skill-runtime client', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('startSkillRun returns jobId + status on 202 (AC1)', async () => {
@@ -233,11 +234,104 @@ describe('skill-runtime client', () => {
     vi.useRealTimers();
   });
 
-  it('rejects invalid transport configuration instead of silently using scattered literals', () => {
+  it('ignores every late listener from an obsolete EventSource generation', async () => {
+    vi.useFakeTimers();
+    const sources = [new FakeEventSource(), new FakeEventSource()];
+    let sourceIndex = 0;
+    const onSnapshot = vi.fn();
+    const onProgress = vi.fn();
+    const onDone = vi.fn();
+    const onError = vi.fn();
+    fetchMock.mockResolvedValue(jsonResponse(view()));
+
+    const stop = observeSkillRun(
+      'job-1',
+      { onSnapshot, onProgress, onDone, onError },
+      {
+        eventSourceFactory: () => sources[sourceIndex++]!,
+        transport: { heartbeatTimeoutMs: 100, pollIntervalMs: 10, reconnectBaseDelayMs: 20, reconnectMaxDelayMs: 40 },
+      },
+    );
+    sources[0].emit('open');
+    sources[0].emit('progress', { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 'current' }, '7');
+    sources[0].emit('error');
+    await vi.advanceTimersByTimeAsync(20);
+    expect(sourceIndex).toBe(2);
+
+    sources[0].emit('open');
+    sources[0].emit('heartbeat', { timestamp: 'late' });
+    sources[0].emit('snapshot', SUCCEEDED);
+    sources[0].emit('progress', { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 'late' }, '8');
+    sources[0].emit('done', { jobId: 'job-1', proposal: SUCCEEDED.proposal, skillHash: 'late', model: 'late' }, '9');
+    sources[0].emit('error', { status: 'failed', error: { reason: 'late', capabilityUnavailable: false } }, '10');
+    const pollsBefore = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(11);
+
+    expect(sources[1].closed).toBe(false);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(pollsBefore);
+    expect(onSnapshot).not.toHaveBeenCalledWith(SUCCEEDED);
+    expect(onProgress).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+
+    sources[1].emit('open');
+    sources[1].emit('done', { jobId: 'job-1', proposal: SUCCEEDED.proposal, skillHash: 'hash-1', model: 'test-model' }, '8');
+    expect(onDone).toHaveBeenCalledOnce();
+    stop();
+    vi.useRealTimers();
+  });
+
+  it('keeps the cursor monotonic and degrades on an unsafe event id', async () => {
+    vi.useFakeTimers();
+    const sources = [new FakeEventSource(), new FakeEventSource()];
+    const urls: string[] = [];
+    const onProgress = vi.fn();
+    fetchMock.mockResolvedValue(jsonResponse(view()));
+    const stop = observeSkillRun('job-1', { onProgress }, {
+      eventSourceFactory: (url) => {
+        urls.push(url);
+        return sources[urls.length - 1]!;
+      },
+      transport: { heartbeatTimeoutMs: 100, pollIntervalMs: 10, reconnectBaseDelayMs: 20, reconnectMaxDelayMs: 40 },
+    });
+    sources[0].emit('open');
+    const progress = { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 't' };
+    sources[0].emit('progress', progress, '9');
+    sources[0].emit('progress', progress, '8');
+    sources[0].emit('progress', progress, '9007199254740992');
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(onProgress).toHaveBeenCalledOnce();
+    expect(urls[1]).toContain('cursor=9');
+    stop();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['pollIntervalMs', 0],
+    ['pollIntervalMs', 1.5],
+    ['pollIntervalMs', 2_147_483_648],
+    ['heartbeatTimeoutMs', 0],
+    ['heartbeatTimeoutMs', 1.5],
+    ['heartbeatTimeoutMs', 2_147_483_648],
+    ['reconnectBaseDelayMs', 0],
+    ['reconnectBaseDelayMs', 1.5],
+    ['reconnectBaseDelayMs', 2_147_483_648],
+    ['reconnectMaxDelayMs', 0],
+    ['reconnectMaxDelayMs', 1.5],
+    ['reconnectMaxDelayMs', 2_147_483_648],
+  ] as const)('rejects unsafe timer %s=%s', (field, value) => {
     expect(() => observeSkillRun('job-1', {}, {
       eventSourceFactory: null,
-      transport: { heartbeatTimeoutMs: 0 },
-    })).toThrow(/heartbeatTimeoutMs/);
+      transport: { [field]: value },
+    })).toThrow(new RegExp(field));
+  });
+
+  it('rejects reconnect base greater than reconnect max', () => {
+    expect(() => observeSkillRun('job-1', {}, {
+      eventSourceFactory: null,
+      transport: { reconnectBaseDelayMs: 11, reconnectMaxDelayMs: 10 },
+    })).toThrow(/reconnectMaxDelayMs/);
   });
 
   it('replays only sequenced server events newer than the reconnect cursor', () => {
@@ -254,6 +348,21 @@ describe('skill-runtime client', () => {
     unsubscribe();
 
     expect(replayed).toEqual(['2', '3']);
+  });
+
+  it('rejects unsafe, non-canonical and ahead-of-stream server cursors', () => {
+    const event = (): SkillRunEvent => ({
+      type: 'progress',
+      payload: { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 't' },
+    });
+    const bus = createSkillRunEventBus();
+    bus.publish('job-1', event());
+    expect(() => bus.subscribe('job-1', () => undefined, '01')).toThrow(/cursor/i);
+    expect(() => bus.subscribe('job-1', () => undefined, '9007199254740992')).toThrow(/cursor/i);
+    expect(() => bus.subscribe('job-1', () => undefined, '2')).toThrow(/reset/i);
+
+    const exhausted = createSkillRunEventBus({ initialSequence: Number.MAX_SAFE_INTEGER });
+    expect(() => exhausted.publish('job-2', event())).toThrow(/esgotado/i);
   });
 
   it('observeSkillRun falls back to polling when EventSource is unavailable (AC3)', async () => {

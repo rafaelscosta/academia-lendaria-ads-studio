@@ -1,6 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
+import { createSkillRunEventBus, type SkillRunEvent } from '../jobs/events.js';
+import { createInMemorySkillRunJobStore } from '../jobs/store.js';
 import {
   CodexCliLocalSkillRunner,
   LocalSkillRunAbortError,
@@ -415,6 +417,129 @@ describe('local skill runner endpoint', () => {
     });
     expect(firstFrame).toContain('event: snapshot');
     expect(firstFrame).toContain(jobId);
+  });
+
+  it('supports sequenced SSE replay, both cursor carriers, heartbeat, reset and invalid cursor rejection', async () => {
+    const store = createInMemorySkillRunJobStore();
+    const bus = createSkillRunEventBus({ replayLimit: 8 });
+    const job = await store.create({
+      workspaceId: 'ws-1',
+      projectId: 'project-1',
+      skillId: 'offerbook',
+      input: { projectId: 'project-1', brief: {} },
+    });
+    const progress = (timestamp: string): SkillRunEvent => ({
+      type: 'progress',
+      payload: { jobId: job.jobId, status: 'running', attempt: 1, timestamp },
+    });
+    bus.publish(job.jobId, progress('t1'));
+    bus.publish(job.jobId, progress('t2'));
+    const app = await buildApp({
+      campaignRepo: null,
+      skillRunner: stubRunner(),
+      localRunnerToken: TOKEN,
+      skillJobStore: store,
+      skillRunEventBus: bus,
+      skillRunStream: { heartbeatIntervalMs: 10, replayLimit: 8 },
+      recoverOnBoot: false,
+    });
+    apps.push(app);
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const address = app.server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const http = await import('node:http');
+    const readStream = (
+      path: string,
+      headers: Record<string, string>,
+      complete: (body: string) => boolean,
+    ): Promise<{ status: number; body: string }> => new Promise((resolvePromise, reject) => {
+      let body = '';
+      let settled = false;
+      const request = http.get({ host: '127.0.0.1', port, path, headers }, (response) => {
+        response.on('data', (chunk: Buffer) => {
+          body += chunk.toString();
+          if (complete(body) && !settled) {
+            settled = true;
+            request.destroy();
+            resolvePromise({ status: response.statusCode ?? 0, body });
+          }
+        });
+        response.on('end', () => {
+          if (!settled) {
+            settled = true;
+            resolvePromise({ status: response.statusCode ?? 0, body });
+          }
+        });
+      });
+      const timeout = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        request.destroy();
+        reject(new Error(`timeout reading SSE: ${body}`));
+      }, 2_000);
+      request.on('close', () => clearTimeout(timeout));
+      request.on('error', (error) => {
+        if (!settled) reject(error);
+      });
+    });
+
+    const queryReplay = await readStream(
+      `/api/local/skill-runs/${job.jobId}/stream?cursor=1`,
+      AUTH,
+      (body) => body.includes('id: 2') && body.includes('event: heartbeat'),
+    );
+    expect(queryReplay.status).toBe(200);
+    expect(queryReplay.body).toContain('event: snapshot');
+    expect(queryReplay.body).not.toContain('id: 1');
+    expect(queryReplay.body).toContain('id: 2');
+
+    const headerReplay = await readStream(
+      `/api/local/skill-runs/${job.jobId}/stream`,
+      { ...AUTH, 'last-event-id': '1' },
+      (body) => body.includes('id: 2'),
+    );
+    expect(headerReplay.status).toBe(200);
+    expect(headerReplay.body).toContain('id: 2');
+
+    bus.publish(job.jobId, progress('t3'));
+    const reconnected = await readStream(
+      `/api/local/skill-runs/${job.jobId}/stream?cursor=2`,
+      AUTH,
+      (body) => body.includes('id: 3'),
+    );
+    expect(reconnected.body).toContain('id: 3');
+
+    const reset = await readStream(
+      `/api/local/skill-runs/${job.jobId}/stream?cursor=99`,
+      AUTH,
+      (body) => body.includes('event: cursor-reset'),
+    );
+    expect(reset.body).toContain('"cursor":"3"');
+
+    for (const url of [
+      `/api/local/skill-runs/${job.jobId}/stream?cursor=01`,
+      `/api/local/skill-runs/${job.jobId}/stream?cursor=9007199254740992`,
+    ]) {
+      const invalid = await app.inject({ method: 'GET', url, headers: AUTH });
+      expect(invalid.statusCode).toBe(400);
+      expect(invalid.json().code).toBe('INVALID_SKILL_RUN_CURSOR');
+    }
+    const conflict = await app.inject({
+      method: 'GET',
+      url: `/api/local/skill-runs/${job.jobId}/stream?cursor=1`,
+      headers: { ...AUTH, 'last-event-id': '2' },
+    });
+    expect(conflict.statusCode).toBe(400);
+    expect(conflict.json().code).toBe('SKILL_RUN_CURSOR_CONFLICT');
+  });
+
+  it('validates server heartbeat timers and replay bounds', async () => {
+    for (const heartbeatIntervalMs of [0, 1.5, 2_147_483_648]) {
+      await expect(buildApp({ skillRunStream: { heartbeatIntervalMs } })).rejects.toThrow();
+    }
+    for (const replayLimit of [0, 1.5, 10_001]) {
+      await expect(buildApp({ skillRunStream: { replayLimit } })).rejects.toThrow();
+    }
   });
 
   // --- AC6: ausência de segredos nos logs, mesmo com falha em background ---
