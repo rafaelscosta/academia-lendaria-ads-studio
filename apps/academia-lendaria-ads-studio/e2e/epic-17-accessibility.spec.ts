@@ -171,13 +171,25 @@ async function assertViewport(name: string, viewport: { width: number; height: n
 
   await page.goto(`${baseUrl}/projects/${projectId}/briefing/project`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('progressbar', { name: 'Progresso da etapa' }).waitFor()
+  const importBrief = page.getByRole('button', { name: 'Importar ProjectBrief v1 ou legado' })
+  const exportBrief = page.getByRole('button', { name: 'Exportar briefing' })
+  await importBrief.focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await exportBrief.evaluate((element) => element === document.activeElement), true)
+  for (const control of [importBrief, exportBrief]) {
+    const box = await control.boundingBox()
+    assert.ok(box && box.width >= 24 && box.height >= 24, `${name}: alvo mínimo do briefing`)
+  }
   await assertSemanticEquivalent(page)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
 
   await page.goto(`${baseUrl}/projects/${projectId}/weeks`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Painel da semana' }).waitFor()
-  assert.ok(await page.getByRole('combobox', { name: 'Campanha' }).count())
-  assert.ok(await page.getByRole('combobox', { name: 'Semana' }).count())
+  const campaign = page.getByRole('combobox', { name: 'Campanha' })
+  const week = page.getByRole('combobox', { name: 'Semana' })
+  await campaign.focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await week.evaluate((element) => element === document.activeElement), true)
   await assertSemanticEquivalent(page)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
   assert.deepEqual(runtimeErrors, [])
