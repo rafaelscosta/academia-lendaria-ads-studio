@@ -66,7 +66,7 @@
 
 | Gate | Resultado |
 |---|---|
-| `npm run lint` | PASS |
+| `npm run lint` | PASS; 1 warning não bloqueante |
 | `npm run typecheck` | PASS |
 | `npm run build` | PASS |
 | `npm run build:server` | PASS |
@@ -75,6 +75,17 @@
 | Browser Chromium mobile 390x844 | PASS |
 | `supabase db lint --local --schema public --level warning --fail-on error` | PASS; sem erros de schema |
 | Query real no Postgres local | PASS; RLS ativo, `anon`/`authenticated` sem `SELECT`, leitura `service_role` tenant-scoped |
+
+## Quality Gate independente
+
+| Round | Resultado | Disposição |
+|---|---|---|
+| QG1 | FAIL 70/100 | Cinco bloqueios remediados em `99bbbd1` e `fa2fa11` |
+| QG2 | FAIL 82/100 | Dois bloqueios remediados em `6fb504b` e `8de8048` |
+| QG3 | PASS 98/100; confiança 0,99 | Zero bloqueios; SDC autorizado para fechamento |
+
+O warning único de lint foi classificado pelo QG3 como não bloqueante. Todos os
+demais gates permaneceram verdes no handoff final.
 
 ## Browser smoke sanitizado
 
@@ -113,9 +124,11 @@
 
 ## Handoff
 
-- Status entregue pelo executor: `InReview`.
-- ACK `@dev`: implementação, testes, browser e evidências concluídos.
-- ACK `@qa`: QG1 FAIL 70/100 e QG2 FAIL 82/100 registrados; QG3 independente
-  pendente.
-- Fan-in, fechamento como `Done` e atualização de `epic-17-state.json` após o
-  QG permanecem reservados ao coordenador/`@devops`.
+- Status final da story: `Done`; hill phase: `done`.
+- ACK final `@dev`: implementação, ACs, tasks, testes, browser, File List e
+  evidências concluídos e reconciliados.
+- ACK final `@qa`: QG3 PASS 98/100, confiança 0,99 e zero bloqueios após os
+  rounds QG1 e QG2 de remediação.
+- Handoff `@devops`: fan-in e eventual atualização de `epic-17-state.json`
+  permanecem reservados. Nenhum merge, push ou deploy foi realizado nesta
+  branch.
