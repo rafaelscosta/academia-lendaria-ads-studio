@@ -2,8 +2,8 @@
 
 ## Veredito
 
-IN_REVIEW. O executor `@qa` aprovou o gate local completo; o sign-off
-independente do `@architect` permanece pendente.
+PASS. O executor `@qa` aprovou o gate local completo e o `@architect` aprovou
+o QG3 com `98/100`, confiança alta e zero blockers.
 
 ## Matriz
 
@@ -15,7 +15,7 @@ independente do `@architect` permanece pendente.
 | 18.W2.1 | dry-run/apply, retenção e recovery protegido |
 | 18.W2.2 | corpus sintético e scan end-to-end |
 | 18.W2.3 | contracts de rotas e logs correlacionados |
-| 18.W3.1 | Round 3 `PASS`: CI 5/5 em 8.260 ms e local 13/13 em 124.461 ms; QG3 pendente |
+| 18.W3.1 | `Done`: Round 3 CI 5/5 em 8.260 ms e local 13/13 em 124.461 ms; QG3 `PASS 98/100`, confiança alta, zero blockers |
 
 ## Gates
 
@@ -45,3 +45,5 @@ independente do `@architect` permanece pendente.
   declara Node 22; o perfil CI continua fixado em Node 22 no workflow.
 - Evidência primária:
   `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/runtime-scale-security-gate.json`.
+- Fechamento: QG3 avaliou `c3deba67886c09180c926d404ba926825c66beeb`;
+  W3 e Epic 18 estão `Done`, sem push, merge ou deploy nesta execução.

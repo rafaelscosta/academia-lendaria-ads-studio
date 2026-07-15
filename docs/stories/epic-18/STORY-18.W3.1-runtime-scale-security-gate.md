@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W3.1"
 title: "Gate de escala, recovery e segurança"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: done
 confidence_level: high-risk
 involves_ui: false
 task_mode: VALIDAR
@@ -232,7 +232,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 5 | PASS | In-memory, diff e pacote usam exclusivamente `scanEvidencePrivacy`; pacote roda também no CI no-write; 1583 linhas adicionadas inspecionadas sem finding. |
 | 6 | PASS | Composition/lifecycle/startup/observability: 18 testes focais aprovados e full suite sem regressão. |
 | 7 | PASS | Budgets estritos `250/180000`; 13 fronteiras não-vácuas; 765 testes + 5 skips, typecheck, lint e builds aprovados; nenhum deploy/dado real. |
-| 8 | PENDING | `@qa` concluiu Round 3; aguarda QG3 independente do `@architect`. |
+| 8 | PASS | `@qa` registrou o gate final no functional HEAD; `@architect` aprovou QG3 em `c3deba6` com `98/100`, confiança alta e zero blockers. |
 
 ### File List real
 
@@ -266,17 +266,24 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Round 2 | `@qa` | PASS | 0 | Contrato PO reprovado antes do RED; CI 5/5 e local 13/13 aprovados; handoff para QG2 independente. |
 | QG2 | `@architect` | FAIL 68/100 | 3 | Constância incompleta, policies de privacy divergentes e reset/recovery sem health polling robusto. |
 | Round 3 | `@qa` | PASS | 0 | RED determinístico verde; CI 5/5 e local 13/13 aprovados; handoff para QG3 independente. |
+| QG3 | `@architect` | PASS 98/100 | 0 | Confiança alta; ACs, tasks, File List, evidência sanitizada e recovery forward aprovados no HEAD `c3deba6`. |
 
-### Handoff
+### Completion notes
 
 - Functional HEAD comprovado: `d77cad2636d3e74d699bc68ac526f963781650e5`;
   tree `038c2737c161b6b8a4172a8f79983477e6d3640b`.
 - Evidence HEAD: `718119aa3784109914c24ec92c30dd2eddb6c92a`;
-  o review target é o commit limpo que contém este handoff.
-- `@qa`: ACK — gate, evidências e File List completos.
-- `@architect`: PENDING — QG3 independente obrigatório sobre o review target.
-- `@devops`: não acionado; não houve push, merge, deploy ou fan-in.
-- Story permanece `InReview`; epic permanece `in_progress`.
+  o QG3 avaliou o review target limpo `c3deba67886c09180c926d404ba926825c66beeb`.
+- O primeiro probe de auth permaneceu em `502`; o gate falhou fechado, o
+  recovery reaplicou as migrations, comprovou o schema forward e o probe final
+  DB + REST confirmou saúde antes da aprovação.
+- Story encerrada como `Done`; W3 e Epic 18 concluídos no estado versionado.
+
+### ACKs finais
+
+- `@qa`: ACK — três rounds de execução, evidências, ACs, tasks e File List completos.
+- `@architect`: ACK — QG3 `PASS`, score `98/100`, confiança alta, zero blockers.
+- `@devops`: handoff limpo pronto para fan-in; nenhum push, merge ou deploy foi executado.
 
 ## Change Log
 
@@ -288,3 +295,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: QG2 reprovado em 68/100; Round 3 tornou governança totalmente
   constante, unificou privacy na policy central e adicionou health/recovery
   fail-closed, com evidência final pronta para QG3.
+- 2026-07-15: QG3 aprovado em 98/100, confiança alta e zero blockers; story,
+  W3 e Epic 18 encerrados como `Done` e entregues ao `@devops` para fan-in.

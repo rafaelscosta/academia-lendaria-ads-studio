@@ -1,9 +1,10 @@
 # Evidence - STORY-18.W3.1
 
-## Executor verdict
+## Resultado final
 
-`@qa` Round 3: `PASS`, zero executor blockers. A story permanece `InReview`
-até o QG3 independente do `@architect` avaliar o review target limpo.
+QG3 independente: `PASS`, score `98/100`, confiança alta e zero blockers no
+HEAD limpo `c3deba67886c09180c926d404ba926825c66beeb`. Os oito acceptance
+criteria, as cinco tasks e a File List foram reconciliados; a story está `Done`.
 
 ## Proveniência
 
@@ -14,9 +15,18 @@ até o QG3 independente do `@architect` avaliar o review target limpo.
 - Functional HEAD: `d77cad2636d3e74d699bc68ac526f963781650e5`.
 - Functional tree: `038c2737c161b6b8a4172a8f79983477e6d3640b`.
 - Evidence HEAD: `718119aa3784109914c24ec92c30dd2eddb6c92a`.
+- QG3 review HEAD: `c3deba67886c09180c926d404ba926825c66beeb`.
 - Governance hash: `cee659ee8600e602065c74f048b69a6f94a4b1635fab18a8d241395d0c563766`.
 - Command manifest hash: `9f8ad2fd02eb2b15e26e0868eeb2e2b111c1875e97255e5c870fa15e073ca9eb`.
 - Nenhum push, merge, deploy ou uso de dados reais foi realizado.
+
+## Quality gates
+
+| Round | Veredito | Score | Confiança | Blockers |
+|---|---|---:|---|---:|
+| QG1 | FAIL | 52/100 | — | 4 |
+| QG2 | FAIL | 68/100 | — | 3 |
+| QG3 | PASS | 98/100 | alta | 0 |
 
 ## Remediação dos blockers QG2
 
@@ -73,7 +83,9 @@ foi corrigido para medir DB + REST real; o run final passou de ponta a ponta.
 ## Handoff
 
 - Executor: `@qa` Round 3 `PASS`, zero blockers.
-- Quality gate: `@architect` QG3 pendente.
-- Status: `InReview`.
-- O revisor deve validar o review target limpo, o JSON primário, o RED Round 3,
-  a policy central única e a garantia de recovery forward antes do fechamento.
+- Quality gate: `@architect` QG3 `PASS 98/100`, confiança alta, zero blockers.
+- Status: `Done`; W3 e Epic 18 concluídos no estado versionado.
+- `@qa`: ACK — três rounds, comandos, ACs, tasks, File List e evidências completos.
+- `@architect`: ACK — review target limpo, JSON primário, RED Round 3, policy
+  central e recovery forward aprovados.
+- `@devops`: fan-in pronto; nenhum push, merge ou deploy foi executado.
