@@ -117,6 +117,36 @@ describe('skill-run worker', () => {
     expect(events.some((event) => event.type === 'done')).toBe(true)
   })
 
+  it('redacts a runner failure before both durable storage and the bus/SSE export', async () => {
+    const rawCredential = 'SYNTHETIC_SSE_FAILURE_TOKEN_ONLY'
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const runner: LocalSkillRunner = {
+      async run() {
+        throw Object.assign(new Error(`accessToken=${rawCredential}`), {
+          code: 'E_SYNTHETIC_RUNNER_FAILURE',
+          capabilityUnavailable: true,
+        })
+      },
+    }
+    const worker = createSkillRunWorker({ store, runner, bus, ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    const persisted = await store.get(job.jobId)
+    const exported = events.find((event) => event.type === 'error' && event.payload.status === 'failed')
+    expect(JSON.stringify(persisted?.error)).not.toContain(rawCredential)
+    expect(JSON.stringify(exported)).not.toContain(rawCredential)
+    expect(exported?.type === 'error' ? exported.payload.error : undefined).toEqual(persisted?.error)
+    expect(persisted?.error).toMatchObject({
+      code: 'E_SYNTHETIC_RUNNER_FAILURE',
+      capabilityUnavailable: true,
+    })
+  })
+
   it('abandons proposal and terminal events when a callback finds the lease expired', async () => {
     let clock = Date.parse('2026-07-09T12:00:00.000Z')
     const now = () => new Date(clock).toISOString()
