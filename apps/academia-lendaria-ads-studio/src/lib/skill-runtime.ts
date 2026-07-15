@@ -51,6 +51,82 @@ export interface SkillRunView {
   updatedAt: string;
 }
 
+const SKILL_RUN_STATUSES = new Set<SkillRunStatus>(['queued', 'running', 'succeeded', 'failed', 'cancelled']);
+
+function recoveryError(message: string): Error {
+  return new Error(`Recovery da execução recusado: ${message}`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validRecoveryTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const offsetHour = Number(offsetHourText ?? 0);
+  const offsetMinute = Number(offsetMinuteText ?? 0);
+  const daysInMonth = month >= 1 && month <= 12 ? new Date(Date.UTC(year, month, 0)).getUTCDate() : 0;
+  return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth
+    && hour <= 23 && minute <= 59 && second <= 59 && offsetHour <= 23 && offsetMinute <= 59
+    && Number.isFinite(Date.parse(value));
+}
+
+/**
+ * Runtime boundary for every durable projection consumed during recovery.
+ * The backend is authoritative, but an unvalidated/foreign response is never
+ * allowed to become confirmed UI state.
+ */
+export function parseSkillRunView(value: unknown, expectedJobId: string): SkillRunView {
+  if (!isRecord(value)) throw recoveryError('projeção ausente ou inválida.');
+  if (value.jobId !== expectedJobId) throw recoveryError('a projeção não pertence ao job solicitado.');
+  if (typeof value.skillId !== 'string' || value.skillId.length === 0) throw recoveryError('skillId inválido.');
+  if (typeof value.status !== 'string' || !SKILL_RUN_STATUSES.has(value.status as SkillRunStatus)) {
+    throw recoveryError('estado do journal desconhecido.');
+  }
+  if (!Number.isSafeInteger(value.attempt) || (value.attempt as number) < 0) throw recoveryError('tentativa atual inválida.');
+  if (!Array.isArray(value.attempts) || !Array.isArray(value.steps) || !Array.isArray(value.logs)) {
+    throw recoveryError('timeline de tentativas inválida.');
+  }
+  const seenAttempts = new Set<number>();
+  let previousAttempt = 0;
+  for (const attempt of value.attempts) {
+    if (!isRecord(attempt)
+      || !Number.isSafeInteger(attempt.attempt)
+      || (attempt.attempt as number) < 1
+      || seenAttempts.has(attempt.attempt as number)
+      || (attempt.attempt as number) !== previousAttempt + 1
+      || (attempt.attempt as number) > (value.attempt as number)
+      || !['running', 'succeeded', 'failed', 'cancelled'].includes(String(attempt.status))
+      || !validRecoveryTimestamp(attempt.startedAt)
+      || (attempt.endedAt !== undefined && !validRecoveryTimestamp(attempt.endedAt))) {
+      throw recoveryError('histórico de tentativas inconsistente.');
+    }
+    seenAttempts.add(attempt.attempt as number);
+    previousAttempt = attempt.attempt as number;
+  }
+  const latestAttempt = value.attempts.at(-1) as Record<string, unknown> | undefined;
+  if (value.status !== 'queued' && latestAttempt
+    && (latestAttempt.attempt !== value.attempt || latestAttempt.status !== value.status)) {
+    throw recoveryError('terminal/estado atual diverge do histórico de tentativas.');
+  }
+  if (!validRecoveryTimestamp(value.updatedAt)) throw recoveryError('updatedAt inválido.');
+  if (value.status === 'succeeded' && (!isSkillProposal(value.proposal)
+    || typeof value.skillHash !== 'string' || value.skillHash.length === 0
+    || typeof value.model !== 'string' || value.model.length === 0)) {
+    throw recoveryError('terminal succeeded sem proposta e proveniência completas.');
+  }
+  return value as unknown as SkillRunView;
+}
+
 export interface StartSkillRunInput {
   /** RLS/tenant axis. Optional at the edge — the BFF derives it from the project. */
   workspaceId?: string;
@@ -97,7 +173,7 @@ export async function startSkillRun(skillId: string, input: StartSkillRunInput):
 export async function getSkillRunView(jobId: string): Promise<SkillRunView> {
   const response = await fetch(`${baseUrl()}/api/local/skill-runs/${encodeURIComponent(jobId)}`);
   if (!response.ok) throw new Error(await readError(response));
-  return await response.json() as SkillRunView;
+  return parseSkillRunView(await response.json(), jobId);
 }
 
 /** Cancel an in-flight/queued run (aborts the Codex child on the BFF). */
@@ -120,7 +196,12 @@ export async function retrySkillRun(jobId: string): Promise<RetrySkillRunResult>
     method: 'POST',
   });
   if (!response.ok) throw new Error(await readError(response));
-  return await response.json() as RetrySkillRunResult;
+  const payload = await response.json() as Partial<RetrySkillRunResult>;
+  if (payload.jobId !== jobId || payload.status !== 'queued'
+    || !Number.isSafeInteger(payload.attempt) || (payload.attempt ?? 0) < 1) {
+    throw recoveryError('confirmação de retry inválida ou estrangeira.');
+  }
+  return payload as RetrySkillRunResult;
 }
 
 export interface SkillRunProgressPayload {
@@ -145,6 +226,8 @@ export interface ObserveSkillRunHandlers {
   onDone?: (payload: SkillRunDonePayload) => void;
   onError?: (error: SkillRunError, status: SkillRunStatus) => void;
   onTransportChange?: (state: SkillRunTransportState, reason: SkillRunTransportReason) => void;
+  /** Fail-closed signal for a foreign/malformed journal or stream payload. */
+  onRecoveryError?: (error: Error) => void;
 }
 
 /** Minimal EventSource contract so the transport is injectable for tests. */
@@ -272,6 +355,11 @@ export function observeSkillRun(
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = undefined;
     transition('closed', reason);
+  };
+
+  const rejectRecovery = (message: string) => {
+    handlers.onRecoveryError?.(recoveryError(message));
+    shutdown('terminal');
   };
 
   const stop = () => shutdown('unsubscribe');
@@ -450,8 +538,16 @@ export function observeSkillRun(
     });
     activeSource.addEventListener('snapshot', (event) => {
       if (!acceptEvent(event)) return;
-      const view = parse<SkillRunView>(event.data);
-      if (view) {
+      const candidate = parse<unknown>(event.data);
+      if (candidate) {
+        let view: SkillRunView;
+        try {
+          view = parseSkillRunView(candidate, jobId);
+        } catch (error) {
+          handlers.onRecoveryError?.(error instanceof Error ? error : recoveryError('snapshot inválido.'));
+          shutdown('terminal');
+          return;
+        }
         handlers.onSnapshot?.(view);
         if (isTerminalSkillRun(view.status)) {
           settleTerminal(view);
@@ -462,12 +558,22 @@ export function observeSkillRun(
     activeSource.addEventListener('progress', (event) => {
       if (!acceptEvent(event)) return;
       const payload = parse<SkillRunProgressPayload>(event.data);
-      if (payload) handlers.onProgress?.(payload);
+      if (!payload || payload.jobId !== jobId || !Number.isSafeInteger(payload.attempt) || payload.attempt < 1) {
+        rejectRecovery('evento de progresso estrangeiro ou inválido.');
+        return;
+      }
+      handlers.onProgress?.(payload);
     });
     activeSource.addEventListener('done', (event) => {
       if (!acceptEvent(event)) return;
       const payload = parse<SkillRunDonePayload>(event.data);
-      if (payload && !settled) {
+      if (!payload || payload.jobId !== jobId || !isSkillProposal(payload.proposal)
+        || typeof payload.skillHash !== 'string' || !payload.skillHash
+        || typeof payload.model !== 'string' || !payload.model) {
+        rejectRecovery('terminal done estrangeiro ou inválido.');
+        return;
+      }
+      if (!settled) {
         settled = true;
         handlers.onDone?.(payload);
       }
@@ -478,8 +584,13 @@ export function observeSkillRun(
       // A server-sent `error` frame carries data; a transport error does not.
       if (event.data) {
         if (!acceptEvent(event)) return;
-        const payload = parse<{ status: SkillRunStatus; error: SkillRunError }>(event.data);
-        if (payload && !settled) {
+        const payload = parse<{ jobId: string; status: SkillRunStatus; error: SkillRunError }>(event.data);
+        if (!payload || payload.jobId !== jobId || !['failed', 'cancelled'].includes(payload.status)
+          || !isRecord(payload.error) || typeof payload.error.reason !== 'string') {
+          rejectRecovery('terminal de erro inválido.');
+          return;
+        }
+        if (!settled) {
           settled = true;
           handlers.onError?.(payload.error, payload.status);
         }

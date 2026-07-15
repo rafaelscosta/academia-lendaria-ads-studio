@@ -128,12 +128,12 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
     // Throws propagate: nothing durable happened, so every awaiting caller must see
     // the failure rather than a fabricated ok.
     const cancelled = await store.cancel(jobId, CANCEL_REASON)
-    if (cancelled?.status !== 'cancelled') {
+    if (!cancelled?.transitioned || cancelled.record.status !== 'cancelled') {
       // Lost the CAS: a terminal transition landed first, so the journal says the job
       // closed some other way. Abort the now-worthless child, but publish NOTHING —
       // the transition that won already emitted its own event.
       controller.abort()
-      return rejectCancel(jobId, cancelled)
+      return rejectCancel(jobId, cancelled?.record)
     }
     controller.abort()
     publishCancelled(jobId)
@@ -261,16 +261,8 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         if (isLocalSkillRunAbortError(error)) {
           // Aborted by something other than `cancel()` (the runner raised it on its
           // own): nobody has persisted a terminal yet, so close it here — once.
-          await store.cancel(jobId, CANCEL_REASON)
-          bus.publish(jobId, {
-            type: 'error',
-            payload: {
-              jobId,
-              status: 'cancelled',
-              error: { reason: CANCEL_REASON, capabilityUnavailable: false },
-              timestamp: now(),
-            },
-          })
+          const cancelled = await store.cancel(jobId, CANCEL_REASON)
+          if (cancelled?.transitioned && cancelled.record.status === 'cancelled') publishCancelled(jobId)
           return
         }
         // Sanitize ONCE before either durable persistence or event export. The
@@ -312,7 +304,9 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
       // Queued but not yet executing on this worker: cancel durably. Same rule as
       // the in-flight path — the event follows the journal, never the intent.
       const cancelled = await store.cancel(jobId, CANCEL_REASON)
-      if (cancelled?.status !== 'cancelled') return rejectCancel(jobId, cancelled)
+      if (!cancelled?.transitioned || cancelled.record.status !== 'cancelled') {
+        return rejectCancel(jobId, cancelled?.record)
+      }
       publishCancelled(jobId)
       return { ok: true }
     },

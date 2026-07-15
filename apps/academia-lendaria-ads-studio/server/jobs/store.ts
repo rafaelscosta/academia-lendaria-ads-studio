@@ -158,6 +158,14 @@ export interface SkillRunCompletion {
   model: string
 }
 
+/** Result of the cancellation compare-and-swap. */
+export interface SkillRunCancelTransition {
+  /** Authoritative record observed after the attempted transition. */
+  record: SkillRunJobRecord
+  /** True only when this exact caller changed queued/running -> cancelled. */
+  transitioned: boolean
+}
+
 export interface SkillRunJobStore {
   create(input: CreateSkillRunJobInput): Promise<SkillRunJobRecord>
   get(jobId: string): Promise<SkillRunJobRecord | undefined>
@@ -206,14 +214,13 @@ export interface SkillRunJobStore {
   /**
    * Terminal cancel — works from queued OR running; clears lease.
    *
-   * Returns the job's REAL post-transition record, or `undefined` when the job is
-   * gone OR a concurrent terminal transition won the race. The returned record is
-   * NOT a promise that the job is cancelled: a job already terminal at read time
-   * comes back with its own status (`succeeded`/`failed`), untouched. Callers MUST
-   * therefore treat only `status === 'cancelled'` as a successful cancel — never
-   * publish a cancelled event on `undefined` or on a different terminal status.
+   * Returns the authoritative post-transition record plus `transitioned`, or
+   * `undefined` when the job is gone OR a concurrent terminal transition won the
+   * race. `transitioned` is true only for the caller that performed the CAS.
+   * A replay of an already-cancelled record returns `transitioned: false`, so no
+   * worker may republish the terminal event.
    */
-  cancel(jobId: string, reason?: string): Promise<SkillRunJobRecord | undefined>
+  cancel(jobId: string, reason?: string): Promise<SkillRunCancelTransition | undefined>
   /** Retry a terminal job: increments attempt, resets to `queued`, audits the retry. */
   startRetry(jobId: string): Promise<SkillRunJobRecord | undefined>
   /** Recovery: non-terminal jobs whose lease is null/expired (reclaim candidates). */
@@ -556,9 +563,9 @@ export function createInMemorySkillRunJobStore(
       // is what decides, by checking for `cancelled`.
       const sanitizedReason = reason === undefined ? undefined : redactEvidence(reason, { category: 'failure' }).value
       const next = computeSkillRunCancel(record, sanitizedReason, now())
-      if (!next) return cloneSkillRun(record)
+      if (!next) return { record: cloneSkillRun(record), transitioned: false }
       jobs.set(jobId, next)
-      return cloneSkillRun(next)
+      return { record: cloneSkillRun(next), transitioned: true }
     },
 
     async startRetry(jobId) {

@@ -441,7 +441,7 @@ describe('skill-run worker', () => {
       ...store,
       async cancel(jobId) {
         const record = await store.get(jobId)
-        return record ? { ...record, status: 'failed' } : undefined
+        return record ? { record: { ...record, status: 'failed' }, transitioned: false } : undefined
       },
     }
     const worker = createSkillRunWorker({
@@ -740,6 +740,70 @@ describe('skill-run worker', () => {
     expect(retryReasons).toEqual([undefined, 'primeira tentativa falhou'])
     // Attempt audit: attempt #1 failed, attempt #2 succeeded.
     expect(record?.attempts.map((a) => a.status)).toEqual(['failed', 'succeeded'])
+  })
+
+  it('não publica cancelamento quando um abort autônomo perde o CAS terminal', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const abortingRunner: LocalSkillRunner = {
+      async run() { throw new LocalSkillRunAbortError('runner aborted') },
+    }
+    const losingStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        await store.complete(jobId, 'worker-a', 1, {
+          proposal: proposalResult('offerbook').proposal, skillHash: 'hash-1', model: 'test-model',
+        })
+        const record = await store.get(jobId)
+        return record ? { record, transitioned: false } : undefined
+      },
+    }
+    const worker = createSkillRunWorker({ store: losingStore, runner: abortingRunner, bus, ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    expect((await store.get(job.jobId))?.status).toBe('succeeded')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+  })
+
+  it('não republica cancelled quando outro worker já venceu o cancelamento do abort autônomo', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const abortingRunner: LocalSkillRunner = {
+      async run() { throw new LocalSkillRunAbortError('runner aborted') },
+    }
+    const alreadyCancelledStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        await store.cancel(jobId, 'cancelado por worker concorrente')
+        return store.cancel(jobId, 'replay do worker atual')
+      },
+    }
+    const worker = createSkillRunWorker({
+      store: alreadyCancelledStore, runner: abortingRunner, bus, ownerId: 'worker-a', leaseMs: 30_000,
+    })
+
+    await worker.run(job.jobId)
+
+    expect((await store.get(job.jobId))?.status).toBe('cancelled')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+  })
+
+  it('store in-memory informa se este chamador realizou o CAS de cancelamento', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+
+    const first = await store.cancel(job.jobId, 'cancelado')
+    const replay = await store.cancel(job.jobId, 'cancelado novamente')
+
+    expect(first).toMatchObject({ transitioned: true, record: { status: 'cancelled' } })
+    expect(replay).toMatchObject({ transitioned: false, record: { status: 'cancelled' } })
   })
 
   it('recovery reclaims an expired lease as a fresh attempt without duplicating (AC5)', async () => {

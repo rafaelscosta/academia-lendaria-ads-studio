@@ -49,9 +49,15 @@ function syntheticTables(projectCount: number): Record<string, Array<Record<stri
     })),
     skill_runs: ids.map((id) => ({
       id: `run-${id}`, workspace_id: WORKSPACE_ID, project_id: `project-${id}`, skill_id: 'offerbook',
-      skill_hash: `skill-${id}`, status: 'done', input_snapshot: {},
+      skill_hash: `skill-${id}`, status: 'done', input_snapshot: { jobId: `job-${id}` },
       proposal: { content: repeatToBytes('proposal-', 8_192) }, proposal_hash: `proposal-${id}`,
       proposal_revision: 1, error: null, created_at: TIMESTAMP, updated_at: TIMESTAMP,
+    })),
+    skill_run_jobs: ids.map((id) => ({
+      id: `job-${id}`, workspace_id: WORKSPACE_ID, project_id: `project-${id}`,
+      status: 'succeeded', attempt: 1,
+      attempts: [{ attempt: 1, status: 'succeeded', startedAt: TIMESTAMP, endedAt: TIMESTAMP }],
+      updated_at: TIMESTAMP,
     })),
     campaign_plan_revisions: ids.map((id, index) => ({
       id: `plan-${id}`, workspace_id: WORKSPACE_ID, project_id: `project-${id}`,
@@ -198,7 +204,7 @@ export async function runWorkspaceHydrationBenchmark(projectCount: number) {
       durationMs: after.durationMs,
     },
     onDemandDetail: {
-      logicalQueries: 2,
+      logicalQueries: 3,
       requests: detailRequests,
       bytes: jsonBytes(detail.value),
       durationMs: detail.durationMs,
