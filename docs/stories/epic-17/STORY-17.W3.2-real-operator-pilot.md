@@ -1,6 +1,6 @@
 ---
-status: InReview
-pilot_readiness: READY_FOR_HUMAN_PILOT
+status: InProgress
+pilot_readiness: REMEDIATING_QG2
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: building
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -230,6 +230,20 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Solicitação ao QG2: revisar a matriz verde e a fronteira humana. Este handoff
   não executa a sessão humana nem antecipa a decisão do PO.
 
+### QG2 - FAIL
+
+- Gate independente: `FAIL 87/100`, confiança `0.99`.
+- Finding bloqueante: o scrubber de regex literals aplicado a arquivos `.mjs`
+  pode remover também conteúdo literal com paths POSIX e permitir bypass do
+  privacy gate nos próprios arquivos executáveis escaneados.
+- Risco: strings contendo `/etc/...` ou `/tmp/...` no validador ou em seus
+  testes podem desaparecer antes da inspeção e ainda receber readiness verde.
+- Remediação autorizada: congelar REDs nos dois `.mjs` escaneados e substituir
+  o scrubber amplo por análise lexical consciente de strings, comentários e
+  regex literals, preservando regex legítima, URLs e paths relativos.
+- Estado durante a remediação: `InProgress`; sessão humana e PO continuam
+  `NOT_RUN`.
+
 ### TDD e pacote
 
 - Materialização: `54b72cc`, antes de qualquer artefato do pacote.
@@ -288,3 +302,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `InProgress` antes do RED para generalizar o privacy gate de paths absolutos.
 - 2026-07-15: remediação concluiu RED `20/24` e GREEN `24/24`; story retornou a
   `InReview` como `READY_FOR_HUMAN_PILOT` para QG2, sem sessão humana ou decisão PO.
+- 2026-07-15: QG2 registrou `FAIL 87/100`, confiança `0.99`; story retornou a
+  `InProgress` antes do RED para eliminar bypass lexical nos arquivos `.mjs`.

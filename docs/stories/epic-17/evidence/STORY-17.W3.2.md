@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG1 independente preservado: `FAIL 85/100`, confiança `0.99`. A remediação
-automatizável foi concluída e o pacote retorna ao QG2 como
-`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
+QG2 independente: `FAIL 87/100`, confiança `0.99`; remediação automatizável em
+andamento. O QG1 permanece documentado, e o pacote não retorna ao handoff até
+eliminar o bypass lexical de paths POSIX nos dois arquivos `.mjs` escaneados.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -94,11 +94,14 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InReview` após remediação do QG1.
+- Status: `InProgress` após QG2.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
-- Matriz de remediação: RED `20/24`; GREEN `24/24`; quatro paths absolutos
-  rejeitados e quatro controles aceitos.
-- Readiness: `READY_FOR_HUMAN_PILOT`.
+- QG2: `FAIL 87/100`, confiança `0.99`.
+- Finding: scrubber amplo de regex literals pode apagar também strings com
+  `/etc/...` ou `/tmp/...` antes do privacy scan dos próprios `.mjs`.
+- Remediação: RED literal em cada `.mjs`, seguido por lexer consciente de
+  strings, comentários e regex literals e repetição dos gates proporcionais.
+- Readiness durante a remediação: `REMEDIATING_QG2`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG2: handoff solicitado; revisão humana ainda pendente.
+- QG3: pendente da matriz verde e novo handoff.
