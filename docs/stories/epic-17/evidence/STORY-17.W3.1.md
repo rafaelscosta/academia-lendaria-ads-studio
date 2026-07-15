@@ -2,7 +2,8 @@
 
 ## Resultado
 
-`PASS` para o slice integrado e `InReview` para gate independente. A prova usa
+`PASS` para o slice integrado e para o comando E2E padrão; `InReview` para QG2
+independente. A prova usa
 somente dados sintéticos e executa a aplicação real em build de produção com
 Chromium desktop e mobile. Nenhum endpoint Meta, dado de operador, fan-in, push,
 PR, deploy ou alteração do estado do épico foi usado.
@@ -61,14 +62,39 @@ Artefato estruturado: `apps/academia-lendaria-ads-studio/design-qa-evidence/epic
 | `scanEvidencePrivacy` no diff completo | PASS; zero findings |
 | `git diff --check` | PASS |
 
-### Gate agregado preexistente
+### Remediação do gate agregado
 
-`npm run test:e2e` contém a nova suíte, porém para antes dela porque
-`e2e/story-8-w3-2.mjs:163` aguarda `unified-cutover-bridge` por 30 segundos. O
-mesmo comando e o mesmo erro foram reproduzidos no baseline limpo `443abf8`, sem
-nenhum commit desta story. A falha não foi ocultada e o script legado, fora da
-allowlist exclusiva, não foi editado. A suíte nova foi executada diretamente e
-passou.
+- QG1: `FAIL 88/100`, confiança `0.99`; registro e expansão da allowlist no
+  commit `d049013`, antes do código.
+- RED: timeout de 30 segundos em `unified-cutover-bridge` reproduzido no legado.
+- Hipótese auth/render: falsificada; com configuração sintética válida, o login
+  ficou imediatamente visível em `10/10` execuções.
+- Causa raiz: o Vite legado não recebia URL/anon sintéticos; o cliente Supabase
+  falhava no import antes do auth e a espera do bridge mascarava o erro.
+- Correção `c10442f`: valores exclusivamente sintéticos no subprocesso demo e
+  runner agregado que sempre executa as duas suítes.
+- GREEN: legado direto `PASS`; suíte nova `1/1 PASS`; `npm run test:e2e` reportou
+  ambas como `PASS`.
+- Prova negativa: `E2E_EVIDENCE_DIR=/dev/null npm run test:e2e` fez o legado
+  falhar, ainda executou a suíte nova com `PASS` e retornou exit `1`.
+- Nenhuma assertion ou timeout foi reduzido; nenhum erro foi ignorado.
+
+### Matriz pós-remediação
+
+| Comando/prova | Resultado |
+|---|---|
+| `node e2e/story-8-w3-2.mjs` | PASS |
+| `npm run test:e2e:student-journey` | PASS; 1/1 |
+| `npm run test:e2e` | PASS; legado + jornada integrada |
+| W2.1 human review desktop/mobile | PASS; zero runtime errors |
+| W2.2 recovery | PASS; 6 assertions |
+| W2.3 accessibility | PASS; 7/7 |
+| `npm test` | PASS; 89 arquivos + 2 ignorados, 797 testes + 5 ignorados |
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS; zero erros, um warning preexistente |
+| `npm run build` / `npm run build:server` | PASS / PASS |
+| privacy scan no artefato e diff integral | PASS; zero findings |
+| `git diff --check` | PASS |
 
 ## File List
 
@@ -83,15 +109,14 @@ passou.
 
 ## Handoff
 
-- Status: `InProgress` após QG1.
+- Status: `InReview` para QG2 independente.
 - QG1: `FAIL 88/100`, confiança `0.99`.
 - Finding bloqueante: o timeout legado somado ao short-circuit do comando padrão
   impede que `npm run test:e2e` execute também a suíte nova, contrariando o AC7.
 - Allowlist de remediação expandida antes do código para
   `e2e/story-8-w3-2.mjs` e `e2e/run-standard-e2e.mjs`, preservando `package.json`
   e os paths já aprovados.
-- Hipótese RED: corrida entre restauração de auth/render e o `isVisible()`
-  imediato de `signInIfNeeded()` deixa a página no login antes da espera por
-  `unified-cutover-bridge`.
-- QG2: pendente de reprodução, correção mínima e matriz integral verde.
+- Hipótese RED de auth/render: falsificada por diagnóstico `10/10`; causa raiz
+  confirmada na ausência da configuração pública sintética durante o boot.
+- QG2: solicitado após correção mínima e matriz integral verde.
 - Próxima story com operador real: `17.W3.2`; explicitamente fora deste escopo.
