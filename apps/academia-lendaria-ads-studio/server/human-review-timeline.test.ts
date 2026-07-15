@@ -47,7 +47,7 @@ describe('human review timeline projection', () => {
     expect(snapshot.events.map((event) => event.type)).toEqual([
       'review.approved',
       'review.rejected',
-      'review.changes_requested',
+      'review.failed',
       'review.failed',
     ])
     expect(snapshot.events[0]).toMatchObject({
@@ -83,11 +83,15 @@ describe('human review timeline projection', () => {
     expect(serialized).not.toContain('rawError')
   })
 
-  it('fails closed for malformed identity, timestamp or unsupported state', async () => {
+  it('fails closed for malformed identity, timestamp, unsupported state or an incoherent terminal matrix', async () => {
     const invalid = [
       source({ workspaceId: 'wrong-tenant' }),
       source({ updatedAt: '15/07/2026' }),
       source({ state: 'mystery' as HumanReviewSourceRecord['state'] }),
+      source({ state: 'done', outcome: null }),
+      source({ decision: 'reject', state: 'done', outcome: 'written' }),
+      source({ decision: 'approve', state: 'rejected', outcome: 'rejected' }),
+      source({ decision: 'reject', state: 'failed', outcome: 'rejected' }),
     ]
     for (const row of invalid) {
       const service = createHumanReviewTimelineService({ store: { listByProject: async () => [row] } })
@@ -111,8 +115,24 @@ describe('human review timeline projection', () => {
     expect(calls).toContainEqual(['eq:workspace_id', WORKSPACE_ID])
     expect(calls).toContainEqual(['eq:project_id', PROJECT_ID])
     const columns = String(calls.find(([name]) => name === 'select')?.[1])
-    expect(columns).not.toMatch(/plan|audit_event|idempotency_key|proposal_hash/)
-    expect(columns).toMatch(/error/)
+    expect(columns).not.toMatch(/plan|audit_event|idempotency_key|proposal_hash|error|created_at/)
+  })
+
+  it('orders by epoch milliseconds and then eventId, independent of RFC3339 offsets', async () => {
+    const rows = [
+      source({ id: '40000000-0000-4000-8000-000000000002', updatedAt: '2026-07-15T10:30:00.000Z' }),
+      source({ id: '40000000-0000-4000-8000-000000000003', updatedAt: '2026-07-15T12:00:00.000+02:00' }),
+      source({ id: '40000000-0000-4000-8000-000000000001', updatedAt: '2026-07-15T10:00:00.000Z' }),
+    ]
+    const service = createHumanReviewTimelineService({ store: { listByProject: async () => rows } })
+
+    const snapshot = await service.read({ workspaceId: WORKSPACE_ID, projectId: PROJECT_ID })
+
+    expect(snapshot.events.map((event) => event.provenance.recordId)).toEqual([
+      '40000000-0000-4000-8000-000000000001',
+      '40000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000002',
+    ])
   })
 })
 

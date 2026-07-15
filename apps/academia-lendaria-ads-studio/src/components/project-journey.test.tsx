@@ -117,11 +117,21 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
   });
 
-  it('fails closed when the public decision has no nextSkill instead of selecting a local next action', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(journeyPayload(null)), { status: 200 })));
+  it('renders the authoritative completed journey and its timeline when nextSkill is null', async () => {
+    const timeline = {
+      schemaVersion: 'human-review-timeline-v1', readOnly: true,
+      journeyRef: { schemaVersion: 'project-journey-v1', publicRelease: 'cohort-de-marketing@ff1e014' },
+      events: [],
+    };
+    vi.stubGlobal('fetch', vi.fn(async (request: RequestInfo | URL) => {
+      const url = String(request);
+      return new Response(JSON.stringify(url.includes('/review-timeline') ? timeline : journeyPayload(null)), { status: 200 });
+    }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
-    expect(await screen.findByRole('status', { name: /Jornada indisponível/i })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Mapa do/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Histórico de decisões/i })).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma decisão humana registrada.')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /Jornada indisponível/i })).not.toBeInTheDocument();
   });
 
   it('apresenta literalmente o snapshot público, incluindo nome, role e estado dos requisitos', async () => {
