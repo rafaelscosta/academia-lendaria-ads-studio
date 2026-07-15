@@ -22,11 +22,10 @@ import type {
   SkillRunLogLine,
   SkillRunStep,
 } from './types.js'
-import { SKILL_RUN_TERMINAL_STATUSES, projectSkillRun } from './types.js'
+import { projectSkillRun } from './types.js'
 import {
   computeSkillRunCancel,
   computeSkillRunClaim,
-  computeSkillRunRetry,
   type CreateSkillRunJobInput,
   type SkillRunCompletion,
   type SkillRunJobStore,
@@ -36,6 +35,7 @@ export const SKILL_RUN_JOBS_TABLE = 'skill_run_jobs'
 export const SKILL_RUN_JOB_JOURNAL_TABLE = 'skill_run_job_journal'
 export const SKILL_RUN_JOB_JOURNAL_RPC = 'append_skill_run_job_journal'
 export const SKILL_RUN_JOB_TERMINAL_RPC = 'finalize_skill_run_job'
+export const SKILL_RUN_JOB_RETRY_RPC = 'retry_skill_run_job'
 export const SKILL_RUN_JOB_JOURNAL_PAGE_SIZE = 500
 export const SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES = 256 * 1024
 
@@ -57,6 +57,7 @@ interface SkillRunJobRow {
   error: SkillRunJobError | null
   lease_owner: string | null
   lease_expires_at: string | null
+  retry_eligible_until?: string | null
   journal_sequence?: number
   journal_cutover_sequence?: number
   created_at: string
@@ -71,7 +72,7 @@ interface SkillRunJobJournalRow {
 }
 
 const SELECT_COLUMNS =
-  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, journal_sequence, journal_cutover_sequence, created_at, updated_at'
+  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, retry_eligible_until, journal_sequence, journal_cutover_sequence, created_at, updated_at'
 
 function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
   return {
@@ -356,25 +357,14 @@ export function createSupabaseSkillRunJobStore(
     },
 
     async startRetry(jobId) {
-      const row = await readRow(jobId)
-      if (!row) return undefined
-      const next = computeSkillRunRetry(await hydrateJournal(row), now())
-      if (!next) return undefined
-      // Atomic terminal-state compare-and-swap (QA-W2B1-01): only the retry that
-      // observes the job STILL terminal flips it → queued. A concurrent second
-      // retry (double-click / duplicate POST) races here: both read a terminal
-      // row and both compute a fresh attempt, but only the first UPDATE matches
-      // (WHERE status IN terminal); the loser's UPDATE hits zero rows → returns
-      // undefined, so the endpoint replies 409 and never schedules a duplicate
-      // Codex child. Same guard shape as cancel()/claim().
-      const { data, error } = await table()
-        .update(mutableColumns(next))
-        .eq('id', next.jobId)
-        .in('status', [...SKILL_RUN_TERMINAL_STATUSES])
-        .select(SELECT_COLUMNS)
-        .maybeSingle()
+      // PostgreSQL owns both the clock and the terminal→queued CAS. An expired
+      // retry window therefore cannot be resurrected by application clock skew.
+      const { data, error } = await client.rpc(SKILL_RUN_JOB_RETRY_RPC, {
+        p_job_id: jobId,
+      })
       if (error) throw new Error(`[skill-run-jobs] retry failed: ${error.message}`)
-      return data ? rowToRecord(data as SkillRunJobRow) : undefined
+      const row = ((data as SkillRunJobRow[] | null) ?? [])[0]
+      return row ? hydrateJournal(row) : undefined
     },
 
     async findRecoverable() {

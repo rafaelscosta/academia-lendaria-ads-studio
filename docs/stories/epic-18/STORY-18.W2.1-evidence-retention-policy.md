@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Done
 story_id: "18.W2.1"
 title: "Política de retenção de jobs e evidências"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: done
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -39,6 +39,10 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/rollbacks/*evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -52,6 +56,10 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/rollbacks/*evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -76,11 +84,11 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Medir volume/idade por categoria e confirmar que nenhum PR aberto cobre a story.
-- [ ] Congelar schema, fixtures de clock e testes de proteção antes da implementação.
-- [ ] Criar a migration com Supabase CLI e implementar dry-run/apply dentro da File List aprovada.
-- [ ] Executar pgTAP, `db lint`, testes unitários, idempotência e recovery de job protegido.
-- [ ] Registrar comparação sanitizada, File List real e handoff ao quality gate.
+- [x] Medir volume/idade por categoria e confirmar que nenhum PR aberto cobre a story.
+- [x] Congelar schema, fixtures de clock e testes de proteção antes da implementação.
+- [x] Criar a migration com Supabase CLI e implementar dry-run/apply dentro da File List aprovada.
+- [x] Executar pgTAP, `db lint`, testes unitários, idempotência e recovery de job protegido.
+- [x] Registrar comparação sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
@@ -88,6 +96,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
@@ -130,12 +139,79 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+### Implementação
+
+- Contrato test-first congelado no commit `027c2c8`.
+- Loader fail-closed do YAML versionado e adapter backend-only implementados.
+- Migration criada pelo Supabase CLI com dry-run/apply, holds, audit opaco e
+  proteções de lifecycle/recovery.
+- Benchmark sintético de 10.000 jobs: dry-run em 451,042 ms, com rollback.
+- Remediação do QG Round 1 separa preview, aprovação e consumo; persiste a
+  identidade do preview, rechecagens atômicas e resultado real idempotente.
+- `retry_eligible_until` tornou a janela de retry autoritativa no banco e no
+  adapter; vínculo de review usa `skill_runs.input_snapshot.jobId`.
+- Remediação do QG Round 2 removeu a serialização advisory global: lifecycle e
+  apply agora compartilham row locks por entidade em ordem determinística.
+- Retry terminal virou RPC atômico no relógio do banco; todos os cutoffs são
+  revalidados no DML final e existe down migration executável com assertions.
+
+### File List real
+
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715053147_evidence_retention_policy.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715060237_evidence_retention_qg_hardening.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715064215_evidence_retention_qg2_hardening.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention_concurrency.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention_lifecycle_concurrency.sql`
+- `apps/academia-lendaria-ads-studio/supabase/rollbacks/20260715053147_evidence_retention.down.sql`
+- `docs/architecture/evidence-retention.md`
+- `docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md`
+- `docs/stories/epic-18/evidence/STORY-18.W2.1.md`
+
+### Handoff
+
+- Executor: `@data-engineer`.
+- Quality Gate independente: Round 3 aprovado por `@architect` com 98/100 e
+  alta confiança.
+- Próxima fase autorizada: fan-in da wave por `@devops`.
+- Deploy: skipped (`deploy_type: none`).
 
 ## QA Results
 
-Preencher pelo quality gate independente.
+- Round 1 independente: `FAIL`, com remediação requerida em autoridade de
+  `service_role`, vínculo job/run, proteção de evidência aprovada, protocolo
+  dry-run-first, granularidade do journal, atomicidade e harnesses operacionais.
+- Remediação implementada e validada pelo executor antes do Round 2.
+- Round 2 independente: `FAIL`, com blockers em grants efetivos, lock global,
+  clock do retry, revalidação temporal e rollback não executável.
+- Blockers do Round 2 remediados e validados pelo executor.
+- Round 3 independente: `PASS`, score 98/100, alta confiança e nenhum finding
+  bloqueante. AC1-AC6 e stop conditions foram aprovados; story encerrada como
+  `Done`.
+- Duas tentativas intermediárias de `supabase db reset --local` reaplicaram as
+  migrations, mas receberam 502 transitório no restart dos containers. Após
+  `supabase stop/start`, o reset completo, 195 pgTAP e `db lint` passaram; o
+  evento foi classificado como não bloqueante e sem impacto no schema.
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-18 W2; escopo Supabase corrigido e dispatch sequencial autorizado.
+- 2026-07-15: política, migration, adapter, testes e evidência implementados; story movida para `InReview`.
+- 2026-07-15: findings do QG Round 1 remediados; adversarial, concorrência,
+  benchmark e rollback materializados; QG Round 2 solicitado.
+- 2026-07-15: blockers do QG Round 2 remediados com row locks por entidade,
+  retry DB-clock, cutoffs finais e down executável; QG Round 3 solicitado.
+- 2026-07-15: QG Round 3 PASS 98/100 com alta confiança; 502 transitório do
+  restart local isolado por reset subsequente verde; story encerrada como Done e
+  entregue ao fan-in `@devops`.
