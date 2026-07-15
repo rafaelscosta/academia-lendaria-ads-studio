@@ -27,6 +27,7 @@ const GRAPH_SCOPE = [
   '../jobs/skill-run-worker.ts',
   '../jobs/store.ts',
   '../local-skill-runner.ts',
+  '../observability/runtime-observability.ts',
 ] as const
 
 async function deriveScopedImportGraph(): Promise<{
@@ -34,7 +35,7 @@ async function deriveScopedImportGraph(): Promise<{
   edges: Array<{ from: string; to: string }>
 }> {
   const scopeByUrl = new Map(GRAPH_SCOPE.map((module) => [new URL(module, import.meta.url).href, module]))
-  const edges: Array<{ from: string; to: string }> = []
+  const edges = new Map<string, { from: string; to: string }>()
   for (const module of GRAPH_SCOPE) {
     const sourceUrl = new URL(module, import.meta.url)
     const source = await readFile(sourceUrl, 'utf8')
@@ -45,12 +46,12 @@ async function deriveScopedImportGraph(): Promise<{
       if (!specifier.startsWith('.')) continue
       const targetUrl = new URL(specifier.replace(/\.js$/, '.ts'), sourceUrl)
       const target = scopeByUrl.get(targetUrl.href)
-      if (target) edges.push({ from: module, to: target })
+      if (target) edges.set(`${module}->${target}`, { from: module, to: target })
     }
   }
   return {
     nodes: [...GRAPH_SCOPE].sort(),
-    edges: edges.sort((left, right) => `${left.from}->${left.to}`.localeCompare(`${right.from}->${right.to}`)),
+    edges: [...edges.values()].sort((left, right) => `${left.from}->${left.to}`.localeCompare(`${right.from}->${right.to}`)),
   }
 }
 
