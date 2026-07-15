@@ -4,6 +4,7 @@ import {
   executeLocalSkill,
   getSkillRunView,
   observeSkillRun,
+  parseSkillRunView,
   retrySkillRun,
   startSkillRun,
   type EventSourceLike,
@@ -99,6 +100,41 @@ describe('skill-runtime client', () => {
 
     fetchMock.mockResolvedValueOnce(jsonResponse({ jobId: 'job-1', attempt: 2, status: 'queued' }));
     expect(await retrySkillRun('job-1')).toMatchObject({ attempt: 2 });
+  });
+
+  it('fails closed when the authoritative projection is bound to another job or is structurally inconsistent', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(view({ jobId: 'job-foreign' })));
+    await expect(getSkillRunView('job-1')).rejects.toThrow(/job solicitado/i);
+
+    expect(() => parseSkillRunView(view({
+      status: 'succeeded',
+      proposal: null,
+      skillHash: null,
+      model: null,
+      attempts: [{ attempt: 1, status: 'succeeded', startedAt: '2026-07-09T12:00:00.000Z' }],
+    }), 'job-1')).toThrow(/terminal succeeded/i);
+    expect(() => parseSkillRunView(view({
+      status: 'cancelled',
+      attempts: [
+        { attempt: 1, status: 'cancelled', startedAt: '2026-07-09T12:00:00.000Z' },
+        { attempt: 1, status: 'cancelled', startedAt: '2026-07-09T12:01:00.000Z' },
+      ],
+    }), 'job-1')).toThrow(/tentativas/i);
+  });
+
+  it('rejects a foreign SSE terminal instead of confirming it in the UI', () => {
+    const source = new FakeEventSource();
+    const onDone = vi.fn();
+    const onRecoveryError = vi.fn();
+    observeSkillRun('job-1', { onDone, onRecoveryError }, { eventSourceFactory: () => source });
+
+    source.emit('done', {
+      jobId: 'job-foreign', proposal: SUCCEEDED.proposal, skillHash: 'hash-1', model: 'test-model',
+    }, '1');
+
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onRecoveryError).toHaveBeenCalledOnce();
+    expect(source.closed).toBe(true);
   });
 
   it('observeSkillRun delivers snapshot/progress/done over SSE and closes (AC3)', () => {

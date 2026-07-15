@@ -26,6 +26,7 @@ import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapt
 import {
   AUTOSAVE_DEBOUNCE_MS,
   createProjectWorkspaceController,
+  reconcileProjectRecoveryDetail,
   type ProjectWorkspaceController,
 } from '@/hooks/use-project-workspace';
 
@@ -296,6 +297,44 @@ function locatePilotBrief(startDirectory = process.cwd()): string {
 const PILOT_BRIEF_PATH = locatePilotBrief();
 
 describe('use-project-workspace — hidratação e criação', () => {
+  it('rejeita snapshot de recovery estrangeiro, duplicado ou capaz de reviver terminal', () => {
+    const terminal: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+      status: 'done', skillHash: 'hash', inputSnapshot: { jobId: 'job-1' },
+      createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:05:00.000Z',
+    };
+    const olderRunning = {
+      ...terminal, status: 'running' as const, updatedAt: '2026-07-09T12:04:00.000Z',
+    };
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [terminal],
+      detail: { artifacts: [], skillRuns: [olderRunning] },
+    })).toThrow(/terminal|antigo/i);
+
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [],
+      detail: { artifacts: [], skillRuns: [{ ...olderRunning, workspaceId: 'ws-foreign' }] },
+    })).toThrow(/workspace|vínculo/i);
+
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [],
+      detail: { artifacts: [], skillRuns: [olderRunning, { ...olderRunning, id: 'run-2' }] },
+    })).toThrow(/jobId duplicado/i);
+  });
+
+  it('aceita terminal autoritativo mais novo e remove projeções antigas do mesmo projeto', () => {
+    const running: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+      status: 'running', skillHash: 'pending', inputSnapshot: { jobId: 'job-1' },
+      createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:04:00.000Z',
+    };
+    const terminal = { ...running, status: 'done' as const, skillHash: 'hash', updatedAt: '2026-07-09T12:05:00.000Z' };
+    const reconciled = reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [running],
+      detail: { artifacts: [], skillRuns: [terminal] },
+    });
+    expect(reconciled.skillRuns).toEqual([terminal]);
+  });
   it.each([1, 10, 50])('hidrata %i projetos por uma projeção agregada, sem fan-out 1+5N', async (projectCount) => {
     const base = createFakeRepository();
     const projects = Array.from({ length: projectCount }, (_, index): MarketingProject => ({

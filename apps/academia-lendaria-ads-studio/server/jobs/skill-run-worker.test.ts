@@ -742,6 +742,32 @@ describe('skill-run worker', () => {
     expect(record?.attempts.map((a) => a.status)).toEqual(['failed', 'succeeded'])
   })
 
+  it('não publica cancelamento quando um abort autônomo perde o CAS terminal', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const abortingRunner: LocalSkillRunner = {
+      async run() { throw new LocalSkillRunAbortError('runner aborted') },
+    }
+    const losingStore: SkillRunJobStore = {
+      ...store,
+      async cancel(jobId) {
+        await store.complete(jobId, 'worker-a', 1, {
+          proposal: proposalResult('offerbook').proposal, skillHash: 'hash-1', model: 'test-model',
+        })
+        return store.get(jobId)
+      },
+    }
+    const worker = createSkillRunWorker({ store: losingStore, runner: abortingRunner, bus, ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    expect((await store.get(job.jobId))?.status).toBe('succeeded')
+    expect(events.filter((event) => event.type === 'error' && event.payload.status === 'cancelled')).toHaveLength(0)
+  })
+
   it('recovery reclaims an expired lease as a fresh attempt without duplicating (AC5)', async () => {
     let clock = Date.parse('2026-07-09T12:00:00.000Z')
     const store = createInMemorySkillRunJobStore({ now: () => new Date(clock).toISOString() })
