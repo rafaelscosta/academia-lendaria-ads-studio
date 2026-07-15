@@ -47,10 +47,10 @@ export function ProjectActivity({
   }, [projectId, selectedRunId, journeySnapshot.schemaVersion, journeySnapshot.contractRefs.publicRelease])
 
   if (state === 'loading') {
-    return <section className="cms-section" role="status" aria-label="Carregando histórico de revisão"><p>Carregando histórico de revisão…</p></section>
+    return <section className="cms-section" role="status" aria-label="Carregando histórico de revisão" aria-live="polite" aria-atomic="true"><p>Carregando histórico de revisão…</p></section>
   }
   if (state === 'unavailable' || !snapshot) {
-    return <section className="cms-section" role="status" aria-label="Histórico indisponível"><p>Histórico indisponível. Nenhum evento local foi usado como fallback.</p></section>
+    return <section className="cms-section" role="status" aria-label="Histórico indisponível" aria-live="polite" aria-atomic="true"><p>Histórico indisponível. Nenhum evento local foi usado como fallback.</p></section>
   }
   const selectedEvent = selectedRunId
     ? snapshot.events.find((event) => event.skillRunId === selectedRunId)
@@ -60,7 +60,7 @@ export function ProjectActivity({
       <span className="cms-kicker">Revisão humana</span>
       <h2 id="project-activity-title">Histórico de decisões</h2>
       {selectedEvent ? (
-        <div role="status" aria-label="Revisão selecionada" className="cms-project-activity__selection">
+        <div role="status" aria-label="Revisão selecionada" aria-live="polite" aria-atomic="true" className="cms-project-activity__selection">
           <strong>Revisão selecionada</strong>
           <span>{LABELS[selectedEvent.type]} · Revisão {selectedEvent.proposalRevision}</span>
           <span>Execução {selectedEvent.skillRunId}</span>

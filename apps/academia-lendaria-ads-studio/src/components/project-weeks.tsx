@@ -218,7 +218,7 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
       <div className="asx-page-head">
         <div><div className="asx-page-head__eyebrow">Operação semanal</div><h1 className="asx-page-head__title">Painel da <em>semana</em></h1></div>
         <div className="cms-page-actions">
-          <input ref={inputRef} className="sr-only" type="file" accept=".yaml,.yml,text/yaml" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importPanel(file); event.currentTarget.value = ''; }} />
+          <input ref={inputRef} className="sr-only" type="file" accept=".yaml,.yml,text/yaml" aria-label="Selecionar painel YAML" tabIndex={-1} onChange={(event) => { const file = event.target.files?.[0]; if (file) void importPanel(file); event.currentTarget.value = ''; }} />
           <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar YAML" aria-label="Importar YAML"><Icon name="upload" size={14} /></button>
           <button className="asx-iconbtn" type="button" onClick={exportPanel} disabled={!selected} title="Exportar YAML" aria-label="Exportar YAML"><Icon name="download" size={14} /></button>
         </div>
@@ -226,8 +226,9 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
 
       <TrafficSimulationBanner />
 
-      {error ? <div className="cms-inline-error">{error}</div> : null}
-      {campaignsError ? <div className="cms-inline-error">Não foi possível carregar as campanhas: {campaignsError}</div> : null}
+      {error ? <div className="cms-inline-error" role="alert">{error}</div> : null}
+      {campaignsError ? <div className="cms-inline-error" role="alert">Não foi possível carregar as campanhas: {campaignsError}</div> : null}
+      {campaignsLoading ? <span className="sr-only" role="status" aria-label="Carregando campanhas">Carregando campanhas…</span> : null}
 
       <div className="cms-week-toolbar">
         <label><span>Campanha</span><select className="al-input" value={effectiveCampaignId} disabled={campaignsLoading || !campaigns.length} onChange={(event) => { setCampaignId(event.target.value); const panel = panels.find((candidate) => candidate.campaignId === event.target.value); setSelectedPanelId(panel?.id ?? null); }}><option value="">{campaignsLoading ? 'Carregando campanhas...' : 'Selecione uma campanha'}</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>
@@ -244,10 +245,10 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
               {selected.metrics.map((metric) => (
                 <div key={metric.name} className="cms-metric-row">
                   <strong>{metric.name}</strong>
-                  <input className="al-input" type="number" step="any" value={metric.value ?? ''} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { value: event.target.value === '' ? null : Number(event.target.value) })} />
-                  <select className="al-input" value={metric.seal} onChange={(event) => saveMetric(metric.name, { seal: event.target.value as typeof metric.seal })}><option value="nao_fornecido">Não fornecido</option><option value="Real">Real</option><option value="Estimado">Estimado</option></select>
-                  <input className="al-input" value={metric.source} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { source: event.target.value })} placeholder="Meta, checkout, CRM" />
-                  <label className="cms-confirm-metric"><input type="checkbox" checked={metric.confirmedByHuman} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { confirmedByHuman: event.target.checked })} /><span>Sim</span></label>
+                  <input className="al-input" aria-label={`${metric.name}: valor`} type="number" step="any" value={metric.value ?? ''} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { value: event.target.value === '' ? null : Number(event.target.value) })} />
+                  <select className="al-input" aria-label={`${metric.name}: selo`} value={metric.seal} onChange={(event) => saveMetric(metric.name, { seal: event.target.value as typeof metric.seal })}><option value="nao_fornecido">Não fornecido</option><option value="Real">Real</option><option value="Estimado">Estimado</option></select>
+                  <input className="al-input" aria-label={`${metric.name}: fonte`} value={metric.source} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { source: event.target.value })} placeholder="Meta, checkout, CRM" />
+                  <label className="cms-confirm-metric"><input type="checkbox" aria-label={`${metric.name}: confirmado por humano`} checked={metric.confirmedByHuman} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { confirmedByHuman: event.target.checked })} /><span aria-hidden="true">Sim</span></label>
                   {metric.name === 'ROAS' ? <label className="cms-cash-confirm"><input type="checkbox" checked={metric.cashConfirmed ?? false} onChange={(event) => saveMetric(metric.name, { cashConfirmed: event.target.checked })} /><span>Venda confirmada no caixa</span></label> : null}
                 </div>
               ))}
@@ -258,9 +259,10 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
 
           <section className="cms-week-section">
             <div className="cms-section__head"><div><span className="cms-kicker">Diagnosticador</span><h2>Uma alavanca por vez</h2></div></div>
-            {proposal ? <div className="cms-week-proposal"><strong>{proposal.summary}</strong><pre>{proposal.resultMarkdown}</pre><div><Button onClick={approveDiagnosis}>Usar como diagnóstico</Button><Button variant="outline" onClick={() => setProposal(null)}>Rejeitar</Button></div></div> : selected.diagnosis ? <div className="cms-diagnosis-grid"><div><span>Hipótese</span><strong>{selected.diagnosis.hypothesis}</strong></div><div><span>Alavanca única</span><strong>{selected.diagnosis.singleLever}</strong></div><div><span>Critério de sucesso</span><strong>{selected.diagnosis.successCriterion}</strong></div><div><span>Critério de reversão</span><strong>{selected.diagnosis.reversalCriterion}</strong></div></div> : <Button onClick={() => void runDiagnosis()} disabled={running || selected.status === 'draft'}><Icon name="flash" size={13} /> {running ? 'Diagnosticando...' : 'Rodar Diagnosticador'}</Button>}
+            {running ? <span className="sr-only" role="status" aria-label="Diagnóstico em andamento">Diagnóstico em andamento…</span> : null}
+            {proposal ? <div className="cms-week-proposal" role="region" aria-label="Proposta de diagnóstico"><strong>{proposal.summary}</strong><pre>{proposal.resultMarkdown}</pre><div><Button onClick={approveDiagnosis}>Usar como diagnóstico</Button><Button variant="outline" onClick={() => setProposal(null)}>Rejeitar</Button></div></div> : selected.diagnosis ? <div className="cms-diagnosis-grid"><div><span>Hipótese</span><strong>{selected.diagnosis.hypothesis}</strong></div><div><span>Alavanca única</span><strong>{selected.diagnosis.singleLever}</strong></div><div><span>Critério de sucesso</span><strong>{selected.diagnosis.successCriterion}</strong></div><div><span>Critério de reversão</span><strong>{selected.diagnosis.reversalCriterion}</strong></div></div> : <Button onClick={() => void runDiagnosis()} disabled={running || selected.status === 'draft'}><Icon name="flash" size={13} /> {running ? 'Diagnosticando...' : 'Rodar Diagnosticador'}</Button>}
 
-            {selected.diagnosis ? <div className="cms-decision-box"><label><span>Ação/observação do operador</span><input className="al-input" value={humanAction} onChange={(event) => setHumanAction(event.target.value)} /></label><div><Button onClick={() => decide('approved')} disabled={!humanAction.trim()}>Aprovar alavanca</Button><Button variant="outline" onClick={() => decide('rejected')} disabled={!humanAction.trim()}>Rejeitar</Button></div>{selected.decision.status !== 'pending' ? <p>Decisão registrada: <strong>{selected.decision.status}</strong></p> : null}</div> : null}
+            {selected.diagnosis ? <div className="cms-decision-box"><label><span>Ação/observação do operador</span><input className="al-input" value={humanAction} onChange={(event) => setHumanAction(event.target.value)} /></label><div><Button onClick={() => decide('approved')} disabled={!humanAction.trim()}>Aprovar alavanca</Button><Button variant="outline" onClick={() => decide('rejected')} disabled={!humanAction.trim()}>Rejeitar</Button></div>{selected.decision.status !== 'pending' ? <p role="status">Decisão registrada: <strong>{selected.decision.status}</strong></p> : null}</div> : null}
           </section>
 
           <section className="cms-week-section">

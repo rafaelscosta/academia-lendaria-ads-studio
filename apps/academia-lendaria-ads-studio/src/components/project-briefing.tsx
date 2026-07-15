@@ -42,6 +42,8 @@ function FieldControl({
   definition,
   value,
   disabled,
+  describedBy,
+  invalid,
   onChange,
 }: {
   id: string;
@@ -49,6 +51,8 @@ function FieldControl({
   definition: BriefFieldDefinition;
   value: unknown;
   disabled: boolean;
+  describedBy?: string;
+  invalid?: boolean;
   onChange: (value: unknown) => void;
 }) {
   const schema = definition.schema;
@@ -56,7 +60,7 @@ function FieldControl({
   if (schema.type === 'boolean') {
     return (
       <label className="cms-boolean-control">
-        <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+        <input id={id} type="checkbox" checked={value === true} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.checked)} />
         <span>{value === true ? 'Sim' : 'Não'}</span>
       </label>
     );
@@ -64,7 +68,7 @@ function FieldControl({
 
   if (schema.enum) {
     return (
-      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} onChange={(event) => onChange(event.target.value || undefined)}>
+      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value || undefined)}>
         <option value="">Selecione</option>
         {schema.enum.map((option) => <option key={String(option)} value={String(option)}>{enumLabel(option)}</option>)}
       </select>
@@ -84,6 +88,8 @@ function FieldControl({
           max={schema.maximum}
           value={typeof value === 'number' ? value : ''}
           disabled={disabled}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
           onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
         />
       </div>
@@ -93,7 +99,7 @@ function FieldControl({
   if (schema.type === 'array' && schema.items?.type === 'object') {
     const rows = Array.isArray(value) ? value as Array<Record<string, unknown>> : [];
     return (
-      <div id={id} className="cms-array-object" role="group" aria-labelledby={labelledBy}>
+      <div id={id} className="cms-array-object" role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined}>
         {rows.map((row, index) => (
           <div key={index} className="cms-array-object__row">
             <div className="cms-array-object__fields">
@@ -161,6 +167,8 @@ function FieldControl({
         className="al-input cms-brief-textarea"
         value={text}
         disabled={disabled}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))}
         rows={4}
       />
@@ -170,7 +178,7 @@ function FieldControl({
   const useTextarea = schema['x-control'] === 'textarea' || (schema.maxLength ?? 0) > 180;
   if (useTextarea) {
     return (
-      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} onChange={(event) => onChange(event.target.value)} rows={4} />
+      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value)} rows={4} />
     );
   }
 
@@ -181,6 +189,8 @@ function FieldControl({
       type={schema.format === 'uri' ? 'url' : schema.format === 'date' ? 'date' : 'text'}
       value={String(value ?? '')}
       disabled={disabled}
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   );
@@ -270,6 +280,8 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
             ref={inputRef}
             className="sr-only"
             type="file"
+            aria-label="Selecionar arquivo de briefing"
+            tabIndex={-1}
             accept="application/json,.json"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -283,11 +295,11 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
           <button className="asx-iconbtn" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">
             <Icon name="download" size={15} />
           </button>
-          <span className="cms-live-status"><span /> Salvo</span>
+          <span className="cms-live-status" role="status" aria-label="Estado do briefing" aria-atomic="true"><span /> Salvo</span>
         </div>
       </div>
 
-      {importError ? <div className="cms-inline-error">{importError}</div> : null}
+      {importError ? <div className="cms-inline-error" role="alert">{importError}</div> : null}
 
       <div className="cms-brief-layout">
         <nav className="cms-brief-steps" aria-label="Etapas do briefing">
@@ -314,7 +326,15 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               <p>{currentSection.description}</p>
               <span>{currentProgress.filled} de {currentProgress.total} campos preenchidos</span>
             </div>
-            <div className="cms-progress-track" aria-label={`${currentProgress.filled} de ${currentProgress.total}`}>
+            <div
+              className="cms-progress-track"
+              role="progressbar"
+              aria-label="Progresso da etapa"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(1, currentProgress.total)}
+              aria-valuenow={currentProgress.filled}
+              aria-valuetext={`${currentProgress.filled} de ${currentProgress.total} campos preenchidos`}
+            >
               <span style={{ width: `${currentProgress.total ? (currentProgress.filled / currentProgress.total) * 100 : 0}%` }} />
             </div>
           </div>
@@ -328,6 +348,7 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               const previousGroup = fields[index - 1]?.group;
               const controlId = `field-${definition.path}`;
               const labelId = `${controlId}-label`;
+              const errorId = `${controlId}-error`;
               const isObjectArray = definition.schema.type === 'array' && definition.schema.items?.type === 'object';
               return (
                 <div key={definition.path}>
@@ -350,11 +371,11 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
                       ) : null}
                     </div>
                     <div>
-                      <FieldControl id={controlId} labelledBy={labelId} definition={definition} value={value} disabled={notApplicable} onChange={(next) => changeField(definition.path, next)} />
+                      <FieldControl id={controlId} labelledBy={labelId} definition={definition} value={value} disabled={notApplicable} describedBy={error ? errorId : undefined} invalid={Boolean(error)} onChange={(next) => changeField(definition.path, next)} />
                     </div>
                     <div className="cms-field-meta">
                       <span>{sourceLabel(meta?.source, meta?.confirmation)}</span>
-                      {error ? <strong>{error}</strong> : null}
+                      {error ? <strong id={errorId} role="alert">{error}</strong> : null}
                     </div>
                   </div>
                 </div>

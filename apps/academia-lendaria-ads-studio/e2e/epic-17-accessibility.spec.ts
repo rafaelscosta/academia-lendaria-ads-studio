@@ -64,7 +64,7 @@ test('edição recebe foco, Escape fecha e devolve foco à ação de origem', as
   assert.ok(dom.window.document.activeElement === editor, 'o editor deve receber foco ao abrir')
   fireEvent.keyDown(editor, { key: 'Escape' })
   assert.equal(screen.queryByRole('textbox', { name: 'Editar proposta (gera nova revisão)' }), null)
-  assert.ok(dom.window.document.activeElement === edit, 'Editar deve recuperar foco ao fechar')
+  assert.ok(dom.window.document.activeElement === screen.getByRole('button', { name: 'Editar' }), 'Editar deve recuperar foco ao fechar')
 })
 
 test('loading e erro da revisão usam live regions sem anúncio duplicado', () => {
@@ -101,6 +101,7 @@ async function authenticate(page: Page) {
 }
 
 async function assertSemanticEquivalent(page: Page) {
+  await page.evaluate('globalThis.__name = (target) => target')
   const issues = await page.locator('body').evaluate(() => {
     const visible = (element: Element) => {
       const style = getComputedStyle(element)
@@ -169,8 +170,7 @@ async function assertViewport(name: string, viewport: { width: number; height: n
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
 
   await page.goto(`${baseUrl}/projects/${projectId}/briefing/project`, { waitUntil: 'domcontentloaded' })
-  await page.getByRole('heading', { level: 1 }).waitFor()
-  assert.ok(await page.getByRole('progressbar', { name: 'Progresso da etapa' }).count())
+  await page.getByRole('progressbar', { name: 'Progresso da etapa' }).waitFor()
   await assertSemanticEquivalent(page)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
 
