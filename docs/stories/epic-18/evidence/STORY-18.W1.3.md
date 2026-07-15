@@ -24,7 +24,8 @@ Todos os dados usados abaixo são sintéticos e agregados.
 - Retry terminal->queued grava o evento de auditoria por trigger na mesma
   transação do CAS. `complete` e `fail` usam o mesmo fence do append: job
   `running`, owner atual, tentativa esperada e lease ainda válido no instante do
-  UPDATE terminal.
+  UPDATE terminal. Esse instante é capturado depois da hidratação paginada do
+  journal, impedindo que a leitura use um lease que venceu enquanto carregava.
 - Writers antigos são capturados por trigger. Um watermark separa o backfill das
   escritas live e a migration reconcilia a janela entre o primeiro backfill e a
   instalação do trigger.
@@ -90,8 +91,8 @@ nem produção e sempre executa `ROLLBACK`.
 
 - Test-first inicial: 3 falhas esperadas. QG Round 1: 10 falhas esperadas. QG
   Round 2: 4 falhas esperadas no recorte antes da correção.
-- Recorte final adapter + worker: 38/38.
-- Suíte Vitest integral: 629 testes passaram e 5 foram ignorados.
+- Recorte final adapter + worker: 39/39.
+- Suíte Vitest integral: 630 testes passaram e 5 foram ignorados.
 - pgTAP `skill_run_jobs.sql`: 33/33.
 - pgTAP integral após reset local: 92/92 em 6 arquivos.
 - Catálogo: 31 skills, 41 arestas, 31 full parity; espelho canônico verificado.

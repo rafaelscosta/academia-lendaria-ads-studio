@@ -136,6 +136,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Regressões do QG Round 2 congeladas: `86c3915` (4 falhas esperadas no recorte).
 - Fencing terminal por tentativa e lease vivo, com perda definitiva do execution
   right após append rejeitado: `f6d485d`.
+- Avaliação do lease movida para depois da hidratação do journal, imediatamente
+  antes do CAS terminal, com regressão dedicada: `4a517eb`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
@@ -156,8 +158,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Contenção: 8 writers paralelos x 125 appends produziram 1.000 sequências
   distintas e sem gaps (`1..1000`); writer mais lento concluiu em 0,703 s, com
   owner, tentativa e lease preservados.
-- Gates finais do Round 2: 629 testes passaram e 5 foram ignorados; recorte
-  adapter + worker 38/38; pgTAP da story 33/33 e conjunto DB 92/92; catálogo,
+- Gates finais do Round 2: 630 testes passaram e 5 foram ignorados; recorte
+  adapter + worker 39/39; pgTAP da story 33/33 e conjunto DB 92/92; catálogo,
   typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
 - Advisor local: nenhum finding introduzido pela story; permanece um warning
   preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
