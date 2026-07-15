@@ -36,6 +36,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/project-intake.test.ts"
   - "apps/academia-lendaria-ads-studio/server/local-skill-runner.ts"
   - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
@@ -54,6 +56,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/project-intake.test.ts"
   - "apps/academia-lendaria-ads-studio/server/local-skill-runner.ts"
   - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
@@ -100,6 +104,8 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/project-intake.test.ts`
 - `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts`
 - `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
+- `apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts`
+- `apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
@@ -166,6 +172,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/server/project-intake.test.ts`
 - `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts`
 - `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
+- `apps/academia-lendaria-ads-studio/server/external-research/adapter.test.ts`
+- `apps/academia-lendaria-ads-studio/server/external-research/parity.integration.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
