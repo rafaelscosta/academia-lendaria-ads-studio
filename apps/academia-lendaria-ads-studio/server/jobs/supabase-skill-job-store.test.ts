@@ -109,6 +109,10 @@ function createFakeSupabase(
     async rpc(name: string, args: TerminalCall) {
       if (name !== 'finalize_skill_run_job') throw new Error(`unexpected rpc ${name}`)
       options.terminalCalls?.push(args)
+      // Modela a ida ao PostgreSQL: permite que um cancel concorrente faça sua
+      // leitura antes de o UPDATE terminal avaliar o estado vivo.
+      await Promise.resolve()
+      await Promise.resolve()
       const parent = rows.get(args.p_job_id)
       const fenced =
         parent?.status === 'running' &&

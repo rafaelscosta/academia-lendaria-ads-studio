@@ -26,8 +26,6 @@ import { SKILL_RUN_TERMINAL_STATUSES, projectSkillRun } from './types.js'
 import {
   computeSkillRunCancel,
   computeSkillRunClaim,
-  computeSkillRunComplete,
-  computeSkillRunFail,
   computeSkillRunRetry,
   type CreateSkillRunJobInput,
   type SkillRunCompletion,
@@ -37,6 +35,7 @@ import {
 export const SKILL_RUN_JOBS_TABLE = 'skill_run_jobs'
 export const SKILL_RUN_JOB_JOURNAL_TABLE = 'skill_run_job_journal'
 export const SKILL_RUN_JOB_JOURNAL_RPC = 'append_skill_run_job_journal'
+export const SKILL_RUN_JOB_TERMINAL_RPC = 'finalize_skill_run_job'
 export const SKILL_RUN_JOB_JOURNAL_PAGE_SIZE = 500
 export const SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES = 256 * 1024
 
@@ -213,34 +212,33 @@ export function createSupabaseSkillRunJobStore(
   }
 
   /**
-   * Persist a terminal transition under an owner-aware compare-and-swap.
-   *
-   * The read that built `next` is only a SNAPSHOT: between it and this UPDATE the
-   * operator may have cancelled the run, or a recovery worker may have reclaimed
-   * the lease. So the WHERE carries the live guard (`status = 'running' AND
-   * lease_owner = owner AND attempt = expectedAttempt AND lease_expires_at > now`)
-   * — the same fence as journal appends. A stale executor's UPDATE then matches
-   * ZERO rows instead of resurrecting a cancelled/expired job or stomping a newer
-   * attempt. The decision is linearizable at the DB, not in the process.
+   * Finalize inside PostgreSQL under one database-clock CAS. No application
+   * timestamp participates in the fence: the RPC's UPDATE decides status, owner,
+   * attempt and `lease_expires_at > now()` atomically, then returns its winning
+   * row (or an empty set after lease expiry/reclaim/cancel).
    */
-  async function persistTerminal(
-    next: SkillRunJobRecord,
+  async function finalizeTerminal(
+    jobId: string,
     owner: string,
     expectedAttempt: number,
-    terminalAt: string,
-    op: string,
+    terminal:
+      | { status: 'succeeded'; completion: SkillRunCompletion }
+      | { status: 'failed'; error: SkillRunJobError },
   ): Promise<SkillRunJobRecord | undefined> {
-    const { data, error } = await table()
-      .update(mutableColumns(next))
-      .eq('id', next.jobId)
-      .eq('status', 'running')
-      .eq('lease_owner', owner)
-      .eq('attempt', expectedAttempt)
-      .gt('lease_expires_at', terminalAt)
-      .select(SELECT_COLUMNS)
-      .maybeSingle()
-    if (error) throw new Error(`[skill-run-jobs] ${op} failed: ${error.message}`)
-    return data ? rowToRecord(data as SkillRunJobRow) : undefined
+    const succeeded = terminal.status === 'succeeded'
+    const { data, error } = await client.rpc(SKILL_RUN_JOB_TERMINAL_RPC, {
+      p_job_id: jobId,
+      p_owner: owner,
+      p_expected_attempt: expectedAttempt,
+      p_terminal_status: terminal.status,
+      p_proposal: succeeded ? terminal.completion.proposal : null,
+      p_skill_hash: succeeded ? terminal.completion.skillHash : null,
+      p_model: succeeded ? terminal.completion.model : null,
+      p_error: succeeded ? null : terminal.error,
+    })
+    if (error) throw new Error(`[skill-run-jobs] ${terminal.status} failed: ${error.message}`)
+    const row = Array.isArray(data) ? data[0] : data
+    return row ? hydrateJournal(row as SkillRunJobRow) : undefined
   }
 
   return {
@@ -310,33 +308,11 @@ export function createSupabaseSkillRunJobStore(
     },
 
     async complete(jobId, owner, expectedAttempt, completion: SkillRunCompletion) {
-      // The read is still needed to carry the attempt journal forward; the guard
-      // that actually decides the winner lives in the UPDATE below.
-      const row = await readRow(jobId)
-      if (!row) return undefined
-      const record = await hydrateJournal(row)
-      // Capture after hydration: a lease that expires while journal pages are
-      // loading must not pass the terminal UPDATE under an earlier timestamp.
-      const terminalAt = now()
-      const next = computeSkillRunComplete(
-        record,
-        owner,
-        expectedAttempt,
-        completion,
-        terminalAt,
-      )
-      if (!next) return undefined
-      return persistTerminal(next, owner, expectedAttempt, terminalAt, 'complete')
+      return finalizeTerminal(jobId, owner, expectedAttempt, { status: 'succeeded', completion })
     },
 
     async fail(jobId, owner, expectedAttempt, error: SkillRunJobError) {
-      const row = await readRow(jobId)
-      if (!row) return undefined
-      const record = await hydrateJournal(row)
-      const terminalAt = now()
-      const next = computeSkillRunFail(record, owner, expectedAttempt, error, terminalAt)
-      if (!next) return undefined
-      return persistTerminal(next, owner, expectedAttempt, terminalAt, 'fail')
+      return finalizeTerminal(jobId, owner, expectedAttempt, { status: 'failed', error })
     },
 
     async cancel(jobId, reason) {
