@@ -45,6 +45,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -61,6 +63,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
   - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -105,6 +109,8 @@ Provar que o runtime suporta crescimento e falhas controladas sem regressão de 
 - `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts`
 - `apps/academia-lendaria-ads-studio/package.json`
 - `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**`
 - `.github/workflows/quality.yml`
