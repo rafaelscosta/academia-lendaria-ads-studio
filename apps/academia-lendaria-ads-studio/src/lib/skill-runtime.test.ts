@@ -260,6 +260,7 @@ describe('skill-runtime client', () => {
 
     sources[0].emit('open');
     sources[0].emit('heartbeat', { timestamp: 'late' });
+    sources[0].emit('cursor-reset', { cursor: '0', reason: 'late' });
     sources[0].emit('snapshot', SUCCEEDED);
     sources[0].emit('progress', { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 'late' }, '8');
     sources[0].emit('done', { jobId: 'job-1', proposal: SUCCEEDED.proposal, skillHash: 'late', model: 'late' }, '9');
@@ -303,6 +304,36 @@ describe('skill-runtime client', () => {
 
     expect(onProgress).toHaveBeenCalledOnce();
     expect(urls[1]).toContain('cursor=9');
+    stop();
+    vi.useRealTimers();
+  });
+
+  it('accepts an explicit server cursor reset after a stream generation restart', async () => {
+    vi.useFakeTimers();
+    const sources = [new FakeEventSource(), new FakeEventSource(), new FakeEventSource()];
+    const urls: string[] = [];
+    const onProgress = vi.fn();
+    fetchMock.mockResolvedValue(jsonResponse(view()));
+    const stop = observeSkillRun('job-1', { onProgress }, {
+      eventSourceFactory: (url) => {
+        urls.push(url);
+        return sources[urls.length - 1]!;
+      },
+      transport: { heartbeatTimeoutMs: 100, pollIntervalMs: 10, reconnectBaseDelayMs: 20, reconnectMaxDelayMs: 40 },
+    });
+    const progress = { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 't' };
+    sources[0].emit('open');
+    sources[0].emit('progress', progress, '9');
+    sources[0].emit('error');
+    await vi.advanceTimersByTimeAsync(20);
+    sources[1].emit('open');
+    sources[1].emit('cursor-reset', { cursor: '0', reason: 'stream-generation-reset' });
+    sources[1].emit('progress', progress, '1');
+    sources[1].emit('error');
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(onProgress).toHaveBeenCalledTimes(2);
+    expect(urls[2]).toContain('cursor=1');
     stop();
     vi.useRealTimers();
   });

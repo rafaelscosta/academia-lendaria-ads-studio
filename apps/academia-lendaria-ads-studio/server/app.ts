@@ -28,7 +28,11 @@ import {
   type SkillRunJobStore,
 } from './jobs/store.js'
 import { createSupabaseSkillRunJobStore } from './jobs/supabase-skill-job-store.js'
-import { createSkillRunEventBus, type SkillRunEventBus } from './jobs/events.js'
+import {
+  createSkillRunEventBus,
+  parseSkillRunEventCursor,
+  type SkillRunEventBus,
+} from './jobs/events.js'
 import { createSkillRunWorker, type SkillRunWorker } from './jobs/skill-run-worker.js'
 import {
   ArtifactApprovalError,
@@ -108,8 +112,10 @@ export interface SkillRunStreamConfig {
   replayLimit: number
 }
 
+const MAX_TIMER_DELAY_MS = 2_147_483_647
+
 const skillRunStreamConfigSchema = z.object({
-  heartbeatIntervalMs: z.number().int().positive(),
+  heartbeatIntervalMs: z.number().int().min(1).max(MAX_TIMER_DELAY_MS),
   replayLimit: z.number().int().positive().max(10_000),
 }).strict()
 
@@ -1054,15 +1060,30 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     const cursorHeader = Array.isArray(req.headers['last-event-id'])
       ? req.headers['last-event-id'][0]
       : req.headers['last-event-id']
-    const cursor = z.string().regex(/^\d+$/).optional().safeParse(
-      (req.query as { cursor?: string }).cursor ?? cursorHeader,
-    )
-    if (!cursor.success) {
+    const cursorQuery = (req.query as { cursor?: unknown }).cursor
+    if (cursorQuery !== undefined && typeof cursorQuery !== 'string') {
       return reply.status(400).send({ code: 'INVALID_SKILL_RUN_CURSOR', message: 'Cursor SSE inválido.' })
     }
+    let queryCursor: number | undefined
+    let headerCursor: number | undefined
+    try {
+      queryCursor = cursorQuery === undefined ? undefined : parseSkillRunEventCursor(cursorQuery)
+      headerCursor = cursorHeader === undefined ? undefined : parseSkillRunEventCursor(cursorHeader)
+    } catch {
+      return reply.status(400).send({ code: 'INVALID_SKILL_RUN_CURSOR', message: 'Cursor SSE inválido.' })
+    }
+    if (queryCursor !== undefined && headerCursor !== undefined && queryCursor !== headerCursor) {
+      return reply.status(400).send({
+        code: 'SKILL_RUN_CURSOR_CONFLICT',
+        message: 'Cursor SSE da query diverge de Last-Event-ID.',
+      })
+    }
+    const requestedCursor = queryCursor ?? headerCursor
+    const latestCursor = parseSkillRunEventCursor(skillRunBus.latestEventId(jobId))
+    const resetCursor = requestedCursor !== undefined && requestedCursor > latestCursor
     // Capture antes da projeção: o replay cobre eventos publicados entre esta
     // marca e o subscribe, eliminando a janela de perda no handshake inicial.
-    const replayAfter = cursor.data ?? skillRunBus.latestEventId(jobId)
+    const replayAfter = String(resetCursor ? latestCursor : requestedCursor ?? latestCursor)
     const view = await skillJobStore.view(jobId)
     if (!view) {
       return reply.status(404).send({ code: 'SKILL_RUN_NOT_FOUND', message: `Run ${jobId} não encontrado.` })
@@ -1072,6 +1093,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       'cache-control': 'no-cache',
       connection: 'keep-alive',
     })
+    if (resetCursor) {
+      reply.raw.write(`event: cursor-reset\ndata: ${JSON.stringify({
+        type: 'cursor-reset',
+        payload: { cursor: String(latestCursor), reason: 'stream-generation-reset' },
+      })}\n\n`)
+    }
     // Snapshot inicial (NFR9 — subscriber tardio vê o estado corrente); polling
     // lê a MESMA projeção.
     reply.raw.write(`event: snapshot\ndata: ${JSON.stringify({ type: 'snapshot', payload: view })}\n\n`)

@@ -160,6 +160,7 @@ export type SkillRunTransportReason =
   | 'stream-open'
   | 'stream-unavailable'
   | 'transport-error'
+  | 'invalid-cursor'
   | 'heartbeat-timeout'
   | 'terminal'
   | 'unsubscribe';
@@ -178,13 +179,27 @@ const DEFAULT_SKILL_RUN_TRANSPORT_CONFIG: Readonly<SkillRunTransportConfig> = Ob
   reconnectMaxDelayMs: 10_000,
 });
 
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+const MAX_EVENT_CURSOR = Number.MAX_SAFE_INTEGER;
+
+function parseEventCursor(value: string): number {
+  if (!/^(0|[1-9]\d*)$/.test(value)) {
+    throw new Error('Cursor SSE deve ser um inteiro decimal canônico não negativo.');
+  }
+  const cursor = Number(value);
+  if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > MAX_EVENT_CURSOR) {
+    throw new Error('Cursor SSE está fora do intervalo seguro.');
+  }
+  return cursor;
+}
+
 function resolveSkillRunTransportConfig(
   input: Partial<SkillRunTransportConfig> = {},
 ): SkillRunTransportConfig {
   const config = { ...DEFAULT_SKILL_RUN_TRANSPORT_CONFIG, ...input };
   for (const key of ['pollIntervalMs', 'heartbeatTimeoutMs', 'reconnectBaseDelayMs', 'reconnectMaxDelayMs'] as const) {
-    if (!Number.isFinite(config[key]) || config[key] <= 0) {
-      throw new Error(`Configuração de transporte inválida: ${key} deve ser maior que zero.`);
+    if (!Number.isSafeInteger(config[key]) || config[key] < 1 || config[key] > MAX_TIMER_DELAY_MS) {
+      throw new Error(`Configuração de transporte inválida: ${key} deve ser um inteiro entre 1 e ${MAX_TIMER_DELAY_MS}.`);
     }
   }
   if (config.reconnectMaxDelayMs < config.reconnectBaseDelayMs) {
@@ -227,8 +242,8 @@ export function observeSkillRun(
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let reconnectAttempt = 0;
   let cursor: string | undefined;
-  const seenEventIds = new Set<string>();
-  const seenEventOrder: string[] = [];
+  let cursorValue = 0;
+  let streamGeneration = 0;
 
   const transition = (next: SkillRunTransportState, reason: SkillRunTransportReason) => {
     if (state === next) return;
@@ -243,6 +258,7 @@ export function observeSkillRun(
   };
 
   const closeSource = () => {
+    streamGeneration += 1;
     source?.close();
     source = undefined;
     if (heartbeatTimer) clearTimeout(heartbeatTimer);
@@ -314,18 +330,19 @@ export function observeSkillRun(
     }
   };
 
-  const rememberEvent = (event: { lastEventId?: string }): boolean => {
+  const rememberEvent = (event: { lastEventId?: string }): 'accept' | 'duplicate' | 'invalid' => {
     const id = event.lastEventId;
-    if (!id) return true;
-    if (seenEventIds.has(id)) return false;
-    cursor = id;
-    seenEventIds.add(id);
-    seenEventOrder.push(id);
-    if (seenEventOrder.length > 512) {
-      const oldest = seenEventOrder.shift();
-      if (oldest) seenEventIds.delete(oldest);
+    if (!id) return 'accept';
+    let value: number;
+    try {
+      value = parseEventCursor(id);
+    } catch {
+      return 'invalid';
     }
-    return true;
+    if (value <= cursorValue) return 'duplicate';
+    cursorValue = value;
+    cursor = id;
+    return 'accept';
   };
 
   const scheduleReconnect = () => {
@@ -339,7 +356,7 @@ export function observeSkillRun(
     }, delay);
   };
 
-  const degrade = (reason: 'transport-error' | 'heartbeat-timeout') => {
+  const degrade = (reason: 'transport-error' | 'heartbeat-timeout' | 'invalid-cursor') => {
     if (closed || settled || state === 'degraded') return;
     closeSource();
     transition('degraded', reason);
@@ -347,17 +364,21 @@ export function observeSkillRun(
     scheduleReconnect();
   };
 
-  const armHeartbeat = () => {
+  const armHeartbeat = (expectedSource: EventSourceLike, expectedGeneration: number) => {
     if (heartbeatTimer) clearTimeout(heartbeatTimer);
-    heartbeatTimer = setTimeout(() => degrade('heartbeat-timeout'), config.heartbeatTimeoutMs);
+    heartbeatTimer = setTimeout(() => {
+      if (source !== expectedSource || streamGeneration !== expectedGeneration) return;
+      degrade('heartbeat-timeout');
+    }, config.heartbeatTimeoutMs);
   };
 
-  const markStreamHealthy = () => {
-    if (closed || settled) return;
+  const markStreamHealthy = (activeSource: EventSourceLike, generation: number): boolean => {
+    if (closed || settled || source !== activeSource || streamGeneration !== generation) return false;
     reconnectAttempt = 0;
     stopPolling();
     transition('streaming', 'stream-open');
-    armHeartbeat();
+    armHeartbeat(activeSource, generation);
+    return true;
   };
 
   const factory = resolveFactory();
@@ -387,12 +408,48 @@ export function observeSkillRun(
       return;
     }
     const activeSource = source;
-    armHeartbeat();
-    activeSource.addEventListener('open', () => markStreamHealthy());
-    activeSource.addEventListener('heartbeat', () => markStreamHealthy());
+    const generation = streamGeneration;
+    const isCurrentGeneration = () => !closed
+      && !settled
+      && source === activeSource
+      && streamGeneration === generation;
+    const acceptEvent = (event: { lastEventId?: string }): boolean => {
+      if (!isCurrentGeneration()) return false;
+      const decision = rememberEvent(event);
+      if (decision === 'invalid') {
+        degrade('invalid-cursor');
+        return false;
+      }
+      if (!markStreamHealthy(activeSource, generation)) return false;
+      return decision === 'accept';
+    };
+    armHeartbeat(activeSource, generation);
+    activeSource.addEventListener('open', () => {
+      if (!isCurrentGeneration()) return;
+      markStreamHealthy(activeSource, generation);
+    });
+    activeSource.addEventListener('heartbeat', () => {
+      if (!isCurrentGeneration()) return;
+      markStreamHealthy(activeSource, generation);
+    });
+    activeSource.addEventListener('cursor-reset', (event) => {
+      if (!isCurrentGeneration()) return;
+      const payload = parse<{ cursor: string }>(event.data);
+      if (!payload) {
+        degrade('invalid-cursor');
+        return;
+      }
+      try {
+        cursorValue = parseEventCursor(payload.cursor);
+        cursor = payload.cursor;
+      } catch {
+        degrade('invalid-cursor');
+        return;
+      }
+      markStreamHealthy(activeSource, generation);
+    });
     activeSource.addEventListener('snapshot', (event) => {
-      markStreamHealthy();
-      if (!rememberEvent(event)) return;
+      if (!acceptEvent(event)) return;
       const view = parse<SkillRunView>(event.data);
       if (view) {
         handlers.onSnapshot?.(view);
@@ -403,14 +460,12 @@ export function observeSkillRun(
       }
     });
     activeSource.addEventListener('progress', (event) => {
-      markStreamHealthy();
-      if (!rememberEvent(event)) return;
+      if (!acceptEvent(event)) return;
       const payload = parse<SkillRunProgressPayload>(event.data);
       if (payload) handlers.onProgress?.(payload);
     });
     activeSource.addEventListener('done', (event) => {
-      markStreamHealthy();
-      if (!rememberEvent(event)) return;
+      if (!acceptEvent(event)) return;
       const payload = parse<SkillRunDonePayload>(event.data);
       if (payload && !settled) {
         settled = true;
@@ -419,10 +474,10 @@ export function observeSkillRun(
       shutdown('terminal');
     });
     activeSource.addEventListener('error', (event) => {
+      if (!isCurrentGeneration()) return;
       // A server-sent `error` frame carries data; a transport error does not.
       if (event.data) {
-        markStreamHealthy();
-        if (!rememberEvent(event)) return;
+        if (!acceptEvent(event)) return;
         const payload = parse<{ status: SkillRunStatus; error: SkillRunError }>(event.data);
         if (payload && !settled) {
           settled = true;
