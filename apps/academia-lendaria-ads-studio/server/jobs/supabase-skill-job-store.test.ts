@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   SKILL_RUN_JOB_JOURNAL_RPC,
   SKILL_RUN_JOB_JOURNAL_TABLE,
+  SKILL_RUN_JOB_RETRY_RPC,
   SKILL_RUN_JOBS_TABLE,
   createSupabaseSkillRunJobStore,
 } from './supabase-skill-job-store.js'
@@ -38,6 +39,10 @@ interface TerminalCall {
   p_skill_hash: string | null
   p_model: string | null
   p_error: Row | null
+}
+
+interface RetryCall {
+  p_job_id: string
 }
 
 class FakeQuery {
@@ -105,6 +110,7 @@ function createFakeSupabase(
   options: {
     dbNow?: string
     terminalCalls?: TerminalCall[]
+    retryCalls?: RetryCall[]
     journal?: Row[]
     journalRanges?: Array<[number, number]>
     onJournalRange?: () => void
@@ -136,44 +142,67 @@ function createFakeSupabase(
       }
       return query
     },
-    async rpc(name: string, args: TerminalCall) {
+    async rpc(name: string, args: TerminalCall | RetryCall) {
+      if (name === SKILL_RUN_JOB_RETRY_RPC) {
+        const retry = args as RetryCall
+        options.retryCalls?.push(retry)
+        await Promise.resolve()
+        await Promise.resolve()
+        const parent = rows.get(retry.p_job_id)
+        const eligible =
+          parent !== undefined &&
+          ['succeeded', 'failed', 'cancelled'].includes(String(parent.status)) &&
+          typeof parent.retry_eligible_until === 'string' &&
+          parent.retry_eligible_until > dbNow
+        if (!eligible) return { data: [], error: null }
+        parent.status = 'queued'
+        parent.attempt = Number(parent.attempt) + 1
+        parent.proposal = null
+        parent.error = null
+        parent.lease_owner = null
+        parent.lease_expires_at = null
+        parent.retry_eligible_until = null
+        parent.updated_at = dbNow
+        return { data: [{ ...parent }], error: null }
+      }
       if (name !== 'finalize_skill_run_job') throw new Error(`unexpected rpc ${name}`)
-      options.terminalCalls?.push(args)
+      const terminal = args as TerminalCall
+      options.terminalCalls?.push(terminal)
       // Modela a ida ao PostgreSQL: permite que um cancel concorrente faça sua
       // leitura antes de o UPDATE terminal avaliar o estado vivo.
       await Promise.resolve()
       await Promise.resolve()
-      const parent = rows.get(args.p_job_id)
+      const parent = rows.get(terminal.p_job_id)
       const fenced =
         parent?.status === 'running' &&
-        parent.lease_owner === args.p_owner &&
-        parent.attempt === args.p_expected_attempt &&
-        (args.p_expected_journal_sequence === undefined ||
-          Number(parent.journal_sequence ?? 0) === args.p_expected_journal_sequence) &&
+        parent.lease_owner === terminal.p_owner &&
+        parent.attempt === terminal.p_expected_attempt &&
+        (terminal.p_expected_journal_sequence === undefined ||
+          Number(parent.journal_sequence ?? 0) === terminal.p_expected_journal_sequence) &&
         typeof parent.lease_expires_at === 'string' &&
         parent.lease_expires_at > dbNow
       if (!fenced) return { data: [], error: null }
 
-      parent.status = args.p_terminal_status
+      parent.status = terminal.p_terminal_status
       parent.attempts = (parent.attempts as Row[]).map((attempt) =>
-        attempt.status === 'running' && attempt.attempt === args.p_expected_attempt
+        attempt.status === 'running' && attempt.attempt === terminal.p_expected_attempt
           ? {
               ...attempt,
-              status: args.p_terminal_status,
+              status: terminal.p_terminal_status,
               endedAt: dbNow,
-              ...(args.p_terminal_status === 'failed'
-                ? { reason: args.p_error?.reason }
+              ...(terminal.p_terminal_status === 'failed'
+                ? { reason: terminal.p_error?.reason }
                 : {}),
             }
           : attempt,
       )
-      if (args.p_terminal_status === 'succeeded') {
-        parent.proposal = args.p_proposal
-        parent.skill_hash = args.p_skill_hash
-        parent.model = args.p_model
+      if (terminal.p_terminal_status === 'succeeded') {
+        parent.proposal = terminal.p_proposal
+        parent.skill_hash = terminal.p_skill_hash
+        parent.model = terminal.p_model
         parent.error = null
       } else {
-        parent.error = args.p_error
+        parent.error = terminal.p_error
       }
       parent.lease_owner = null
       parent.lease_expires_at = null
@@ -204,6 +233,7 @@ function seedTerminalRow(status: 'failed' | 'succeeded' | 'cancelled'): Map<stri
     error: status === 'failed' ? { reason: 'boom', capabilityUnavailable: false } : null,
     lease_owner: null,
     lease_expires_at: null,
+    retry_eligible_until: '2026-07-10T12:00:00.000Z',
     created_at: TS,
     updated_at: TS,
   })
@@ -265,6 +295,17 @@ describe('supabase skill-run job store — atomic retry guard (QA-W2B1-01)', () 
 
     expect(await store.startRetry('job-1')).toBeUndefined()
     expect(rows.get('job-1')?.status).toBe('failed')
+  })
+
+  it('não envia relógio da aplicação ao RPC de retry', async () => {
+    const rows = seedTerminalRow('failed')
+    const retryCalls: RetryCall[] = []
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows, { retryCalls }), {
+      now: () => '2099-01-01T00:00:00.000Z',
+    })
+
+    expect((await store.startRetry('job-1'))?.status).toBe('queued')
+    expect(retryCalls).toEqual([{ p_job_id: 'job-1' }])
   })
 })
 

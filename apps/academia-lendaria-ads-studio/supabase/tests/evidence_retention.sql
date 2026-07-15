@@ -26,7 +26,7 @@ select results_eq(
   $$select count(*)::bigint from information_schema.role_table_grants
     where table_schema = 'private' and table_name like 'runtime_retention_%'
       and grantee = 'service_role'$$,
-  array[15::bigint],
+  array[17::bigint],
   'service role receives only the declared backend table privileges'
 );
 select has_function('public', 'preview_evidence_retention', array['jsonb', 'timestamp with time zone'], 'preview RPC exists');
