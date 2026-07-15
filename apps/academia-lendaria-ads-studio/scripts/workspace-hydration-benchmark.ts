@@ -181,6 +181,7 @@ export async function runWorkspaceHydrationBenchmark(projectCount: number) {
   const afterOverviewRequests = afterFixture.executions.length;
   afterFixture.resetExecutions();
   const detail = await measure(() => afterRepository.getProjectDetail(WORKSPACE_ID, 'project-000001'));
+  const detailRequests = afterFixture.executions.length;
 
   return {
     projects: projectCount,
@@ -195,7 +196,7 @@ export async function runWorkspaceHydrationBenchmark(projectCount: number) {
       durationMs: after.durationMs,
     },
     onDemandDetail: {
-      requests: 2,
+      requests: detailRequests,
       bytes: jsonBytes(detail.value),
       durationMs: detail.durationMs,
     },
