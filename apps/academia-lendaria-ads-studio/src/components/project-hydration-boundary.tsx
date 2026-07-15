@@ -14,7 +14,7 @@ import { useProjectWorkspace, type UseProjectWorkspaceResult } from '@/hooks/use
 export type ProjectWorkspaceActions = Pick<
   UseProjectWorkspaceResult,
   'createProject' | 'persistSkillRunStart' | 'persistSkillRunUpdate' | 'supersedeSkillRun'
-> & Partial<Pick<UseProjectWorkspaceResult, 'importProjectBrief'>>;
+> & Partial<Pick<UseProjectWorkspaceResult, 'importProjectBrief' | 'loadProjectDetail'>>;
 
 const ProjectWorkspaceActionsContext = createContext<ProjectWorkspaceActions | null>(null);
 
@@ -127,6 +127,7 @@ export function ProjectHydrationBoundary({
     <ProjectWorkspaceActionsProvider
       value={{
         createProject: workspace.createProject,
+        loadProjectDetail: workspace.loadProjectDetail,
         importProjectBrief: workspace.importProjectBrief,
         persistSkillRunStart: workspace.persistSkillRunStart,
         persistSkillRunUpdate: workspace.persistSkillRunUpdate,

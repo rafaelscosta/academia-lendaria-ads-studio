@@ -44,6 +44,37 @@ function createFakeRepository(): ProjectRepository {
     async listProjects(workspaceId) {
       return projects.filter((p) => p.workspaceId === workspaceId);
     },
+    async listProjectSummaries(workspaceId) {
+      return projects.filter((p) => p.workspaceId === workspaceId);
+    },
+    async getWorkspaceOverview(workspaceId) {
+      const workspaceProjects = projects.filter((project) => project.workspaceId === workspaceId);
+      const projectIds = new Set(workspaceProjects.map((project) => project.id));
+      return {
+        projects: workspaceProjects,
+        briefRevisions: briefRevisions.filter((revision) => projectIds.has(revision.projectId)),
+        artifacts: artifacts.filter((artifact) => projectIds.has(artifact.projectId)).map((artifact) => {
+          const summary = { ...artifact };
+          delete summary.content;
+          return summary;
+        }),
+        skillRuns: skillRuns.filter((run) => projectIds.has(run.projectId)).map((run) => {
+          const summary = { ...run };
+          delete summary.proposal;
+          return summary;
+        }),
+        campaignPlans: campaignPlans.filter((plan) => projectIds.has(plan.projectId)),
+        weeklyPanels: weeklyPanels.filter((panel) => projectIds.has(panel.projectId)),
+      };
+    },
+    async getProjectDetail(workspaceId, projectId) {
+      const belongsToWorkspace = projects.some((project) => project.id === projectId && project.workspaceId === workspaceId);
+      if (!belongsToWorkspace) return { artifacts: [], skillRuns: [] };
+      return {
+        artifacts: artifacts.filter((artifact) => artifact.projectId === projectId),
+        skillRuns: skillRuns.filter((run) => run.projectId === projectId),
+      };
+    },
     async getProject(workspaceId, id) {
       return projects.find((p) => p.workspaceId === workspaceId && p.id === id) ?? null;
     },
@@ -722,7 +753,10 @@ describe('use-project-workspace — round-trip entre sessões', () => {
     expect(run?.status).toBe('needs_review');
     expect(run?.skillHash).toBe('sha-real-123');
     expect((run?.inputSnapshot as { jobId?: string }).jobId).toBe('job-42');
-    expect(run?.proposal).toMatchObject({ summary: 'ok' });
+    expect(run?.proposal).toBeUndefined();
+
+    await controllerB.loadProjectDetail(projectId);
+    expect(storeB.getState().skillRuns.find((candidate) => candidate.id === started.id)?.proposal).toMatchObject({ summary: 'ok' });
 
     controllerB.destroy();
   });

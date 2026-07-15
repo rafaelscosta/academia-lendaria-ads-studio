@@ -13,7 +13,6 @@ import {
   migrateLegacyBrief,
   slugifyProjectName,
   type CampaignPlanRevision,
-  type MarketingProject,
   type ProjectArtifact,
   type ProjectBriefData,
   type ProjectBriefRevision,
@@ -94,6 +93,8 @@ export interface ProjectWorkspaceDeps {
 
 export interface ProjectWorkspaceController {
   hydrate: () => Promise<void>;
+  /** Revalida conteúdo pesado no repository quando um projeto é aberto. */
+  loadProjectDetail: (projectId: string) => Promise<void>;
   createProject: (name: string) => Promise<string>;
   importProjectBrief: (input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => Promise<string>;
   /** Força o flush imediato do autosave pendente de um projeto (ignora o debounce). */
@@ -170,36 +171,18 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   const panelPipelines = new Map<string, Promise<void>>();
   let destroyed = false;
 
-  async function loadWorkspaceSnapshot(): Promise<{
-    projects: MarketingProject[];
-    briefRevisions: ProjectBriefRevision[];
-    artifacts: ProjectArtifact[];
-    skillRuns: SkillRun[];
-    campaignPlans: CampaignPlanRevision[];
-    weeklyPanels: WeeklyPanel[];
-  }> {
-    // Projetos sem pointer ativo são transações interrompidas. Eles continuam
-    // acessíveis ao importador para retomada, mas nunca entram no snapshot da UI.
-    const projects = (await repository.listProjects(workspaceId))
-      .filter((project) => Boolean(project.activeBriefRevisionId));
-    const [briefRevisions, artifacts, skillRuns, campaignPlans, weeklyPanels] = await Promise.all([
-      Promise.all(projects.map((project) => repository.listBriefRevisions(workspaceId, project.id))).then((lists) =>
-        lists.flat(),
-      ),
-      Promise.all(projects.map((project) => repository.listArtifacts(workspaceId, project.id))).then((lists) =>
-        lists.flat(),
-      ),
-      Promise.all(projects.map((project) => repository.listSkillRuns(workspaceId, project.id))).then((lists) =>
-        lists.flat(),
-      ),
-      Promise.all(
-        projects.map((project) => repository.listCampaignPlanRevisionsForProject(workspaceId, project.id)),
-      ).then((lists) => lists.flat()),
-      Promise.all(projects.map((project) => repository.listWeeklyPanelsForProject(workspaceId, project.id))).then(
-        (lists) => lists.flat(),
-      ),
-    ]);
-    return { projects, briefRevisions, artifacts, skillRuns, campaignPlans, weeklyPanels };
+  async function loadWorkspaceSnapshot() {
+    const overview = await repository.getWorkspaceOverview(workspaceId);
+    const projects = overview.projects.filter((project) => Boolean(project.activeBriefRevisionId));
+    const activeProjectIds = new Set(projects.map((project) => project.id));
+    return {
+      projects,
+      briefRevisions: overview.briefRevisions.filter((revision) => activeProjectIds.has(revision.projectId)),
+      artifacts: overview.artifacts.filter((artifact) => activeProjectIds.has(artifact.projectId)),
+      skillRuns: overview.skillRuns.filter((run) => activeProjectIds.has(run.projectId)),
+      campaignPlans: overview.campaignPlans.filter((plan) => activeProjectIds.has(plan.projectId)),
+      weeklyPanels: overview.weeklyPanels.filter((panel) => activeProjectIds.has(panel.projectId)),
+    };
   }
 
   async function hydrate(): Promise<void> {
@@ -217,6 +200,21 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       if (destroyed) return;
       if (isNetworkError(error)) store.getState().setHydrationOffline();
       else store.getState().setHydrationError(messageFor(error));
+    }
+  }
+
+  async function loadProjectDetail(projectId: string): Promise<void> {
+    if (demoEnabled || destroyed) return;
+    try {
+      // Sem memoização intencional: o repository é a fonte autoritativa e cada
+      // abertura/retry deve revalidar o detalhe, não confiar no Zustand.
+      const detail = await repository.getProjectDetail(workspaceId, projectId);
+      if (destroyed) return;
+      for (const artifact of detail.artifacts) store.getState().upsertArtifact(artifact, false);
+      for (const run of detail.skillRuns) store.getState().upsertSkillRun(run);
+    } catch (error) {
+      if (!destroyed) store.getState().setHydrationError(messageFor(error));
+      throw error;
     }
   }
 
@@ -575,6 +573,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
 
   return {
     hydrate,
+    loadProjectDetail,
     createProject,
     importProjectBrief,
     flush,
@@ -594,6 +593,7 @@ export interface UseProjectWorkspaceResult {
   status: HydrationStatus;
   error: string | null;
   conflict: HydrationConflict | null;
+  loadProjectDetail: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
   createProject: (name: string) => Promise<string>;
   importProjectBrief: (input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => Promise<string>;
@@ -612,6 +612,7 @@ export interface UseProjectWorkspaceResult {
  */
 export function useProjectWorkspace(workspaceId: string | null): UseProjectWorkspaceResult {
   const hydration = useProjectStore((state) => state.hydration);
+  const activeProjectId = useProjectStore((state) => state.activeProjectId);
   const controllerRef = useRef<ProjectWorkspaceController | null>(null);
 
   useEffect(() => {
@@ -625,6 +626,16 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
       useProjectStore.getState().clearAll();
     };
   }, [workspaceId]);
+
+  useEffect(() => {
+    if (!activeProjectId || (hydration.status !== 'ready' && hydration.status !== 'empty')) return;
+    void controllerRef.current?.loadProjectDetail(activeProjectId).catch(() => undefined);
+  }, [activeProjectId, hydration.status]);
+
+  const loadProjectDetail = useCallback(async (projectId: string): Promise<void> => {
+    if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
+    return controllerRef.current.loadProjectDetail(projectId);
+  }, []);
 
   const createProject = useCallback(async (name: string): Promise<string> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
@@ -664,6 +675,7 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     status: hydration.status,
     error: hydration.error,
     conflict: hydration.conflict,
+    loadProjectDetail,
     createProject,
     importProjectBrief,
     persistSkillRunStart,

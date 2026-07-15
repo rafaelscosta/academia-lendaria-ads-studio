@@ -383,6 +383,26 @@ export interface CreateWeeklyPanelInput {
   data: WeeklyPanel;
 }
 
+/**
+ * Projeção leve usada na abertura do Studio. Ela preserva os dados necessários
+ * para lista/overview, mas nunca transporta `ProjectArtifact.content` nem
+ * `SkillRun.proposal`; esses campos pertencem à projeção de detalhe.
+ */
+export interface ProjectWorkspaceOverview {
+  projects: MarketingProject[];
+  briefRevisions: ProjectBriefRevision[];
+  artifacts: ProjectArtifact[];
+  skillRuns: SkillRun[];
+  campaignPlans: CampaignPlanRevision[];
+  weeklyPanels: WeeklyPanel[];
+}
+
+/** Conteúdo pesado de um projeto, carregado apenas quando o projeto é aberto. */
+export interface ProjectDetailProjection {
+  artifacts: ProjectArtifact[];
+  skillRuns: SkillRun[];
+}
+
 export function projectInsert(input: CreateProjectInput): Record<string, unknown> {
   return {
     workspace_id: input.workspaceId,
@@ -480,6 +500,12 @@ export function weeklyPanelInsert(input: CreateWeeklyPanelInput): Record<string,
 export interface ProjectRepository {
   // Projetos
   listProjects(workspaceId: string): Promise<MarketingProject[]>;
+  /** Projeção explícita da lista de projetos, sem fan-out para entidades filhas. */
+  listProjectSummaries(workspaceId: string): Promise<MarketingProject[]>;
+  /** Overview agregado em um número constante de consultas por workspace. */
+  getWorkspaceOverview(workspaceId: string): Promise<ProjectWorkspaceOverview>;
+  /** Conteúdo pesado de artefatos/proposals, sob demanda para um único projeto. */
+  getProjectDetail(workspaceId: string, projectId: string): Promise<ProjectDetailProjection>;
   getProject(workspaceId: string, id: string): Promise<MarketingProject | null>;
   getProjectBySlug(workspaceId: string, slug: string): Promise<MarketingProject | null>;
   createProject(input: CreateProjectInput): Promise<MarketingProject>;
@@ -530,8 +556,12 @@ const BRIEF_COLS =
   'id, workspace_id, project_id, revision, schema_version, status, data, field_sources, created_at, updated_at';
 const ARTIFACT_COLS =
   'id, workspace_id, project_id, artifact_type, title, path, format, state, verification, source, content, content_hash, skill_run_id, created_at, updated_at';
+const ARTIFACT_OVERVIEW_COLS =
+  'id, workspace_id, project_id, artifact_type, title, path, format, state, verification, source, content_hash, skill_run_id, created_at, updated_at';
 const SKILL_RUN_COLS =
   'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal, proposal_hash, proposal_revision, error, created_at, updated_at';
+const SKILL_RUN_OVERVIEW_COLS =
+  'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal_hash, proposal_revision, error, created_at, updated_at';
 const CAMPAIGN_PLAN_COLS =
   'id, workspace_id, project_id, campaign_id, revision, schema_version, data, created_at, updated_at';
 const WEEKLY_PANEL_COLS =
@@ -552,6 +582,72 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
         .order('name');
       if (error) throw toRepositoryError(error, 'marketing_projects');
       return (data as MarketingProjectRow[] | null ?? []).map(rowToProject);
+    },
+
+    async listProjectSummaries(workspaceId) {
+      const { data, error } = await client
+        .from('marketing_projects')
+        .select(PROJECT_COLS)
+        .eq('workspace_id', workspaceId)
+        .order('name');
+      if (error) throw toRepositoryError(error, 'marketing_projects');
+      return (data as MarketingProjectRow[] | null ?? []).map(rowToProject);
+    },
+
+    async getWorkspaceOverview(workspaceId) {
+      // Uma consulta por projeção, independente do número de projetos. O
+      // workspace_id continua explícito em todas elas e a RLS segue autoritativa.
+      const [projectsResult, briefsResult, artifactsResult, runsResult, plansResult, panelsResult] = await Promise.all([
+        client.from('marketing_projects').select(PROJECT_COLS).eq('workspace_id', workspaceId).order('name'),
+        client.from('project_brief_revisions').select(BRIEF_COLS).eq('workspace_id', workspaceId).order('revision', { ascending: false }),
+        client.from('project_artifacts').select(ARTIFACT_OVERVIEW_COLS).eq('workspace_id', workspaceId).order('created_at', { ascending: false }),
+        client.from('skill_runs').select(SKILL_RUN_OVERVIEW_COLS).eq('workspace_id', workspaceId).order('created_at', { ascending: false }),
+        client.from('campaign_plan_revisions').select(CAMPAIGN_PLAN_COLS).eq('workspace_id', workspaceId).order('revision', { ascending: false }),
+        client.from('ads_weekly_panels').select(WEEKLY_PANEL_COLS).eq('workspace_id', workspaceId).order('week_start', { ascending: false }).order('revision', { ascending: false }),
+      ]);
+      const results = [projectsResult, briefsResult, artifactsResult, runsResult, plansResult, panelsResult];
+      const entities = [
+        'marketing_projects',
+        'project_brief_revisions',
+        'project_artifacts',
+        'skill_runs',
+        'campaign_plan_revisions',
+        'ads_weekly_panels',
+      ];
+      for (const [index, result] of results.entries()) {
+        if (result.error) throw toRepositoryError(result.error, entities[index]!);
+      }
+      return {
+        projects: (projectsResult.data as MarketingProjectRow[] | null ?? []).map(rowToProject),
+        briefRevisions: (briefsResult.data as BriefRevisionRow[] | null ?? []).map(rowToBriefRevision),
+        artifacts: (artifactsResult.data as ArtifactRow[] | null ?? []).map(rowToArtifact),
+        skillRuns: (runsResult.data as SkillRunRow[] | null ?? []).map(rowToSkillRun),
+        campaignPlans: (plansResult.data as CampaignPlanRow[] | null ?? []).map(rowToCampaignPlan),
+        weeklyPanels: (panelsResult.data as WeeklyPanelRow[] | null ?? []).map(rowToWeeklyPanel),
+      };
+    },
+
+    async getProjectDetail(workspaceId, projectId) {
+      const [artifactsResult, runsResult] = await Promise.all([
+        client
+          .from('project_artifacts')
+          .select(ARTIFACT_COLS)
+          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
+          .order('created_at', { ascending: false }),
+        client
+          .from('skill_runs')
+          .select(SKILL_RUN_COLS)
+          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
+          .order('created_at', { ascending: false }),
+      ]);
+      if (artifactsResult.error) throw toRepositoryError(artifactsResult.error, 'project_artifacts');
+      if (runsResult.error) throw toRepositoryError(runsResult.error, 'skill_runs');
+      return {
+        artifacts: (artifactsResult.data as ArtifactRow[] | null ?? []).map(rowToArtifact),
+        skillRuns: (runsResult.data as SkillRunRow[] | null ?? []).map(rowToSkillRun),
+      };
     },
 
     async getProject(workspaceId, id) {
