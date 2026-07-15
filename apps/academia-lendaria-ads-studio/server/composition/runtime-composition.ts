@@ -45,6 +45,7 @@ import { z } from 'zod'
 import type { LocalBootstrapService } from '../local-bootstrap.js'
 import type { ProjectIntakeService } from '../project-intake.js'
 import type { ProjectStatusService } from '../project-status/service.js'
+import type { HumanReviewTimelineService } from '../human-review-timeline.js'
 import type { EnvironmentBootstrapService } from '../environment-bootstrap/service.js'
 import {
   createCreativeCatalogService,
@@ -153,6 +154,8 @@ export interface BuildAppOptions {
   projectIntakeService?: ProjectIntakeService | null
   /** Status reconciliado e estritamente read-only do projeto. */
   projectStatusService?: ProjectStatusService | null
+  /** Timeline humana minimizada e tenant-scoped; nunca recebe workspace do cliente. */
+  humanReviewTimelineService?: HumanReviewTimelineService | null
   /** Diagnóstico canônico do /comecar e recuperações com consentimento. */
   environmentBootstrapService?: EnvironmentBootstrapService | null
   /** Runtime root for generated creative batches (injectable in tests). */
@@ -189,7 +192,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
   })
   const {
     backendSupabase, localBootstrapService, skillRunner, skillJobStore, skillRunBus,
-    artifactApprovalService, projectIntakeService, projectStatusService, environmentBootstrapService,
+    artifactApprovalService, projectIntakeService, projectStatusService, humanReviewTimelineService, environmentBootstrapService,
   } = adapters
   const workerOwnerId = options.workerOwnerId ?? `bff-${randomUUID()}`
 
@@ -233,6 +236,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
       approval: { enabled: Boolean(artifactApprovalService), loopbackCode: 'ARTIFACT_APPROVAL_LOOPBACK_ONLY', disabledCode: 'ARTIFACT_APPROVAL_DISABLED', disabledMessage: 'Aprovação de artefatos desabilitada (sem backend de persistência configurado).' },
       projectIntake: { enabled: Boolean(projectIntakeService), loopbackCode: 'PROJECT_INTAKE_LOOPBACK_ONLY', disabledCode: 'PROJECT_INTAKE_DISABLED', disabledMessage: 'Intake local desabilitado (sem backend de persistência configurado).' },
       projectStatus: { enabled: Boolean(projectStatusService), loopbackCode: 'PROJECT_STATUS_LOOPBACK_ONLY', disabledCode: 'PROJECT_STATUS_DISABLED', disabledMessage: 'Status local do projeto indisponível.' },
+      humanReviewTimeline: { enabled: Boolean(humanReviewTimelineService), loopbackCode: 'HUMAN_REVIEW_TIMELINE_LOOPBACK_ONLY', disabledCode: 'HUMAN_REVIEW_TIMELINE_DISABLED', disabledMessage: 'Histórico de revisão indisponível.' },
       environment: { enabled: Boolean(environmentBootstrapService), loopbackCode: 'ENVIRONMENT_BOOTSTRAP_LOOPBACK_ONLY', disabledCode: 'ENVIRONMENT_BOOTSTRAP_DISABLED', disabledMessage: 'Diagnóstico do ambiente indisponível.' },
     },
   })
@@ -361,7 +365,9 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     guards,
     projectIntakeService,
     projectStatusService,
+    humanReviewTimelineService,
     environmentBootstrapService,
+    deriveProjectWorkspaceId,
     logFailure: logRuntimeFailure,
   })
   registerArtifactApprovalRoutes(app, {

@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest, RouteHandlerMethod } from 'fastif
 import { z } from 'zod'
 import { ProjectIntakeError, type ProjectIntakeErrorCode, type ProjectIntakeService } from '../../project-intake.js'
 import { ProjectStatusError, type ProjectStatusService } from '../../project-status/service.js'
+import { HumanReviewTimelineError, type HumanReviewTimelineService } from '../../human-review-timeline.js'
 import { EnvironmentBootstrapError, type EnvironmentBootstrapService } from '../../environment-bootstrap/service.js'
 import type { RuntimeGuards } from '../runtime-guards.js'
 
@@ -18,7 +19,9 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   guards: RuntimeGuards
   projectIntakeService: ProjectIntakeService | null
   projectStatusService: ProjectStatusService | null
+  humanReviewTimelineService: HumanReviewTimelineService | null
   environmentBootstrapService: EnvironmentBootstrapService | null
+  deriveProjectWorkspaceId: (projectId: string) => Promise<string | null>
   logFailure: FailureLogger
 }): void {
   const previewSchema = z.object({ projectId: z.string().min(1), sourceSlug: z.string().min(1) })
@@ -66,6 +69,36 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
       return reply.status(500).send({ code: 'PROJECT_STATUS_FAILED', message: 'Não foi possível reconciliar o status do projeto.' })
     }
   }
+  const humanReviewTimeline: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.humanReviewTimeline(req, reply)) return reply
+    const parsed = z.object({ projectId: z.string().min(1).max(200) }).strict().safeParse(req.params)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_HUMAN_REVIEW_TIMELINE_INPUT', issues: parsed.error.issues })
+    const query = z.object({
+      run: z.string().min(1).max(200).refine((value) => ![...value].some((character) => {
+        const code = character.charCodeAt(0)
+        return code <= 31 || code === 127
+      })).optional(),
+    }).strict().safeParse(req.query)
+    if (!query.success) return reply.status(400).send({ code: 'INVALID_HUMAN_REVIEW_TIMELINE_INPUT', issues: query.error.issues })
+    reply.header('cache-control', 'private, no-store')
+    try {
+      const workspaceId = await input.deriveProjectWorkspaceId(parsed.data.projectId)
+      if (!workspaceId) return reply.status(404).send({ code: 'HUMAN_REVIEW_PROJECT_NOT_FOUND', message: 'Projeto não encontrado para a timeline.' })
+      return reply.status(200).send(await input.humanReviewTimelineService!.read({
+        workspaceId,
+        projectId: parsed.data.projectId,
+        ...(query.data.run ? { selectedRunId: query.data.run } : {}),
+      }))
+    } catch (error) {
+      if (error instanceof HumanReviewTimelineError) {
+        input.logFailure(req, 'warn', 'human-review-timeline-rejected', error)
+        return reply.status(error.code === 'tenant-mismatch' ? 403 : error.code === 'run-not-found' ? 404 : 422)
+          .send({ code: error.code, message: 'O histórico de revisão não pôde ser validado.' })
+      }
+      input.logFailure(req, 'error', 'human-review-timeline-read-failed', error)
+      return reply.status(503).send({ code: 'HUMAN_REVIEW_TIMELINE_UNAVAILABLE', message: 'Histórico de revisão indisponível.' })
+    }
+  }
   const environmentStatus: RouteHandlerMethod = async (req, reply) => {
     if (!input.guards.environment(req, reply)) return reply
     reply.header('cache-control', 'no-store')
@@ -86,6 +119,7 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   app.post('/api/local/project-intake/preview', intakePreview)
   app.post('/api/local/project-intake/confirm', intakeConfirm)
   app.get('/api/local/projects/:projectId/status', projectStatus)
+  app.get('/api/local/projects/:projectId/review-timeline', humanReviewTimeline)
   app.get('/api/local/environment-bootstrap', environmentStatus)
   app.post('/api/local/environment-bootstrap/recover', environmentRecover)
 }

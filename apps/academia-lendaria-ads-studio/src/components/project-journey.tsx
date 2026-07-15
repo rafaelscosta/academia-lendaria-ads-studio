@@ -23,6 +23,7 @@ import type { UpdateSkillRunInput } from '@/lib/project-repository';
 import { appendElicitationHistory, buildElicitationContinuation, pendingElicitationQuestions } from '@/lib/skill-elicitation';
 import { ArtifactApprovalReview } from '@/components/artifact-approval-review';
 import { VisualProductionReview } from '@/components/visual-production-review';
+import { ProjectActivity } from '@/components/project-activity';
 import { promotionArtifact } from '@/lib/creative-factory-runtime';
 import {
   buildInvalidations,
@@ -135,7 +136,7 @@ function SkillNode({
   );
 }
 
-export function ProjectJourney({ projectId }: { projectId: string }) {
+export function ProjectJourney({ projectId, selectedRunId }: { projectId: string; selectedRunId?: string }) {
   const revisions = useProjectStore((state) => state.briefRevisions);
   const brief = activeBriefFor(projectId, revisions);
   const allArtifacts = useProjectStore((state) => state.artifacts);
@@ -401,7 +402,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
     .filter((group) => group.skills.length > 0);
 
   if (!brief) return null;
-  if (journeyLoadState !== 'ready' || !journeySnapshot?.decision.nextSkill || !next || !selectedEvaluation || !selectedSkill) {
+  if (journeyLoadState !== 'ready' || !journeySnapshot || !selectedEvaluation || !selectedSkill) {
     const loading = journeyLoadState === 'loading';
     return (
       <div className="asx-page cms-page">
@@ -414,7 +415,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
           <h1>{loading ? 'Carregando contrato público' : 'Jornada indisponível'}</h1>
           <p>{loading
             ? 'Aguardando o snapshot determinístico do serviço.'
-            : 'O snapshot público está ausente, inválido ou não declarou uma próxima skill. Nenhuma regra local foi usada.'}</p>
+            : 'O snapshot público está ausente ou inválido. Nenhuma regra local foi usada.'}</p>
         </section>
       </div>
     );
@@ -822,6 +823,8 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
       </div>
 
       <TrafficSimulationBanner />
+
+      <ProjectActivity projectId={projectId} journeySnapshot={journeySnapshot} selectedRunId={selectedRunId} />
 
       <div className="cms-journey-toolbar">
         <label className="cms-search-control">

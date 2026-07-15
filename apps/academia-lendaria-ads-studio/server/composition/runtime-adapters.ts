@@ -16,6 +16,11 @@ import { createDocumentPackApprovalDeriver } from '../document-pack/approval-der
 import { createLocalBootstrapService, createSupabaseLocalBootstrapStore, type LocalBootstrapService } from '../local-bootstrap.js'
 import { createProjectIntakeService, createSupabaseProjectIntakeStore, type ProjectIntakeService } from '../project-intake.js'
 import { createProjectStatusService, createSupabaseProjectStatusStore, type ProjectStatusService } from '../project-status/service.js'
+import {
+  createHumanReviewTimelineService,
+  createSupabaseHumanReviewTimelineStore,
+  type HumanReviewTimelineService,
+} from '../human-review-timeline.js'
 import { createEnvironmentBootstrapService, type EnvironmentBootstrapService } from '../environment-bootstrap/service.js'
 
 export interface RuntimeAdapterOverrides {
@@ -26,6 +31,7 @@ export interface RuntimeAdapterOverrides {
   localBootstrapService?: LocalBootstrapService | null
   projectIntakeService?: ProjectIntakeService | null
   projectStatusService?: ProjectStatusService | null
+  humanReviewTimelineService?: HumanReviewTimelineService | null
   environmentBootstrapService?: EnvironmentBootstrapService | null
 }
 
@@ -38,6 +44,7 @@ export interface RuntimeAdapters {
   localBootstrapService: LocalBootstrapService | null
   projectIntakeService: ProjectIntakeService | null
   projectStatusService: ProjectStatusService | null
+  humanReviewTimelineService: HumanReviewTimelineService | null
   environmentBootstrapService: EnvironmentBootstrapService | null
 }
 
@@ -87,6 +94,11 @@ export function composeRuntimeAdapters(input: {
     projectStatusService: overrides.projectStatusService !== undefined
       ? overrides.projectStatusService
       : backendSupabase ? createProjectStatusService({ store: createSupabaseProjectStatusStore(backendSupabase), projectsRoot: input.projectsRoot }) : null,
+    humanReviewTimelineService: overrides.humanReviewTimelineService !== undefined
+      ? overrides.humanReviewTimelineService
+      : backendSupabase
+        ? createHumanReviewTimelineService({ store: createSupabaseHumanReviewTimelineStore(backendSupabase) })
+        : null,
     environmentBootstrapService: overrides.environmentBootstrapService !== undefined
       ? overrides.environmentBootstrapService
       : createEnvironmentBootstrapService({ repoRoot: input.cohortRepoRoot }),
