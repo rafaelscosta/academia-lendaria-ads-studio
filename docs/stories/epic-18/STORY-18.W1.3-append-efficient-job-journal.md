@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W1.3"
 title: "Journal de jobs eficiente e recuperável"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: verifying
+hill_phase: done
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -188,9 +188,22 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Handoff
 
-Status: pronto para Quality Gate independente por `@architect`. A story permanece
-`InReview`; aprovação, `Done` e consolidação do epic state são reservadas ao QG e
-ao fan-in da wave.
+Status: Quality Gate independente Round 5 aprovado por `@architect`. A story foi
+encerrada como `Done`; a consolidação do epic state permanece reservada ao fan-in.
+
+## QA Results
+
+- Veredito: PASS.
+- Rodada final: 5.
+- Score: 98/100.
+- Findings bloqueantes: nenhum.
+- Gap retido falha antes do RPC; append concorrente perde pelo watermark; não há
+  leitura pós-commit capaz de ocultar transição terminal.
+- Segurança: `security invoker`, `search_path=''`, RLS habilitado e `EXECUTE`
+  apenas para `service_role`.
+- Gates independentes: 59/59 focados, 46/46 pgTAP da story, 105/105 pgTAP total
+  e 634 testes Vitest passados com 5 ignorados.
+- AC1-AC5 e stop conditions: PASS.
 
 ## Change Log
 
@@ -202,3 +215,4 @@ ao fan-in da wave.
 | 2026-07-15 | @data-engineer | QG Round 2 remediado: complete/fail fenced por owner, tentativa e lease vivo; append rejeitado revoga o execution right, sem proposal ou evento terminal, e mantém o job recuperável. |
 | 2026-07-15 | @data-engineer | QG Round 3 remediado: CAS terminal movido para RPC PostgreSQL com lease avaliado por `now()` do DB, sem clock da aplicação; privilégios mínimos e recovery comprovados no pgTAP. |
 | 2026-07-15 | @data-engineer | QG Round 4 remediado: journal hidratado e validado antes do terminal RPC; watermark no CAS fecha append concorrente; retorno reutiliza snapshot validado sem erro pós-commit. |
+| 2026-07-15 | @architect | QG Round 5 PASS 98/100 — todos os ACs e fences aprovados; story encerrada como Done. |
