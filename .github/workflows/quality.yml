@@ -45,6 +45,9 @@ jobs:
       - name: Unit tests
         run: npm --prefix apps/academia-lendaria-ads-studio test
 
+      - name: Runtime release gate (CI profile)
+        run: npm --prefix apps/academia-lendaria-ads-studio run gate:runtime:ci
+
       - name: Build frontend
         run: npm --prefix apps/academia-lendaria-ads-studio run build
 

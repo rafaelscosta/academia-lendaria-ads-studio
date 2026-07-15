@@ -4,7 +4,7 @@
   "title": "Runtime governance",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "observability", "retention"],
+  "required": ["schemaVersion", "observability", "releaseGate", "retention"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "observability": {
@@ -21,6 +21,44 @@
             "streamWarningConnections": { "type": "integer", "minimum": 1, "maximum": 100000 },
             "journalSlowMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
             "recoveryWarningRuns": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+          }
+        }
+      }
+    },
+    "releaseGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "volumes", "budgets", "security"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "volumes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["projects", "campaigns", "artifacts", "jobs", "events"],
+          "properties": {
+            "projects": { "type": "integer", "minimum": 1005, "maximum": 100000 },
+            "campaigns": { "type": "integer", "minimum": 1005, "maximum": 100000 },
+            "artifacts": { "type": "integer", "minimum": 2010, "maximum": 200000 },
+            "jobs": { "type": "integer", "minimum": 1005, "maximum": 100000 },
+            "events": { "type": "integer", "minimum": 10050, "maximum": 1000000 }
+          }
+        },
+        "budgets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["syntheticWorkloadMs", "gateTotalMs"],
+          "properties": {
+            "syntheticWorkloadMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
+            "gateTotalMs": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+          }
+        },
+        "security": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requireLocalSupabase", "requireRetentionRoundTrip"],
+          "properties": {
+            "requireLocalSupabase": { "const": true },
+            "requireRetentionRoundTrip": { "const": true }
           }
         }
       }
