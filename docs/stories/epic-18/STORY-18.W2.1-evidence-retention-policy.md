@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W2.1"
 title: "Política de retenção de jobs e evidências"
 epic: 18
@@ -76,11 +76,11 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Medir volume/idade por categoria e confirmar que nenhum PR aberto cobre a story.
-- [ ] Congelar schema, fixtures de clock e testes de proteção antes da implementação.
-- [ ] Criar a migration com Supabase CLI e implementar dry-run/apply dentro da File List aprovada.
-- [ ] Executar pgTAP, `db lint`, testes unitários, idempotência e recovery de job protegido.
-- [ ] Registrar comparação sanitizada, File List real e handoff ao quality gate.
+- [x] Medir volume/idade por categoria e confirmar que nenhum PR aberto cobre a story.
+- [x] Congelar schema, fixtures de clock e testes de proteção antes da implementação.
+- [x] Criar a migration com Supabase CLI e implementar dry-run/apply dentro da File List aprovada.
+- [x] Executar pgTAP, `db lint`, testes unitários, idempotência e recovery de job protegido.
+- [x] Registrar comparação sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
@@ -130,7 +130,32 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+### Implementação
+
+- Contrato test-first congelado no commit `027c2c8`.
+- Loader fail-closed do YAML versionado e adapter backend-only implementados.
+- Migration criada pelo Supabase CLI com dry-run/apply, holds, audit opaco e
+  proteções de lifecycle/recovery.
+- Benchmark sintético de 10.000 jobs: dry-run em 451,042 ms, com rollback.
+
+### File List real
+
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715053147_evidence_retention_policy.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
+- `docs/architecture/evidence-retention.md`
+- `docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md`
+- `docs/stories/epic-18/evidence/STORY-18.W2.1.md`
+
+### Handoff
+
+- Executor: `@data-engineer`.
+- Próxima fase autorizada: Quality Gate independente `@architect`.
+- Deploy: skipped (`deploy_type: none`).
 
 ## QA Results
 
@@ -139,3 +164,4 @@ Preencher pelo quality gate independente.
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-18 W2; escopo Supabase corrigido e dispatch sequencial autorizado.
+- 2026-07-15: política, migration, adapter, testes e evidência implementados; story movida para `InReview`.
