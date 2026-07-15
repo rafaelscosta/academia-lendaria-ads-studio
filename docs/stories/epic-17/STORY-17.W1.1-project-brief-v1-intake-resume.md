@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "17.W1.1"
 title: "Intake e retomada com ProjectBrief v1"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: verifying
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -75,21 +75,21 @@ Consumir o contrato público ProjectBrief v1 para criar, importar, retomar e tro
 
 ## Acceptance Criteria
 
-- [ ] O módulo gerado expõe o ProjectBrief v1 da release pública aprovada, sua versão e SHA-256 reproduzível; `catalog:generate` recria byte a byte o artefato em checkout limpo.
-- [ ] Import v1 inválido ou de versão desconhecida falha antes de qualquer escrita; fixture v1 válida cria ou atualiza exatamente uma revisão autoritativa e preserva a proveniência por campo.
-- [ ] Documento 0.1.0 passa por migração determinística e idempotente para v1, preservando estados `not_applicable`, `pending_confirmation` e a origem de campo; downgrade implícito é rejeitado.
-- [ ] Repetir a mesma importação/revisão após erro de transporte mantém um projeto e uma revisão ativa, sem duplicar artefatos ou eventos.
-- [ ] Conflito de revisão retorna erro tipado, não sobrescreve o vencedor e permite ao operador recarregar a revisão autoritativa antes de tentar uma nova versão.
-- [ ] Reload, logout/login e troca A -> B -> A reidratam do repository o mesmo projeto, revisão e proveniência; o cache visual não é aceito como fonte autoritativa.
+- [x] O módulo gerado expõe o ProjectBrief v1 da release pública aprovada, sua versão e SHA-256 reproduzível; `catalog:generate` recria byte a byte o artefato em checkout limpo.
+- [x] Import v1 inválido ou de versão desconhecida falha antes de qualquer escrita; fixture v1 válida cria ou atualiza exatamente uma revisão autoritativa e preserva a proveniência por campo.
+- [x] Documento 0.1.0 passa por migração determinística e idempotente para v1, preservando estados `not_applicable`, `pending_confirmation` e a origem de campo; downgrade implícito é rejeitado.
+- [x] Repetir a mesma importação/revisão após erro de transporte mantém um projeto e uma revisão ativa, sem duplicar artefatos ou eventos.
+- [x] Conflito de revisão retorna erro tipado, não sobrescreve o vencedor e permite ao operador recarregar a revisão autoritativa antes de tentar uma nova versão.
+- [x] Reload, logout/login e troca A -> B -> A reidratam do repository o mesmo projeto, revisão e proveniência; o cache visual não é aceito como fonte autoritativa.
 
 ## Tasks
 
-- [ ] Confirmar baseline e cobertura de PR.
-- [ ] Fixar versão/hash do contrato público e congelar fixtures v1, 0.1.0, inválidas e de conflito.
-- [ ] Escrever os testes de geração, migração, idempotência e reidratação antes da implementação.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Rodar unitários, integração e browser smoke; registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [x] Confirmar baseline e cobertura de PR.
+- [x] Fixar versão/hash do contrato público e congelar fixtures v1, 0.1.0, inválidas e de conflito.
+- [x] Escrever os testes de geração, migração, idempotência e reidratação antes da implementação.
+- [x] Implementar dentro da File List aprovada.
+- [x] Rodar unitários, integração e browser smoke; registrar evidência sanitizada.
+- [x] Atualizar checkboxes e File List real; o epic state permanece reservado ao fan-in da wave.
 
 ## File List proposta
 
@@ -136,6 +136,62 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Integração com store persistente.
 - Browser smoke de import, reload e troca de projeto.
 
+## Dev Agent Record
+
+### Implementação
+
+- O adapter fixa `cohort-de-marketing@f989ce6`, versão `1.0.0` e SHA-256
+  `9d03852e9ad79272b1fcfa2a495e2fb285e0d224beaac15fc5be5d7c8939b231`.
+- Os schemas privado e público são byte a byte iguais aos artefatos congelados;
+  o generator publica schema v1, versão, ref e hash no módulo gerado.
+- O intake aceita envelope v1 ou documento 0.1.0, valida antes do primeiro acesso
+  ao repository e materializa IDs privados sem alterar dados ou proveniência.
+- A ponte 0.1.0 remove `fieldMeta`, preserva `pending_confirmation` e
+  `not_applicable`, normaliza referências legadas para POSIX e rejeita downgrade.
+- Retry e reload reutilizam o projeto/revisão autoritativos; divergência continua
+  retornando `RevisionConflictError`, e `resolveConflict` relê o vencedor.
+- O repository existente já fornecia OCC tipado e hidratação autoritativa; por
+  isso nenhum arquivo dessa camada precisou ser alterado.
+
+### Test-first e commits
+
+- `05f004e` - contrato de testes congelado; 6 falhas esperadas e 31 testes de
+  baseline aprovados antes da implementação.
+- `9876b38` - consumo do contrato canônico, validação/migração e intake v1.
+
+### Evidências
+
+- Evidência sanitizada: `docs/stories/epic-17/evidence/STORY-17.W1.1.md`.
+- Full suite: 634 testes passaram e 5 foram ignorados; 78 arquivos passaram e
+  2 foram ignorados.
+- Lint, typecheck, build do cliente, build do servidor, catalog validation e
+  `git diff --check`: PASS.
+- Smoke Chromium desktop e mobile: HTTP 200, título correto e zero page errors.
+
+## File List real
+
+- `data/contracts/project-brief.v1.schema.json`
+- `data/project-brief.schema.json`
+- `scripts/generate-skill-catalog.mjs`
+- `apps/academia-lendaria-ads-studio/src/generated/project-brief-schema.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-domain.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-domain.test.ts`
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
+- `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
+- `docs/stories/epic-17/STORY-17.W1.1-project-brief-v1-intake-resume.md`
+- `docs/stories/epic-17/evidence/STORY-17.W1.1.md`
+
+## QA Prep
+
+- Recalcular o SHA-256 do schema v1 e verificar a reprodução byte a byte do
+  módulo gerado após duas execuções de `catalog:generate`.
+- Exercitar envelopes v1 adversariais: versão desconhecida, dot-path privado,
+  referência absoluta/backslash, `fieldMeta` dentro de `data` e downgrade.
+- Confirmar no repository fake que retry após resposta perdida mantém uma
+  revisão e que `resolveConflict` não sobrescreve a revisão vencedora.
+- Reexecutar smoke desktop/mobile e revisar que o cache nunca é fonte do reload.
+
 ## Stop Conditions
 
 - Contrato privado perder campo ou semântica pública.
@@ -146,3 +202,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para dispatch na APP-17 W1. |
+| 2026-07-15 | @dev | Implementação teste-first concluída e encaminhada ao Quality Gate independente. |
