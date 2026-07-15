@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createSupabaseSkillRunJobStore } from './supabase-skill-job-store.js'
+import {
+  SKILL_RUN_JOB_JOURNAL_RPC,
+  SKILL_RUN_JOB_JOURNAL_TABLE,
+  SKILL_RUN_JOBS_TABLE,
+  createSupabaseSkillRunJobStore,
+} from './supabase-skill-job-store.js'
 import type { SkillRunCompletion } from './store.js'
 import type { SkillRunJobRecord } from './types.js'
 
@@ -289,5 +294,96 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     // como um cancelamento bem-sucedido.
     expect(result?.status).toBe('succeeded')
     expect(rows.get('job-1')?.status).toBe('succeeded')
+  })
+})
+
+interface JournalCall {
+  p_job_id: string
+  p_kind: 'log' | 'step'
+  p_entry: Row
+}
+
+function createJournalSupabase(rows: Map<string, Row>, journal: Row[], calls: JournalCall[]): SupabaseClient {
+  let sequence = journal.length
+  return {
+    from(tableName: string) {
+      if (tableName === SKILL_RUN_JOBS_TABLE) return new FakeQuery(rows)
+      if (tableName !== SKILL_RUN_JOB_JOURNAL_TABLE) throw new Error(`unexpected table ${tableName}`)
+      const query = {
+        select: () => query,
+        eq: () => query,
+        order: async () => ({ data: journal.map((entry) => ({ ...entry })), error: null }),
+      }
+      return query
+    },
+    async rpc(name: string, args: JournalCall) {
+      if (name !== SKILL_RUN_JOB_JOURNAL_RPC) throw new Error(`unexpected rpc ${name}`)
+      calls.push(args)
+      sequence += 1
+      const parent = rows.get(args.p_job_id)
+      if (parent) parent.journal_sequence = sequence
+      journal.push({
+        job_id: args.p_job_id,
+        sequence,
+        attempt: Number(parent?.attempt ?? 1),
+        kind: args.p_kind,
+        entry: args.p_entry,
+        created_at: TS,
+      })
+      return { data: sequence, error: null }
+    },
+  } as unknown as SupabaseClient
+}
+
+describe('supabase skill-run job store — append-efficient journal (Story 18.W1.3)', () => {
+  it('records logs and steps through constant-size RPC appends without loading or rewriting parent arrays', async () => {
+    const rows = seedRunningRow('worker-a')
+    const calls: JournalCall[] = []
+    const journal: Row[] = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, calls), { now: () => TS })
+
+    await Promise.all([
+      store.recordLog('job-1', { level: 'info', message: 'primeira', timestamp: TS }),
+      store.recordStep('job-1', { id: 'codex', label: 'Codex', status: 'running', timestamp: TS }),
+      store.recordLog('job-1', { level: 'info', message: 'segunda', timestamp: TS }),
+    ])
+
+    expect(calls.map((call) => call.p_kind)).toEqual(['log', 'step', 'log'])
+    expect(journal.map((entry) => entry.sequence)).toEqual([1, 2, 3])
+    expect(rows.get('job-1')?.logs).toEqual([])
+    expect(rows.get('job-1')?.steps).toEqual([])
+  })
+
+  it('derives an ordered recovery snapshot and keeps only the latest step state for the current attempt', async () => {
+    const rows = seedRunningRow('worker-b')
+    rows.get('job-1')!.attempt = 2
+    rows.get('job-1')!.journal_sequence = 5
+    const journal: Row[] = [
+      { sequence: 1, attempt: 1, kind: 'step', entry: { id: 'old', label: 'Old', status: 'done' } },
+      { sequence: 2, attempt: 1, kind: 'log', entry: { level: 'info', message: 'tentativa 1', timestamp: TS } },
+      { sequence: 3, attempt: 2, kind: 'step', entry: { id: 'codex', label: 'Codex', status: 'running' } },
+      { sequence: 4, attempt: 2, kind: 'log', entry: { level: 'info', message: 'tentativa 2', timestamp: TS } },
+      { sequence: 5, attempt: 2, kind: 'step', entry: { id: 'codex', label: 'Codex', status: 'done' } },
+    ]
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    const recovered = await store.get('job-1')
+
+    expect(recovered?.steps).toEqual([{ id: 'codex', label: 'Codex', status: 'done' }])
+    expect(recovered?.logs.map((line) => line.message)).toEqual(['tentativa 1', 'tentativa 2'])
+  })
+
+  it('allocates a unique monotonic sequence under 100 concurrent appends', async () => {
+    const rows = seedRunningRow('worker-a')
+    const journal: Row[] = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    await Promise.all(
+      Array.from({ length: 100 }, (_, index) =>
+        store.recordLog('job-1', { level: 'info', message: `line-${index}`, timestamp: TS }),
+      ),
+    )
+
+    expect(journal.map((entry) => entry.sequence)).toEqual(Array.from({ length: 100 }, (_, index) => index + 1))
   })
 })
