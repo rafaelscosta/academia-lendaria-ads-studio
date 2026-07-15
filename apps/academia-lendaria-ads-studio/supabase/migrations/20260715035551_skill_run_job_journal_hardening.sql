@@ -11,9 +11,83 @@ alter table public.skill_run_jobs
   add column if not exists journal_cutover_sequence bigint not null default 0
   check (journal_cutover_sequence >= 0 and journal_cutover_sequence <= journal_sequence);
 
+-- Close the rollout window between the v1 backfill and this capture trigger.
+-- Any legacy array write committed in that interval is added exactly once by a
+-- multiset delta before the cutover watermark advances.
+with legacy_delta as (
+  select
+    job.id as job_id,
+    job.attempt,
+    'log'::text as kind,
+    candidate.entry,
+    0 as kind_order,
+    candidate.ordinality,
+    job.journal_sequence as base_sequence
+  from public.skill_run_jobs as job
+  cross join lateral jsonb_array_elements(coalesce(job.logs, '[]'::jsonb))
+    with ordinality as candidate(entry, ordinality)
+  where (
+    select count(*)
+    from jsonb_array_elements(coalesce(job.logs, '[]'::jsonb))
+      with ordinality as prefix(entry, ordinality)
+    where prefix.entry = candidate.entry
+      and prefix.ordinality <= candidate.ordinality
+  ) > (
+    select count(*)
+    from public.skill_run_job_journal as journal
+    where journal.job_id = job.id
+      and journal.kind = 'log'
+      and journal.entry = candidate.entry
+  )
+  union all
+  select
+    job.id,
+    job.attempt,
+    'step'::text,
+    candidate.entry,
+    1,
+    candidate.ordinality,
+    job.journal_sequence
+  from public.skill_run_jobs as job
+  cross join lateral jsonb_array_elements(coalesce(job.steps, '[]'::jsonb))
+    with ordinality as candidate(entry, ordinality)
+  where not exists (
+    select 1
+    from public.skill_run_job_journal as journal
+    where journal.job_id = job.id
+      and journal.attempt = job.attempt
+      and journal.kind = 'step'
+      and journal.entry = candidate.entry
+  )
+), numbered as (
+  select
+    job_id,
+    base_sequence + row_number() over (
+      partition by job_id order by kind_order, ordinality
+    ) as sequence,
+    attempt,
+    kind,
+    entry
+  from legacy_delta
+)
+insert into public.skill_run_job_journal (job_id, sequence, attempt, kind, entry)
+select job_id, sequence, attempt, kind, entry
+from numbered
+on conflict (job_id, sequence) do nothing;
+
+update public.skill_run_jobs as job
+set journal_sequence = journal.max_sequence
+from (
+  select job_id, max(sequence) as max_sequence
+  from public.skill_run_job_journal
+  group by job_id
+) as journal
+where job.id = journal.job_id
+  and job.journal_sequence < journal.max_sequence;
+
 update public.skill_run_jobs
 set journal_cutover_sequence = journal_sequence
-where journal_cutover_sequence = 0;
+where journal_cutover_sequence < journal_sequence;
 
 comment on column public.skill_run_jobs.journal_cutover_sequence is
   'Last sequence produced by the one-time legacy backfill; later entries are live/captured writes.';
@@ -116,7 +190,7 @@ for each row execute function private.capture_skill_run_legacy_journal();
 -- invalid payload shape/size remains an explicit input error.
 drop function if exists public.append_skill_run_job_journal(uuid, text, jsonb);
 
-create function public.append_skill_run_job_journal(
+create or replace function public.append_skill_run_job_journal(
   p_job_id uuid,
   p_owner text,
   p_expected_attempt integer,
