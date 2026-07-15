@@ -88,6 +88,10 @@ for (const [label, injected] of [
   ['telefone', ['+55', '11', '99999', '9999'].join(' ')],
   ['segredo', `${['service', 'role'].join('_')}=${['synthetic', 'secret'].join('-')}`],
   ['path absoluto', ['', 'private', 'operator', 'session.json'].join('/')],
+  ['POSIX etc', ['', 'etc', 'hosts'].join('/')],
+  ['POSIX tmp', ['', 'tmp', 'operator-pilot.json'].join('/')],
+  ['Windows drive', ['D:', 'pilot', 'session.json'].join('\\')],
+  ['Windows UNC', ['', '', 'server', 'share', 'session.json'].join('\\')],
 ]) {
   test(`privacy gate rejeita ${label}`, async () => {
     await withPackageCopy(async (copyDir) => {
@@ -96,6 +100,21 @@ for (const [label, injected] of [
         validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
         /privacy gate reprovado/,
       );
+    });
+  });
+}
+
+for (const [label, allowed] of [
+  ['URL HTTPS', 'https://docs.example.invalid/operator/pilot'],
+  ['URL local HTTP', 'http://127.0.0.1:54321/status'],
+  ['texto com caminhos relativos', 'Use docs/operator-pilot e README.md como materiais relativos.'],
+  ['texto comum com barra', 'A sessão cobre desktop/mobile e sete etapas.'],
+]) {
+  test(`privacy gate preserva ${label}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      await writeFile(join(copyDir, 'README.md'), `${allowed}\n`);
+      const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
+      assert.equal(result.status, READY_FOR_HUMAN_PILOT);
     });
   });
 }
