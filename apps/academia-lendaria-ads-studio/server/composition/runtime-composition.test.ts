@@ -21,6 +21,21 @@ describe('explicit runtime composition root', () => {
     )).toBe(false)
   })
 
+  it('maps graph nodes to real bounded modules imported by the composition root', async () => {
+    const source = await readFile(new URL('./runtime-composition.ts', import.meta.url), 'utf8')
+    for (const module of [
+      './runtime-adapters.js',
+      './runtime-guards.js',
+      './runtime-scheduler.js',
+      './routes/health-bootstrap-routes.js',
+      './routes/project-routes.js',
+      './routes/artifact-approval-routes.js',
+      './routes/creative-factory-routes.js',
+      './routes/skill-run-routes.js',
+    ]) expect(source).toContain(module)
+    expect(RUNTIME_COMPOSITION_GRAPH.nodes.every((node) => node.module.length > 0)).toBe(true)
+  })
+
   it('preserves the HTTP surface while propagating an opaque request id', async () => {
     const app = await buildApp({ skillRunner: null, recoverOnBoot: false })
     const response = await app.inject({

@@ -71,4 +71,26 @@ describe('runtime lifecycle', () => {
 
     expect(lifecycle.snapshot()).toEqual({ active: 0, queued: 0, state: 'stopped' })
   })
+
+  it('drains already queued jobs FIFO during shutdown instead of dropping them', async () => {
+    const seen: string[] = []
+    let release!: () => void
+    const blocked = new Promise<void>((resolve) => { release = resolve })
+    const lifecycle = createRuntimeLifecycle({
+      maxConcurrency: 1,
+      run: async (jobId) => {
+        seen.push(jobId)
+        if (jobId === 'active') await blocked
+      },
+    })
+    lifecycle.schedule('active')
+    lifecycle.schedule('queued-1')
+    lifecycle.schedule('queued-2')
+
+    const shutdown = lifecycle.shutdown()
+    release()
+    await shutdown
+
+    expect(seen).toEqual(['active', 'queued-1', 'queued-2'])
+  })
 })

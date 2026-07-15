@@ -103,6 +103,22 @@ affected_paths:
 - `docs/stories/epic-18/STORY-18.W2.3-modular-composition-observability.md`
 - `docs/stories/epic-18/evidence/STORY-18.W2.3.md`
 
+### File List Round 2 (QG1)
+
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-guards.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-scheduler.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/health-bootstrap-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/artifact-approval-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/creative-factory-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/routes/skill-run-routes.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-governance.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-graph.ts`
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-lifecycle.ts`
+- `apps/academia-lendaria-ads-studio/server/observability/runtime-observability.ts`
+- respectivos testes sob `server/composition/**` e `server/observability/**`
+
 ## Dev Notes
 
 - O dispatch ocorre somente depois de `18.W2.2` ficar `Done`; assim a observabilidade nasce sobre a policy central de redação, sem criar um segundo sanitizador.

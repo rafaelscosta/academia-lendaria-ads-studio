@@ -4,6 +4,7 @@ import {
   createOpaqueCorrelationId,
   parseRuntimeObservabilityConfig,
   sanitizeTelemetry,
+  createRuntimeMetricEmitter,
 } from './runtime-observability.js'
 
 describe('runtime observability contract', () => {
@@ -65,5 +66,21 @@ describe('runtime observability contract', () => {
 
     expect(() => parseRuntimeObservabilityConfig({ querySlowMs: 0 })).toThrow()
     expect(() => parseRuntimeObservabilityConfig({ querySlowMs: 1, unknown: true })).toThrow()
+  })
+
+  it('rejects unknown metrics/labels and redacts every sample before the sink', () => {
+    const samples: unknown[] = []
+    const emit = createRuntimeMetricEmitter({ observe: (sample) => samples.push(sample) })
+
+    emit('runtime_errors_total', 1, {
+      route: '/Users/customer@example.com/private',
+      errorClass: 'runtime',
+    }, { request: 'request-customer@example.com' })
+
+    expect(JSON.stringify(samples)).not.toContain('customer@example.com')
+    expect(JSON.stringify(samples)).not.toContain('/Users/')
+    expect(() => emit('unknown_metric' as never, 1, {}, {})).toThrow(/unknown metric/i)
+    expect(() => emit('runtime_errors_total', 1, { arbitrary: 'value' } as never, {})).toThrow(/label/i)
+    expect(() => emit('runtime_errors_total', 1, { route: '/x', errorClass: 'unbounded-value' } as never, {})).toThrow(/label/i)
   })
 })
