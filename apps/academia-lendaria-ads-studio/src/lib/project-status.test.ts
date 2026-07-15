@@ -7,6 +7,7 @@ describe('project status browser client', () => {
   it('reads the no-store shared snapshot used by panel and CLI', async () => {
     const payload = {
       schemaVersion: 'project-journey-v1', readOnly: true,
+      contractRefs: { schemaVersion: 'skill-readiness-contract-refs-v1' }, skills: [],
       decision: { schemaVersion: 'skill-readiness-decision-v1', state: 'available', nextSkill: { id: 'avatar-funil', command: '/avatar-funil' } },
     };
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 }));

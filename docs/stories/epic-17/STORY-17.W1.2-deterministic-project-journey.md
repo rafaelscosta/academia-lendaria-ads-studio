@@ -30,6 +30,8 @@ entity_output:
   status_expected: "parity-confirmed"
 file_scope: shared
 touched_paths:
+  - "data/contracts/public-skill-catalog.1.0.0.json"
+  - "data/contracts/public-skill-unlock-rules.0.1.0.json"
   - "data/skill-catalog.json"
   - "data/skill-unlock-rules.json"
   - "scripts/generate-skill-catalog.mjs"
@@ -47,6 +49,8 @@ touched_paths:
   - "docs/stories/epic-17/STORY-17.W1.2-deterministic-project-journey.md"
   - "docs/stories/epic-17/evidence/STORY-17.W1.2.md"
 affected_paths:
+  - "data/contracts/public-skill-catalog.1.0.0.json"
+  - "data/contracts/public-skill-unlock-rules.0.1.0.json"
   - "data/skill-catalog.json"
   - "data/skill-unlock-rules.json"
   - "scripts/generate-skill-catalog.mjs"
@@ -97,6 +101,8 @@ Exibir no Studio o mesmo estado e próxima skill calculados pelos contratos púb
 
 ## File List proposta
 
+- `data/contracts/public-skill-catalog.1.0.0.json`
+- `data/contracts/public-skill-unlock-rules.0.1.0.json`
 - `data/skill-catalog.json`
 - `data/skill-unlock-rules.json`
 - `scripts/generate-skill-catalog.mjs`
@@ -152,3 +158,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para dispatch na APP-17 W1. |
+| 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para snapshots públicos imutáveis, isolando-os do catálogo privado enriquecido. |

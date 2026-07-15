@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_PROJECT_ID, DEMO_WORKSPACE_ID, useProjectStore } from '@/stores/project-store';
 import { skillCatalog } from '@/generated/skill-catalog';
 import type { SkillRun } from '@/lib/project-domain';
@@ -60,9 +60,31 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     retrySkillRun.mockClear();
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it('renders the journey map', () => {
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
     expect(screen.getByRole('heading', { name: /Mapa do/i })).toBeInTheDocument();
+  });
+
+  it('apresenta literalmente o snapshot público, incluindo nome, role e estado dos requisitos', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      schemaVersion: 'project-journey-v1', readOnly: true,
+      contractRefs: { schemaVersion: 'skill-readiness-contract-refs-v1' },
+      decision: { schemaVersion: 'skill-readiness-decision-v1', state: 'almost', nextSkill: { id: 'offerbook', command: '/offerbook', state: 'almost', priority: 5 } },
+      skills: [{
+        skillId: 'offerbook', state: 'almost', requirements: [
+          { name: 'project.slug', role: 'required_field', status: 'met', reason: 'required_field:met' },
+          { name: 'offer.name', role: 'required_field', status: 'missing', reason: 'required_field:missing' },
+          { name: 'Afiliado', role: 'scope', status: 'not_applicable', reason: 'contexto declarado' },
+        ],
+      }], sourceHashes: {},
+    }), { status: 200 })));
+    render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]!);
+    expect(await screen.findByText('offer.name · required_field · missing')).toBeInTheDocument();
+    expect(screen.getByText('project.slug · required_field · met')).toBeInTheDocument();
+    expect(screen.getByText('Afiliado · scope · not_applicable')).toBeInTheDocument();
   });
 
   it('collects a structured external-research request from the friendly panel controls', async () => {

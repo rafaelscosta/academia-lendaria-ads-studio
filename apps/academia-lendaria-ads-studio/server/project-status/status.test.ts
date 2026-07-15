@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ProjectJourneyError,
+  PUBLIC_PROJECT_JOURNEY_CONTRACT,
   createProjectJourneySnapshot,
   createReadinessContractRefs,
   decideNextSkill,
@@ -44,7 +45,7 @@ const rules = {
 const brief = {
   schemaVersion: '1.0.0', status: 'draft',
   data: { schemaVersion: '0.1.0', project: { slug: 'cliente-sintetico' }, offer: {} },
-}
+} as const
 
 const emptyIndex = {
   schemaVersion: 'artifact-index-v1',
@@ -67,15 +68,13 @@ describe('public project-journey contract', () => {
     expect(second).toEqual(first)
     expect(first.nextSkill?.id).toBe('alpha')
     expect(first.state).toBe('almost')
+    expect(first.reason).toBe('Próxima skill: /alpha (estado almost, prioridade 10). Faltam 1 requisitos obrigatórios declarados; abra o detalhe para resolvê-los.')
   })
 
   it('explica met, missing e not_applicable com nomes/roles estáveis sem copiar valores', () => {
     const snapshot = createProjectJourneySnapshot({
       projectSlug: 'cliente-sintetico', catalog, rules, projectBrief: brief, artifactIndex: emptyIndex,
-      contract: {
-        publicRelease: 'cohort-de-marketing@ff1e014', catalogVersion: '1.0.0',
-        catalogSha256: 'a'.repeat(64), rulesVersion: '0.1.0', rulesSha256: 'b'.repeat(64),
-      },
+      contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
     })
     const alpha = snapshot.skills.find((skill) => skill.skillId === 'alpha')
     expect(alpha?.requirements).toEqual(expect.arrayContaining([
@@ -91,7 +90,7 @@ describe('public project-journey contract', () => {
     expect(() => createProjectJourneySnapshot({
       projectSlug: 'fixture', catalog: { ...catalog, schemaVersion: '9.9.9' }, rules,
       projectBrief: brief, artifactIndex: emptyIndex,
-      contract: { publicRelease: 'cohort-de-marketing@ff1e014', catalogVersion: '1.0.0', catalogSha256: 'a'.repeat(64), rulesVersion: '0.1.0', rulesSha256: 'b'.repeat(64) },
+      contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
     })).toThrow(ProjectJourneyError)
     expect(() => decideNextSkill({
       rules: { ...rules, skills: { ...rules.skills, alpha: { ...rules.skills.alpha, command: '/outro' } } },

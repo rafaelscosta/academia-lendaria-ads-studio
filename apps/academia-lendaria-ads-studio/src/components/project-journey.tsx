@@ -11,6 +11,7 @@ import {
   capabilityGapLabel,
 } from '@/lib/skill-execution-parity';
 import { evaluateProjectSkills, nextProjectAction, type SkillEvaluation } from '@/lib/readiness';
+import { fetchProjectStatus, type ProjectStatusView } from '@/lib/project-status';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
 import { buildTrafficPanelContext } from '@/lib/traffic-panel';
 import { trafficApprovalBlockReason, trafficWorkflowBlockReason } from '@/lib/traffic-workflow';
@@ -75,6 +76,40 @@ function stateFor(evaluation: SkillEvaluation) {
   return evaluation.lifecycle === 'idle' ? evaluation.readiness : evaluation.lifecycle;
 }
 
+function evaluationsFromSnapshot(local: SkillEvaluation[], snapshot: ProjectStatusView): SkillEvaluation[] {
+  const byId = new Map(snapshot.skills.map((skill) => [skill.skillId, skill]));
+  const readiness = {
+    available: 'ready', recommended: 'recommended', almost: 'almost', blocked: 'locked',
+    not_applicable: 'not_applicable', done: 'ready',
+  } as const;
+  return local.map((evaluation) => {
+    const projected = byId.get(evaluation.skillId);
+    if (!projected) return evaluation;
+    const activeLifecycle = ['running', 'needs_review', 'failed'].includes(evaluation.lifecycle)
+      ? evaluation.lifecycle
+      : projected.state === 'done' ? 'done' : 'idle';
+    const missing = (role: string) => projected.requirements
+      .filter((item) => item.role === role && item.status === 'missing').map((item) => item.name);
+    const missingFields = missing('required_field');
+    const missingArtifacts = missing('required_artifact');
+    const missingAlternatives = missing('alternative');
+    const recommendedMissing = projected.requirements
+      .filter((item) => item.status === 'missing' && item.role.startsWith('recommended_')).map((item) => item.name);
+    const action: SkillEvaluation['action'] = activeLifecycle === 'running' ? 'resume'
+      : activeLifecycle === 'needs_review' ? 'review'
+        : activeLifecycle === 'failed' ? 'resume'
+          : activeLifecycle === 'done' ? 'open_result'
+            : missingFields.length ? 'fill_field'
+              : missingArtifacts.length ? 'open_artifact'
+                : projected.state === 'available' || projected.state === 'recommended' ? 'run' : 'fill_field';
+    return {
+      ...evaluation, readiness: readiness[projected.state], lifecycle: activeLifecycle,
+      missingFields, missingArtifacts, missingAlternatives, recommendedMissing,
+      reason: projected.reason, action,
+    };
+  });
+}
+
 function SkillNode({
   evaluation,
   selected,
@@ -118,6 +153,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
   const [phase, setPhase] = useState('all');
   const [executing, setExecuting] = useState(false);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const [journeySnapshot, setJourneySnapshot] = useState<ProjectStatusView | null>(null);
   const [operatorInput, setOperatorInput] = useState('');
   const [researchMode, setResearchMode] = useState<'network' | 'offline' | 'hybrid'>('network');
   const [researchSource, setResearchSource] = useState<'google-search' | 'instagram-profile' | 'instagram-hashtag' | 'tiktok-profile' | 'tiktok-hashtag' | 'meta-ad-library' | 'public-url'>('google-search');
@@ -233,16 +269,30 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
     };
   }, []);
 
-  const evaluations = useMemo(
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchProjectStatus(projectId, controller.signal).then(setJourneySnapshot).catch(() => undefined);
+    return () => controller.abort();
+  }, [projectId]);
+
+  const localEvaluations = useMemo(
     () => brief ? evaluateProjectSkills(brief, artifacts, runs) : [],
     [artifacts, brief, runs],
   );
-  const next = nextProjectAction(evaluations);
+  const evaluations = useMemo(
+    () => journeySnapshot ? evaluationsFromSnapshot(localEvaluations, journeySnapshot) : localEvaluations,
+    [journeySnapshot, localEvaluations],
+  );
+  const localNext = nextProjectAction(evaluations);
+  const next = journeySnapshot?.decision.nextSkill
+    ? evaluations.find((evaluation) => evaluation.skillId === journeySnapshot.decision.nextSkill?.id) ?? localNext
+    : localNext;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedEvaluation = evaluations.find((evaluation) => evaluation.skillId === selectedId)
     ?? next
     ?? evaluations[0];
   const selectedSkill = skillCatalog.skills.find((skill) => skill.id === selectedEvaluation?.skillId);
+  const selectedJourneySkill = journeySnapshot?.skills.find((skill) => skill.skillId === selectedEvaluation?.skillId);
   const selectedParity = selectedEvaluation ? executionParityForSkill(selectedEvaluation.skillId) : null;
 
   // Latest run of the selected skill (guarded so the hooks below stay above the
@@ -833,6 +883,23 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
             <div className="cms-skill-guard">
               <Icon name="shield-check" size={15} />
               <span>{selectedSkill.guard}</span>
+            </div>
+          ) : null}
+
+          {selectedJourneySkill?.requirements.length ? (
+            <div className="cms-detail-block" aria-label="Requisitos da skill">
+              <strong>Requisitos públicos</strong>
+              <ul>
+                {selectedJourneySkill.requirements.map((requirement) => (
+                  <li
+                    key={`${requirement.role}:${requirement.name}`}
+                    data-requirement-role={requirement.role}
+                    data-requirement-status={requirement.status}
+                  >
+                    {requirement.name} · {requirement.role} · {requirement.status}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
