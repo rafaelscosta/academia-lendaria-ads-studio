@@ -10,11 +10,12 @@ import {
 } from '@/lib/project-repository';
 import {
   LEGACY_BRIEF_SCHEMA_VERSION,
-  migrateLegacyBrief,
+  materializeProjectBriefImport,
   slugifyProjectName,
   type CampaignPlanRevision,
   type ProjectArtifact,
   type ProjectBriefData,
+  type ProjectBriefImport,
   type ProjectBriefRevision,
   type SkillRun,
   type WeeklyPanel,
@@ -96,7 +97,7 @@ export interface ProjectWorkspaceController {
   /** Revalida conteúdo pesado no repository quando um projeto é aberto. */
   loadProjectDetail: (projectId: string) => Promise<void>;
   createProject: (name: string) => Promise<string>;
-  importProjectBrief: (input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => Promise<string>;
+  importProjectBrief: (input: ProjectBriefImport) => Promise<string>;
   /** Força o flush imediato do autosave pendente de um projeto (ignora o debounce). */
   flush: (projectId: string) => Promise<void>;
   /** Recarrega a revisão ativa do repository e limpa o conflito, sem sobrescrever o servidor. */
@@ -272,15 +273,22 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     return updatedProject.id;
   }
 
-  async function importProjectBrief(input: ProjectBriefData & { artifacts?: Record<string, boolean> }): Promise<string> {
-    if (demoEnabled) return store.getState().importLegacyBrief(workspaceId, input);
-
+  async function importProjectBrief(input: ProjectBriefImport): Promise<string> {
     const now = new Date().toISOString();
     const projectId = `import-${crypto.randomUUID()}`;
     const briefId = `import-brief-${crypto.randomUUID()}`;
-    const migrated = migrateLegacyBrief(input, { id: briefId, workspaceId, projectId, now });
-    const slug = String(input.project.slug);
-    const name = String(input.project.name || slug);
+    // Validação e materialização sempre antecedem a primeira consulta/escrita.
+    // Assim versões desconhecidas e envelopes inválidos falham fechado mesmo
+    // quando o repository está offline ou parcialmente disponível.
+    const migrated = materializeProjectBriefImport(input, { id: briefId, workspaceId, projectId, now });
+    if (demoEnabled) {
+      if (input.schemaVersion !== LEGACY_BRIEF_SCHEMA_VERSION) {
+        throw new Error('Importação ProjectBrief v1 exige um workspace persistente para preservar a proveniência autoritativa.');
+      }
+      return store.getState().importLegacyBrief(workspaceId, input);
+    }
+    const slug = String(migrated.document.data.project.slug);
+    const name = String(migrated.document.data.project.name || slug);
     const existing = await repository.getProjectBySlug(workspaceId, slug);
 
     // `activeBriefRevisionId` funciona como commit marker. Um projeto sem esse
@@ -639,7 +647,7 @@ export interface UseProjectWorkspaceResult {
   loadProjectDetail: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
   createProject: (name: string) => Promise<string>;
-  importProjectBrief: (input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => Promise<string>;
+  importProjectBrief: (input: ProjectBriefImport) => Promise<string>;
   /** Persiste o pointer durável de um skill run recém-iniciado (repo+cache real; cache no demo). */
   persistSkillRunStart: (input: PersistSkillRunStartInput) => Promise<SkillRun>;
   /** Persiste uma transição do skill run (repo+cache real; cache no demo). */
@@ -685,7 +693,7 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     return controllerRef.current.createProject(name);
   }, []);
 
-  const importProjectBrief = useCallback(async (input: ProjectBriefData & { artifacts?: Record<string, boolean> }): Promise<string> => {
+  const importProjectBrief = useCallback(async (input: ProjectBriefImport): Promise<string> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
     return controllerRef.current.importProjectBrief(input);
   }, []);

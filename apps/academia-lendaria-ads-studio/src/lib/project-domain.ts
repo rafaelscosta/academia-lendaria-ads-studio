@@ -1,4 +1,8 @@
-import { projectBriefSchema } from '@/generated/project-brief-schema';
+import {
+  PROJECT_BRIEF_V1_SCHEMA_VERSION,
+  projectBriefSchema,
+  projectBriefV1Schema,
+} from '@/generated/project-brief-schema';
 
 export const PROJECT_BRIEF_SCHEMA_VERSION = '1.0.0' as const;
 export const LEGACY_BRIEF_SCHEMA_VERSION = '0.1.0' as const;
@@ -42,6 +46,9 @@ export interface ProjectBriefRevision {
   data: ProjectBriefData;
   fieldSources: Record<string, FieldSourceMeta>;
 }
+
+export type LegacyProjectBriefImport = ProjectBriefData & { artifacts?: Record<string, boolean> };
+export type ProjectBriefImport = LegacyProjectBriefImport | ProjectBriefRevision;
 
 export interface MarketingProject {
   id: string;
@@ -302,19 +309,51 @@ const LEGACY_BRIEF_ROOT_FIELDS = new Set([
 ]);
 
 interface ValidationSchema {
+  $ref?: string;
   type?: string;
-  properties?: Record<string, ValidationSchema>;
+  properties?: Record<string, ValidationSchema | false>;
   additionalProperties?: boolean | ValidationSchema;
+  propertyNames?: ValidationSchema;
   required?: string[];
   enum?: unknown[];
   const?: unknown;
   pattern?: string;
+  minLength?: number;
+  maxLength?: number;
   items?: ValidationSchema;
   minimum?: number;
   maximum?: number;
   minItems?: number;
   maxItems?: number;
   format?: string;
+}
+
+function collectCanonicalFieldPaths(
+  schema: ValidationSchema,
+  prefix = '',
+  paths = new Set<string>(),
+): Set<string> {
+  for (const [key, child] of Object.entries(schema.properties ?? {})) {
+    if (child === false || key === 'schemaVersion' || key === 'meta' || key === 'fieldMeta') continue;
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (child.properties && Object.keys(child.properties).length > 0) collectCanonicalFieldPaths(child, path, paths);
+    else paths.add(path);
+  }
+  return paths;
+}
+
+const CANONICAL_BRIEF_FIELD_PATHS = collectCanonicalFieldPaths(projectBriefSchema as unknown as ValidationSchema);
+
+function isPortableArtifactReference(value: string, allowBackslash: boolean): boolean {
+  // Bridge one-way for the private 0.1.0 pilot vocabulary. These are opaque
+  // provenance IDs, not URIs; materialization canonicalizes them to POSIX.
+  if (allowBackslash && /^(?:fact|gap):[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)) return true;
+  const normalized = allowBackslash ? value.replaceAll('\\', '/') : value;
+  if (!allowBackslash && value.includes('\\')) return false;
+  if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized) || /^[a-z][a-z0-9+.-]*:/i.test(normalized)) return false;
+  const segments = normalized.split('/');
+  if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return false;
+  return !segments.some((segment) => /^(?:\.env|secrets?|credentials?|private)$/i.test(segment));
 }
 
 function validateSchemaValue(value: unknown, schema: ValidationSchema, path: string, issues: BriefValidationIssue[]): void {
@@ -333,10 +372,18 @@ function validateSchemaValue(value: unknown, schema: ValidationSchema, path: str
         issues.push({ path: `${path}.${required}`, message: 'é obrigatório.' });
       }
     }
+    if (schema.propertyNames?.format === 'canonical-field-path') {
+      for (const key of Object.keys(object)) {
+        if (!CANONICAL_BRIEF_FIELD_PATHS.has(key)) {
+          issues.push({ path: `${path}.${key}`, message: 'não é um campo canônico.' });
+        }
+      }
+    }
     for (const [key, child] of Object.entries(object)) {
       const childPath = `${path}.${key}`;
       const propertySchema = schema.properties?.[key];
-      if (propertySchema) validateSchemaValue(child, propertySchema, childPath, issues);
+      if (propertySchema === false) issues.push({ path: childPath, message: 'campo não permitido.' });
+      else if (propertySchema) validateSchemaValue(child, propertySchema, childPath, issues);
       else if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
         validateSchemaValue(child, schema.additionalProperties, childPath, issues);
       } else if (schema.additionalProperties === false) {
@@ -358,6 +405,10 @@ function validateSchemaValue(value: unknown, schema: ValidationSchema, path: str
   if (schema.type === 'string' && typeof value !== 'string') {
     issues.push({ path, message: 'deve ser texto.' });
     return;
+  }
+  if (typeof value === 'string') {
+    if (schema.minLength !== undefined && value.length < schema.minLength) issues.push({ path, message: `deve ter ao menos ${schema.minLength} caractere(s).` });
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) issues.push({ path, message: `deve ter no máximo ${schema.maxLength} caractere(s).` });
   }
   if (schema.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) {
     issues.push({ path, message: 'deve ser número.' });
@@ -386,6 +437,12 @@ function validateSchemaValue(value: unknown, schema: ValidationSchema, path: str
   }
   if (schema.format === 'date' && typeof value === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     issues.push({ path, message: 'deve ser uma data válida no formato AAAA-MM-DD.' });
+  }
+  if (schema.format === 'portable-legacy-source-path' && typeof value === 'string' && !isPortableArtifactReference(value, true)) {
+    issues.push({ path, message: 'deve ser uma referência relativa e portável.' });
+  }
+  if (schema.format === 'portable-artifact-reference' && typeof value === 'string' && !isPortableArtifactReference(value, false)) {
+    issues.push({ path, message: 'deve ser uma referência POSIX relativa e portável.' });
   }
 }
 
@@ -421,13 +478,91 @@ export function validateLegacyBrief(input: unknown): BriefValidationIssue[] {
   return issues;
 }
 
+/** Valida, sem escrever ou normalizar, os dois formatos públicos aceitos pelo intake. */
+export function validateProjectBriefImport(input: unknown): BriefValidationIssue[] {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    return [{ path: '$', message: 'deve ser um objeto JSON.' }];
+  }
+  const document = input as Record<string, unknown>;
+  if (document.schemaVersion === LEGACY_BRIEF_SCHEMA_VERSION) return validateLegacyBrief(document);
+  if (document.schemaVersion !== PROJECT_BRIEF_V1_SCHEMA_VERSION) {
+    return [{
+      path: 'schemaVersion',
+      message: `versão não suportada: ${String(document.schemaVersion ?? 'ausente')}.`,
+    }];
+  }
+
+  const issues: BriefValidationIssue[] = [];
+  const schemaIssues: BriefValidationIssue[] = [];
+  validateSchemaValue(document, projectBriefV1Schema as unknown as ValidationSchema, '$', schemaIssues);
+  issues.push(...schemaIssues.map((issue) => ({
+    path: issue.path.startsWith('$.') ? issue.path.slice(2) : issue.path,
+    message: issue.message,
+  })));
+  const data = document.data;
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const legacyIssues = validateLegacyBrief(data);
+    issues.push(...legacyIssues.map((issue) => ({
+      path: issue.path === '$' ? 'data' : `data.${issue.path}`,
+      message: issue.message,
+    })));
+    const publicData = data as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(publicData, 'fieldMeta')) {
+      issues.push({ path: 'data.fieldMeta', message: 'campo não permitido no envelope v1.' });
+    }
+    if (Object.prototype.hasOwnProperty.call(publicData, 'artifacts')) {
+      issues.push({ path: 'data.artifacts', message: 'campo não permitido no envelope v1.' });
+    }
+  }
+  return issues;
+}
+
+function invalidBriefMessage(issues: BriefValidationIssue[]): string {
+  return `Briefing inválido: ${issues.map((issue) => `${issue.path} (${issue.message})`).join('; ')}`;
+}
+
+export function materializeProjectBriefImport(
+  input: ProjectBriefImport,
+  options: {
+    id: string;
+    workspaceId: string;
+    projectId: string;
+    now: string;
+    targetVersion?: typeof PROJECT_BRIEF_SCHEMA_VERSION | typeof LEGACY_BRIEF_SCHEMA_VERSION;
+  },
+): { document: ProjectBriefRevision; declaredArtifactTypes: string[] } {
+  const issues = validateProjectBriefImport(input);
+  if (issues.length) throw new Error(invalidBriefMessage(issues));
+  if (input.schemaVersion === PROJECT_BRIEF_V1_SCHEMA_VERSION) {
+    if (options.targetVersion === LEGACY_BRIEF_SCHEMA_VERSION) {
+      throw new Error('Downgrade implícito de ProjectBrief v1 para 0.1.0 não é permitido.');
+    }
+    return {
+      document: {
+        schemaVersion: PROJECT_BRIEF_SCHEMA_VERSION,
+        id: options.id,
+        workspaceId: options.workspaceId,
+        projectId: options.projectId,
+        revision: 1,
+        status: 'active',
+        createdAt: input.createdAt,
+        updatedAt: input.updatedAt,
+        data: structuredClone(input.data),
+        fieldSources: structuredClone(input.fieldSources),
+      },
+      declaredArtifactTypes: [],
+    };
+  }
+  return migrateLegacyBrief(input, options);
+}
+
 export function migrateLegacyBrief(
-  input: ProjectBriefData & { artifacts?: Record<string, boolean> },
+  input: LegacyProjectBriefImport,
   options: { id: string; workspaceId: string; projectId: string; now: string },
 ): { document: ProjectBriefRevision; declaredArtifactTypes: string[] } {
   const issues = validateLegacyBrief(input);
   if (issues.length) {
-    throw new Error(`Briefing inválido: ${issues.map((issue) => `${issue.path} (${issue.message})`).join('; ')}`);
+    throw new Error(invalidBriefMessage(issues));
   }
 
   const data = structuredClone(input);
@@ -447,11 +582,16 @@ export function migrateLegacyBrief(
             : meta.source === 'not_applicable'
               ? 'not_applicable'
               : 'confirmed',
-        ...(meta.sourcePath ? { sourceArtifactId: meta.sourcePath } : {}),
-        updatedAt: meta.updatedAt ?? options.now,
+        ...(meta.sourcePath ? {
+          sourceArtifactId: meta.sourcePath
+            .replace(/^(fact|gap):/, '$1/')
+            .replaceAll('\\', '/'),
+        } : {}),
+        updatedAt: meta.updatedAt ?? String(data.meta?.updatedAt ?? data.meta?.createdAt ?? '1970-01-01T00:00:00.000Z'),
       } satisfies FieldSourceMeta,
     ]),
   );
+  delete data.fieldMeta;
 
   return {
     document: {
