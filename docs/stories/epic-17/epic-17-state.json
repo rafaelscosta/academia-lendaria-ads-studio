@@ -71,7 +71,7 @@
     {
       "wave_id": "W2",
       "name": "Revisão e recovery",
-      "status": "in_progress",
+      "status": "completed",
       "baseline_ref": "298583f76519b346c9b3291936378b91bca3b276",
       "dispatch_policy": "sequential-dependency-gated",
       "parallel_groups": [
@@ -130,7 +130,7 @@
         {
           "story_id": "17.W2.3",
           "title": "Acessibilidade dos fluxos críticos",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -152,7 +152,7 @@
     {
       "wave_id": "W3",
       "name": "Prova ponta a ponta",
-      "status": "planned",
+      "status": "in_progress",
       "parallel_groups": [
         [
           "17.W3.1"
@@ -165,7 +165,7 @@
         {
           "story_id": "17.W3.1",
           "title": "E2E integrado da jornada do aluno",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "VALIDAR",
           "executor": "@qa",
           "quality_gate": "@architect",
