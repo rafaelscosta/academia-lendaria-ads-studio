@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "17.W1.2"
 title: "Jornada e próxima skill determinísticas"
 epic: 17
@@ -83,21 +83,21 @@ Exibir no Studio o mesmo estado e próxima skill calculados pelos contratos púb
 
 ## Acceptance Criteria
 
-- [ ] O serviço calcula o status exclusivamente a partir do ProjectBrief v1, catálogo, unlock rules e artefatos verificados da release pública aprovada; não mantém uma segunda tabela privada de peças ou pré-requisitos.
-- [ ] Para cada fixture pública congelada, validator/CLI público e serviço privado produzem a mesma skill, estado, motivos e próxima ação; o painel apenas apresenta esse snapshot.
-- [ ] O snapshot diferencia requisitos atendidos, ausentes e `not_applicable`, com motivo estável por requisito; a UI torna essas três classes visíveis e consultáveis por nome/role.
-- [ ] Artefato concluído fora do painel e reconhecido pelo CLI aparece como concluído após refresh, sem novo skill run e sem mutação no endpoint de status.
-- [ ] Empates usam a ordem canônica do catálogo e, como desempate final, o `skill_id`; execuções repetidas e ordens diferentes da mesma fixture retornam a mesma próxima skill.
-- [ ] Catálogo gerado registra versão/hash da fonte pública e `catalog:generate` reproduz o módulo; versão desconhecida ou hash divergente falha fechado antes de calcular readiness.
+- [x] O serviço calcula o status exclusivamente a partir do ProjectBrief v1, catálogo, unlock rules e artefatos verificados da release pública aprovada; não mantém uma segunda tabela privada de peças ou pré-requisitos.
+- [x] Para cada fixture pública congelada, validator/CLI público e serviço privado produzem a mesma skill, estado, motivos e próxima ação; o painel apenas apresenta esse snapshot.
+- [x] O snapshot diferencia requisitos atendidos, ausentes e `not_applicable`, com motivo estável por requisito; a UI torna essas três classes visíveis e consultáveis por nome/role.
+- [x] Artefato concluído fora do painel e reconhecido pelo CLI aparece como concluído após refresh, sem novo skill run e sem mutação no endpoint de status.
+- [x] Empates usam a ordem canônica do catálogo e, como desempate final, o `skill_id`; execuções repetidas e ordens diferentes da mesma fixture retornam a mesma próxima skill.
+- [x] Catálogo gerado registra versão/hash da fonte pública e `catalog:generate` reproduz o módulo; versão desconhecida ou hash divergente falha fechado antes de calcular readiness.
 
 ## Tasks
 
-- [ ] Confirmar baseline e cobertura de PR.
-- [ ] Fixar versões/hashes do catálogo e unlock rules e congelar fixtures públicas de paridade.
-- [ ] Escrever contract tests de paridade, explicabilidade, refresh e desempate antes da implementação.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Rodar unitários, contract tests e browser smoke; registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [x] Confirmar baseline e cobertura de PR.
+- [x] Fixar versões/hashes do catálogo e unlock rules e congelar fixtures públicas de paridade.
+- [x] Escrever contract tests de paridade, explicabilidade, refresh e desempate antes da implementação.
+- [x] Implementar dentro da File List aprovada.
+- [x] Rodar unitários, contract tests e browser smoke; registrar evidência sanitizada.
+- [x] Atualizar checkboxes e File List real; epic state reservado ao fan-in da wave.
 
 ## File List proposta
 
@@ -159,3 +159,34 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para dispatch na APP-17 W1. |
 | 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para snapshots públicos imutáveis, isolando-os do catálogo privado enriquecido. |
+| 2026-07-15 | @dev | Contratos públicos pinados, engine determinística, serviço read-only e apresentação do snapshot implementados e validados. |
+| 2026-07-15 | @dev | Story movida para InReview com evidência sanitizada; QG independente permanece pendente. |
+
+## Dev Agent Record
+
+- Executor: `@dev` via `sinkra wave execute`
+- Branch: `wave/17-w1/story-17.W1.2`
+- Baseline integrado: `ec2123a8f6a7e3764f1afa96a24394c83c4293bb`
+- RED: `89461ca`
+- Implementação: `62d540e`
+- Evidência: `docs/stories/epic-17/evidence/STORY-17.W1.2.md`
+
+## File List real
+
+- `data/contracts/public-skill-catalog.1.0.0.json`
+- `data/contracts/public-skill-unlock-rules.0.1.0.json`
+- `scripts/generate-skill-catalog.mjs`
+- `apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/status.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/status.test.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-status.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-status.test.ts`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx`
+- `docs/stories/epic-17/STORY-17.W1.2-deterministic-project-journey.md`
+- `docs/stories/epic-17/evidence/STORY-17.W1.2.md`
+
+## QA Results
+
+Pendente QG independente de `@qa`. Nenhum status `Done`, merge, push ou deploy foi executado.
