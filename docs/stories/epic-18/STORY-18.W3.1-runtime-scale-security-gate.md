@@ -206,18 +206,33 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - O gate local executou 13 fronteiras em `127.372 ms`, todas `PASS`, e o
   artefato versionado foi registrado em `f3f6e35`.
 
+### Execução Round 3 test-first
+
+- QG2 reprovou o review target Round 2 com score `68/100` e três blockers:
+  volumes ainda aceitavam `1006+`, privacy tinha semânticas divergentes e o
+  reset não tolerava o `502` transitório nem garantia recovery forward.
+- `a303625` congelou o RED antes da remediação: mutação de cada scalar da
+  governança, diff/pacote pela policy central, CI no-write, polling/deadline e
+  recovery forward determinístico.
+- `f8b5c7d` fechou os três blockers e `d77cad2` passou a medir saúde real por
+  DB + REST autenticado depois de o primeiro run revelar `502` persistente no
+  endpoint de auth. A recuperação desse run reaplicou o schema forward e falhou
+  fechado até a saúde correta ser comprovada.
+- O perfil CI passou 5/5 fronteiras em `8.260 ms`. O gate local final passou
+  13/13 em `124.461 ms`; a evidência foi versionada em `718119a`.
+
 ### Acceptance Criteria verification
 
 | AC | Status | Evidência |
 |---|---|---|
-| 1 | PASS | `runtime-governance.yaml.scaleGate` referencia shape exato; schema, parser rolling e runner preservam a mesma referência. Hash da governança: `eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458`. |
+| 1 | PASS | Todos os volumes, budgets e 52 scalars das 13 fronteiras são `const`; AJV rejeita `1006` projetos e qualquer mutação. Hash: `cee659ee8600e602065c74f048b69a6f94a4b1635fab18a8d241395d0c563766`. |
 | 2 | PASS | Igualdade `1005/1005/2010/1005/10050`; 1005 terminais únicos e 10050 eventos derivados; duplicata, job ausente e artefato órfão falham. |
 | 3 | PASS | Hidratação, stream/fallback, journal/recovery e lifecycle aprovados; 74 + 51 testes focais e zero duplicação terminal. |
-| 4 | PASS | Stop/start/reset, down e três forwards reais; `forward_restored`, RLS e backend-only verdadeiros; 195/195 pgTAP; DB lint limpo. |
-| 5 | PASS | Dois scanners em memória, pacote e diff; variantes por case/separador rejeitadas; 1242 linhas adicionadas inspecionadas; privacy CLI aprovou o JSON. |
+| 4 | PASS | Stop/start/reset com polling DB + REST, deadline e recovery forward; down e três forwards reais; RLS/backend-only; 195/195 pgTAP; DB lint limpo. |
+| 5 | PASS | In-memory, diff e pacote usam exclusivamente `scanEvidencePrivacy`; pacote roda também no CI no-write; 1583 linhas adicionadas inspecionadas sem finding. |
 | 6 | PASS | Composition/lifecycle/startup/observability: 18 testes focais aprovados e full suite sem regressão. |
-| 7 | PASS | Budgets estritos `250/180000`; 13 fronteiras não-vácuas; 764 testes + 5 skips, typecheck, lint e builds aprovados; nenhum deploy/dado real. |
-| 8 | PENDING | `@qa` concluiu o executor gate; aguarda veredito independente do `@architect`. |
+| 7 | PASS | Budgets estritos `250/180000`; 13 fronteiras não-vácuas; 765 testes + 5 skips, typecheck, lint e builds aprovados; nenhum deploy/dado real. |
+| 8 | PENDING | `@qa` concluiu Round 3; aguarda QG3 independente do `@architect`. |
 
 ### File List real
 
@@ -249,15 +264,17 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Gate 2 | `@qa` | PASS | 0 | 13/13 comandos locais e perfil CI aprovados; handoff ao `@architect`. |
 | QG1 | `@architect` | FAIL 52/100 | 4 | Governança desconectada, exactly-once literal, privacy bypassável e evidência/budgets permissivos. |
 | Round 2 | `@qa` | PASS | 0 | Contrato PO reprovado antes do RED; CI 5/5 e local 13/13 aprovados; handoff para QG2 independente. |
+| QG2 | `@architect` | FAIL 68/100 | 3 | Constância incompleta, policies de privacy divergentes e reset/recovery sem health polling robusto. |
+| Round 3 | `@qa` | PASS | 0 | RED determinístico verde; CI 5/5 e local 13/13 aprovados; handoff para QG3 independente. |
 
 ### Handoff
 
-- Functional HEAD comprovado: `8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0`;
-  tree `e28ba86599035873d9885a9ba5f67c92d5d12316`.
-- Evidence HEAD: `f3f6e35a3c6dd550c13c3c26b4a92279ce7ddf9d`;
+- Functional HEAD comprovado: `d77cad2636d3e74d699bc68ac526f963781650e5`;
+  tree `038c2737c161b6b8a4172a8f79983477e6d3640b`.
+- Evidence HEAD: `718119aa3784109914c24ec92c30dd2eddb6c92a`;
   o review target é o commit limpo que contém este handoff.
 - `@qa`: ACK — gate, evidências e File List completos.
-- `@architect`: PENDING — QG2 independente obrigatório sobre o review target.
+- `@architect`: PENDING — QG3 independente obrigatório sobre o review target.
 - `@devops`: não acionado; não houve push, merge, deploy ou fan-in.
 - Story permanece `InReview`; epic permanece `in_progress`.
 
@@ -268,3 +285,6 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: QG1 reprovado; `@po` reabriu e reprovou qualquer implementação fora do contrato Round 2 content-addressed, não-vacuous e fail-closed acima.
 - 2026-07-15: Round 2 remediou os quatro blockers, passou os perfis CI/local,
   restaurou o Supabase ao estado forward e entregou evidência sanitizada para QG2.
+- 2026-07-15: QG2 reprovado em 68/100; Round 3 tornou governança totalmente
+  constante, unificou privacy na policy central e adicionou health/recovery
+  fail-closed, com evidência final pronta para QG3.

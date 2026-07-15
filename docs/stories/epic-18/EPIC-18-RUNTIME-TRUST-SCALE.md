@@ -3,7 +3,7 @@
 ## Status
 
 Em waves. Gate 0, W1 e W2 foram concluídos localmente; o executor de W3 passou
-o gate integrado e a story está `InReview`, aguardando QG2 independente, sem
+o gate integrado Round 3 e a story está `InReview`, aguardando QG3 independente, sem
 deploy nem dados reais.
 
 ## Objetivo
