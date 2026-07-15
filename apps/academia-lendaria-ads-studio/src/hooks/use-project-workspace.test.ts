@@ -17,7 +17,11 @@ import {
   type WeeklyPanel,
 } from '@/lib/project-domain';
 import { activeBriefFor, createProjectStore } from '@/stores/project-store';
-import { AUTOSAVE_DEBOUNCE_MS, createProjectWorkspaceController } from '@/hooks/use-project-workspace';
+import {
+  AUTOSAVE_DEBOUNCE_MS,
+  createProjectWorkspaceController,
+  type ProjectWorkspaceController,
+} from '@/hooks/use-project-workspace';
 
 /**
  * Repository fake em memória — implementa a interface completa para permitir
@@ -255,6 +259,96 @@ function locatePilotBrief(startDirectory = process.cwd()): string {
 const PILOT_BRIEF_PATH = locatePilotBrief();
 
 describe('use-project-workspace — hidratação e criação', () => {
+  it.each([1, 10, 50])('hidrata %i projetos por uma projeção agregada, sem fan-out 1+5N', async (projectCount) => {
+    const base = createFakeRepository();
+    const projects = Array.from({ length: projectCount }, (_, index): MarketingProject => ({
+      id: `project-${index + 1}`,
+      workspaceId: WORKSPACE_ID,
+      slug: `project-${index + 1}`,
+      name: `Project ${index + 1}`,
+      status: 'active',
+      activeBriefRevisionId: `brief-${index + 1}`,
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    }));
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects,
+      briefRevisions: [],
+      artifacts: [],
+      skillRuns: [],
+      campaignPlans: [],
+      weeklyPanels: [],
+    });
+    const repository = Object.assign(base, { getWorkspaceOverview });
+    const listProjects = vi.spyOn(repository, 'listProjects');
+    const listBriefRevisions = vi.spyOn(repository, 'listBriefRevisions');
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+
+    await controller.hydrate();
+
+    expect(getWorkspaceOverview).toHaveBeenCalledTimes(1);
+    expect(listProjects).not.toHaveBeenCalled();
+    expect(listBriefRevisions).not.toHaveBeenCalled();
+    expect(store.getState().projects).toHaveLength(projectCount);
+    controller.destroy();
+  });
+
+  it('mantém conteúdo pesado fora do overview e revalida detalhe no repository a cada carga', async () => {
+    const base = createFakeRepository();
+    const project: MarketingProject = {
+      id: 'project-detail',
+      workspaceId: WORKSPACE_ID,
+      slug: 'project-detail',
+      name: 'Project Detail',
+      status: 'active',
+      activeBriefRevisionId: 'brief-detail',
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    };
+    const artifactSummary: ProjectArtifact = {
+      id: 'artifact-1', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Offerbook', path: 'offerbook.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const runSummary: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook', status: 'needs_review',
+      skillHash: 'hash', inputSnapshot: {}, createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [project], briefRevisions: [], artifacts: [artifactSummary], skillRuns: [runSummary],
+      campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 1' }],
+        skillRuns: [{ ...runSummary, proposal: { version: 1 } }],
+      })
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 2' }],
+        skillRuns: [{ ...runSummary, proposal: { version: 2 } }],
+      });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false }) as ProjectWorkspaceController & {
+      loadProjectDetail(projectId: string): Promise<void>;
+    };
+
+    await controller.hydrate();
+    expect(store.getState().artifacts[0]?.content).toBeUndefined();
+    expect(store.getState().skillRuns[0]?.proposal).toBeUndefined();
+
+    await controller.loadProjectDetail(project.id);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 1');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 1 });
+
+    await controller.loadProjectDetail(project.id);
+    expect(getProjectDetail).toHaveBeenCalledTimes(2);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 2');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 2 });
+    controller.destroy();
+  });
+
   it('hidrata um workspace vazio como empty (sem fixture)', async () => {
     const repository = createFakeRepository();
     const store = createProjectStore({ demoEnabled: false });

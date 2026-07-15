@@ -15,6 +15,7 @@ import {
   rowToWeeklyPanel,
   skillRunUpdate,
   toRepositoryError,
+  type ProjectRepository,
 } from '@/lib/project-repository';
 import type { CampaignPlanRevision, WeeklyPanel } from '@/lib/project-domain';
 
@@ -316,6 +317,45 @@ describe('mapeamento de erros tipados', () => {
 });
 
 describe('adapter Supabase', () => {
+  it('hidrata o overview do workspace com número constante de consultas e projeções leves', async () => {
+    const { client, builder } = makeClient({ data: [], error: null });
+    const repo = createSupabaseProjectRepository(client) as ProjectRepository & {
+      getWorkspaceOverview(workspaceId: string): Promise<unknown>;
+    };
+
+    await repo.getWorkspaceOverview('ws1');
+
+    expect(client.from).toHaveBeenCalledTimes(6);
+    expect(client.from).toHaveBeenNthCalledWith(1, 'marketing_projects');
+    expect(client.from).toHaveBeenNthCalledWith(2, 'project_brief_revisions');
+    expect(client.from).toHaveBeenNthCalledWith(3, 'project_artifacts');
+    expect(client.from).toHaveBeenNthCalledWith(4, 'skill_runs');
+    expect(client.from).toHaveBeenNthCalledWith(5, 'campaign_plan_revisions');
+    expect(client.from).toHaveBeenNthCalledWith(6, 'ads_weekly_panels');
+
+    const select = builder.select as ReturnType<typeof vi.fn>;
+    const selectedColumns = select.mock.calls.map(([columns]) => String(columns));
+    expect(selectedColumns[2]).not.toContain('content,');
+    expect(selectedColumns[3]).not.toContain('proposal,');
+  });
+
+  it('carrega conteúdo de artefatos e proposals somente na projeção de detalhe', async () => {
+    const { client, builder } = makeClient({ data: [], error: null });
+    const repo = createSupabaseProjectRepository(client) as ProjectRepository & {
+      getProjectDetail(workspaceId: string, projectId: string): Promise<unknown>;
+    };
+
+    await repo.getProjectDetail('ws1', 'p1');
+
+    expect(client.from).toHaveBeenCalledTimes(2);
+    expect(client.from).toHaveBeenNthCalledWith(1, 'project_artifacts');
+    expect(client.from).toHaveBeenNthCalledWith(2, 'skill_runs');
+    const select = builder.select as ReturnType<typeof vi.fn>;
+    const selectedColumns = select.mock.calls.map(([columns]) => String(columns));
+    expect(selectedColumns[0]).toContain('content');
+    expect(selectedColumns[1]).toContain('proposal');
+  });
+
   it('createBriefRevision converte conflito de revisão em RevisionConflictError (AC3)', async () => {
     const { client } = makeClient({ data: null, error: { code: '23505' } });
     const repo = createSupabaseProjectRepository(client);
