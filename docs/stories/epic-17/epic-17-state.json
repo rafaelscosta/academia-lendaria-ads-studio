@@ -71,7 +71,9 @@
     {
       "wave_id": "W2",
       "name": "Revisão e recovery",
-      "status": "planned",
+      "status": "in_progress",
+      "baseline_ref": "298583f76519b346c9b3291936378b91bca3b276",
+      "dispatch_policy": "sequential-dependency-gated",
       "parallel_groups": [
         [
           "17.W2.1"
@@ -87,22 +89,39 @@
         {
           "story_id": "17.W2.1",
           "title": "Timeline de revisão e decisões humanas",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@qa",
+          "model": "sonnet",
           "depends_on": [
-            "17.W1.1"
+            "17.W1.1",
+            "17.W1.2"
+          ],
+          "consumes_artifacts_of": [
+            "17.W1.2"
           ]
         },
         {
           "story_id": "17.W2.2",
           "title": "Recovery da jornada operacional",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@dev",
           "quality_gate": "@qa",
+          "model": "sonnet",
           "depends_on": [
+            "17.W1.2",
+            "17.W2.1",
+            "APP-18.W1.2"
+          ],
+          "consumes_artifacts_of": [
             "17.W1.2",
             "17.W2.1",
             "APP-18.W1.2"
@@ -111,11 +130,19 @@
         {
           "story_id": "17.W2.3",
           "title": "Acessibilidade dos fluxos críticos",
-          "status": "Draft",
-          "task_mode": "IMPLEMENTAR",
+          "status": "Ready",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@ux-design-expert",
           "quality_gate": "@qa",
+          "model": "sonnet",
           "depends_on": [
+            "17.W1.2",
+            "17.W2.1"
+          ],
+          "consumes_artifacts_of": [
             "17.W1.2",
             "17.W2.1"
           ]

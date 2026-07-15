@@ -1,69 +1,155 @@
 ---
-status: Draft
+status: Ready
 story_id: "17.W2.1"
 title: "Timeline de revisão e decisões humanas"
 epic: 17
 wave: "W2"
-task_mode: IMPLEMENTAR
+parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
+effort: 8h
+deploy_type: none
+appetite: 1d
+hill_phase: executing
+confidence_level: know-how
+involves_ui: true
+task_mode: EXECUTAR
 cli: codex
 executor: "@dev"
 quality_gate: "@qa"
-depends_on: ["17.W1.1"]
+model: "sonnet"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+accountable: "Rafael Costa"
+depends_on: ["17.W1.1", "17.W1.2"]
+consumes_artifacts_of: ["17.W1.2"]
+entity_input:
+  entity_type: "ProjectJourney"
+  description: "Snapshot determinístico da jornada, propostas e decisões duráveis existentes, ainda sem uma leitura humana unificada."
+  status_expected: "parity-confirmed"
+entity_output:
+  entity_type: "HumanReviewTimeline"
+  description: "Projeção mínima, ordenada, auditável e tenant-scoped das revisões e decisões humanas do projeto."
+  status_expected: "review-history-visible"
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/server/artifact-approval.ts"
   - "apps/academia-lendaria-ads-studio/server/artifact-approval.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/app.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/events.ts"
-  - "apps/academia-lendaria-ads-studio/src/lib/artifact-approval.ts"
-  - "apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx"
-  - "apps/academia-lendaria-ads-studio/src/components/project-artifacts.tsx"
-  - "apps/academia-lendaria-ads-studio/src/components/monitor-alerts.tsx"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
+  - "apps/academia-lendaria-ads-studio/server/human-review-timeline.ts"
+  - "apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
-  - "docs/stories/epic-17/**"
+  - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "docs/architecture/human-review-timeline.md"
+  - "docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md"
+  - "docs/stories/epic-17/evidence/STORY-17.W2.1.md"
+affected_paths:
+  - "apps/academia-lendaria-ads-studio/server/artifact-approval.ts"
+  - "apps/academia-lendaria-ads-studio/server/artifact-approval.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/app.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/events.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
+  - "apps/academia-lendaria-ads-studio/server/human-review-timeline.ts"
+  - "apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "docs/architecture/human-review-timeline.md"
+  - "docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md"
+  - "docs/stories/epic-17/evidence/STORY-17.W2.1.md"
 ---
 
 # STORY-17.W2.1 - Timeline de revisão e decisões humanas
 
-## Objetivo
+## Story
 
-Unificar propostas, aprovações, recusas, correções, alertas e decisões em uma timeline auditável por projeto.
+**Como** operador que revisa propostas e resultados do projeto
+**Quero** uma timeline única das ações humanas e seus contextos
+**Para** entender o que foi decidido, por quem e sobre qual revisão sem inferir eventos inexistentes.
 
 ## Acceptance Criteria
 
-1. Eventos têm identidade, tipo, ator, timestamp, revisão e referência ao artefato/job.
-2. A timeline ordena por tempo sem apagar eventos rejeitados ou superseded.
-3. Payload exibido é mínimo e passa pela política de privacidade.
-4. Aprovar, rejeitar e devolver para correção geram eventos distintos e idempotentes.
-5. Operador consegue navegar do evento ao artefato ou execução autorizada.
+1. Cada item possui `eventId`, tipo canônico, estado, ator opaco, timestamp RFC 3339, revisão, `projectId`, `skillRunId` e referência navegável ao artefato/job quando a referência autorizada existir.
+2. A projeção ordena por `timestamp`, depois por `eventId`, preserva eventos rejeitados, falhos e superseded e colapsa apenas replays com a mesma identidade/idempotency key.
+3. O endpoint deriva `workspaceId` e projeto no backend, exige o mesmo gate loopback+token das decisões e filtra no store por ambos; projeto ausente, tenant divergente, store indisponível ou payload inválido falha fechado sem fallback local.
+4. A resposta usa somente projeções minimizadas e passa pela policy central de privacidade; nunca expõe conteúdo de proposta/artefato, erro bruto, token, PII, path absoluto, idempotency key ou journal bruto.
+5. Aprovar, rejeitar, falhar/superseder e devolver para correção produzem tipos distintos, determinísticos e auditáveis; o mesmo replay não duplica item nem inventa ator/decisão.
+6. A UI consome o snapshot autoritativo de jornada de `17.W1.2`, apresenta loading/empty/error sem fabricar dados e permite navegar de uma referência autorizada à execução/revisão correspondente em desktop e mobile.
 
 ## Tasks
 
-- [ ] Confirmar baseline e cobertura de PR.
-- [ ] Congelar contratos, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Rodar testes incrementais e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [ ] Confirmar baseline, dependências e cobertura de PR aberta.
+- [ ] Congelar fixtures adversariais e testes RED de ordenação, idempotência, tenant isolation, redaction e fail-closed.
+- [ ] Implementar projeção/endpoint backend e cliente dentro da File List aprovada.
+- [ ] Integrar a timeline ao snapshot determinístico da jornada sem criar segunda fonte de readiness.
+- [ ] Rodar unitários, integração HTTP, full suite, lint, typecheck, builds e browser smoke desktop/mobile.
+- [ ] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
 
 ## File List proposta
 
 - `apps/academia-lendaria-ads-studio/server/artifact-approval.ts`
 - `apps/academia-lendaria-ads-studio/server/artifact-approval.test.ts`
+- `apps/academia-lendaria-ads-studio/server/app.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/events.ts`
-- `apps/academia-lendaria-ads-studio/src/lib/artifact-approval.ts`
-- `apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx`
-- `apps/academia-lendaria-ads-studio/src/components/project-artifacts.tsx`
-- `apps/academia-lendaria-ads-studio/src/components/monitor-alerts.tsx`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts`
+- `apps/academia-lendaria-ads-studio/server/human-review-timeline.ts`
+- `apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
-- `docs/stories/epic-17/**`
+- `apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx`
+- `docs/architecture/human-review-timeline.md`
+- `docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md`
+- `docs/stories/epic-17/evidence/STORY-17.W2.1.md`
+
+## Dev Notes
+
+- `17.W1.2` é a fonte de verdade para jornada/readiness. Esta story adiciona somente a projeção de revisão humana e não recalcula a próxima skill.
+- Reuse o outbox durável de aprovação e a policy central de `server/evidence-privacy.ts`; não crie um segundo journal nem persista payload para montar a timeline.
+- A ordenação e os IDs devem permanecer estáveis sob reload, replays e ordem diferente da mesma fixture.
+- Autoridade de tenant vem do projeto resolvido no backend. `workspaceId` enviado pelo cliente não é aceito como autorização.
+- Supabase/service-role permanece backend-only. Nenhuma migration ou relaxamento de RLS/grants está autorizado nesta story; a leitura deve usar o adapter existente com filtro obrigatório de workspace+project.
+- `deploy_type: none`: não há publicação externa; integração e browser smoke locais continuam obrigatórios.
+
+## Executor Assignment
+
+```yaml
+executor: "@dev"
+quality_gate: "@qa"
+quality_gate_tools: ["tests", "http-contract", "privacy-probes", "browser-smoke"]
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+```
 
 ## Validação
 
-- Unitários de ordenação, idempotência e redaction.
-- Integração aprovação/evento.
-- Browser desktop/mobile com eventos mixed-state.
+- Fixtures mixed-state com timestamps iguais e replays.
+- Integração endpoint com token ausente/inválido, projeto ausente e tenant divergente.
+- Probes de segredo, PII, path absoluto, erro bruto e conteúdo de proposta.
+- Browser desktop 1440x1000 e mobile 390x844 com loading, empty, mixed-state e erro.
 
 ## Stop Conditions
 
-- Timeline precisar armazenar proposal ou log bruto duplicado.
-- Evento permitir inferir decisão humana inexistente.
+- Timeline precisar armazenar proposal, artefato, log ou erro bruto duplicado.
+- Evento permitir inferir decisão humana, ator ou referência inexistente.
+- Cliente puder escolher `workspaceId`, contornar o token ou cair em cache local ao falhar o endpoint.
+- Implementação exigir migration, service-role no frontend ou relaxamento de RLS/grants.
 
+## Dev Agent Record
+
+Preencher durante `sinkra-develop`.
+
+## QA Results
+
+Preencher pelo quality gate independente.
+
+## Change Log
+
+- 2026-07-15: contrato materializado para APP-17 W2; dependências, projeção, privacidade, acesso e fail-closed tornados explícitos.

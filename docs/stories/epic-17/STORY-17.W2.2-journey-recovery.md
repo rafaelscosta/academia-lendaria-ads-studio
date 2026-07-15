@@ -1,14 +1,33 @@
 ---
-status: Draft
+status: Ready
 story_id: "17.W2.2"
 title: "Recovery da jornada operacional"
 epic: 17
 wave: "W2"
-task_mode: IMPLEMENTAR
+parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
+effort: 8h
+deploy_type: none
+appetite: 1d
+hill_phase: executing
+confidence_level: know-how
+involves_ui: true
+task_mode: EXECUTAR
 cli: codex
 executor: "@dev"
 quality_gate: "@qa"
-depends_on: ["17.W1.2", "17.W2.1", "APP-18.W1.2"]
+model: "sonnet"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+accountable: "Rafael Costa"
+depends_on: ["17.W1.2", "17.W2.1", "18.W1.2"]
+consumes_artifacts_of: ["17.W1.2", "17.W2.1", "18.W1.2"]
+entity_input:
+  entity_type: "ProjectJourneyRuntime"
+  description: "Jornada, timeline e stream duráveis concluídos, ainda sem uma política integrada de retomada de falhas."
+  status_expected: "recovery-unverified"
+entity_output:
+  entity_type: "ProjectJourneyRuntime"
+  description: "Jornada reidratável e recuperável após reload, retry, cancelamento, restart e conflito de revisão."
+  status_expected: "recovery-verified"
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts"
@@ -18,30 +37,50 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
-  - "docs/stories/epic-17/**"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/epic-17-recovery.spec.ts"
+  - "docs/architecture/project-journey-recovery.md"
+  - "docs/stories/epic-17/STORY-17.W2.2-journey-recovery.md"
+  - "docs/stories/epic-17/evidence/STORY-17.W2.2.md"
+affected_paths:
+  - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts"
+  - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx"
+  - "apps/academia-lendaria-ads-studio/e2e/epic-17-recovery.spec.ts"
+  - "docs/architecture/project-journey-recovery.md"
+  - "docs/stories/epic-17/STORY-17.W2.2-journey-recovery.md"
+  - "docs/stories/epic-17/evidence/STORY-17.W2.2.md"
 ---
 
 # STORY-17.W2.2 - Recovery da jornada operacional
 
-## Objetivo
+## Story
 
-Recuperar a jornada após reload, retry, cancelamento, restart e conflito de versão sem estado visual enganoso.
+**Como** operador que retorna a uma jornada interrompida
+**Quero** recuperar o estado autoritativo com ações seguras
+**Para** continuar sem reviver jobs, duplicar eventos ou sobrescrever decisões.
 
 ## Acceptance Criteria
 
-1. Reload reidrata estado autoritativo e não revive job terminal.
-2. Retry cria tentativa rastreável e não sobrescreve artefato aprovado.
-3. Cancelamento confirmado no journal aparece uma única vez.
-4. Restart recupera somente jobs elegíveis e reconecta eventos sem duplicação.
-5. Conflito de revisão oferece refresh ou nova versão, nunca overwrite silencioso.
+1. Reload reidrata ProjectBrief, jornada, timeline e jobs do estado autoritativo e nunca revive job terminal ou snapshot mais antigo.
+2. Retry cria nova tentativa rastreável, preserva a proposta/artefato aprovado e mantém vínculo explícito com a tentativa anterior.
+3. Cancelamento confirmado no journal aparece uma única vez no stream e na timeline, inclusive após reconexão e polling fallback.
+4. Restart recupera somente jobs elegíveis segundo lease/retry autoritativos e reconecta do último cursor sem lacuna ou duplicação terminal.
+5. Conflito de revisão exige refresh ou nova revisão e nunca aplica overwrite/last-write-wins silencioso.
+6. Falhas parciais e indisponibilidade de backend são visíveis e fail-closed; a UI não apresenta cache visual como estado confirmado.
 
 ## Tasks
 
-- [ ] Confirmar baseline e cobertura de PR.
-- [ ] Congelar contratos, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Rodar testes incrementais e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [ ] Confirmar as dependências `17.W2.1` e `18.W1.2` como `Done` e ausência de PR aberto equivalente.
+- [ ] Congelar fault-injection e testes RED dos cinco cenários antes da implementação.
+- [ ] Implementar recovery dentro da File List aprovada sem reabrir terminais do journal.
+- [ ] Rodar integração store/stream, testes de restart e browser controlado.
+- [ ] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
 
 ## File List proposta
 
@@ -52,16 +91,48 @@ Recuperar a jornada após reload, retry, cancelamento, restart e conflito de ver
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx`
-- `docs/stories/epic-17/**`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/e2e/epic-17-recovery.spec.ts`
+- `docs/architecture/project-journey-recovery.md`
+- `docs/stories/epic-17/STORY-17.W2.2-journey-recovery.md`
+- `docs/stories/epic-17/evidence/STORY-17.W2.2.md`
+
+## Dev Notes
+
+- Esta story não pode ser despachada antes de `17.W2.1` ficar `Done`; o stream primário de `18.W1.2` também é dependência obrigatória.
+- Preserve as garantias de cursor, terminal exatamente uma vez, lease e retry já entregues por APP-18 W1.
+- Recovery sempre relê o backend antes de permitir ação; cache local é projeção, não autoridade.
+- `deploy_type: none`; restart e falha parcial são simulados localmente com dados sintéticos.
+
+## Executor Assignment
+
+```yaml
+executor: "@dev"
+quality_gate: "@qa"
+quality_gate_tools: ["fault-injection", "tests", "stream-contract", "browser-smoke"]
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+```
 
 ## Validação
 
-- Fault injection nos cinco cenários.
-- Integração store/event stream.
-- Browser test com restart controlado.
+- Fault injection em reload, retry, cancelamento, restart e conflito.
+- Integração store/event stream com cursor e terminal exatamente uma vez.
+- Browser test com backend indisponível e restart controlado.
 
 ## Stop Conditions
 
-- Implementação reabrir transições terminais corrigidas pelo Plan 001.
-- UI resolver conflito por last-write-wins.
+- Implementação reabrir transição terminal ou sobrescrever artefato aprovado.
+- UI resolver conflito por last-write-wins ou tratar cache como autoridade.
+- Dependência `17.W2.1` ou `18.W1.2` não estar `Done`.
 
+## Dev Agent Record
+
+Preencher durante `sinkra-develop`.
+
+## QA Results
+
+Preencher pelo quality gate independente.
+
+## Change Log
+
+- 2026-07-15: contrato materializado para APP-17 W2; recovery, fault injection e dependências tornados explícitos.
