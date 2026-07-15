@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "17.W3.1"
 title: "E2E integrado da jornada do aluno"
 epic: 17
@@ -188,7 +188,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 5 | PASS | Regressões W2.1/W2.2/W2.3, full suite, typecheck e builds verdes; zero migration/RLS/grant. |
 | 6 | PASS | Fixture exclusivamente sintética; artefato e diff com zero findings na policy central. |
 | 7 | PASS | O comando padrão executa legado e jornada integrada, reporta ambas e preserva exit não-zero se qualquer suíte falhar. |
-| 8 | PASS | Entrega somente `InReview`; gate independente segue pendente; nenhuma operação externa executada. |
+| 8 | PASS | Executor entregou `InReview`; QG2 independente aprovou o HEAD sem qualquer operação externa. |
 
 ### Gates
 
@@ -249,7 +249,15 @@ Supabase remoto, `service_role` ou credencial real.
 - Lint: `PASS`, zero erros e um warning preexistente.
 - Privacy scan no artefato e diff integral: `PASS`, zero findings.
 - File List: corresponde exatamente aos dez paths do delta da story.
-- Status: `InReview`; QG2 independente solicitado, sem fan-in ou state.
+- Status: `Done`; QG2 independente aprovado, sem fan-in ou state até o integrador.
+
+### QG2 independente
+
+- Veredito: `PASS 97/100`, confiança `0.99`.
+- Blockers funcionais e regressões introduzidas: zero.
+- Prova adversarial independente: legado falhou, a jornada integrada ainda passou e o runner agregado preservou exit `1`.
+- Finding não bloqueante de File List na evidência foi corrigido antes do fan-in; os dez paths agora constam nos dois documentos canônicos.
+- HEAD avaliado: `36b816753b349011bd3166986978106cd1aad133`.
 
 ## Change Log
 
@@ -264,3 +272,6 @@ Supabase remoto, `service_role` ou credencial real.
 - 2026-07-15: causa raiz do timeout confirmada no boot sintético do legado;
   comando padrão passou com ambas as suítes, prova negativa preservou exit
   não-zero e matriz completa verde devolveu `InProgress -> InReview` para QG2.
+- 2026-07-15: QG2 independente aprovou o HEAD `36b8167` com `PASS 97/100`,
+  confiança `0.99`, zero blockers/regressões; File List da evidência alinhada e
+  story movida para `Done`.

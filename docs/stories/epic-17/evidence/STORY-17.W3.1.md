@@ -2,8 +2,8 @@
 
 ## Resultado
 
-`PASS` para o slice integrado e para o comando E2E padrão; `InReview` para QG2
-independente. A prova usa
+`PASS` para o slice integrado, para o comando E2E padrão e para o QG2
+independente (`97/100`, confiança `0.99`). A prova usa
 somente dados sintéticos e executa a aplicação real em build de produção com
 Chromium desktop e mobile. Nenhum endpoint Meta, dado de operador, fan-in, push,
 PR, deploy ou alteração do estado do épico foi usado.
@@ -99,6 +99,8 @@ Artefato estruturado: `apps/academia-lendaria-ads-studio/design-qa-evidence/epic
 ## File List
 
 - `apps/academia-lendaria-ads-studio/e2e/epic-17-student-journey.spec.ts`
+- `apps/academia-lendaria-ads-studio/e2e/story-8-w3-2.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/run-standard-e2e.mjs`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/index.html`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/main.tsx`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/vite.config.mjs`
@@ -109,7 +111,7 @@ Artefato estruturado: `apps/academia-lendaria-ads-studio/design-qa-evidence/epic
 
 ## Handoff
 
-- Status: `InReview` para QG2 independente.
+- Status: `Done` após QG2 independente.
 - QG1: `FAIL 88/100`, confiança `0.99`.
 - Finding bloqueante: o timeout legado somado ao short-circuit do comando padrão
   impede que `npm run test:e2e` execute também a suíte nova, contrariando o AC7.
@@ -118,5 +120,6 @@ Artefato estruturado: `apps/academia-lendaria-ads-studio/design-qa-evidence/epic
   e os paths já aprovados.
 - Hipótese RED de auth/render: falsificada por diagnóstico `10/10`; causa raiz
   confirmada na ausência da configuração pública sintética durante o boot.
-- QG2: solicitado após correção mínima e matriz integral verde.
+- QG2: `PASS 97/100`, confiança `0.99`, zero blockers funcionais e zero regressões introduzidas no HEAD `36b816753b349011bd3166986978106cd1aad133`.
+- Finding não bloqueante corrigido: File List desta evidência agora contém os mesmos dez paths canônicos da story e do diff.
 - Próxima story com operador real: `17.W3.2`; explicitamente fora deste escopo.
