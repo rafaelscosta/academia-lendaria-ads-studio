@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -54,4 +54,3 @@ Validar que um operador-alvo conclui a jornada sem instruções ad hoc ou interv
 
 - Não houver operador-alvo disponível.
 - Sessão exigir dado real sensível sem base/consentimento.
-

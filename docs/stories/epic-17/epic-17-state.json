@@ -165,7 +165,7 @@
         {
           "story_id": "17.W3.1",
           "title": "E2E integrado da jornada do aluno",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "VALIDAR",
           "executor": "@qa",
           "quality_gate": "@architect",
@@ -177,7 +177,8 @@
         {
           "story_id": "17.W3.2",
           "title": "Piloto com operador real sem assistência",
-          "status": "Draft",
+          "status": "Ready",
+          "implementation_authorized": true,
           "task_mode": "VALIDAR",
           "executor": "@qa",
           "quality_gate": "@po",

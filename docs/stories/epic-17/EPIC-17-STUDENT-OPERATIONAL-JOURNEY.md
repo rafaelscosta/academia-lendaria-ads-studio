@@ -2,9 +2,10 @@
 
 ## Status
 
-Ready para a W1, com dispatch condicionado às dependências públicas declaradas.
-O Gate 0 local autoriza implementação sobre a baseline `658f848`; push, PR,
-merge e release permanecem bloqueados.
+Em progresso na W3. W1 e W2 estão concluídas; `17.W3.1` está `Done` após QG2
+`PASS 97/100`, confiança `0.99`. `17.W3.2` está `Ready` para preparar o pacote
+e executar as provas automáticas, mas o veredito depende de sessão genuína com
+operador-alvo e decisão humana do PO. Push, PR e release permanecem bloqueados.
 
 ## Objetivo
 
