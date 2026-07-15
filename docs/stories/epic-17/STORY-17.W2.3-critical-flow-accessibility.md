@@ -187,7 +187,32 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Round | Executor | Veredito | Blockers | Resultado |
 |---|---|---|---:|---|
 | Executor | `@ux-design-expert` | PASS | 0 | RED/GREEN, automação semântica, teclado e viewports aprovados. |
-| QG1 | `@qa` | PENDING | — | Revisão independente aguardando review target limpo. |
+| QG1 | `@qa` | FAIL 78/100 | 2 | Captura visual atual encontrou ações críticas icon-only e timeline sem separação visual legível. |
+
+### QG1 independente — auditoria combinada
+
+- Confiança alta; automação `5/5`, focais `33/33`, full `785/785`, browser e
+  build permanecem verdes, mas não cobrem dois critérios visuais explícitos.
+- Blocker 1 (AC1): importação/exportação no briefing e na operação semanal
+  continuam visíveis somente como setas. `aria-label` e `title` dão nome à
+  tecnologia assistiva/hover, porém a ação crítica ainda depende exclusivamente
+  do ícone — especialmente no mobile. Evidência de código:
+  `src/components/project-briefing.tsx:278-297` e
+  `src/components/project-weeks.tsx:216-224`.
+- Blocker 2 (AC5/AC6): a timeline não possui regra visual para
+  `.cms-project-activity__list`; no desktop e no mobile, estado, revisão, data e
+  link aparecem concatenados (`AprovadaRevisão 1`, `07:00Abrir revisão`). A DOM
+  permanece semântica, mas o contexto equivalente não está perceptível para o
+  aluno visual. Evidência: `src/components/project-activity.tsx:59-85`; não há
+  regra correspondente em `src/index.css`.
+- Capturas atuais inspecionadas pelo revisor em
+  `/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/app17-w2-3-audit/`:
+  desktop journey/briefing e mobile 390x844 journey/briefing/weeks.
+- Remediação obrigatória: rematerializar `src/index.css`; adicionar rótulos
+  visíveis aos comandos críticos sem perder nome/foco; criar layout legível da
+  timeline; congelar REDs que verifiquem texto visível e separação/reflow, não
+  apenas accessible name e ausência de overflow.
+- Story permanece `InReview`; nenhum fan-in autorizado.
 
 ## Change Log
 
@@ -195,3 +220,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: RED/GREEN concluídos; fluxos críticos aprovados por role/name,
   foco, live regions, teclado, auditoria equivalente e Chromium desktop/mobile;
   handoff `InReview` entregue ao `@qa` sem alterar epic state.
+- 2026-07-15: QG1 independente falhou após captura visual atual; controles
+  críticos icon-only e timeline concatenada exigem segundo ciclo RED -> GREEN.

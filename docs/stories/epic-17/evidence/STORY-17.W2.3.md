@@ -95,6 +95,11 @@ críticos e reflow sem scroll horizontal.
 ## Handoff
 
 - `@ux-design-expert`: ACK — implementação, testes, roteiro e evidência completos.
-- `@qa`: PENDING — QG independente sobre o review target limpo.
+- `@qa` QG1: `FAIL 78/100`, confiança alta, 2 blockers.
+- Captura visual atual provou que briefing/semana ainda mostram importar e
+  exportar somente por ícone, contrariando AC1, e que a timeline concatena
+  estado/revisão/data/ação sem separação visual, contrariando AC5/AC6.
+- A automação semântica verde não substitui a remediação: adicionar labels
+  visíveis, layout legível e REDs visuais/geométricos em desktop/mobile.
 - Status: `InReview`; epic state permanece inalterado.
 - Nenhuma operação exclusiva de `@devops` foi executada.
