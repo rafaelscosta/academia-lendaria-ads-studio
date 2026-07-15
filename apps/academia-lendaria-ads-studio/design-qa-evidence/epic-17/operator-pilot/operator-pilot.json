@@ -1,15 +1,85 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "OperatorPilotObservation",
-  "status": "pending",
-  "readiness": "READY_FOR_HUMAN_PILOT",
+  "status": "completed",
+  "readiness": "HUMAN_PILOT_COMPLETED",
   "baselineRef": "577a9432191773c80c37ea937a648ccc3d95baa2",
-  "participantRef": null,
-  "consent": null,
-  "session": null,
-  "steps": null,
-  "findings": null,
-  "outcome": null,
+  "participantRef": "participant-01",
+  "consent": {
+    "status": "granted",
+    "consentRef": "consent-01",
+    "recordingAllowed": false,
+    "withdrawalOffered": true
+  },
+  "session": {
+    "sessionRef": "session-01",
+    "startedAt": "2026-07-15T16:59:01Z",
+    "endedAt": "2026-07-15T17:00:31Z",
+    "environments": [
+      "desktop"
+    ]
+  },
+  "steps": [
+    {
+      "stepId": "project-brief",
+      "durationSeconds": 75,
+      "completed": true,
+      "assistanceRequests": [],
+      "literalNotes": "O operador autenticou, criou o projeto de exercício e chegou à área do projeto sem orientação do observador."
+    },
+    {
+      "stepId": "skill-run",
+      "durationSeconds": 15,
+      "completed": false,
+      "assistanceRequests": [
+        "Parece que temos um problema"
+      ],
+      "literalNotes": "Ao abrir a Jornada, a interface exibiu Jornada indisponível e informou que o snapshot público estava ausente ou inválido. A tentativa independente terminou nesse ponto, antes de qualquer orientação."
+    },
+    {
+      "stepId": "human-review",
+      "durationSeconds": 0,
+      "completed": false,
+      "assistanceRequests": [],
+      "literalNotes": "Não iniciada porque a Jornada bloqueou o acesso à próxima skill."
+    },
+    {
+      "stepId": "campaign",
+      "durationSeconds": 0,
+      "completed": false,
+      "assistanceRequests": [],
+      "literalNotes": "Não iniciada após o encerramento da tentativa independente."
+    },
+    {
+      "stepId": "weekly-panel",
+      "durationSeconds": 0,
+      "completed": false,
+      "assistanceRequests": [],
+      "literalNotes": "Não iniciada após o encerramento da tentativa independente."
+    },
+    {
+      "stepId": "diagnosis",
+      "durationSeconds": 0,
+      "completed": false,
+      "assistanceRequests": [],
+      "literalNotes": "Não iniciada após o encerramento da tentativa independente."
+    },
+    {
+      "stepId": "human-decision",
+      "durationSeconds": 0,
+      "completed": false,
+      "assistanceRequests": [],
+      "literalNotes": "Não iniciada; a verificação mobile planejada também não foi executada porque o blocker encerrou a sessão."
+    }
+  ],
+  "findings": [
+    {
+      "findingRef": "finding-project-root-missing",
+      "severity": "blocker",
+      "literalObservation": "Após a criação do projeto, a Jornada exibiu estado indisponível. A consulta autenticada de status respondeu 400 invalid-artifact-index porque a raiz de artefatos do projeto não existia."
+    }
+  ],
+  "outcome": "not-completed",
   "privacy": {
     "piiStored": false,
     "rawRecordingStored": false,

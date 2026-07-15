@@ -2,13 +2,13 @@
 
 ## Resultado
 
-QG4 independente: `PASS 99/100`, confiança `0.99`, zero findings bloqueantes.
-A preparação automatizável está aprovada como `READY_FOR_HUMAN_PILOT`, ainda
-sem qualquer dado humano.
+QG4 independente de readiness: `PASS 99/100`, confiança `0.99`, zero findings
+bloqueantes no pacote. A sessão humana consentida foi executada depois desse
+gate e terminou como `not-completed` por blocker no passo 2.
 
-Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
-consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
-humanos continuam `pending` e fail-closed.
+Isso não é `PASS`, `Done` nem autorização de release. A observação usa apenas
+referências opacas e não armazena nome, contato, gravação, screenshot ou conteúdo
+privado. A decisão humana do PO continua `pending` e fail-closed.
 
 ## Baseline e cobertura
 
@@ -21,7 +21,8 @@ humanos continuam `pending` e fail-closed.
 ## Pacote
 
 - Schemas Draft 2020-12: observação do operador e decisão PO.
-- JSONs canônicos: ambos `pending`, sem campos humanos preenchidos.
+- JSON da sessão: `completed` como observação, outcome `not-completed`; decisão
+  PO permanece `pending`.
 - Materiais: README, runbook, checklist do observador e script de consentimento.
 - Manifesto: dez materiais e uma âncora W3.1, todos com SHA-256.
 - Validador Node puro: schemas, invariantes cruzadas, links, contenção de path,
@@ -57,7 +58,7 @@ permanecem aceitos para evitar falsos positivos.
 
 | Comando/prova | Resultado |
 |---|---|
-| `node validate-operator-pilot.mjs` | `READY_FOR_HUMAN_PILOT`; sessão false, PO false |
+| `node validate-operator-pilot.mjs` | `AWAITING_HUMAN_PO_DECISION`; sessão true, PO false |
 | `node --test validate-operator-pilot.test.mjs` | PASS; 35/35 |
 | `npm run test:e2e` | PASS; legado e W3.1 integrado desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
@@ -70,16 +71,16 @@ permanecem aceitos para evitar falsos positivos.
 | privacy gate nos JSONs e manifesto | PASS; 3 arquivos, zero findings |
 | privacy gate no diff integral | PASS; zero findings |
 
-## Fronteira humana
+## Sessão humana e fronteira restante
 
-Ainda são necessários, sem inferência automática:
-
-1. operador-alvo escolhido por humano e `participantRef` opaco;
-2. consentimento afirmativo e `consentRef` opaco;
-3. referência e horários reais da sessão, desktop/mobile;
-4. sete durações, conclusões, pedidos de ajuda e notas literais sanitizadas;
-5. findings e outcome reais, sem converter assistência em sucesso independente;
-6. decisão, racional, horário e follow-ups registrados pelo PO humano.
+- Criação do projeto de exercício concluída sem orientação.
+- Jornada indisponível antes da próxima skill; pedido literal de ajuda encerrou
+  a tentativa independente.
+- Diagnóstico somente leitura: `400 invalid-artifact-index`, raiz física de
+  artefatos ausente para o projeto recém-criado.
+- Mobile e passos posteriores não executados após o blocker.
+- Ainda é necessária, sem inferência automática, a decisão do PO humano com
+  racional, horário e follow-ups quando aplicável.
 
 ## File List
 
@@ -100,7 +101,7 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InReview`, aguardando sessão humana e decisão PO.
+- Status: `InReview`, aguardando decisão PO.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
 - QG2 preservado: `FAIL 87/100`, confiança `0.99`.
 - QG3 preservado: `FAIL 89/100`, confiança `0.99`.
@@ -109,7 +110,8 @@ Ainda são necessários, sem inferência automática:
 - Implementação: decoder manual emite valores semânticos sem execução; mantém
   comentários visíveis, regex mascaradas e tokens independentes delimitados.
 - Readiness: `READY_FOR_HUMAN_PILOT`.
-- Sessão humana: `NOT_RUN`.
+- Sessão humana: `COMPLETED`; outcome `not-completed`.
 - Decisão PO: `NOT_RUN`.
 - QG4 readiness: `PASS 99/100`, confiança `0.99`, zero findings no HEAD `ca34fb5cbbee81435ce7c3fee33ec76adb1d307c`.
-- Este PASS não equivale a sessão concluída, decisão PO, `Done`, go-live ou release.
+- O PASS de readiness não converte a sessão bloqueada em sucesso e não equivale
+  a decisão PO, `Done`, go-live ou release.

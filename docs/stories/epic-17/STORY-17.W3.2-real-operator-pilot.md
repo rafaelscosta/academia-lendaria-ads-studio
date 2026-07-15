@@ -2,6 +2,9 @@
 status: InReview
 pilot_readiness: READY_FOR_HUMAN_PILOT
 pilot_readiness_gate: PASS
+human_session: COMPLETED
+pilot_outcome: NOT_COMPLETED
+po_decision: NOT_RUN
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -28,8 +31,8 @@ entity_input:
   status_expected: "integrated-e2e-done"
 entity_output:
   entity_type: "OperatorPilotPackage"
-  description: "Pacote validado e sanitizado, pronto para receber consentimento, observação real e decisão humana do PO."
-  status_expected: "ready-for-human-pilot"
+  description: "Sessão consentida e sanitizada concluída como not-completed após blocker; decisão humana do PO pendente."
+  status_expected: "awaiting-human-po-decision"
 artifact_contract:
   schema_version: "operator-pilot-package-v1"
   primary_artifact: "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/operator-pilot/operator-pilot.json"
@@ -112,7 +115,7 @@ desenvolvimento em evidência humana.
 - [x] Implementar validador e testes fail-closed por TDD.
 - [x] Rodar pacote, privacidade, W3.1/W2 e gates completos.
 - [x] Registrar evidência, File List real e handoff `READY_FOR_HUMAN_PILOT`.
-- [ ] Observar sessão humana consentida. **HUMAN-ONLY / não executar nesta wave.**
+- [x] Observar sessão humana consentida; tentativa encerrada sem intervenção após blocker.
 - [ ] Registrar decisão do PO. **HUMAN-ONLY / não executar nesta wave.**
 
 ## File List
@@ -201,8 +204,18 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 ## QA Results
 
 - Preparação automatizável: `READY_FOR_HUMAN_PILOT`.
-- Sessão humana: `NOT_RUN`.
+- Sessão humana: `COMPLETED`; outcome `not-completed`.
 - Decisão PO: `NOT_RUN`.
+
+### Sessão humana consentida - blocker observado
+
+- Participante e consentimento persistidos somente por referências opacas.
+- Tentativa independente em desktop: criação do projeto concluída; Jornada bloqueada antes da execução da próxima skill.
+- Pedido literal registrado: `Parece que temos um problema`.
+- O observador não clicou, orientou ou corrigiu a tentativa; a medição terminou no pedido de ajuda.
+- Resposta autenticada do status: `400 invalid-artifact-index`; a raiz física de artefatos exigida pelo contrato não existia para o projeto recém-criado.
+- Mobile e as etapas restantes não foram executados após o blocker.
+- Resultado canônico: `not-completed`; nunca `PASS`.
 
 ### QG1 - FAIL
 
@@ -332,24 +345,15 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | privacy gate nos JSONs/manifesto | PASS; 3 arquivos, zero findings |
 | privacy gate no diff integral | PASS; zero findings |
 
-### Inputs humanos ainda necessários
+### Input humano ainda necessário
 
-1. Seleção humana de um operador-alvo, representado no pacote somente por
-   `participantRef` opaco.
-2. Resposta afirmativa ao script de consentimento e `consentRef` opaco; nenhum
-   nome, contato, assinatura ou gravação entra no Git.
-3. `sessionRef`, início/fim reais e confirmação de desktop/mobile.
-4. Para cada uma das sete etapas: duração observada, conclusão, pedidos de ajuda
-   literais e nota sanitizada; nenhuma lacuna pode ser estimada.
-5. Findings literais sanitizados, severidade e outcome real, preservando
-   invalidação quando houver assistência.
-6. Após sessão `completed`, decisão humana do PO, racional, timestamp e
+1. Decisão do PO humano (`go`, `conditional-go` ou `no-go`), racional, horário e
    follow-ups obrigatórios para `conditional-go` ou `no-go`.
 
 ### Stop point
 
-Esta wave termina aqui. Não houve recrutamento, contacto, consentimento, sessão,
-observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou deploy.
+A sessão e sua observação sanitizada foram concluídas. Não houve decisão PO,
+fan-in, push, PR, deploy ou correção funcional nesta wave.
 
 ## Change Log
 
@@ -372,3 +376,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
 - 2026-07-15: QG4 independente aprovou o pacote de readiness com `PASS 99/100`,
   confiança `0.99` e zero findings; story permanece `InReview` aguardando os
   gates humanos reais.
+- 2026-07-15: sessão consentida observada sem intervenção; blocker de raiz física
+  ausente encerrou o core flow no passo 2. Outcome `not-completed`; PO pendente.

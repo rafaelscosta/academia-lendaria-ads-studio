@@ -14,7 +14,7 @@ PENDING / NOT_RUN.
 | 17.W2.2 | reload, retry, cancel, restart e conflito |
 | 17.W2.3 | semantic queries, teclado e desktop/mobile |
 | 17.W3.1 | Playwright integrado em build de produção |
-| 17.W3.2 | pacote `READY_FOR_HUMAN_PILOT` com QG4 `PASS 99/100`; sessão e decisão PO `NOT_RUN` |
+| 17.W3.2 | readiness QG4 `PASS 99/100`; sessão consentida `not-completed` por blocker; decisão PO `NOT_RUN` |
 
 ## Gates
 
@@ -31,5 +31,7 @@ PENDING / NOT_RUN.
   consentimento, manifesto e validador.
 - `35/35` testes do pacote, QG4 `PASS 99/100` e regressões W3.1/W2 verdes.
 - Vitest `89` arquivos/`797` testes, typecheck, lint e builds verdes.
-- Sessão humana e decisão PO não foram executadas ou simuladas.
-- O veredito da epic permanece `PENDING / NOT_RUN` até os dois gates humanos.
+- Sessão humana registrada com referências opacas e outcome `not-completed`;
+  a Jornada bloqueou no passo 2 por raiz física de artefatos ausente.
+- Decisão PO não executada nem simulada.
+- O veredito da epic permanece `PENDING / NOT_RUN` até o gate humano do PO.
