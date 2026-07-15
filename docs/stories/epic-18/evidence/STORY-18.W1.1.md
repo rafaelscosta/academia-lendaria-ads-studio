@@ -148,7 +148,7 @@ Diagnóstico:
 | Supabase DB lint estrito | PASS — `public,private`, nível `warning`, `--fail-on error`, exit 0 |
 | Catálogo de skills | PASS — 31 skills, 41 edges, 31 full-parity |
 | CodeRabbit pós-remediação | PASS — revisão concluída sem findings após o cooldown do rate limit |
-| CodeRabbit diff QG2 → QG3 | PASS — sem findings |
+| CodeRabbit diff de evidência QG2 → QG3 | PASS — sem findings |
 
 ## Smoke de interface — demonstração local
 

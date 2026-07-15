@@ -175,7 +175,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - O QG Round 2 fechou os findings de runtime e devolveu três correções de evidência: contabilização física acima de 1.000 linhas, lint de banco com exit code estrito e relato fiel do `EXPLAIN`.
 - No cenário de 1.005 projetos, o legado executa 5.026 consultas lógicas em 5.027 requests físicos; o overview novo mantém seis projeções lógicas, materializadas em 12 requests físicos de duas páginas cada.
 - O `EXPLAIN` sem flags de coerção escolheu um índice no painel semanal e `Seq Scan + Sort` nas outras sete consultas sobre tabelas locais com 0–7 linhas. Os oito índices são compatíveis com os predicados keyset, mas a escolha permanece do planner por custo.
-- A revisão CodeRabbit do diff QG2 → QG3 concluiu sem findings; isso não substitui o verdict independente do `@architect`.
+- A revisão CodeRabbit do diff de evidência QG2 → QG3 concluiu sem findings; isso não substitui o verdict independente do `@architect`.
 
 ### Completion Notes
 
