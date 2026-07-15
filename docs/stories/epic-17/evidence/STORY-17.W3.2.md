@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG3 independente preservado: `FAIL 89/100`, confiança `0.99`. A remediação
-automatizável foi concluída e o pacote retorna ao QG4 como
-`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
+QG4 independente: `PASS 99/100`, confiança `0.99`, zero findings bloqueantes.
+A preparação automatizável está aprovada como `READY_FOR_HUMAN_PILOT`, ainda
+sem qualquer dado humano.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -100,7 +100,7 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InReview` após remediação do QG3.
+- Status: `InReview`, aguardando sessão humana e decisão PO.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
 - QG2 preservado: `FAIL 87/100`, confiança `0.99`.
 - QG3 preservado: `FAIL 89/100`, confiança `0.99`.
@@ -111,4 +111,5 @@ Ainda são necessários, sem inferência automática:
 - Readiness: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG4: handoff solicitado; revisão humana ainda pendente.
+- QG4 readiness: `PASS 99/100`, confiança `0.99`, zero findings no HEAD `ca34fb5cbbee81435ce7c3fee33ec76adb1d307c`.
+- Este PASS não equivale a sessão concluída, decisão PO, `Done`, go-live ou release.

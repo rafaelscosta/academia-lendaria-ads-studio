@@ -1,6 +1,7 @@
 ---
 status: InReview
 pilot_readiness: READY_FOR_HUMAN_PILOT
+pilot_readiness_gate: PASS
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -234,6 +235,16 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Solicitação ao QG4: revisar a matriz semântica e a fronteira humana. Este
   handoff não executa sessão humana nem antecipa decisão do PO.
 
+### QG4 - PASS do pacote de readiness
+
+- Gate independente: `PASS 99/100`, confiança `0.99`, zero findings bloqueantes.
+- HEAD avaliado: `ca34fb5cbbee81435ce7c3fee33ec76adb1d307c`.
+- Adversariais independentes cobriram paths absolutos em docs e ambos `.mjs`,
+  UNC semântico serializado, drive, POSIX, escapes simples/hex/Unicode e escape
+  inválido; regex, URLs, paths relativos e texto comum permaneceram aceitos.
+- Este PASS aprova somente `READY_FOR_HUMAN_PILOT`; sessão humana, decisão PO,
+  `Done`, go-live e release continuam `NOT_RUN`/não autorizados.
+
 ### QG2 - Handoff após remediação
 
 - Registro do finding antes do código: `2938b16`.
@@ -358,3 +369,6 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `InProgress` antes do RED para decodificar strings JavaScript semanticamente.
 - 2026-07-15: remediação concluiu RED `29/35` e GREEN `35/35`; story retornou a
   `InReview` como `READY_FOR_HUMAN_PILOT` para QG4, sem sessão humana ou decisão PO.
+- 2026-07-15: QG4 independente aprovou o pacote de readiness com `PASS 99/100`,
+  confiança `0.99` e zero findings; story permanece `InReview` aguardando os
+  gates humanos reais.
