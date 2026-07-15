@@ -160,6 +160,10 @@ export const playwrightSlideRenderer: SlideRenderer = async (request) => {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({
     headless: true,
+    // `page.setDefaultTimeout()` não cobre o startup do processo. Sem este
+    // limite, uma inicialização Chromium travada podia sobreviver ao orçamento
+    // solicitado pelo caller até o runner externo matar o teste.
+    timeout: request.timeoutMs,
     args: [
       '--disable-gpu',
       '--disable-dev-shm-usage',

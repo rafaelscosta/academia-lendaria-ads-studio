@@ -35,6 +35,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx"
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
+  - "apps/academia-lendaria-ads-studio/server/carousel-production/renderer.ts"
+  - "apps/academia-lendaria-ads-studio/server/carousel-production/renderer.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
@@ -51,6 +53,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx"
   - "apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts"
+  - "apps/academia-lendaria-ads-studio/server/carousel-production/renderer.ts"
+  - "apps/academia-lendaria-ads-studio/server/carousel-production/renderer.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
@@ -97,6 +101,8 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts` — MODIFY
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx` — MODIFY
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx` — MODIFY
+- `apps/academia-lendaria-ads-studio/server/carousel-production/renderer.ts` — MODIFY
+- `apps/academia-lendaria-ads-studio/server/carousel-production/renderer.test.ts` — MODIFY
 - `apps/academia-lendaria-ads-studio/package.json` — MODIFY
 - `apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts` — ADD
 - `apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts` — ADD
@@ -114,6 +120,7 @@ affected_paths:
 - Instrumente a fixture escalável com contagem de requests/queries, bytes serializados e latência. Registre somente números e identificadores sintéticos no arquivo de evidência da story.
 - O escopo documental é exclusivo desta story e de sua evidência. Atualização consolidada do estado do epic pertence ao fan-in da wave.
 - `deploy_type: none`: não há publicação externa. Ainda assim, valide obrigatoriamente no app local com smoke de lista, overview e detalhe.
+- Expansão QG Round 1 para `renderer.ts`/teste é estritamente corretiva: o smoke Chromium real revelou que `chromium.launch()` não herdava o orçamento do caller; nenhuma semântica de renderização foi alterada.
 
 ## Executor Assignment
 
