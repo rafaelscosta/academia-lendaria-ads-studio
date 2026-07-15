@@ -177,8 +177,12 @@
         {
           "story_id": "17.W3.2",
           "title": "Piloto com operador real sem assistência",
-          "status": "Ready",
+          "status": "InReview",
           "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_RUN",
+          "po_decision": "NOT_RUN",
           "task_mode": "VALIDAR",
           "executor": "@qa",
           "quality_gate": "@po",

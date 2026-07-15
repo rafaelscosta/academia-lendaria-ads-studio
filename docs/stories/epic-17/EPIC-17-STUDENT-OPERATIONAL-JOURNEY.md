@@ -3,9 +3,10 @@
 ## Status
 
 Em progresso na W3. W1 e W2 estão concluídas; `17.W3.1` está `Done` após QG2
-`PASS 97/100`, confiança `0.99`. `17.W3.2` está `Ready` para preparar o pacote
-e executar as provas automáticas, mas o veredito depende de sessão genuína com
-operador-alvo e decisão humana do PO. Push, PR e release permanecem bloqueados.
+`PASS 97/100`, confiança `0.99`. O pacote de `17.W3.2` passou no QG4 de
+readiness com `99/100` e está `READY_FOR_HUMAN_PILOT`; a story permanece
+`InReview` porque a sessão genuína com operador-alvo e a decisão humana do PO
+estão `NOT_RUN`. Push, PR e release permanecem bloqueados.
 
 ## Objetivo
 
