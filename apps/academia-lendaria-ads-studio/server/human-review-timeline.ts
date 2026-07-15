@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { EVIDENCE_PRIVACY_POLICY_VERSION, redactEvidence } from './evidence-privacy.js'
 import { PUBLIC_PROJECT_JOURNEY_CONTRACT } from './project-status/status.js'
+import { compareStrictRfc3339, parseStrictRfc3339 } from './timeline-rfc3339.js'
 
 export const HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION = 'human-review-timeline-v1' as const
 const SOURCE_COLUMNS = 'id, workspace_id, project_id, skill_run_id, decision, proposal_revision, state, outcome, updated_at'
@@ -64,11 +65,11 @@ export interface HumanReviewTimelineSnapshot {
 }
 
 export interface HumanReviewTimelineService {
-  read(input: { workspaceId: string; projectId: string }): Promise<HumanReviewTimelineSnapshot>
+  read(input: { workspaceId: string; projectId: string; selectedRunId?: string }): Promise<HumanReviewTimelineSnapshot>
 }
 
 export class HumanReviewTimelineError extends Error {
-  readonly code: 'invalid-input' | 'invalid-source' | 'tenant-mismatch' | 'store-failed'
+  readonly code: 'invalid-input' | 'invalid-source' | 'tenant-mismatch' | 'store-failed' | 'run-not-found'
 
   constructor(code: HumanReviewTimelineError['code'], message: string) {
     super(message)
@@ -82,7 +83,6 @@ const SOURCE_STATES = new Set<HumanReviewSourceState>([
 ])
 const SOURCE_DECISIONS = new Set(['approve', 'reject'])
 const SOURCE_OUTCOMES = new Set(['written', 'unchanged', 'conflict', 'rejected'])
-const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 const APPROVAL_OUTCOMES = new Set(['written', 'unchanged', 'conflict'])
 
 function assertIdentity(value: string, field: string): void {
@@ -95,11 +95,11 @@ function assertIdentity(value: string, field: string): void {
   }
 }
 
-function normalizeTimestamp(value: string): string {
-  if (!RFC3339.test(value) || !Number.isFinite(Date.parse(value))) {
+function validateTimestamp(value: string): string {
+  if (!parseStrictRfc3339(value)) {
     throw new HumanReviewTimelineError('invalid-source', 'Timestamp inválido no contrato da timeline.')
   }
-  return new Date(value).toISOString()
+  return value
 }
 
 function typeFor(record: HumanReviewSourceRecord): HumanReviewEventType | null {
@@ -139,7 +139,7 @@ function projectRecord(record: HumanReviewSourceRecord, input: { workspaceId: st
   }
   const type = typeFor(record)
   if (!type) return null
-  const timestamp = normalizeTimestamp(record.updatedAt)
+  const timestamp = validateTimestamp(record.updatedAt)
   const eventId = `approval:${record.id}:${record.state}:${record.proposalRevision}`
   const system = type === 'review.failed'
   const event: HumanReviewTimelineEvent = {
@@ -176,6 +176,7 @@ export function createHumanReviewTimelineService(input: { store: HumanReviewTime
     async read(identity) {
       assertIdentity(identity.workspaceId, 'workspaceId')
       assertIdentity(identity.projectId, 'projectId')
+      if (identity.selectedRunId !== undefined) assertIdentity(identity.selectedRunId, 'selectedRunId')
       let records: HumanReviewSourceRecord[]
       try {
         records = await input.store.listByProject(identity)
@@ -196,8 +197,14 @@ export function createHumanReviewTimelineService(input: { store: HumanReviewTime
         }
         byId.set(event.eventId, event)
       }
-      const events = [...byId.values()].sort((left, right) =>
-        Date.parse(left.timestamp) - Date.parse(right.timestamp) || left.eventId.localeCompare(right.eventId))
+      const events = [...byId.values()].sort((left, right) => {
+        const leftInstant = parseStrictRfc3339(left.timestamp)!
+        const rightInstant = parseStrictRfc3339(right.timestamp)!
+        return compareStrictRfc3339(leftInstant, rightInstant) || left.eventId.localeCompare(right.eventId)
+      })
+      if (identity.selectedRunId && !events.some((event) => event.skillRunId === identity.selectedRunId)) {
+        throw new HumanReviewTimelineError('run-not-found', 'A execução selecionada não pertence à timeline visível do projeto.')
+      }
       return {
         schemaVersion: HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION,
         readOnly: true,

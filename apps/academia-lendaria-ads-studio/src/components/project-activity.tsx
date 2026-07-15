@@ -15,9 +15,11 @@ const LABELS = {
 export function ProjectActivity({
   projectId,
   journeySnapshot,
+  selectedRunId,
 }: {
   projectId: string
   journeySnapshot: ProjectStatusView
+  selectedRunId?: string
 }) {
   const [snapshot, setSnapshot] = useState<HumanReviewTimelineSnapshot | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
@@ -26,7 +28,7 @@ export function ProjectActivity({
     const controller = new AbortController()
     setSnapshot(null)
     setState('loading')
-    fetchHumanReviewTimeline(projectId, controller.signal)
+    fetchHumanReviewTimeline(projectId, selectedRunId, controller.signal)
       .then((next) => {
         if (next.journeyRef.schemaVersion !== journeySnapshot.schemaVersion
           || next.journeyRef.publicRelease !== journeySnapshot.contractRefs.publicRelease
@@ -42,7 +44,7 @@ export function ProjectActivity({
         setState('unavailable')
       })
     return () => controller.abort()
-  }, [projectId, journeySnapshot.schemaVersion, journeySnapshot.contractRefs.publicRelease])
+  }, [projectId, selectedRunId, journeySnapshot.schemaVersion, journeySnapshot.contractRefs.publicRelease])
 
   if (state === 'loading') {
     return <section className="cms-section" role="status" aria-label="Carregando histórico de revisão"><p>Carregando histórico de revisão…</p></section>
@@ -50,14 +52,28 @@ export function ProjectActivity({
   if (state === 'unavailable' || !snapshot) {
     return <section className="cms-section" role="status" aria-label="Histórico indisponível"><p>Histórico indisponível. Nenhum evento local foi usado como fallback.</p></section>
   }
+  const selectedEvent = selectedRunId
+    ? snapshot.events.find((event) => event.skillRunId === selectedRunId)
+    : undefined
   return (
     <section className="cms-section cms-project-activity" aria-labelledby="project-activity-title">
       <span className="cms-kicker">Revisão humana</span>
       <h2 id="project-activity-title">Histórico de decisões</h2>
+      {selectedEvent ? (
+        <div role="status" aria-label="Revisão selecionada" className="cms-project-activity__selection">
+          <strong>Revisão selecionada</strong>
+          <span>{LABELS[selectedEvent.type]} · Revisão {selectedEvent.proposalRevision}</span>
+          <span>Execução {selectedEvent.skillRunId}</span>
+        </div>
+      ) : null}
       {snapshot.events.length === 0 ? <p>Nenhuma decisão humana registrada.</p> : (
         <ol className="cms-project-activity__list">
           {snapshot.events.map((event) => (
-            <li key={event.eventId} data-state={event.state}>
+            <li
+              key={event.eventId}
+              data-state={event.state}
+              aria-current={event.skillRunId === selectedRunId ? 'true' : undefined}
+            >
               <div>
                 <strong>{LABELS[event.type]}</strong>
                 <span>Revisão {event.proposalRevision}</span>

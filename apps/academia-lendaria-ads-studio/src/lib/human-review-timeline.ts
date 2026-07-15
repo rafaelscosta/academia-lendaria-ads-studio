@@ -1,5 +1,6 @@
 export const HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION = 'human-review-timeline-v1' as const
 export const HUMAN_REVIEW_JOURNEY_RELEASE = 'cohort-de-marketing@ff1e014' as const
+import { compareStrictRfc3339, parseStrictRfc3339 } from '../../server/timeline-rfc3339'
 
 export type HumanReviewEventType =
   | 'review.approved'
@@ -34,7 +35,6 @@ const EVENT_TYPES = new Set<HumanReviewEventType>([
   'review.approved', 'review.rejected', 'review.failed',
 ])
 const STATES = new Set(['done', 'rejected', 'failed'])
-const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -63,7 +63,7 @@ function parseEvent(value: unknown, expectedProjectId: string): HumanReviewTimel
     || !exactKeys(value.actor, ['kind', 'ref'])
     || !['human', 'system'].includes(String(value.actor.kind))
     || !['local-review-boundary', 'approval-saga'].includes(String(value.actor.ref))
-    || typeof value.timestamp !== 'string' || !RFC3339.test(value.timestamp) || !Number.isFinite(Date.parse(value.timestamp))
+    || typeof value.timestamp !== 'string' || !parseStrictRfc3339(value.timestamp)
     || !nonEmpty(value.projectId) || value.projectId !== expectedProjectId || !nonEmpty(value.skillRunId)
     || !Number.isSafeInteger(value.proposalRevision) || Number(value.proposalRevision) < 1
     || !exactKeys(value.reference, ['kind', 'id', 'href'])
@@ -86,7 +86,11 @@ function parseEvent(value: unknown, expectedProjectId: string): HumanReviewTimel
   return value as unknown as HumanReviewTimelineEvent
 }
 
-export function parseHumanReviewTimeline(value: unknown, expectedProjectId: string): HumanReviewTimelineSnapshot {
+export function parseHumanReviewTimeline(
+  value: unknown,
+  expectedProjectId: string,
+  selectedRunId?: string,
+): HumanReviewTimelineSnapshot {
   if (!exactKeys(value, ['schemaVersion', 'readOnly', 'journeyRef', 'events'])
     || value.schemaVersion !== HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION
     || value.readOnly !== true
@@ -102,10 +106,20 @@ export function parseHumanReviewTimeline(value: unknown, expectedProjectId: stri
   const parsed = events as HumanReviewTimelineEvent[]
   if (new Set(parsed.map((event) => event.eventId)).size !== parsed.length
     || parsed.some((event, index) => index > 0 && (
-      Date.parse(parsed[index - 1]!.timestamp) > Date.parse(event.timestamp)
-      || (Date.parse(parsed[index - 1]!.timestamp) === Date.parse(event.timestamp)
+      compareStrictRfc3339(
+        parseStrictRfc3339(parsed[index - 1]!.timestamp)!,
+        parseStrictRfc3339(event.timestamp)!,
+      ) > 0
+      || (compareStrictRfc3339(
+        parseStrictRfc3339(parsed[index - 1]!.timestamp)!,
+        parseStrictRfc3339(event.timestamp)!,
+      ) === 0
         && parsed[index - 1]!.eventId.localeCompare(event.eventId) > 0)
     ))) throw new Error('Contrato da timeline de revisão não é determinístico.')
+  if (selectedRunId !== undefined && (!nonEmpty(selectedRunId)
+    || !parsed.some((event) => event.skillRunId === selectedRunId))) {
+    throw new Error('A execução selecionada não pertence à timeline visível do projeto.')
+  }
   return { ...value, events: parsed } as HumanReviewTimelineSnapshot
 }
 
@@ -113,12 +127,17 @@ function baseUrl(): string {
   return import.meta.env.VITE_BFF_URL?.replace(/\/$/, '') ?? ''
 }
 
-export async function fetchHumanReviewTimeline(projectId: string, signal?: AbortSignal): Promise<HumanReviewTimelineSnapshot> {
-  const response = await fetch(`${baseUrl()}/api/local/projects/${encodeURIComponent(projectId)}/review-timeline`, {
+export async function fetchHumanReviewTimeline(
+  projectId: string,
+  selectedRunId?: string,
+  signal?: AbortSignal,
+): Promise<HumanReviewTimelineSnapshot> {
+  const selection = selectedRunId ? `?run=${encodeURIComponent(selectedRunId)}` : ''
+  const response = await fetch(`${baseUrl()}/api/local/projects/${encodeURIComponent(projectId)}/review-timeline${selection}`, {
     method: 'GET',
     cache: 'no-store',
     signal,
   })
   if (!response.ok) throw new Error(`Histórico de revisão indisponível (${response.status}).`)
-  return parseHumanReviewTimeline(await response.json(), projectId)
+  return parseHumanReviewTimeline(await response.json(), projectId, selectedRunId)
 }

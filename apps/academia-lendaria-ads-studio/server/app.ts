@@ -794,17 +794,28 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     if (!guardHumanReviewTimelineRequest(req, reply)) return reply
     const parsed = z.object({ projectId: z.string().min(1).max(200) }).strict().safeParse(req.params)
     if (!parsed.success) return reply.status(400).send({ code: 'INVALID_HUMAN_REVIEW_TIMELINE_INPUT', issues: parsed.error.issues })
+    const query = z.object({
+      run: z.string().min(1).max(200).refine((value) => ![...value].some((character) => {
+        const code = character.charCodeAt(0)
+        return code <= 31 || code === 127
+      })).optional(),
+    }).strict().safeParse(req.query)
+    if (!query.success) return reply.status(400).send({ code: 'INVALID_HUMAN_REVIEW_TIMELINE_INPUT', issues: query.error.issues })
     reply.header('cache-control', 'private, no-store')
     try {
       const workspaceId = await deriveProjectWorkspaceId(parsed.data.projectId)
       if (!workspaceId) {
         return reply.status(404).send({ code: 'HUMAN_REVIEW_PROJECT_NOT_FOUND', message: 'Projeto não encontrado para a timeline.' })
       }
-      return reply.status(200).send(await humanReviewTimelineService!.read({ workspaceId, projectId: parsed.data.projectId }))
+      return reply.status(200).send(await humanReviewTimelineService!.read({
+        workspaceId,
+        projectId: parsed.data.projectId,
+        ...(query.data.run ? { selectedRunId: query.data.run } : {}),
+      }))
     } catch (error) {
       if (error instanceof HumanReviewTimelineError) {
         req.log.warn({ code: error.code }, 'human review timeline rejected')
-        return reply.status(error.code === 'tenant-mismatch' ? 403 : 422)
+        return reply.status(error.code === 'tenant-mismatch' ? 403 : error.code === 'run-not-found' ? 404 : 422)
           .send({ code: error.code, message: 'O histórico de revisão não pôde ser validado.' })
       }
       req.log.error(error, 'human review timeline read failed')

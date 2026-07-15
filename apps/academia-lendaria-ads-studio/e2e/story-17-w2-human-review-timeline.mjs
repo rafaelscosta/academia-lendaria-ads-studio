@@ -52,6 +52,12 @@ async function proveViewport(browser, scenario) {
   assert.equal(await mixedPage.getByRole('link', { name: 'Abrir revisão' }).count(), 4);
   assert.equal(await mixedPage.getByRole('status', { name: 'Jornada indisponível' }).count(), 0);
   assert.ok(await mixedPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  await mixedPage.getByRole('link', { name: 'Abrir revisão' }).first().click();
+  await mixedPage.waitForURL(/\?run=run-1$/);
+  const selectedReview = mixedPage.getByRole('status', { name: 'Revisão selecionada' });
+  await selectedReview.waitFor();
+  assert.match(await selectedReview.innerText(), /Aprovada.*Revisão 1.*Execução run-1/s);
+  assert.equal(await mixedPage.locator('li[aria-current="true"]').count(), 1);
 
   const emptyPage = await context.newPage();
   await authenticate(emptyPage);
@@ -64,12 +70,18 @@ async function proveViewport(browser, scenario) {
   await errorPage.goto(`${journeyUrl}?timeline=error`);
   await errorPage.getByRole('heading', { name: 'Mapa do trabalho' }).waitFor();
   await errorPage.getByText('Histórico indisponível. Nenhum evento local foi usado como fallback.').waitFor();
+
+  const foreignPage = await context.newPage();
+  await authenticate(foreignPage);
+  await foreignPage.goto(`${journeyUrl}?run=foreign-run`);
+  await foreignPage.getByRole('heading', { name: 'Mapa do trabalho' }).waitFor();
+  await foreignPage.getByText('Histórico indisponível. Nenhum evento local foi usado como fallback.').waitFor();
   assert.deepEqual(runtimeErrors, []);
   await context.close();
 
   return {
     scenario: scenario.name,
-    assertions: ['completed-journey-map', 'loading', 'empty', 'mixed-state', 'fail-closed-error', 'authorized-links', 'no-horizontal-overflow'],
+    assertions: ['completed-journey-map', 'loading', 'empty', 'mixed-state', 'fail-closed-error', 'authorized-link-click', 'selected-review-context', 'foreign-run-fail-closed', 'no-horizontal-overflow'],
     runtimeErrors,
   };
 }

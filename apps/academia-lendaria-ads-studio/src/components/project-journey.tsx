@@ -136,7 +136,7 @@ function SkillNode({
   );
 }
 
-export function ProjectJourney({ projectId }: { projectId: string }) {
+export function ProjectJourney({ projectId, selectedRunId }: { projectId: string; selectedRunId?: string }) {
   const revisions = useProjectStore((state) => state.briefRevisions);
   const brief = activeBriefFor(projectId, revisions);
   const allArtifacts = useProjectStore((state) => state.artifacts);
@@ -824,7 +824,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
 
       <TrafficSimulationBanner />
 
-      <ProjectActivity projectId={projectId} journeySnapshot={journeySnapshot} />
+      <ProjectActivity projectId={projectId} journeySnapshot={journeySnapshot} selectedRunId={selectedRunId} />
 
       <div className="cms-journey-toolbar">
         <label className="cms-search-control">
