@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W2.3"
 title: "Composition root modular e observável"
 epic: 18
@@ -80,11 +80,11 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Mapear o composition graph atual e confirmar que nenhum PR aberto cobre a story.
-- [ ] Congelar contract tests de rotas/guards e testes de lifecycle antes do refactor.
-- [ ] Extrair composition e observability dentro da File List aprovada, sem mudança de API.
-- [ ] Executar testes unitários, contract tests e smokes de startup/shutdown/recovery.
-- [ ] Registrar comparação sanitizada, File List real e handoff ao quality gate.
+- [x] Mapear o composition graph atual e confirmar que nenhum PR aberto cobre a story.
+- [x] Congelar contract tests de rotas/guards e testes de lifecycle antes do refactor.
+- [x] Extrair composition e observability dentro da File List aprovada, sem mudança de API.
+- [x] Executar testes unitários, contract tests e smokes de startup/shutdown/recovery.
+- [x] Registrar comparação sanitizada, File List real e handoff ao quality gate.
 
 ## File List proposta
 
@@ -136,7 +136,31 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+### Preflight
+
+- Base verificada: `a3df2ff3d6f1356009b91a787c17b43368b96f28`.
+- PR #6 inspecionada; sem cobertura para esta story.
+- Baseline focal: 74 testes aprovados antes do primeiro corte.
+
+### Implementação
+
+- RED: `88dd7a3`.
+- GREEN/refactor: `c42bd4f`.
+- `app.ts` virou facade estável; adapters concretos ficaram atrás da composition root.
+- Lifecycle por instância ganhou reserva atômica, FIFO, degradação após falha e shutdown idempotente.
+- Correlation IDs opacos e catálogo de métricas usam labels de cardinalidade limitada.
+- Toda telemetria nova reutiliza o redactor central de `18.W2.2`; não existe sanitizador paralelo.
+
+### Validação
+
+- Suíte completa: 740 passed, 5 skipped; 85 arquivos passed, 2 skipped.
+- Typecheck, lint, build server e build client: PASS.
+- Evidência detalhada: `docs/stories/epic-18/evidence/STORY-18.W2.3.md`.
+
+### Completion notes
+
+- Story entregue em `InReview` para QG independente de `@architect`.
+- Nenhum push, merge, deploy, alteração de epic-state ou marcação `Done` realizada.
 
 ## QA Results
 
@@ -145,3 +169,4 @@ Preencher pelo quality gate independente.
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-18 W2; executor/QG, dependências e composition scope corrigidos.
+- 2026-07-15: composition root, lifecycle explícito, observabilidade correlacionada e evidência entregues para QG.
