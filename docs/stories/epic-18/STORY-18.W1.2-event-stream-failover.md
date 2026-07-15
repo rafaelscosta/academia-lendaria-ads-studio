@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W1.2"
 title: "Event stream primário com polling de fallback"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: verifying
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -63,18 +63,17 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Medir baseline e confirmar cobertura de PR.
-- [ ] Congelar configuração, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Comparar antes/depois e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [x] Medir baseline e confirmar cobertura de PR.
+- [x] Congelar configuração, fixtures e testes.
+- [x] Implementar dentro da File List aprovada.
+- [x] Comparar antes/depois e registrar evidência sanitizada.
+- [x] Atualizar checkboxes e File List real; epic state reservado ao fan-in da wave.
 
-## File List proposta
+## File List
 
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/events.ts`
-- `apps/academia-lendaria-ads-studio/server/lib/job-stream/events.ts`
 - `apps/academia-lendaria-ads-studio/server/app.ts`
 - `docs/stories/epic-18/STORY-18.W1.2-event-stream-failover.md`
 - `docs/stories/epic-18/evidence/STORY-18.W1.2.md`
@@ -108,8 +107,26 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Failover depender de dois loops concorrentes permanentes.
 - Mudança reintroduzir endpoint legado removido pelo Plan 005.
 
+## Dev Agent Record
+
+- Baseline: `4b9192c3fc5ab5bb447044ce21b7f85b72abaf9e`.
+- Testes congelados: `c0556e1`.
+- Implementação: `703c6df`.
+- Correção de lint/narrowing: `79b62fe`.
+- Testes finais: 598 passaram, 5 ignorados; 76 arquivos passaram, 2 ignorados.
+- Gates: catálogo, typecheck, lint, build servidor, build frontend e smoke
+  Playwright passaram.
+- Evidência sanitizada: `docs/stories/epic-18/evidence/STORY-18.W1.2.md`.
+- Restrições preservadas: nenhum endpoint legado, push, PR, merge ou deploy.
+
+## QA Handoff
+
+Status: pendente de quality gate independente por `@qa`. A story permanece em
+`InReview` e o estado consolidado da epic não foi alterado nesta worktree.
+
 ## Change Log
 
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
+| 2026-07-14 | @dev | Testes congelados, SSE primário e failover determinístico implementados; gates locais aprovados e handoff para QA. |
