@@ -129,6 +129,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Regressões do QG Round 1 congeladas: `5f1b15b` (10 falhas esperadas).
 - Hardening de fencing, paginação, rollout, rollback e benchmark: `7363e49`.
 - Reconciliação da janela entre backfill e trigger de captura: `0c9a6c8`.
+- Prova pgTAP de revogação para `PUBLIC`, `anon` e `authenticated`: `b395146`.
 - Journal: tabela backend-only, sequência monotônica alocada por RPC atômica,
   fenced por owner, tentativa, status e lease vivo. Step vigente é derivado pelo
   último evento da tentativa.
