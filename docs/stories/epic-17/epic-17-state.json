@@ -3,7 +3,7 @@
   "epic_id": "17",
   "namespace": "APP",
   "title": "Jornada operacional completa do aluno",
-  "status": "Ready",
+  "status": "in_progress",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
@@ -18,7 +18,7 @@
     {
       "wave_id": "W1",
       "name": "Contrato e orientação",
-      "status": "ready",
+      "status": "in_progress",
       "parallel_groups": [
         [
           "17.W1.1"
@@ -31,7 +31,7 @@
         {
           "story_id": "17.W1.1",
           "title": "Intake e retomada com ProjectBrief v1",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
