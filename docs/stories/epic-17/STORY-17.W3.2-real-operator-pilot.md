@@ -1,6 +1,6 @@
 ---
-status: InProgress
-pilot_readiness: REMEDIATING_QG2
+status: InReview
+pilot_readiness: READY_FOR_HUMAN_PILOT
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: building
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -236,13 +236,30 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Finding bloqueante: o scrubber de regex literals aplicado a arquivos `.mjs`
   pode remover também conteúdo literal com paths POSIX e permitir bypass do
   privacy gate nos próprios arquivos executáveis escaneados.
-- Risco: strings contendo `/etc/...` ou `/tmp/...` no validador ou em seus
-  testes podem desaparecer antes da inspeção e ainda receber readiness verde.
+- Risco: strings contendo paths sob raízes POSIX de sistema ou temporárias no
+  validador ou em seus testes podem desaparecer antes da inspeção e ainda
+  receber readiness verde.
 - Remediação autorizada: congelar REDs nos dois `.mjs` escaneados e substituir
   o scrubber amplo por análise lexical consciente de strings, comentários e
   regex literals, preservando regex legítima, URLs e paths relativos.
 - Estado durante a remediação: `InProgress`; sessão humana e PO continuam
   `NOT_RUN`.
+
+### QG3 - Handoff após remediação
+
+- Registro do finding antes do código: `c15f5af`.
+- RED: `be76515`; `26/28`, com exatamente dois bypasses reproduzidos, um em
+  cada arquivo `.mjs` escaneado.
+- GREEN: `0c83a5e`; `28/28`, com ambos os conteúdos literais rejeitados.
+- O privacy gate agora faz análise lexical: inspeciona strings e comentários,
+  mascara somente regex literals reconhecidos pelo contexto sintático e não
+  exclui nenhum `.mjs` do scan.
+- Controles preservados nos dois arquivos: regex legítima, URL válida e path
+  relativo continuam aceitos sem falso positivo.
+- Validador canônico: `READY_FOR_HUMAN_PILOT`, zero findings de privacidade,
+  `humanSessionRun=false` e `poDecisionRun=false`.
+- Solicitação ao QG3: revisar a matriz adversarial e a fronteira humana. Este
+  handoff não executa sessão humana nem antecipa decisão do PO.
 
 ### TDD e pacote
 
@@ -261,7 +278,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Gate | Resultado |
 |---|---|
 | validador do pacote | `READY_FOR_HUMAN_PILOT` |
-| testes do validador | PASS; 24/24 |
+| testes do validador | PASS; 28/28 |
 | `npm run test:e2e` | PASS; legado + W3.1 desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -304,3 +321,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `InReview` como `READY_FOR_HUMAN_PILOT` para QG2, sem sessão humana ou decisão PO.
 - 2026-07-15: QG2 registrou `FAIL 87/100`, confiança `0.99`; story retornou a
   `InProgress` antes do RED para eliminar bypass lexical nos arquivos `.mjs`.
+- 2026-07-15: remediação concluiu RED `26/28` e GREEN `28/28`; story retornou a
+  `InReview` como `READY_FOR_HUMAN_PILOT` para QG3, sem sessão humana ou decisão PO.

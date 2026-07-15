@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG2 independente: `FAIL 87/100`, confiança `0.99`; remediação automatizável em
-andamento. O QG1 permanece documentado, e o pacote não retorna ao handoff até
-eliminar o bypass lexical de paths POSIX nos dois arquivos `.mjs` escaneados.
+QG2 independente preservado: `FAIL 87/100`, confiança `0.99`. A remediação
+automatizável foi concluída e o pacote retorna ao QG3 como
+`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -37,6 +37,9 @@ humanos continuam `pending` e fail-closed.
 | QG1 registrado | `2938b16` | `FAIL 85/100`, confiança `0.99`, antes do código. |
 | RED paths genéricos | `5646a07` | 20/24; quatro falhas esperadas: POSIX `/etc`, POSIX `/tmp`, drive e UNC. |
 | GREEN paths genéricos | `cb2a054` | 24/24; quatro absolutos rejeitados e quatro controles aceitos. |
+| QG2 registrado | `c15f5af` | `FAIL 87/100`, confiança `0.99`, antes do código. |
+| RED lexer `.mjs` | `be76515` | 26/28; um bypass literal reproduzido em cada `.mjs`. |
+| GREEN lexer `.mjs` | `0c83a5e` | 28/28; dois bypasses rejeitados e controles preservados. |
 
 Os REDs rejeitam participante, consentimento, sessão, tempos, achados ou outcome
 em `pending`; `completed` incompleto; decisão PO antecipada; email, telefone,
@@ -52,7 +55,7 @@ permanecem aceitos para evitar falsos positivos.
 | Comando/prova | Resultado |
 |---|---|
 | `node validate-operator-pilot.mjs` | `READY_FOR_HUMAN_PILOT`; sessão false, PO false |
-| `node --test validate-operator-pilot.test.mjs` | PASS; 24/24 |
+| `node --test validate-operator-pilot.test.mjs` | PASS; 28/28 |
 | `npm run test:e2e` | PASS; legado e W3.1 integrado desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -94,14 +97,14 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InProgress` após QG2.
+- Status: `InReview` após remediação do QG2.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
-- QG2: `FAIL 87/100`, confiança `0.99`.
-- Finding: scrubber amplo de regex literals pode apagar também strings com
-  `/etc/...` ou `/tmp/...` antes do privacy scan dos próprios `.mjs`.
-- Remediação: RED literal em cada `.mjs`, seguido por lexer consciente de
-  strings, comentários e regex literals e repetição dos gates proporcionais.
-- Readiness durante a remediação: `REMEDIATING_QG2`.
+- QG2 preservado: `FAIL 87/100`, confiança `0.99`.
+- Matriz de remediação: RED `26/28`; GREEN `28/28`; um conteúdo POSIX literal
+  rejeitado em cada `.mjs`, com regex, URLs e paths relativos preservados.
+- Implementação: análise lexical inspeciona strings e comentários e mascara
+  somente regex literals; nenhum arquivo foi retirado do privacy scan.
+- Readiness: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG3: pendente da matriz verde e novo handoff.
+- QG3: handoff solicitado; revisão humana ainda pendente.
