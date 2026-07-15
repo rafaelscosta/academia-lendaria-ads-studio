@@ -29,6 +29,20 @@ describe('runtime lifecycle', () => {
     expect(lifecycle.snapshot().state).toBe('stopped')
   })
 
+  it('reserves admission across asynchronous persistence without oversubscription', async () => {
+    const lifecycle = createRuntimeLifecycle({ maxConcurrency: 1, run: async () => undefined })
+    const first = lifecycle.tryReserve()
+
+    expect(first).not.toBeNull()
+    expect(lifecycle.tryReserve()).toBeNull()
+    first!.commit('persisted-job')
+    await lifecycle.whenIdle()
+
+    const next = lifecycle.tryReserve()
+    expect(next).not.toBeNull()
+    next!.release()
+  })
+
   it('releases capacity after a partial failure and remains recoverable', async () => {
     const seen: string[] = []
     const lifecycle = createRuntimeLifecycle({

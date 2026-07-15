@@ -7,6 +7,24 @@
   "required": ["schemaVersion", "retention"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thresholds"],
+      "properties": {
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["querySlowMs", "streamWarningConnections", "journalSlowMs", "recoveryWarningRuns"],
+          "properties": {
+            "querySlowMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
+            "streamWarningConnections": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "journalSlowMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
+            "recoveryWarningRuns": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+          }
+        }
+      }
+    },
     "redaction": {
       "$ref": "#/$defs/redactionPolicy",
       "default": {
