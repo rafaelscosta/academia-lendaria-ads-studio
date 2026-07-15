@@ -37,6 +37,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/local-skill-runner.ts"
   - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/artifact-materializer.ts"
@@ -54,6 +55,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/server/local-skill-runner.ts"
   - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/artifact-materializer.ts"
@@ -99,6 +101,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts`
 - `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/server/artifact-materializer.ts`
@@ -164,6 +167,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts`
 - `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/server/artifact-materializer.ts`
