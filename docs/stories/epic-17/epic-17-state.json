@@ -108,7 +108,7 @@
         {
           "story_id": "17.W2.2",
           "title": "Recovery da jornada operacional",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
