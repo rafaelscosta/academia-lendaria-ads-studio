@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W1.1"
 title: "Hidratação por projeções e consultas agregadas"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: done
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -211,9 +211,12 @@ O `@architect` bloqueou a story por seis findings: paginação completa acima de
 
 O `@architect` confirmou os findings de runtime como fechados e devolveu três findings de evidência/gate: requests físicos acima de 1.000 não contabilizados, `lint:db` sem exit code estrito e afirmação universal indevida sobre `Index Only Scan`.
 
-### Round 3 — aguardando `@architect`
+### Round 3 — PASS (score 9,7/10)
 
-Os três findings de evidência/gate foram remediados. A story permanece `InReview`; nenhum PASS de Round 3 foi autoatribuído pelo executor.
+O `@architect` fechou os três findings do Round 2 e aprovou AC1-AC5. O
+benchmark padrão e 1.005, o lint de banco estrito, o relato de `EXPLAIN`, 53/53
+testes focados, 607 testes da suíte e 77/77 pgTAP passaram. Não restou finding
+bloqueante; a story foi encerrada como `Done`.
 
 ## Change Log
 
@@ -226,3 +229,4 @@ Os três findings de evidência/gate foram remediados. A story permanece `InRevi
 | 2026-07-15 | @dev | Remediou os seis findings, manteve `InReview` e devolveu o pacote ao QG Round 2 independente. |
 | 2026-07-15 | @architect | QG Round 2 FAIL 8,6 — runtime fechado; três correções de evidência/gate devolvidas. |
 | 2026-07-15 | @dev | Corrigiu contagem física, lint estrito e relato do planner; devolveu ao QG Round 3. |
+| 2026-07-15 | @architect | QG Round 3 PASS 9,7/10 — AC1-AC5 aprovados, zero findings bloqueantes e story encerrada como Done. |
