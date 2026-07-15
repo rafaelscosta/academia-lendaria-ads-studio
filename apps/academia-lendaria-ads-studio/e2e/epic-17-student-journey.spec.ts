@@ -122,6 +122,53 @@ function createSyntheticRuntime() {
     const url = new URL(request.url ?? '/', runtimeOrigin);
     requests.push({ method, path: url.pathname });
     if (method === 'OPTIONS') return json(response, 204, {});
+    if (method === 'POST' && url.pathname === '/api/local/artifact-approvals/plan') {
+      const input = await readBody(request);
+      const artifacts = Array.isArray(input.artifacts) ? input.artifacts as Array<Record<string, unknown>> : [];
+      const proposalHash = createHash('sha256').update(JSON.stringify(artifacts)).digest('hex');
+      return json(response, 200, {
+        skillRunId: input.skillRunId,
+        projectSlug: 'jornada-sintetica-w3',
+        proposalHash,
+        proposalRevision: 1,
+        fresh: true,
+        files: artifacts.map((artifact) => ({
+          path: artifact.path,
+          artifactType: artifact.artifactType,
+          format: artifact.format,
+          changeType: 'create',
+          hashBefore: null,
+          hashAfter: createHash('sha256').update(String(artifact.content ?? '')).digest('hex'),
+          addedLines: String(artifact.content ?? '').split('\n').length,
+          removedLines: 0,
+          preview: [String(artifact.content ?? '')],
+        })),
+        warnings: ['Plano sintético: nenhum arquivo real será materializado.'],
+      });
+    }
+    if (method === 'POST' && url.pathname === '/api/local/artifact-approvals') {
+      const input = await readBody(request);
+      const artifacts = Array.isArray(input.artifacts) ? input.artifacts as Array<Record<string, unknown>> : [];
+      return json(response, 200, {
+        id: 'approval-synthetic-' + (++sequence),
+        skillRunId: input.skillRunId,
+        decision: input.decision,
+        state: input.decision === 'approve' ? 'done' : 'rejected',
+        outcome: input.decision === 'approve' ? 'written' : 'rejected',
+        proposalHash: input.expectedProposalHash,
+        proposalRevision: input.expectedProposalRevision,
+        error: null,
+        plan: artifacts.map((artifact, index) => ({
+          artifactId: `artifact-synthetic-${sequence}-${index + 1}`,
+          artifactType: artifact.artifactType,
+          title: artifact.title,
+          path: artifact.path,
+          format: artifact.format,
+          content: artifact.content,
+          contentHash: createHash('sha256').update(String(artifact.content ?? '')).digest('hex'),
+        })),
+      });
+    }
     if (url.pathname.endsWith('/stream')) {
       streamAttempts += 1;
       return json(response, 503, { message: 'Stream sinteticamente indisponível; use polling.' });
@@ -283,9 +330,9 @@ function syntheticBrief() {
     },
     market: { niche: 'educação sintética', targetAudience: 'Persona reservada de teste' },
     offer: { name: 'Oferta sintética', promise: 'Provar a jornada integrada.' },
-    brand: { designMode: 'usar-existente', approvedDirection: true },
+    brand: { designMode: 'existing-design-md', approvedDirection: true },
     funnel: { recommendedFormat: 'webinario', closingDestination: 'checkout' },
-    channels: { primaryCtaText: 'Avançar', adChannels: ['meta'], adFormats: ['feed'] },
+    channels: { primaryCtaText: 'Avançar', adChannels: ['meta'], adFormats: ['feed-4x5'] },
     data: { dataSourceNotes: 'Fixture exclusivamente sintética.' },
     integrations: { apifyStatus: 'not_needed', openRouterStatus: 'not_needed', activeCampaignStatus: 'unknown', calendarStatus: 'not_needed' },
     fieldMeta: {},
@@ -300,7 +347,11 @@ async function importBrief(page: Page) {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(syntheticBrief())),
   });
-  await page.waitForURL(/\/projects\/[^/]+\/overview$/);
+  const importResult = await Promise.race([
+    page.waitForURL(/\/projects\/[^/]+\/overview$/).then(() => 'navigated'),
+    page.getByRole('alert').waitFor().then(async () => `error:${await page.getByRole('alert').textContent()}`),
+  ]);
+  assert.equal(importResult, 'navigated', importResult);
   const match = /\/projects\/([^/]+)\/overview$/.exec(new URL(page.url()).pathname);
   assert.ok(match?.[1]);
   return match[1];
@@ -320,7 +371,7 @@ async function proveMobile(context: BrowserContext, projectId: string) {
     await assertNoHorizontalOverflow(page);
   }
   await page.goto(webOrigin + '/projects/' + projectId + '/journey', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /^Offerbook/ }).click();
+  await page.getByRole('button', { name: /^offerbook/ }).click();
   await assert.equal(await page.locator('.cms-run-status strong').textContent(), 'Concluída');
   await page.goto(webOrigin + '/projects/' + projectId + '/weeks', { waitUntil: 'domcontentloaded' });
   await page.getByText('Decisão registrada:').waitFor();
@@ -357,7 +408,7 @@ test('jornada integrada sintética passa no build de produção em desktop/mobil
     projectId = await importBrief(page);
     await page.goto(webOrigin + '/projects/' + projectId + '/journey', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: /Mapa do trabalho/i }).waitFor();
-    await page.getByRole('button', { name: /^Offerbook/ }).click();
+    await page.getByRole('button', { name: /^offerbook/ }).click();
     await page.getByLabel('Contexto adicional').fill('Contexto sintético; não publicar.');
     await page.getByRole('button', { name: 'Executar skill', exact: true }).click();
     await page.getByRole('button', { name: 'Repetir', exact: true }).waitFor({ timeout: 15_000 });
@@ -374,7 +425,7 @@ test('jornada integrada sintética passa no build de produção em desktop/mobil
     preview = launch(process.execPath, [viteBin, 'preview', '--config', fixtureConfig, '--host', '127.0.0.1', '--port', '5222', '--strictPort'], env);
     await waitFor(webOrigin, preview);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: /^Offerbook/ }).click();
+    await page.getByRole('button', { name: /^offerbook/ }).click();
     await page.getByRole('region', { name: 'Revisão de artefatos' }).waitFor();
     await page.getByRole('button', { name: 'Aprovar', exact: true }).click();
     await page.locator('.cms-run-status strong').getByText('Concluída', { exact: true }).waitFor();
@@ -387,12 +438,12 @@ test('jornada integrada sintética passa no build de produção em desktop/mobil
 
     await page.goto(webOrigin + '/projects/' + projectId + '/weeks', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Nova semana', exact: true }).click();
-    await page.getByLabel('Gasto: valor').fill('120');
     await page.getByLabel('Gasto: selo').selectOption('Real');
+    await page.getByLabel('Gasto: valor').fill('120');
     await page.getByLabel('Gasto: fonte').fill('Fonte sintética');
     await page.getByLabel('Gasto: confirmado por humano').check();
-    await page.getByLabel('Compras: valor').fill('10');
     await page.getByLabel('Compras: selo').selectOption('Real');
+    await page.getByLabel('Compras: valor').fill('10');
     await page.getByLabel('Compras: fonte').fill('Fonte sintética');
     await page.getByLabel('Compras: confirmado por humano').check();
     await page.getByRole('button', { name: 'Confirmar leitura literal', exact: true }).click();

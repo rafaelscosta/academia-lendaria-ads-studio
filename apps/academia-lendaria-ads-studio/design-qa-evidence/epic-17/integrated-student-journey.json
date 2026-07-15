@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "integrated-student-journey-evidence-v1",
+  "story": "17.W3.1",
+  "baseline": "443abf8560bb2f2d98f8d6f889cc2a143d571eff",
+  "result": "PASS",
+  "fixture": "synthetic-only",
+  "build": "production",
+  "projectRef": "synthetic-project",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "journey": [
+    "project-brief-import",
+    "public-next-skill",
+    "durable-run-and-proposal",
+    "human-review",
+    "campaign-and-week",
+    "human-weekly-decision"
+  ],
+  "recovery": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "status": "failed"
+      },
+      {
+        "attempt": 2,
+        "status": "cancelled"
+      },
+      {
+        "attempt": 3,
+        "status": "succeeded"
+      }
+    ],
+    "frontendRestarts": 1,
+    "streamLossObserved": true,
+    "pollingFallbackObserved": true,
+    "duplicateTerminalEffects": 0
+  },
+  "boundaries": {
+    "metaMutations": 0,
+    "realOperatorData": false,
+    "migrationsChanged": false,
+    "rlsOrGrantsChanged": false,
+    "serviceRoleInClient": false
+  }
+}
