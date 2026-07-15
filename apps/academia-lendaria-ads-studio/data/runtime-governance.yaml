@@ -1,4 +1,10 @@
 schemaVersion: 1
+observability:
+  thresholds:
+    querySlowMs: 1000
+    streamWarningConnections: 100
+    journalSlowMs: 2000
+    recoveryWarningRuns: 100
 # Redação central usa o default versionado em runtime-governance.schema.json:
 # central-evidence-redaction.v1, PII configurada: email e phone. O campo fica
 # omitido para preservar compatibilidade rolling com o loader de retenção v1.

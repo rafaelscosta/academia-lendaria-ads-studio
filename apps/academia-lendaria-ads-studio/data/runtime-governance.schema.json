@@ -4,9 +4,27 @@
   "title": "Runtime governance",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "retention"],
+  "required": ["schemaVersion", "observability", "retention"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thresholds"],
+      "properties": {
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["querySlowMs", "streamWarningConnections", "journalSlowMs", "recoveryWarningRuns"],
+          "properties": {
+            "querySlowMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
+            "streamWarningConnections": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "journalSlowMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
+            "recoveryWarningRuns": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+          }
+        }
+      }
+    },
     "redaction": {
       "$ref": "#/$defs/redactionPolicy",
       "default": {
@@ -49,11 +67,15 @@
         "policyVersion": { "const": "central-evidence-redaction.v1" },
         "configuredPii": {
           "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
           "prefixItems": [{ "const": "email" }, { "const": "phone" }],
           "items": false
         },
         "applyBefore": {
           "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
           "prefixItems": [{ "const": "persistence" }, { "const": "export" }],
           "items": false
         },
@@ -72,12 +94,12 @@
         "overrideAudited": { "const": true }
       }
     },
-    "inputRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "redact" } } }] },
-    "logRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
-    "proposalRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "redact" } } }] },
-    "failureRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
-    "artifactRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "delete" } } }] },
-    "decisionRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "compact" } } }] },
-    "approvedEvidenceRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "properties": { "action": { "const": "retain" } } }] }
+    "inputRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "redact" } } }] },
+    "logRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "compact" } } }] },
+    "proposalRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "redact" } } }] },
+    "failureRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "compact" } } }] },
+    "artifactRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "delete" } } }] },
+    "decisionRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "compact" } } }] },
+    "approvedEvidenceRule": { "allOf": [{ "$ref": "#/$defs/baseRule" }, { "type": "object", "properties": { "action": { "const": "retain" } } }] }
   }
 }
