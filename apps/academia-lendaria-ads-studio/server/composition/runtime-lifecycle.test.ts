@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createRuntimeLifecycle } from './runtime-lifecycle.js'
+
+describe('runtime lifecycle', () => {
+  it('queues jobs without hidden global state and drains in order', async () => {
+    const releases: string[] = []
+    const lifecycle = createRuntimeLifecycle({
+      maxConcurrency: 1,
+      run: async (jobId) => { releases.push(jobId) },
+    })
+
+    lifecycle.schedule('job-1')
+    lifecycle.schedule('job-2')
+    await lifecycle.whenIdle()
+
+    expect(releases).toEqual(['job-1', 'job-2'])
+    expect(lifecycle.snapshot()).toEqual({ active: 0, queued: 0, state: 'running' })
+  })
+
+  it('performs idempotent shutdown and refuses work after closing', async () => {
+    const cleanup = vi.fn(async () => undefined)
+    const lifecycle = createRuntimeLifecycle({ maxConcurrency: 1, run: async () => undefined, cleanup })
+
+    await lifecycle.shutdown()
+    await lifecycle.shutdown()
+
+    expect(cleanup).toHaveBeenCalledTimes(1)
+    expect(() => lifecycle.schedule('late-job')).toThrow(/shutting down/i)
+    expect(lifecycle.snapshot().state).toBe('stopped')
+  })
+
+  it('releases capacity after a partial failure and remains recoverable', async () => {
+    const seen: string[] = []
+    const lifecycle = createRuntimeLifecycle({
+      maxConcurrency: 1,
+      run: async (jobId) => {
+        seen.push(jobId)
+        if (jobId === 'broken') throw new Error('synthetic')
+      },
+    })
+
+    lifecycle.schedule('broken')
+    lifecycle.schedule('recovery')
+    await lifecycle.whenIdle()
+
+    expect(seen).toEqual(['broken', 'recovery'])
+    expect(lifecycle.snapshot().active).toBe(0)
+  })
+})
