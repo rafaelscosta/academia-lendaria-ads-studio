@@ -4,9 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_PROJECT_ID, useProjectStore } from '@/stores/project-store';
 import { useSpokeStore } from '@/stores/spoke-store';
 
-const { navigateMock, createProjectMock, signOutMock } = vi.hoisted(() => ({
+const { navigateMock, createProjectMock, archiveProjectMock, signOutMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
   createProjectMock: vi.fn().mockResolvedValue('project-new'),
+  archiveProjectMock: vi.fn(),
   signOutMock: vi.fn().mockResolvedValue({ error: null }),
 }));
 
@@ -15,7 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 vi.mock('@/components/project-hydration-boundary', () => ({
-  useProjectWorkspaceActions: () => ({ createProject: createProjectMock }),
+  useProjectWorkspaceActions: () => ({ createProject: createProjectMock, archiveProject: archiveProjectMock }),
 }));
 
 vi.mock('@/lib/supabase', () => ({
@@ -31,7 +32,70 @@ describe('ProjectsHome filesystem intake', () => {
     useSpokeStore.getState().reset();
     navigateMock.mockReset();
     createProjectMock.mockReset();
+    archiveProjectMock.mockReset();
+    archiveProjectMock.mockImplementation(async (projectId: string) => {
+      useProjectStore.getState().applyArchivedProject(projectId);
+    });
     signOutMock.mockReset();
+  });
+
+  it('confirma arquivamento seguro, explicita recuperação por suporte e remove o card após o commit', async () => {
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' }));
+    const dialog = screen.getByRole('dialog', { name: 'Arquivar projeto?' });
+    expect(dialog).toHaveTextContent('Dados, histórico e arquivos permanecem preservados');
+    expect(dialog).toHaveTextContent('a recuperação depende de suporte técnico');
+    expect(dialog).toHaveTextContent('maquina-de-receita-com-ia');
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(archiveProjectMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' }));
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto' }));
+
+    await waitFor(() => expect(archiveProjectMock).toHaveBeenCalledWith(DEMO_PROJECT_ID));
+    expect(screen.queryByText('Máquina de Receita com IA')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Crie seu primeiro projeto' })).toBeInTheDocument();
+  });
+
+  it('contém o foco no modal, fecha com Escape e restaura o foco no invocador ou fallback', async () => {
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+
+    const archiveButton = screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' });
+    await user.click(archiveButton);
+    const cancelButton = screen.getByRole('button', { name: 'Cancelar' });
+    const confirmButton = screen.getByRole('button', { name: 'Arquivar projeto' });
+    expect(cancelButton).toHaveFocus();
+
+    confirmButton.focus();
+    await user.tab();
+    expect(cancelButton).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(confirmButton).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(archiveButton).toHaveFocus());
+
+    await user.click(archiveButton);
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Novo projeto' })).toHaveFocus());
+  });
+
+  it('mantém o card e oferece retry quando o archive falha', async () => {
+    archiveProjectMock.mockRejectedValueOnce(new Error('database unavailable'));
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' }));
+    await user.click(screen.getByRole('button', { name: 'Arquivar projeto' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O projeto continua disponível');
+    expect(screen.getByRole('button', { name: 'Arquivar projeto Máquina de Receita com IA' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
   });
 
   it('lists local directories, renders the preview and confirms the intake', async () => {

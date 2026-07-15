@@ -72,6 +72,9 @@ export function UnifiedShell({ projectId, children }: UnifiedShellProps) {
               </select>
               <Icon name="nav-arrow-down" size={12} />
             </label>
+            <Link to="/projects" className="cms-project-manager" aria-label="Gerenciar projetos">
+              Gerenciar
+            </Link>
           </div>
 
           <div className="asx-topbar__actions">

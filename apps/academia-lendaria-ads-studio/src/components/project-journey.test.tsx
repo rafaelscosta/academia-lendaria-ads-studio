@@ -134,7 +134,7 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     expect(screen.queryByRole('status', { name: /Jornada indisponível/i })).not.toBeInTheDocument();
   });
 
-  it('apresenta literalmente o snapshot público, incluindo nome, role e estado dos requisitos', async () => {
+  it('traduz requisitos públicos, separa recomendações e comunica anyOf como uma escolha', async () => {
     const payload = journeyPayload('offerbook');
     payload.decision.state = 'almost';
     payload.decision.nextSkill!.state = 'almost';
@@ -143,15 +143,48 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     offerbook.requirements = [
       { name: 'project.slug', role: 'required_field', status: 'met', reason: 'required_field:met' },
       { name: 'offer.name', role: 'required_field', status: 'missing', reason: 'required_field:missing' },
-      { name: 'Afiliado', role: 'scope', status: 'not_applicable', reason: 'contexto declarado' },
+      { name: 'market.niche', role: 'recommended_field', status: 'missing', reason: 'recommended_field:missing' },
+      { name: 'Projeto com alvo definido', role: 'alternative', status: 'missing', reason: 'alternative:missing' },
+      { name: 'Afiliado', role: 'alternative', status: 'missing', reason: 'alternative:missing' },
+      { name: 'Pesquisa inicial', role: 'alternative', status: 'missing', reason: 'alternative:missing' },
     ] as never;
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 })));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
     await waitForPublicJourney();
     fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]!);
-    expect(await screen.findByText('offer.name · required_field · missing')).toBeInTheDocument();
-    expect(screen.getByText('project.slug · required_field · met')).toBeInTheDocument();
-    expect(screen.getByText('Afiliado · scope · not_applicable')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Antes de começar' })).toBeInTheDocument();
+    expect(screen.getByText('1 requisito atendido.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Para liberar esta etapa' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Nome da oferta.*Falta completar/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Escolha uma destas opções' })).toBeInTheDocument();
+    expect(screen.getByText('Basta concluir uma opção para liberar esta etapa.')).toBeInTheDocument();
+    expect(screen.getByText('Projeto com alvo definido')).toBeInTheDocument();
+    expect(screen.getByText('Afiliado')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Recomendado para melhorar o resultado' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Nicho.*Falta completar/i })).toBeInTheDocument();
+    expect(screen.getByText('Projeto identificado')).toBeInTheDocument();
+    expect(screen.queryByText(/required_field|recommended_field|\bmet\b|\bmissing\b/)).not.toBeInTheDocument();
+  });
+
+  it('resume anyOf satisfeito sem afirmar que todas as alternativas foram concluídas', async () => {
+    const payload = journeyPayload('offerbook');
+    const offerbook = payload.skills.find((skill) => skill.skillId === 'offerbook')!;
+    offerbook.requirements = [
+      { name: 'project.slug', role: 'required_field', status: 'met', reason: 'required_field:met' },
+      { name: 'Projeto com alvo definido', role: 'alternative', status: 'met', reason: 'alternative:met' },
+      { name: 'Afiliado', role: 'alternative', status: 'met', reason: 'alternative:met' },
+      { name: 'Pesquisa inicial', role: 'alternative', status: 'met', reason: 'alternative:met' },
+    ] as never;
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 })));
+    render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    await waitForPublicJourney();
+    fireEvent.click(screen.getAllByText(SKILL_TITLE)[0]!);
+
+    expect(await screen.findByRole('heading', { name: 'Uma destas opções já foi atendida' })).toBeInTheDocument();
+    expect(screen.getByText('Uma opção atendida. Esta condição já está liberada.')).toBeInTheDocument();
+    expect(screen.getByText('1 requisito atendido.')).toBeInTheDocument();
+    expect(screen.queryByText('3 itens concluídos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Afiliado')).not.toBeInTheDocument();
   });
 
   it('collects a structured external-research request from the friendly panel controls', async () => {
@@ -421,6 +454,7 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
   function makeFakeActions(): ProjectWorkspaceActions {
     return {
       createProject: vi.fn(async () => 'project-x'),
+      archiveProject: vi.fn(async () => undefined),
       persistSkillRunStart: vi.fn(async (input) => {
         const run: SkillRun = {
           id: 'real-run-1',
