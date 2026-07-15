@@ -299,29 +299,56 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
 
 interface JournalCall {
   p_job_id: string
+  p_owner: string
+  p_expected_attempt: number
   p_kind: 'log' | 'step'
   p_entry: Row
 }
 
-function createJournalSupabase(rows: Map<string, Row>, journal: Row[], calls: JournalCall[]): SupabaseClient {
-  let sequence = journal.length
+function createJournalSupabase(
+  rows: Map<string, Row>,
+  journal: Row[],
+  calls: JournalCall[],
+  ranges: Array<[number, number]> = [],
+): SupabaseClient {
   return {
     from(tableName: string) {
       if (tableName === SKILL_RUN_JOBS_TABLE) return new FakeQuery(rows)
       if (tableName !== SKILL_RUN_JOB_JOURNAL_TABLE) throw new Error(`unexpected table ${tableName}`)
+      let upperSequence = Number.POSITIVE_INFINITY
       const query = {
         select: () => query,
         eq: () => query,
-        order: async () => ({ data: journal.map((entry) => ({ ...entry })), error: null }),
+        lte: (_column: string, value: number) => {
+          upperSequence = value
+          return query
+        },
+        order: () => query,
+        range: async (from: number, to: number) => {
+          ranges.push([from, to])
+          const page = journal
+            .filter((entry) => Number(entry.sequence) <= upperSequence)
+            .sort((left, right) => Number(left.sequence) - Number(right.sequence))
+            // Simulate PostgREST max_rows=1000 even when a caller asks for more.
+            .slice(from, Math.min(to + 1, from + 1000))
+          return { data: page.map((entry) => ({ ...entry })), error: null }
+        },
       }
       return query
     },
     async rpc(name: string, args: JournalCall) {
       if (name !== SKILL_RUN_JOB_JOURNAL_RPC) throw new Error(`unexpected rpc ${name}`)
       calls.push(args)
-      sequence += 1
       const parent = rows.get(args.p_job_id)
-      if (parent) parent.journal_sequence = sequence
+      const fenced =
+        parent?.status === 'running' &&
+        parent.lease_owner === args.p_owner &&
+        parent.attempt === args.p_expected_attempt &&
+        typeof parent.lease_expires_at === 'string' &&
+        parent.lease_expires_at > TS
+      if (!fenced) return { data: null, error: null }
+      const sequence = Number(parent.journal_sequence ?? 0) + 1
+      parent.journal_sequence = sequence
       journal.push({
         job_id: args.p_job_id,
         sequence,
@@ -343,9 +370,9 @@ describe('supabase skill-run job store — append-efficient journal (Story 18.W1
     const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, calls), { now: () => TS })
 
     await Promise.all([
-      store.recordLog('job-1', { level: 'info', message: 'primeira', timestamp: TS }),
-      store.recordStep('job-1', { id: 'codex', label: 'Codex', status: 'running', timestamp: TS }),
-      store.recordLog('job-1', { level: 'info', message: 'segunda', timestamp: TS }),
+      store.recordLog('job-1', 'worker-a', 1, { level: 'info', message: 'primeira', timestamp: TS }),
+      store.recordStep('job-1', 'worker-a', 1, { id: 'codex', label: 'Codex', status: 'running', timestamp: TS }),
+      store.recordLog('job-1', 'worker-a', 1, { level: 'info', message: 'segunda', timestamp: TS }),
     ])
 
     expect(calls.map((call) => call.p_kind)).toEqual(['log', 'step', 'log'])
@@ -380,10 +407,79 @@ describe('supabase skill-run job store — append-efficient journal (Story 18.W1
 
     await Promise.all(
       Array.from({ length: 100 }, (_, index) =>
-        store.recordLog('job-1', { level: 'info', message: `line-${index}`, timestamp: TS }),
+        store.recordLog('job-1', 'worker-a', 1, { level: 'info', message: `line-${index}`, timestamp: TS }),
       ),
     )
 
     expect(journal.map((entry) => entry.sequence)).toEqual(Array.from({ length: 100 }, (_, index) => index + 1))
+  })
+
+  it.each([
+    ['stale owner', 'worker-stale', 2, 'running', '2026-07-09T12:30:00.000Z'],
+    ['old attempt', 'worker-a', 1, 'running', '2026-07-09T12:30:00.000Z'],
+    ['terminal job', 'worker-a', 2, 'succeeded', null],
+    ['expired lease', 'worker-a', 2, 'running', '2026-07-09T11:59:59.000Z'],
+  ])('rejects %s before appending', async (_case, owner, attempt, status, leaseExpiresAt) => {
+    const rows = seedRunningRow('worker-a', status)
+    rows.get('job-1')!.attempt = 2
+    rows.get('job-1')!.lease_expires_at = leaseExpiresAt
+    const journal: Row[] = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    const appended = await store.recordLog('job-1', owner, attempt, {
+      level: 'warn',
+      message: 'must-not-land',
+      timestamp: TS,
+    })
+
+    expect(appended).toBe(false)
+    expect(journal).toEqual([])
+    expect(rows.get('job-1')?.journal_sequence).toBeUndefined()
+  })
+
+  it('paginates deterministically beyond PostgREST max_rows and reads exactly the captured sequence', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.journal_sequence = 1_205
+    const journal = Array.from({ length: 1_205 }, (_, index) => ({
+      sequence: index + 1,
+      attempt: 1,
+      kind: 'log',
+      entry: { level: 'info', message: `line-${index + 1}`, timestamp: TS },
+    }))
+    const ranges: Array<[number, number]> = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, [], ranges), { now: () => TS })
+
+    const recovered = await store.get('job-1')
+
+    expect(recovered?.logs).toHaveLength(1_205)
+    expect(recovered?.logs.at(-1)?.message).toBe('line-1205')
+    expect(ranges).toEqual([[0, 499], [500, 999], [1000, 1204]])
+  })
+
+  it('fails closed when a retained sequence is missing instead of returning a partial snapshot', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.journal_sequence = 3
+    const journal: Row[] = [
+      { sequence: 1, attempt: 1, kind: 'log', entry: { level: 'info', message: 'one', timestamp: TS } },
+      { sequence: 3, attempt: 1, kind: 'log', entry: { level: 'info', message: 'three', timestamp: TS } },
+    ]
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    await expect(store.get('job-1')).rejects.toThrow('journal gap')
+  })
+
+  it('rejects entries above the bounded payload before calling the RPC', async () => {
+    const rows = seedRunningRow('worker-a')
+    const calls: JournalCall[] = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, [], calls), { now: () => TS })
+
+    await expect(
+      store.recordLog('job-1', 'worker-a', 1, {
+        level: 'info',
+        message: 'x'.repeat(300_000),
+        timestamp: TS,
+      }),
+    ).rejects.toThrow('payload exceeds')
+    expect(calls).toEqual([])
   })
 })
