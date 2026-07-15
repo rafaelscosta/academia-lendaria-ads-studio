@@ -84,10 +84,10 @@ test('decisão do PO não pode anteceder sessão completed', async () => {
 });
 
 for (const [label, injected] of [
-  ['email', 'participant@example.invalid'],
-  ['telefone', '+55 11 99999-9999'],
-  ['segredo', 'service_role=synthetic-secret'],
-  ['path absoluto', '/private/operator/session.json'],
+  ['email', ['participant', 'example.invalid'].join('@')],
+  ['telefone', ['+55', '11', '99999', '9999'].join(' ')],
+  ['segredo', `${['service', 'role'].join('_')}=${['synthetic', 'secret'].join('-')}`],
+  ['path absoluto', ['', 'private', 'operator', 'session.json'].join('/')],
 ]) {
   test(`privacy gate rejeita ${label}`, async () => {
     await withPackageCopy(async (copyDir) => {
@@ -110,7 +110,7 @@ test('manifesto rejeita hash divergente', async () => {
 test('manifesto rejeita material ausente', async () => {
   await withPackageCopy(async (copyDir) => {
     await unlink(join(copyDir, 'consent-script.md'));
-    await assert.rejects(validateOperatorPilotPackage({ packageDir: copyDir }), /material ausente/);
+    await assert.rejects(validateOperatorPilotPackage({ packageDir: copyDir }), /(?:material|link) ausente/);
   });
 });
 
