@@ -18,6 +18,7 @@
  */
 import type { LocalSkillRunner, LocalSkillRunStep } from '../local-skill-runner.js'
 import { isLocalSkillRunAbortError } from '../local-skill-runner.js'
+import { redactEvidence } from '../evidence-privacy.js'
 import type { SkillRunJobStore } from './store.js'
 import type { SkillRunEventBus } from './events.js'
 import {
@@ -57,6 +58,19 @@ export interface SkillRunWorker {
 }
 
 const CANCEL_REASON = 'Execução cancelada pelo operador.'
+
+/** Build the one treatable envelope shared by durable state and SSE. */
+function sanitizeRunnerFailure(error: unknown): SkillRunJobError {
+  const source = error && typeof error === 'object'
+    ? error as { message?: unknown; code?: unknown; capabilityUnavailable?: unknown }
+    : undefined
+  const raw: SkillRunJobError = {
+    reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
+    capabilityUnavailable: source?.capabilityUnavailable === true,
+    ...(typeof source?.code === 'string' ? { code: source.code } : {}),
+  }
+  return redactEvidence(raw, { category: 'failure' }).value
+}
 
 export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
   const { store, runner, bus, ownerId, leaseMs } = deps
@@ -259,15 +273,16 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           })
           return
         }
-        const failure: SkillRunJobError = {
-          reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
-          capabilityUnavailable: false,
-        }
+        // Sanitize ONCE before either durable persistence or event export. The
+        // store may apply its idempotent defense again, and its returned envelope
+        // is the exact object published so polling and SSE cannot diverge.
+        const failure = sanitizeRunnerFailure(error)
         const failed = await store.fail(jobId, ownerId, claimed.attempt, failure)
         if (!failed) return // Lost the lease: not ours to fail either.
+        const exportedFailure = failed.error ?? failure
         bus.publish(jobId, {
           type: 'error',
-          payload: { jobId, status: 'failed', error: failure, timestamp: now() },
+          payload: { jobId, status: 'failed', error: exportedFailure, timestamp: now() },
         })
       } finally {
         controllers.delete(jobId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createInMemorySkillRunJobStore, type SkillRunJobStore } from './store.js'
+import { createInMemoryJobStore, createInMemorySkillRunJobStore, type SkillRunJobStore } from './store.js'
 import { createSkillRunEventBus, type SkillRunEvent } from './events.js'
 import { createSkillRunWorker } from './skill-run-worker.js'
 import {
@@ -73,6 +73,28 @@ function collect(store: SkillRunJobStore) {
 }
 
 describe('skill-run worker', () => {
+  it('redacts generic job fields, skill step labels and cancellation attempt reasons before storage', async () => {
+    const rawCredential = 'SYNTHETIC_STORE_TOKEN_ONLY'
+    const generic = createInMemoryJobStore()
+    const genericJob = generic.create({ type: 'factory', campaignId: 'campaign-1', spoke: 'spoke-1', payload: {} }, 'L2')
+    generic.upsertStep(genericJob.jobId, { id: 'step-1', label: `authorization=${rawCredential}`, status: 'running' })
+    generic.upsertItem(genericJob.jobId, { id: 'item-1', stepId: 'step-1', status: 'failed', attempts: 1, error: `accessToken=${rawCredential}` })
+    generic.appendLog(genericJob.jobId, `password=${rawCredential}`)
+    generic.setStatus(genericJob.jobId, 'failed', { reason: `token=${rawCredential}`, capabilityUnavailable: false })
+    expect(JSON.stringify(generic.view(genericJob.jobId))).not.toContain(rawCredential)
+
+    const skill = createInMemorySkillRunJobStore()
+    const skillJob = await skill.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    await skill.claim(skillJob.jobId, 'worker-a', 30_000)
+    await skill.recordStep(skillJob.jobId, 'worker-a', 1, {
+      id: 'step-1', label: `authorization=${rawCredential}`, status: 'running', timestamp: new Date().toISOString(),
+    })
+    await skill.cancel(skillJob.jobId, `accessToken=${rawCredential}`)
+    const persisted = JSON.stringify(await skill.get(skillJob.jobId))
+    expect(persisted).not.toContain(rawCredential)
+    expect(persisted).toContain('[REDACTED:credential]')
+  })
+
   it('runs a job to success, persisting the proposal and emitting done (AC1/AC3)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()
@@ -93,6 +115,36 @@ describe('skill-run worker', () => {
     expect(record?.leaseOwner).toBeNull()
     expect(events.some((event) => event.type === 'progress')).toBe(true)
     expect(events.some((event) => event.type === 'done')).toBe(true)
+  })
+
+  it('redacts a runner failure before both durable storage and the bus/SSE export', async () => {
+    const rawCredential = 'SYNTHETIC_SSE_FAILURE_TOKEN_ONLY'
+    const store = createInMemorySkillRunJobStore()
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const runner: LocalSkillRunner = {
+      async run() {
+        throw Object.assign(new Error(`accessToken=${rawCredential}`), {
+          code: 'E_SYNTHETIC_RUNNER_FAILURE',
+          capabilityUnavailable: true,
+        })
+      },
+    }
+    const worker = createSkillRunWorker({ store, runner, bus, ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    const persisted = await store.get(job.jobId)
+    const exported = events.find((event) => event.type === 'error' && event.payload.status === 'failed')
+    expect(JSON.stringify(persisted?.error)).not.toContain(rawCredential)
+    expect(JSON.stringify(exported)).not.toContain(rawCredential)
+    expect(exported?.type === 'error' ? exported.payload.error : undefined).toEqual(persisted?.error)
+    expect(persisted?.error).toMatchObject({
+      code: 'E_SYNTHETIC_RUNNER_FAILURE',
+      capabilityUnavailable: true,
+    })
   })
 
   it('abandons proposal and terminal events when a callback finds the lease expired', async () => {

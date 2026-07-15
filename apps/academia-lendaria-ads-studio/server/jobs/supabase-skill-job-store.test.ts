@@ -64,6 +64,11 @@ class FakeQuery {
     this.payload = payload
     return this
   }
+  insert(payload: Row): this {
+    this.mode = 'insert'
+    this.payload = payload
+    return this
+  }
   eq(col: string, val: unknown): this {
     this.filters.push({ op: 'eq', col, val })
     return this
@@ -102,6 +107,23 @@ class FakeQuery {
     }
     const found = this.find()
     return { data: found ? { ...found } : null, error: null }
+  }
+
+  async single(): Promise<{ data: Row; error: null }> {
+    if (this.mode !== 'insert') throw new Error('single only implemented for insert in this fake')
+    const row: Row = {
+      id: 'job-created',
+      skill_hash: null,
+      proposal: null,
+      model: null,
+      error: null,
+      lease_owner: null,
+      lease_expires_at: null,
+      journal_sequence: 0,
+      ...this.payload,
+    }
+    this.rows.set(String(row.id), row)
+    return { data: { ...row }, error: null }
   }
 }
 
@@ -350,6 +372,35 @@ function seedRunningRow(owner: string | null, status = 'running'): Map<string, R
 }
 
 describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)', () => {
+  it('redige input antes do INSERT service-role e proposal antes do RPC terminal', async () => {
+    const rows = new Map<string, Row>()
+    const client = createFakeSupabase(rows)
+    const store = createSupabaseSkillRunJobStore(client, { now: () => TS })
+    const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY'
+
+    const created = await store.create({
+      workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook',
+      input: {
+        projectId: 'project-1',
+        brief: { authorization: rawCredential, hash: 'a'.repeat(64), origin: 'brief/source.json' },
+        operatorInput: 'person@example.invalid',
+      },
+    })
+    expect(JSON.stringify(created.input)).not.toContain(rawCredential)
+    expect(JSON.stringify(created.input)).not.toContain('person@example.invalid')
+    expect(JSON.stringify(created.input)).toContain('brief/source.json')
+
+    const runningRows = seedRunningRow('worker-a')
+    const terminalCalls: TerminalCall[] = []
+    const runningStore = createSupabaseSkillRunJobStore(createFakeSupabase(runningRows, { terminalCalls }), { now: () => TS })
+    await runningStore.complete('job-1', 'worker-a', 1, {
+      ...COMPLETION,
+      proposal: { ...COMPLETION.proposal, summary: `authorization=${rawCredential}` },
+    })
+    expect(JSON.stringify(terminalCalls[0]?.p_proposal)).not.toContain(rawCredential)
+    expect(JSON.stringify(terminalCalls[0]?.p_proposal)).toContain('[REDACTED:credential]')
+  })
+
   it('o owner do lease vence: complete grava a proposal e limpa o lease', async () => {
     const rows = seedRunningRow('worker-a')
     const terminalCalls: TerminalCall[] = []
@@ -632,6 +683,23 @@ function createJournalSupabase(
 }
 
 describe('supabase skill-run job store — append-efficient journal (Story 18.W1.3)', () => {
+  it('redige o log antes do RPC append e registra policy/categoria/contagem sem o valor removido', async () => {
+    const rows = seedRunningRow('worker-a')
+    const calls: JournalCall[] = []
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, [], calls), { now: () => TS })
+    const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY'
+
+    await store.recordLog('job-1', 'worker-a', 1, {
+      level: 'info', message: `authorization=${rawCredential}`, timestamp: TS,
+    })
+
+    const persisted = JSON.stringify(calls[0]?.p_entry)
+    expect(persisted).not.toContain(rawCredential)
+    expect(persisted).toContain('[REDACTED:credential]')
+    expect(persisted).toContain('policy=central-evidence-redaction.v1')
+    expect(persisted).not.toContain('/Users/')
+  })
+
   it('records logs and steps through constant-size RPC appends without loading or rewriting parent arrays', async () => {
     const rows = seedRunningRow('worker-a')
     const calls: JournalCall[] = []
@@ -667,6 +735,22 @@ describe('supabase skill-run job store — append-efficient journal (Story 18.W1
 
     expect(recovered?.steps).toEqual([{ id: 'codex', label: 'Codex', status: 'done' }])
     expect(recovered?.logs.map((line) => line.message)).toEqual(['tentativa 1', 'tentativa 2'])
+  })
+
+  it('redacts legacy journal entries while hydrating a Supabase read snapshot', async () => {
+    const rawCredential = 'SYNTHETIC_LEGACY_JOURNAL_TOKEN_ONLY'
+    const rows = seedRunningRow('worker-b')
+    rows.get('job-1')!.journal_sequence = 2
+    const journal: Row[] = [
+      { sequence: 1, attempt: 1, kind: 'step', entry: { id: 'codex', label: `accessToken=${rawCredential}`, status: 'running', timestamp: TS } },
+      { sequence: 2, attempt: 1, kind: 'log', entry: { level: 'info', message: `authorization=${rawCredential}`, timestamp: TS } },
+    ]
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    const recovered = await store.get('job-1')
+    const serialized = JSON.stringify(recovered)
+    expect(serialized).not.toContain(rawCredential)
+    expect(serialized).toContain('[REDACTED:credential]')
   })
 
   it('allocates a unique monotonic sequence under 100 concurrent appends', async () => {

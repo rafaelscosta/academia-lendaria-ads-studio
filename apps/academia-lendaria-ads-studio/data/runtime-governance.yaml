@@ -1,4 +1,7 @@
 schemaVersion: 1
+# Redação central usa o default versionado em runtime-governance.schema.json:
+# central-evidence-redaction.v1, PII configurada: email e phone. O campo fica
+# omitido para preservar compatibilidade rolling com o loader de retenção v1.
 retention:
   defaultMode: dry-run
   retryGraceDays: 7
