@@ -18,7 +18,7 @@
     {
       "wave_id": "W1",
       "name": "Contrato e orientação",
-      "status": "in_progress",
+      "status": "completed",
       "parallel_groups": [
         [
           "17.W1.1"
@@ -50,7 +50,7 @@
         {
           "story_id": "17.W1.2",
           "title": "Jornada e próxima skill determinísticas",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
