@@ -69,7 +69,7 @@ async function proveViewport(browser, scenario) {
 
   return {
     scenario: scenario.name,
-    assertions: ['loading', 'empty', 'mixed-state', 'fail-closed-error', 'authorized-links', 'no-horizontal-overflow'],
+    assertions: ['completed-journey-map', 'loading', 'empty', 'mixed-state', 'fail-closed-error', 'authorized-links', 'no-horizontal-overflow'],
     runtimeErrors,
   };
 }

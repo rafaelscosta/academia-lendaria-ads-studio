@@ -27,14 +27,21 @@ relativo para a execução e proveniência mínima.
 |---|---|---|
 | `approve` + `done` | `review.approved` | `human/local-review-boundary` |
 | `reject` + `rejected` | `review.rejected` | `human/local-review-boundary` |
-| `failed` que exige nova revisão (`superseded`, `stale`, `hash-mismatch`) | `review.changes_requested` | `system/approval-saga` |
-| outro `failed` | `review.failed` | `system/approval-saga` |
+| decisão terminal `failed` | `review.failed` | `system/approval-saga` |
 
-`changes_requested` não atribui uma nova decisão a uma pessoa: é a projeção
-sistêmica, já comprovada pelo código seguro da saga, de que a revisão anterior
-não pode prosseguir. Estados não terminais não viram eventos. Replays idênticos
-são colapsados por `eventId`; a mesma identidade com conteúdo divergente invalida
-o snapshot. A ordenação é `timestamp`, depois `eventId`.
+A fonte atual não possui um evento estruturado de `changes_requested` nem um
+estado estruturado de `superseded`. Portanto, falhas, inclusive supersessão ou
+staleness registradas internamente, permanecem no tipo neutro `review.failed`.
+Texto de erro não é consultado nem usado para inventar ação ou ator. Um novo tipo
+só poderá existir quando houver um evento autoritativo versionado na fonte.
+
+A matriz terminal é fechada: aprovação concluída exige outcome de materialização,
+rejeição exige `outcome: rejected`, e falha aceita somente outcomes compatíveis
+com o ramo da decisão. Combinação incoerente invalida o snapshot inteiro, sem
+omitir silenciosamente o registro. Estados não terminais válidos não viram
+eventos. Replays idênticos são colapsados por `eventId`; a mesma identidade com
+conteúdo divergente invalida o snapshot. A ordenação usa epoch em milissegundos,
+depois `eventId`, independentemente do offset RFC 3339.
 
 ## Autorização e isolamento
 
@@ -50,9 +57,8 @@ o snapshot. A ordenação é `timestamp`, depois `eventId`.
 
 ## Minimização e privacidade
 
-A consulta seleciona apenas a identidade, estado, revisão e timestamps
-necessários. O erro bruto nunca sai do adapter: somente um prefixo pertencente à
-allowlist de códigos pode orientar a classificação. Planos, conteúdo da
+A consulta seleciona apenas identidade, decisão, estado, outcome, revisão e
+`updated_at`. Nem `error` nem `created_at` são consultados. Planos, conteúdo da
 proposta/artefato, audit event, hashes, idempotency keys, tokens, paths e logs
 não fazem parte do contrato.
 
@@ -63,11 +69,14 @@ evento parcialmente alterado.
 
 ## Cliente e UX
 
-O parser exige chaves exatas, enums, relações entre tipo/estado/ator, RFC 3339,
-link relativo canônico, proveniência, unicidade e ordenação. A UI monta a
+O parser recebe o `projectId` esperado e exige chaves exatas, enums, projeto,
+relações entre tipo/estado/ator, coerência entre `eventId` e proveniência, RFC
+3339, link relativo canônico, unicidade e ordenação por epoch. A UI monta a
 timeline somente depois de validar que o `journeyRef` coincide com o snapshot
-W1.2 ativo. Loading, vazio e indisponibilidade são explícitos; erro nunca usa
-cache nem eventos locais como fallback.
+W1.2 ativo. Uma jornada válida e concluída (`nextSkill: null`) continua exibindo
+mapa e timeline; somente falha do contrato torna a área indisponível. Loading,
+vazio e indisponibilidade são explícitos; erro nunca usa cache nem eventos locais
+como fallback.
 
 ## Limites conhecidos
 

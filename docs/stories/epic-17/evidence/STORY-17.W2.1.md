@@ -21,6 +21,27 @@
 - Suite completa: 84 arquivos aprovados, 2 ignorados; 754 testes aprovados, 5
   ignorados.
 
+### Remediação após QG1
+
+- QG1: **FAIL (70/100)**, com cinco bloqueios: binding/coerência do evento no
+  cliente, ordenação por string, matriz terminal permissiva, jornada concluída
+  tratada como indisponível e ação humana inferida de erro bruto.
+- RED de remediação: `99bbbd1`; 6 falhas esperadas cobrindo os cinco bloqueios.
+- GREEN de remediação: `fa2fa11`.
+- O parser vincula cada evento ao projeto solicitado e valida a coerência exata
+  entre tipo, estado, ator, `eventId`, proveniência e link.
+- A ordenação usa epoch em milissegundos e `eventId`; offsets RFC 3339
+  equivalentes não alteram a ordem.
+- A matriz decisão/estado/outcome é fechada. Registro terminal incoerente invalida
+  o snapshot inteiro.
+- `error` e `created_at` saíram da consulta. Sem evento estruturado de
+  `changes_requested`, falhas/supersessão permanecem `review.failed`, sem inferir
+  ação ou ator pelo texto.
+- A jornada W1.2 concluída com `nextSkill: null` exibe mapa e timeline reais.
+- Focused GREEN: 4 arquivos, 35 testes aprovados.
+- Suite completa após remediação: 84 arquivos aprovados, 2 ignorados; 757 testes
+  aprovados, 5 ignorados.
+
 ## Gates executados
 
 | Gate | Resultado |
@@ -29,7 +50,7 @@
 | `npm run typecheck` | PASS |
 | `npm run build` | PASS |
 | `npm run build:server` | PASS |
-| `npm test` | PASS; 754 pass, 5 skipped |
+| `npm test` | PASS; 757 pass, 5 skipped |
 | Browser Chromium desktop 1440x1000 | PASS |
 | Browser Chromium mobile 390x844 | PASS |
 | `supabase db lint --local --schema public --level warning --fail-on error` | PASS; sem erros de schema |
@@ -37,10 +58,12 @@
 
 ## Browser smoke sanitizado
 
-- Harness monta o componente real `ProjectActivity` e intercepta apenas o
-  endpoint com IDs e timestamps sintéticos.
-- Desktop e mobile provaram loading, vazio, estados mistos, falha HTTP sem
-  fallback, quatro links autorizados e ausência de overflow horizontal.
+- Harness monta o `ProjectJourney` real pela rota da aplicação, autentica a demo
+  local e fornece um snapshot W1.2 válido e concluído (`nextSkill: null`) com IDs
+  e timestamps sintéticos.
+- Desktop e mobile provaram mapa concluído mais timeline, loading, vazio, estados
+  mistos, falha HTTP sem fallback, quatro links autorizados e ausência de
+  overflow horizontal.
 - Erros de runtime/console: 0.
 - Nenhum payload de projeto ou cliente foi usado ou capturado.
 
@@ -54,18 +77,19 @@
   foi alterada.
 - A resposta não contém conteúdo, erro bruto, hash, audit event, idempotency key,
   token, path ou identidade pessoal.
-- Apenas códigos de erro conhecidos orientam a projeção; erro desconhecido vira
-  falha genérica, nunca texto público.
+- O adapter não consulta `error` nem `created_at`; falha é uma projeção neutra do
+  estado estruturado e nunca uma ação inferida de texto.
 - Cada evento passa por `central-evidence-redaction.v1`; qualquer redaction
   necessária invalida a fonte.
 - O parser cliente exige contrato exato, eventos únicos e ordenados, tipos
-  coerentes e referência W1.2 pinada. HTTP/payload/release inválido permanece
-  indisponível, sem segunda fonte local.
+  coerentes, projeto esperado, identidades/proveniência relacionadas e referência
+  W1.2 pinada. HTTP/payload/release inválido permanece indisponível, sem segunda
+  fonte local.
 
 ## Handoff
 
 - Status entregue pelo executor: `InReview`.
 - ACK `@dev`: implementação, testes, browser e evidências concluídos.
-- ACK `@qa`: pendente de quality gate independente.
+- ACK `@qa`: QG1 FAIL 70/100 registrado; QG2 independente pendente.
 - Fan-in, fechamento como `Done` e atualização de `epic-17-state.json` após o
   QG permanecem reservados ao coordenador/`@devops`.

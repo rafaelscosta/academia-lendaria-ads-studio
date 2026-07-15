@@ -84,11 +84,11 @@ affected_paths:
 ## Acceptance Criteria
 
 1. Cada item possui `eventId`, tipo canônico, estado, ator opaco, timestamp RFC 3339, revisão, `projectId`, `skillRunId` e referência navegável ao artefato/job quando a referência autorizada existir.
-2. A projeção ordena por `timestamp`, depois por `eventId`, preserva eventos rejeitados, falhos e superseded e colapsa apenas replays com a mesma identidade/idempotency key.
+2. A projeção ordena pelo epoch de `timestamp`, depois por `eventId`, preserva eventos rejeitados e falhos/superseded como estados neutros e colapsa apenas replays com a mesma identidade.
 3. O endpoint deriva `workspaceId` e projeto no backend, exige o mesmo gate loopback+token das decisões e filtra no store por ambos; projeto ausente, tenant divergente, store indisponível ou payload inválido falha fechado sem fallback local.
 4. A resposta usa somente projeções minimizadas e passa pela policy central de privacidade; nunca expõe conteúdo de proposta/artefato, erro bruto, token, PII, path absoluto, idempotency key ou journal bruto.
-5. Aprovar, rejeitar, falhar/superseder e devolver para correção produzem tipos distintos, determinísticos e auditáveis; o mesmo replay não duplica item nem inventa ator/decisão.
-6. A UI consome o snapshot autoritativo de jornada de `17.W1.2`, apresenta loading/empty/error sem fabricar dados e permite navegar de uma referência autorizada à execução/revisão correspondente em desktop e mobile.
+5. Aprovar, rejeitar e falhar produzem tipos distintos e uma matriz fechada de decisão/estado/outcome; superseded/stale sem evento estruturado permanece falha neutra, nunca uma ação humana inferida de erro bruto. Combinação terminal incoerente invalida o snapshot inteiro.
+6. A UI consome o snapshot autoritativo de jornada de `17.W1.2`, inclusive quando concluído com `nextSkill: null`, apresenta loading/empty/error sem fabricar dados e permite navegar de uma referência autorizada à execução/revisão correspondente em desktop e mobile.
 
 ## Tasks
 
@@ -161,7 +161,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - RED: `39fb226`
 - GREEN: `37d0881`
 - Browser proof: `5cf29ae`
-- Testes: focused 11/11; integrações adjacentes 56/56; full suite 754 pass, 5 skipped.
+- QG1: FAIL 70/100; cinco bloqueios de identidade/coerência, ordenação, matriz terminal, jornada concluída e inferência por erro bruto.
+- RED de remediação: `99bbbd1`; 6 falhas esperadas.
+- GREEN de remediação: `fa2fa11`.
+- Testes após remediação: focused 35/35; full suite 757 pass, 5 skipped.
 - Gates: lint, typecheck, client build, server build, DB lint e browser desktop/mobile em PASS.
 - Evidência: `docs/stories/epic-17/evidence/STORY-17.W2.1.md`.
 
@@ -185,10 +188,13 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-Pendente de quality gate independente. O executor não autocertificou a story e não marcou `Done`.
+- QG1: **FAIL (70/100)**; cinco bloqueios devolvidos ao executor.
+- Remediação RED→GREEN concluída em `99bbbd1` e `fa2fa11`.
+- QG2 independente pendente. O executor não autocertificou a story e não marcou `Done`.
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; dependências, projeção, privacidade, acesso e fail-closed tornados explícitos.
 - 2026-07-15: preflight confirmou W1 concluída e PR #6 sem cobertura funcional equivalente; fixtures adversariais congeladas em RED.
 - 2026-07-15: projeção backend, endpoint, parser cliente e UI concluídos em GREEN; browser desktop/mobile, gates de código e provas locais de RLS/grants aprovados; story entregue em `InReview`.
+- 2026-07-15: QG1 FAIL 70/100 remediado com binding exato de projeto e identidades, ordenação por epoch, matriz terminal fechada, falha neutra sem inferência de erro e suporte à jornada concluída; reentregue para QG2.
