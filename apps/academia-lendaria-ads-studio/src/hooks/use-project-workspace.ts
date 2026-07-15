@@ -210,8 +210,22 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       // abertura/retry deve revalidar o detalhe, não confiar no Zustand.
       const detail = await repository.getProjectDetail(workspaceId, projectId);
       if (destroyed) return;
-      for (const artifact of detail.artifacts) store.getState().upsertArtifact(artifact, false);
-      for (const run of detail.skillRuns) store.getState().upsertSkillRun(run);
+      const state = store.getState();
+      state.replaceAll({
+        projects: state.projects,
+        briefRevisions: state.briefRevisions,
+        artifacts: [
+          ...state.artifacts.filter((artifact) => artifact.projectId !== projectId),
+          ...detail.artifacts,
+        ],
+        skillRuns: [
+          ...state.skillRuns.filter((run) => run.projectId !== projectId),
+          ...detail.skillRuns,
+        ],
+        campaignPlans: state.campaignPlans,
+        weeklyPanels: state.weeklyPanels,
+        activeProjectId: state.activeProjectId,
+      });
     } catch (error) {
       if (!destroyed) store.getState().setHydrationError(messageFor(error));
       throw error;

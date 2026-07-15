@@ -346,14 +346,16 @@ describe('use-project-workspace — hidratação e criação', () => {
       id: 'run-1', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook', status: 'needs_review',
       skillHash: 'hash', inputSnapshot: {}, createdAt: project.createdAt, updatedAt: project.updatedAt,
     };
+    const staleArtifact = { ...artifactSummary, id: 'artifact-stale', title: 'Removido depois' };
+    const staleRun = { ...runSummary, id: 'run-stale', skillId: 'removed-skill' };
     const getWorkspaceOverview = vi.fn().mockResolvedValue({
       projects: [project], briefRevisions: [], artifacts: [artifactSummary], skillRuns: [runSummary],
       campaignPlans: [], weeklyPanels: [],
     });
     const getProjectDetail = vi.fn()
       .mockResolvedValueOnce({
-        artifacts: [{ ...artifactSummary, content: 'versão 1' }],
-        skillRuns: [{ ...runSummary, proposal: { version: 1 } }],
+        artifacts: [{ ...artifactSummary, content: 'versão 1' }, staleArtifact],
+        skillRuns: [{ ...runSummary, proposal: { version: 1 } }, staleRun],
       })
       .mockResolvedValueOnce({
         artifacts: [{ ...artifactSummary, content: 'versão 2' }],
@@ -377,6 +379,8 @@ describe('use-project-workspace — hidratação e criação', () => {
     expect(getProjectDetail).toHaveBeenCalledTimes(2);
     expect(store.getState().artifacts[0]?.content).toBe('versão 2');
     expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 2 });
+    expect(store.getState().artifacts.some((artifact) => artifact.id === staleArtifact.id)).toBe(false);
+    expect(store.getState().skillRuns.some((run) => run.id === staleRun.id)).toBe(false);
     controller.destroy();
   });
 
