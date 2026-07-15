@@ -42,15 +42,23 @@ export interface EvidencePrivacyResult<T> {
 }
 
 const REDACTION_MARKER = /^\[REDACTED:[a-z-]+\]$/
-const PRIVATE_CONTENT_KEYS = new Set(['rawcontent', 'privatecontent'])
+function normalizeSensitiveKey(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+const PRIVATE_CONTENT_KEYS = new Set([
+  'rawcontent', 'privatecontent', 'rawpayload', 'businesspayload', 'rawbusinesspayload',
+  'payloadrawbusiness', 'businesspayloadraw',
+])
 const CREDENTIAL_KEYS = new Set([
   'accesstoken', 'access_token', 'apikey', 'api_key', 'authorization', 'clientsecret', 'client_secret', 'credential', 'credentials',
   'password', 'passphrase', 'privatekey', 'private_key', 'secret', 'service_role_key', 'token',
 ])
 const CREDENTIAL_KEY_SOURCE = [
-  'access[_-]?token', 'accesstoken', 'api[_-]?key', 'authorization', 'client[_-]?secret', 'credentials?', 'password', 'passphrase',
-  'private[_-]?key', 'secret', 'service[_-]?role[_-]?key', 'token',
+  'access[\\s._-]*token', 'api[\\s._-]*key', 'authorization', 'client[\\s._-]*secret', 'credentials?', 'password', 'passphrase',
+  'private[\\s._-]*key', 'secret', 'service[\\s._-]*role[\\s._-]*key', 'token',
 ].join('|')
+const NORMALIZED_CREDENTIAL_KEYS = new Set([...CREDENTIAL_KEYS].map(normalizeSensitiveKey))
 const PRIVATE_KEY_PATTERN = /-----BEGIN (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----[\s\S]*?-----END (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----/gi
 const CREDENTIAL_URL_PATTERN = /https?:\/\/[^\s"'<>]+/gi
 const KNOWN_SECRET_PATTERN = /(?:apify_api_|sk-|sb_(?:secret|publishable)_|ghp_|(?:EAAB|EAAJ|EAAG)|AKIA)[A-Za-z0-9_-]{8,}/gi
@@ -70,8 +78,7 @@ function isCredentialUrl(value: string): boolean {
     const parsed = new URL(value)
     if (parsed.username || parsed.password) return true
     return [...parsed.searchParams.keys()].some((key) => {
-      const normalized = key.toLowerCase().replaceAll('-', '_')
-      return CREDENTIAL_KEYS.has(normalized) || CREDENTIAL_KEYS.has(normalized.replaceAll('_', ''))
+      return NORMALIZED_CREDENTIAL_KEYS.has(normalizeSensitiveKey(key))
     })
   } catch {
     return false
@@ -178,10 +185,9 @@ export function redactEvidence<T>(value: T, context: { category: EvidencePrivacy
     for (let cursor = 0; cursor < queue.length; cursor += 1) {
       const { source, target } = queue[cursor]!
       for (const [key, entry] of Object.entries(source)) {
-        const normalizedKey = key.toLowerCase().replaceAll('-', '_')
-        const compactKey = normalizedKey.replaceAll('_', '')
+        const compactKey = normalizeSensitiveKey(key)
         let sanitizedEntry: unknown
-        if (CREDENTIAL_KEYS.has(normalizedKey) || CREDENTIAL_KEYS.has(compactKey)) {
+        if (NORMALIZED_CREDENTIAL_KEYS.has(compactKey)) {
           if (typeof entry === 'string' && REDACTION_MARKER.test(entry)) sanitizedEntry = entry
           else {
             increment(counts, 'credential')
@@ -249,11 +255,6 @@ export function redactArtifactContent(
 
 export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
   const findings: EvidencePrivacyFinding[] = []
-  const scanCredentialKeys = new Set([
-    'accesstoken', 'apikey', 'authorization', 'clientsecret', 'credential', 'credentials', 'password',
-    'passphrase', 'privatekey', 'secret', 'servicerolekey', 'token',
-  ])
-  const scanPrivateKeys = new Set(['rawcontent', 'privatecontent'])
   const addMatches = (candidate: string, pattern: RegExp, code: EvidencePrivacyFindingCode, location: string): void => {
     const matches = [...candidate.matchAll(pattern)].length
     for (let index = 0; index < matches; index += 1) findings.push({ code, location })
@@ -302,10 +303,10 @@ export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
     seen.add(candidate)
     for (const [key, entry] of Object.entries(candidate)) {
       const child = Array.isArray(candidate) ? `${location}[${key}]` : `${location}.${key}`
-      const compactKey = key.toLowerCase().replaceAll('-', '').replaceAll('_', '')
+      const compactKey = normalizeSensitiveKey(key)
       const keyCarriesPrivatePayload = typeof entry === 'string' || Boolean(entry && typeof entry === 'object')
       if (keyCarriesPrivatePayload && !(typeof entry === 'string' && REDACTION_MARKER.test(entry))) {
-        if (scanCredentialKeys.has(compactKey) || scanPrivateKeys.has(compactKey)) {
+        if (NORMALIZED_CREDENTIAL_KEYS.has(compactKey) || PRIVATE_CONTENT_KEYS.has(compactKey)) {
           findings.push({ code: 'private-content-key', location: child })
         }
       }
