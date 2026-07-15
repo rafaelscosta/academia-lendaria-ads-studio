@@ -355,18 +355,33 @@ select results_eq(
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'private.capture_skill_run_legacy_journal()', 'EXECUTE'),
-  'authenticated cannot execute the legacy-capture trigger function'
+  not exists (
+    select 1 from information_schema.routine_privileges
+    where specific_schema = 'private'
+      and routine_name = 'capture_skill_run_legacy_journal'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  ),
+  'PUBLIC, anon and authenticated cannot execute the legacy-capture trigger function'
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'private.append_skill_run_retry_journal()', 'EXECUTE'),
-  'authenticated cannot execute the retry trigger function'
+  not exists (
+    select 1 from information_schema.routine_privileges
+    where specific_schema = 'private'
+      and routine_name = 'append_skill_run_retry_journal'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  ),
+  'PUBLIC, anon and authenticated cannot execute the retry trigger function'
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'private.project_skill_run_journal_to_legacy()', 'EXECUTE'),
-  'authenticated cannot execute the downgrade projection helper'
+  not exists (
+    select 1 from information_schema.routine_privileges
+    where specific_schema = 'private'
+      and routine_name = 'project_skill_run_journal_to_legacy'
+      and grantee in ('PUBLIC', 'anon', 'authenticated')
+  ),
+  'PUBLIC, anon and authenticated cannot execute the downgrade projection helper'
 );
 
 select throws_ok(
