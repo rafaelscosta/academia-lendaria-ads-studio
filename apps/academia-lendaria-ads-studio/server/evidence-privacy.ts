@@ -151,7 +151,7 @@ export function redactEvidence<T>(value: T, context: { category: EvidencePrivacy
     }
     if (encodingLayers > 0) {
       const before = totalOf(counts)
-      let sanitizedDecoded = sanitizeGraph(decoded)
+      const sanitizedDecoded = sanitizeGraph(decoded)
       if (totalOf(counts) > before) {
         try {
           let encoded = JSON.stringify(sanitizedDecoded)
@@ -255,7 +255,8 @@ export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
   ])
   const scanPrivateKeys = new Set(['rawcontent', 'privatecontent'])
   const addMatches = (candidate: string, pattern: RegExp, code: EvidencePrivacyFindingCode, location: string): void => {
-    for (const _match of candidate.matchAll(pattern)) findings.push({ code, location })
+    const matches = [...candidate.matchAll(pattern)].length
+    for (let index = 0; index < matches; index += 1) findings.push({ code, location })
   }
   const scanString = (candidate: string, location: string): void => {
     if (REDACTION_MARKER.test(candidate)) return
