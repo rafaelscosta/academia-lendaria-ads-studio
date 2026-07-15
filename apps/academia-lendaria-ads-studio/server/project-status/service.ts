@@ -136,6 +136,9 @@ export function createProjectStatusService(input: { store: ProjectStatusStore; p
       const project = await input.store.getProject(projectId)
       if (!project) throw new ProjectStatusError('project-not-found', 'Projeto não encontrado.')
       assertSafeSlug(project.slug)
+      if (!project.activeBriefRevisionId) {
+        throw new ProjectStatusError('project-brief-not-found', 'O projeto ainda não possui commit marker de ProjectBrief.')
+      }
       const projectRoot = resolve(input.projectsRoot, project.slug)
       const rootStats = await lstat(projectRoot).catch(() => null)
       if (rootStats?.isSymbolicLink()) throw new ProjectStatusError('symlink-rejected', 'A raiz do projeto não pode ser um symlink.')
@@ -186,9 +189,10 @@ export function createSupabaseProjectStatusStore(client: SupabaseClient): Projec
       } : undefined
     },
     async getProjectBrief(projectId, activeBriefRevisionId) {
+      if (!activeBriefRevisionId) return undefined
       let query = client.from('project_brief_revisions')
         .select('schema_version, status, data').eq('project_id', projectId)
-      query = activeBriefRevisionId ? query.eq('id', activeBriefRevisionId) : query.eq('status', 'active').order('revision', { ascending: false }).limit(1)
+      query = query.eq('id', activeBriefRevisionId)
       const { data, error } = await query.maybeSingle()
       if (error) throw new Error(`Falha ao consultar o ProjectBrief para status: ${error.message}`)
       if (!data) return undefined

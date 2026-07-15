@@ -656,6 +656,44 @@ describe('use-project-workspace — hidratação e criação', () => {
     controller.destroy();
   });
 
+  it('createProject só publica no cache depois que o provisionamento distribuído conclui', async () => {
+    const store = createProjectStore({ demoEnabled: false });
+    let complete!: (value: { project: MarketingProject; brief: ProjectBriefRevision; replayed: boolean }) => void;
+    const provisionProject = vi.fn(() => new Promise<{
+      project: MarketingProject; brief: ProjectBriefRevision; replayed: boolean;
+    }>((resolve) => { complete = resolve; }));
+    const controller = createProjectWorkspaceController({
+      workspaceId: WORKSPACE_ID,
+      repository: createFakeRepository(),
+      store,
+      demoEnabled: false,
+      provisionProject,
+    });
+
+    const pending = controller.createProject('Provisionado');
+    expect(store.getState().projects).toEqual([]);
+    const createdAt = '2026-07-15T17:30:00.000Z';
+    const project: MarketingProject = {
+      id: 'project-provisioned', workspaceId: WORKSPACE_ID, slug: 'provisionado', name: 'Provisionado',
+      status: 'active', activeBriefRevisionId: 'brief-provisioned', createdAt, updatedAt: createdAt,
+    };
+    const brief: ProjectBriefRevision = {
+      id: 'brief-provisioned', workspaceId: WORKSPACE_ID, projectId: project.id, revision: 1,
+      schemaVersion: PROJECT_BRIEF_SCHEMA_VERSION, status: 'active', data: {
+        schemaVersion: '0.1.0', project: { slug: project.slug, name: project.name },
+      }, fieldSources: {}, createdAt, updatedAt: createdAt,
+    };
+    complete({ project, brief, replayed: false });
+
+    await expect(pending).resolves.toBe(project.id);
+    expect(provisionProject).toHaveBeenCalledWith(expect.objectContaining({
+      workspaceId: WORKSPACE_ID, slug: 'provisionado', name: 'Provisionado',
+    }));
+    expect(store.getState().projects).toEqual([project]);
+    expect(store.getState().activeProjectId).toBe(project.id);
+    controller.destroy();
+  });
+
   it('importProjectBrief persiste projeto, revisão e artefatos antes de atualizar o cache', async () => {
     const repository = createFakeRepository();
     const store = createProjectStore({ demoEnabled: false });

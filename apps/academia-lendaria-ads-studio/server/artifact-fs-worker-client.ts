@@ -45,7 +45,7 @@ interface WorkerResponse {
   id: number;
   ok: boolean;
   result?:
-    | { missing?: boolean; content?: string | null }
+    | { missing?: boolean; created?: boolean; content?: string | null }
     | ConfinedMaterializeResult
     | (Omit<ConfinedBundleResult, 'outcome'> & { outcome: ConfinedBundleOutcome | 'staged' });
   error?: { code?: string; message?: string };
@@ -231,6 +231,43 @@ async function withSession<T>(
   } finally {
     state.active -= 1;
     if (sessionStates.get(key)?.worker === worker) scheduleClose(key, worker);
+  }
+}
+
+/**
+ * Cria e valida a raiz física de um projeto sem materializar arquivo sentinela.
+ * A sessão write do worker é a autoridade única para mkdir + defesa contra
+ * symlink/troca de inode; repetir a operação sobre um diretório real é seguro.
+ */
+export async function inspectConfinedProjectRoot(projectsRoot: string, slug: string): Promise<boolean> {
+  const worker = new ConfinedFilesystemWorker();
+  try {
+    const result = await worker.request({ type: 'init', projectsRoot, slug, forWrite: false }) as {
+      missing?: boolean
+    } | undefined;
+    return result?.missing !== true;
+  } catch (error) {
+    if (error instanceof ConfinedFilesystemError && error.code === 'not-found') return false;
+    throw error;
+  } finally {
+    worker.close();
+  }
+}
+
+export async function provisionConfinedProjectRoot(
+  projectsRoot: string,
+  slug: string,
+): Promise<{ created: boolean }> {
+  const worker = new ConfinedFilesystemWorker();
+  try {
+    const result = await worker.request({ type: 'init', projectsRoot, slug, forWrite: true }) as {
+      missing?: boolean
+      created?: boolean
+    } | undefined;
+    if (result?.missing) throw new ConfinedFilesystemError('write-failed', 'A raiz não foi criada pelo worker.');
+    return { created: result?.created === true };
+  } finally {
+    worker.close();
   }
 }
 

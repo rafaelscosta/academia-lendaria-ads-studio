@@ -23,6 +23,11 @@ import {
 } from '@/lib/project-domain';
 import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 import {
+  provisionProjectWorkspace,
+  type ProvisionProjectInput,
+  type ProvisionProjectResult,
+} from '@/lib/project-provisioning';
+import {
   activeBriefFor,
   useProjectStore,
   type HydrationConflict,
@@ -92,6 +97,8 @@ export interface ProjectWorkspaceDeps {
   store?: UseBoundStore<StoreApi<ProjectState>>;
   demoEnabled?: boolean;
   debounceMs?: number;
+  /** BFF transacional. Testes com repository explícito mantêm o fake legado. */
+  provisionProject?: (input: ProvisionProjectInput) => Promise<ProvisionProjectResult>;
 }
 
 export interface ProjectWorkspaceController {
@@ -412,6 +419,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   const repository = deps.repository ?? createSupabaseProjectRepository();
   const demoEnabled = deps.demoEnabled ?? DEMO_AUTH_ENABLED;
   const debounceMs = deps.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
+  const projectProvisioner = deps.provisionProject ?? (deps.repository ? null : provisionProjectWorkspace);
   const { workspaceId } = deps;
 
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -506,16 +514,24 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   async function createProject(name: string): Promise<string> {
     if (demoEnabled) return store.getState().createProject(workspaceId, name);
 
-    const slug = slugifyProjectName(name);
+    const normalizedName = name.trim();
+    const slug = slugifyProjectName(normalizedName);
     const now = new Date().toISOString();
-    const project = await repository.createProject({ workspaceId, slug, name });
+    const briefData = emptyBriefData(slug, normalizedName, now);
+    if (projectProvisioner) {
+      const provisioned = await projectProvisioner({ workspaceId, slug, name: normalizedName, briefData, fieldSources: {} });
+      invalidateProjectDetail(provisioned.project.id);
+      store.getState().applyCreatedProject(provisioned.project, provisioned.brief);
+      return provisioned.project.id;
+    }
+    const project = await repository.createProject({ workspaceId, slug, name: normalizedName });
     invalidateProjectDetail(project.id);
     const brief = await persistForProject(project.id, () => repository.createBriefRevision({
       workspaceId,
       projectId: project.id,
       revision: 1,
       status: 'active',
-      data: emptyBriefData(slug, name, now),
+      data: briefData,
       fieldSources: {},
     }));
     const updatedProject = await persistForProject(project.id, () => repository.updateProject(workspaceId, project.id, {

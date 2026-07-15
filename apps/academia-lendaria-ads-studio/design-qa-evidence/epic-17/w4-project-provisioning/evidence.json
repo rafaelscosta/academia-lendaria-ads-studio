@@ -1,0 +1,32 @@
+{
+  "story": "17.W4.1",
+  "verdict": "PASS",
+  "runtime": "Supabase local + BFF real + filesystem confinado + Vite real",
+  "runtimePreflight": {
+    "webPort": 5194,
+    "bffPort": 3314,
+    "health": 200,
+    "checkout": "story-17.W4.1-project-provisioning"
+  },
+  "results": [
+    {
+      "viewport": "desktop",
+      "projectId": "c07fb481-4a6f-4b9d-8c67-876ecdd9a9bc",
+      "status": 200,
+      "artifactCount": 0,
+      "nextSkill": "avatar-funil",
+      "reload": "PASS"
+    },
+    {
+      "viewport": "mobile",
+      "projectId": "687a864f-72ec-43cf-93d1-28d55bf00376",
+      "status": 200,
+      "artifactCount": 0,
+      "nextSkill": "avatar-funil",
+      "reload": "PASS"
+    }
+  ],
+  "privacy": {
+    "findings": 0
+  }
+}

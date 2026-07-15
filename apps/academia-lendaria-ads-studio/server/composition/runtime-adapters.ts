@@ -22,6 +22,13 @@ import {
   type HumanReviewTimelineService,
 } from '../human-review-timeline.js'
 import { createEnvironmentBootstrapService, type EnvironmentBootstrapService } from '../environment-bootstrap/service.js'
+import {
+  createProjectProvisioningService,
+  createSupabaseProjectProvisioningStore,
+  type ProjectProvisioningService,
+  type ProjectProvisioningServiceOverride,
+} from '../project-provisioning.js'
+import { inspectConfinedProjectRoot, provisionConfinedProjectRoot } from '../artifact-fs-worker-client.js'
 
 export interface RuntimeAdapterOverrides {
   skillRunner?: LocalSkillRunner | null
@@ -33,6 +40,7 @@ export interface RuntimeAdapterOverrides {
   projectStatusService?: ProjectStatusService | null
   humanReviewTimelineService?: HumanReviewTimelineService | null
   environmentBootstrapService?: EnvironmentBootstrapService | null
+  projectProvisioningService?: ProjectProvisioningServiceOverride | null
 }
 
 export interface RuntimeAdapters {
@@ -46,6 +54,7 @@ export interface RuntimeAdapters {
   projectStatusService: ProjectStatusService | null
   humanReviewTimelineService: HumanReviewTimelineService | null
   environmentBootstrapService: EnvironmentBootstrapService | null
+  projectProvisioningService: ProjectProvisioningService | ProjectProvisioningServiceOverride | null
 }
 
 export function composeRuntimeAdapters(input: {
@@ -102,5 +111,14 @@ export function composeRuntimeAdapters(input: {
     environmentBootstrapService: overrides.environmentBootstrapService !== undefined
       ? overrides.environmentBootstrapService
       : createEnvironmentBootstrapService({ repoRoot: input.cohortRepoRoot }),
+    projectProvisioningService: overrides.projectProvisioningService !== undefined
+      ? overrides.projectProvisioningService
+      : backendSupabase
+        ? createProjectProvisioningService({
+            store: createSupabaseProjectProvisioningStore(backendSupabase),
+            inspectRoot: (slug) => inspectConfinedProjectRoot(input.projectsRoot, slug),
+            provisionRoot: (slug) => provisionConfinedProjectRoot(input.projectsRoot, slug),
+          })
+        : null,
   }
 }

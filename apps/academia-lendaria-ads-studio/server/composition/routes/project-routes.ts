@@ -4,6 +4,10 @@ import { ProjectIntakeError, type ProjectIntakeErrorCode, type ProjectIntakeServ
 import { ProjectStatusError, type ProjectStatusService } from '../../project-status/service.js'
 import { HumanReviewTimelineError, type HumanReviewTimelineService } from '../../human-review-timeline.js'
 import { EnvironmentBootstrapError, type EnvironmentBootstrapService } from '../../environment-bootstrap/service.js'
+import {
+  ProjectProvisioningError,
+  type ProjectProvisioningServiceOverride,
+} from '../../project-provisioning.js'
 import type { RuntimeGuards } from '../runtime-guards.js'
 
 type FailureLogger = (request: FastifyRequest, level: 'error' | 'warn', event: string, error: unknown) => void
@@ -15,8 +19,24 @@ function intakeStatus(code: ProjectIntakeErrorCode): number {
   return 500
 }
 
+function provisioningStatus(error: ProjectProvisioningError): number {
+  if (error.code === 'unauthenticated') return 401
+  if (error.code === 'forbidden') return 403
+  if (error.code === 'conflict') return 409
+  if (error.code === 'root-provision-failed') {
+    const causeCode = error.cause && typeof error.cause === 'object' && 'code' in error.cause
+      ? String(error.cause.code)
+      : ''
+    return ['invalid-slug', 'symlink-escape', 'not-a-directory', 'root-ownership-conflict'].includes(causeCode)
+      ? 422
+      : 503
+  }
+  return 503
+}
+
 export function registerProjectRoutes(app: FastifyInstance, input: {
   guards: RuntimeGuards
+  projectProvisioningService: ProjectProvisioningServiceOverride | null
   projectIntakeService: ProjectIntakeService | null
   projectStatusService: ProjectStatusService | null
   humanReviewTimelineService: HumanReviewTimelineService | null
@@ -24,6 +44,77 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   deriveProjectWorkspaceId: (projectId: string) => Promise<string | null>
   logFailure: FailureLogger
 }): void {
+  const fieldSourceSchema = z.object({
+    source: z.enum(['user', 'artifact', 'inferred', 'migration']),
+    confirmation: z.enum(['confirmed', 'pending', 'not_applicable']),
+    sourceArtifactId: z.string().min(1).optional(),
+    sourceRevisionId: z.string().min(1).optional(),
+    updatedAt: z.string().datetime(),
+  }).strict()
+  const briefDataSchema = z.object({
+    schemaVersion: z.literal('0.1.0'),
+    project: z.object({ slug: z.string(), name: z.string() }).passthrough(),
+    meta: z.record(z.unknown()).optional(),
+    market: z.record(z.unknown()).optional(),
+    offer: z.record(z.unknown()).optional(),
+    brand: z.record(z.unknown()).optional(),
+    funnel: z.record(z.unknown()).optional(),
+    channels: z.record(z.unknown()).optional(),
+    data: z.record(z.unknown()).optional(),
+    integrations: z.record(z.unknown()).optional(),
+    fieldMeta: z.record(z.unknown()).optional(),
+  }).strict()
+  const provisioningSchema = z.object({
+    workspaceId: z.string().uuid(),
+    projectId: z.string().uuid(),
+    briefId: z.string().uuid(),
+    slug: z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    name: z.string().trim().min(1).max(200),
+    briefData: briefDataSchema,
+    fieldSources: z.record(fieldSourceSchema),
+  }).strict().superRefine((value, context) => {
+    if (value.briefData.project.slug !== value.slug) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['briefData', 'project', 'slug'], message: 'Slug do brief diverge do projeto.' })
+    }
+    if (value.briefData.project.name !== value.name) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['briefData', 'project', 'name'], message: 'Nome do brief diverge do projeto.' })
+    }
+  })
+  const projectProvisioning: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectProvisioning(req, reply)) return reply
+    const authorization = Array.isArray(req.headers.authorization)
+      ? req.headers.authorization[0]
+      : req.headers.authorization
+    const bearer = authorization?.match(/^Bearer ([^\s]+)$/)
+    if (!bearer) {
+      return reply.status(401).send({ code: 'PROJECT_PROVISIONING_UNAUTHENTICATED', message: 'Sessão de usuário obrigatória.' })
+    }
+    const idempotency = req.headers['idempotency-key']
+    const idempotencyKey = Array.isArray(idempotency) ? idempotency[0] : idempotency
+    if (!idempotencyKey || !z.string().uuid().safeParse(idempotencyKey).success) {
+      return reply.status(400).send({ code: 'INVALID_IDEMPOTENCY_KEY', message: 'Idempotency-Key UUID é obrigatório.' })
+    }
+    const parsed = provisioningSchema.safeParse(req.body)
+    if (!parsed.success) {
+      return reply.status(400).send({ code: 'INVALID_PROJECT_PROVISIONING_INPUT', issues: parsed.error.issues })
+    }
+    try {
+      const result = await input.projectProvisioningService!.provision(
+        { ...parsed.data, accessToken: bearer[1], idempotencyKey },
+        ({ phase, outcome }) => req.log.info({ phase, outcome }, 'project-provisioning-phase'),
+      )
+      reply.header('cache-control', 'no-store')
+      const replayed = Boolean(result && typeof result === 'object' && 'replayed' in result && result.replayed === true)
+      return reply.status(replayed ? 200 : 201).send(result)
+    } catch (error) {
+      if (error instanceof ProjectProvisioningError) {
+        input.logFailure(req, error.code === 'persistence-failed' ? 'error' : 'warn', 'project-provisioning-rejected', error)
+        return reply.status(provisioningStatus(error)).send({ code: error.code, message: error.message })
+      }
+      input.logFailure(req, 'error', 'project-provisioning-failed', error)
+      return reply.status(503).send({ code: 'PROJECT_PROVISIONING_FAILED', message: 'Não foi possível provisionar o projeto.' })
+    }
+  }
   const previewSchema = z.object({ projectId: z.string().min(1), sourceSlug: z.string().min(1) })
   const confirmSchema = previewSchema.extend({ expectedManifestHash: z.string().min(1) })
   const intakeSources: RouteHandlerMethod = async (req, reply) => {
@@ -115,6 +206,7 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
       return reply.status(500).send({ code: 'ENVIRONMENT_RECOVERY_FAILED', message: 'Não foi possível aplicar a recuperação.' })
     }
   }
+  app.post('/api/local/projects/provision', projectProvisioning)
   app.get('/api/local/project-intake/sources', intakeSources)
   app.post('/api/local/project-intake/preview', intakePreview)
   app.post('/api/local/project-intake/confirm', intakeConfirm)

@@ -47,6 +47,7 @@ import type { ProjectIntakeService } from '../project-intake.js'
 import type { ProjectStatusService } from '../project-status/service.js'
 import type { HumanReviewTimelineService } from '../human-review-timeline.js'
 import type { EnvironmentBootstrapService } from '../environment-bootstrap/service.js'
+import type { ProjectProvisioningServiceOverride } from '../project-provisioning.js'
 import {
   createCreativeCatalogService,
   type CreativeCatalogService,
@@ -158,6 +159,8 @@ export interface BuildAppOptions {
   humanReviewTimelineService?: HumanReviewTimelineService | null
   /** Diagnóstico canônico do /comecar e recuperações com consentimento. */
   environmentBootstrapService?: EnvironmentBootstrapService | null
+  /** Saga autenticada que só publica o projeto após DB + raiz física. */
+  projectProvisioningService?: ProjectProvisioningServiceOverride | null
   /** Runtime root for generated creative batches (injectable in tests). */
   creativeFactoryRuntimeRoot?: string
   /** Authoritative project slug resolver used by binary promotion. */
@@ -192,7 +195,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
   })
   const {
     backendSupabase, localBootstrapService, skillRunner, skillJobStore, skillRunBus,
-    artifactApprovalService, projectIntakeService, projectStatusService, humanReviewTimelineService, environmentBootstrapService,
+    artifactApprovalService, projectProvisioningService, projectIntakeService, projectStatusService, humanReviewTimelineService, environmentBootstrapService,
   } = adapters
   const workerOwnerId = options.workerOwnerId ?? `bff-${randomUUID()}`
 
@@ -234,6 +237,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
       skillRun: { enabled: Boolean(skillRunner && scheduler && skillWorker), loopbackCode: 'LOCAL_SKILL_RUNNER_LOOPBACK_ONLY', disabledCode: 'LOCAL_SKILL_RUNNER_DISABLED', disabledMessage: 'Runner local desabilitado. Defina LOCAL_SKILL_RUNNER_ENABLED=true e mantenha o Codex CLI autenticado.' },
       creativeFactory: { enabled: true, loopbackCode: 'CREATIVE_FACTORY_LOOPBACK_ONLY', disabledCode: 'CREATIVE_FACTORY_DISABLED', disabledMessage: 'Creative Factory local desabilitada.' },
       approval: { enabled: Boolean(artifactApprovalService), loopbackCode: 'ARTIFACT_APPROVAL_LOOPBACK_ONLY', disabledCode: 'ARTIFACT_APPROVAL_DISABLED', disabledMessage: 'Aprovação de artefatos desabilitada (sem backend de persistência configurado).' },
+      projectProvisioning: { enabled: Boolean(projectProvisioningService), loopbackCode: 'PROJECT_PROVISIONING_LOOPBACK_ONLY', disabledCode: 'PROJECT_PROVISIONING_DISABLED', disabledMessage: 'Provisionamento de projeto indisponível.' },
       projectIntake: { enabled: Boolean(projectIntakeService), loopbackCode: 'PROJECT_INTAKE_LOOPBACK_ONLY', disabledCode: 'PROJECT_INTAKE_DISABLED', disabledMessage: 'Intake local desabilitado (sem backend de persistência configurado).' },
       projectStatus: { enabled: Boolean(projectStatusService), loopbackCode: 'PROJECT_STATUS_LOOPBACK_ONLY', disabledCode: 'PROJECT_STATUS_DISABLED', disabledMessage: 'Status local do projeto indisponível.' },
       humanReviewTimeline: { enabled: Boolean(humanReviewTimelineService), loopbackCode: 'HUMAN_REVIEW_TIMELINE_LOOPBACK_ONLY', disabledCode: 'HUMAN_REVIEW_TIMELINE_DISABLED', disabledMessage: 'Histórico de revisão indisponível.' },
@@ -249,7 +253,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
       base: null,
       // Nunca registrar o segredo do boundary, mesmo se headers forem logados (AC3).
       redact: {
-        paths: [`req.headers["${LOCAL_RUNNER_TOKEN_HEADER}"]`],
+        paths: [`req.headers["${LOCAL_RUNNER_TOKEN_HEADER}"]`, 'req.headers.authorization'],
         censor: '[REDACTED]',
       },
     },
@@ -363,6 +367,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
 
   registerProjectRoutes(app, {
     guards,
+    projectProvisioningService,
     projectIntakeService,
     projectStatusService,
     humanReviewTimelineService,

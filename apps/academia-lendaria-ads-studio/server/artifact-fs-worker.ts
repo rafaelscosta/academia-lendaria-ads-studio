@@ -73,8 +73,8 @@ type BundleResult = {
 };
 
 type WorkerResult =
-  | { missing: true; content?: never }
-  | { missing: false; content: string | null }
+  | { missing: true; created?: false; content?: never }
+  | { missing: false; created?: boolean; content: string | null }
   | {
       outcome: 'written' | 'unchanged' | 'conflict';
       hashBefore: string | null;
@@ -156,7 +156,7 @@ async function assertTrustedDirectory(name: string, expected: string): Promise<v
   }
 }
 
-async function reanchorProjectRoot(): Promise<boolean> {
+async function reanchorProjectRoot(): Promise<{ available: boolean; created: boolean }> {
   process.chdir(projectsRootReal);
   const actual = await realpath('.');
   if (actual !== projectsRootReal) {
@@ -167,9 +167,13 @@ async function reanchorProjectRoot(): Promise<boolean> {
   }
 
   if (!(await pathExists(projectSlug))) {
-    if (!writeMode) return false;
+    if (!writeMode) return { available: false, created: false };
     try {
       await mkdir(projectSlug);
+      const expectedProjectRoot = join(projectsRootReal, projectSlug);
+      await assertTrustedDirectory(projectSlug, expectedProjectRoot);
+      projectRootReal = await realpath('.');
+      return { available: true, created: true };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw asWorkerError(error);
     }
@@ -178,10 +182,14 @@ async function reanchorProjectRoot(): Promise<boolean> {
   const expectedProjectRoot = join(projectsRootReal, projectSlug);
   await assertTrustedDirectory(projectSlug, expectedProjectRoot);
   projectRootReal = await realpath('.');
-  return true;
+  return { available: true, created: false };
 }
 
-async function enterProjectRoot(projectsRoot: string, slug: string, forWrite: boolean): Promise<boolean> {
+async function enterProjectRoot(
+  projectsRoot: string,
+  slug: string,
+  forWrite: boolean,
+): Promise<{ available: boolean; created: boolean }> {
   if (isAbsolute(slug) || slug.includes('/') || slug.includes('\\') || slug === '.' || slug === '..') {
     throw new WorkerFilesystemError('invalid-slug', `Slug inválido: ${slug}`);
   }
@@ -193,7 +201,10 @@ async function enterProjectRoot(projectsRoot: string, slug: string, forWrite: bo
   try {
     rootReal = await realpath(projectsRoot);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || !forWrite) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && !forWrite) {
+      return { available: false, created: false };
+    }
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       throw asWorkerError(error);
     }
     await mkdir(projectsRoot, { recursive: true });
@@ -215,7 +226,7 @@ async function enterProjectRoot(projectsRoot: string, slug: string, forWrite: bo
 }
 
 async function enterParentDirectories(relativePath: string, createMissing: boolean): Promise<boolean> {
-  if (!(await reanchorProjectRoot())) return false;
+  if (!(await reanchorProjectRoot()).available) return false;
   const segments = relativePath.split('/');
   if (segments.some((segment) => !segment || segment === '.' || segment === '..')) {
     throw new WorkerFilesystemError('invalid-relative-path', `Caminho não canônico: ${relativePath}`);
@@ -649,8 +660,10 @@ async function commitBundle(message: BundleCommitMessage): Promise<WorkerResult>
 
 async function handle(message: WorkerMessage): Promise<WorkerResult> {
   if (message.type === 'init') {
-    const projectExists = await enterProjectRoot(message.projectsRoot, message.slug, message.forWrite);
-    return projectExists ? { missing: false, content: null } : { missing: true };
+    const project = await enterProjectRoot(message.projectsRoot, message.slug, message.forWrite);
+    return project.available
+      ? { missing: false, created: project.created, content: null }
+      : { missing: true, created: false };
   }
   if (!initialized) throw new WorkerFilesystemError('write-failed', 'Worker não inicializado.');
   if (message.type === 'read') return { missing: false, content: await readLeaf(message.relativePath) };

@@ -3,7 +3,7 @@
   "epic_id": "17",
   "namespace": "APP",
   "title": "Jornada operacional completa do aluno",
-  "status": "blocked",
+  "status": "in_progress",
   "verification_verdict": "FAIL",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
@@ -190,6 +190,35 @@
           "quality_gate": "@po",
           "depends_on": [
             "17.W3.1"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W4",
+      "name": "Remediação do piloto",
+      "status": "ready_for_human_pilot",
+      "parallel_groups": [
+        [
+          "17.W4.1"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "17.W4.1",
+          "title": "Provisionamento persistente antes da Jornada",
+          "status": "ReadyForHumanPilot",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": "NOT_RUN",
+          "quality_gate_verdict": "PASS",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "17.W3.2"
           ]
         }
       ]
