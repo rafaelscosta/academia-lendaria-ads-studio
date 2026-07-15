@@ -7,7 +7,7 @@
 - Baseline: `4b9192c3fc5ab5bb447044ce21b7f85b72abaf9e`
 - PR coverage: nenhuma PR concorrente; a PR #6 já estava absorvida no baseline local do Gate 0.
 - Nenhum dado de cliente, secret, URL privada ou payload real foi usado nesta evidência.
-- Status: remediação do QG Round 1 concluída; QG Round 2 independente ainda pendente.
+- Status: findings de runtime fechados no QG Round 2; remediação de evidência/gate pronta para QG Round 3 independente.
 
 ## Benchmark executável e sanitizado
 
@@ -16,18 +16,28 @@ Comando:
 ```bash
 cd apps/academia-lendaria-ads-studio
 npm run benchmark:workspace-hydration
+npm run benchmark:workspace-hydration:1005
 ```
 
 O benchmark chama o repository real contra um cliente Supabase controlado e escalável. A fixture sintética usa, por projeto, 512 bytes no briefing, 4 KiB em `artifact.content` e 8 KiB em `skillRun.proposal`. Bytes são medidos por `Buffer.byteLength(JSON.stringify(value), 'utf8')`; duração é medida por `performance.now()`.
 
-| Projetos | Requests antes (`1+5N`) | Requests overview | Bytes antes | Bytes overview | Duração antes | Duração overview | Detalhe sob demanda |
+| Projetos | Legado: lógicas | Legado: HTTP | Overview: lógicas | Overview: HTTP | Bytes legado | Bytes overview | Duração legado / overview |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 6 | 6 | 14.417 | 2.090 | 0,562 ms | 0,203 ms | 2 req / 13.070 bytes / 0,069 ms |
-| 10 | 51 | 6 | 143.309 | 20.039 | 8,325 ms | 0,218 ms | 2 req / 13.070 bytes / 0,021 ms |
-| 50 | 251 | 6 | 716.269 | 99.919 | 1,952 ms | 0,505 ms | 2 req / 13.070 bytes / 0,026 ms |
-| 250 | 1.251 | 6 | 3.581.522 | 499.772 | 19,876 ms | 2,633 ms | 2 req / 13.070 bytes / 0,097 ms |
+| 1 | 6 | 6 | 6 | 6 | 14.417 | 2.090 | 0,529 / 0,195 ms |
+| 10 | 51 | 51 | 6 | 6 | 143.309 | 20.039 | 8,691 / 0,239 ms |
+| 50 | 251 | 251 | 6 | 6 | 716.269 | 99.919 | 1,689 / 0,465 ms |
+| 250 | 1.251 | 1.251 | 6 | 6 | 3.581.522 | 499.772 | 17,079 / 2,224 ms |
+| 1.005 | 5.026 | 5.027 | 6 | 12 | 14.398.425 | 2.009.790 | 196,493 / 7,102 ms |
 
-As durações são medidas locais de uma fixture controlada, não estimativas nem latência de produção. Elas podem variar de forma não monotônica pelo scheduler; a prova de escala é o número de requests e os bytes serializados. O overview permanece em seis consultas lógicas, enquanto o detalhe adiciona duas somente para o projeto aberto.
+O detalhe permanece em duas consultas lógicas/dois requests físicos e 13.070 bytes para um único projeto. As durações são medidas locais de uma fixture controlada, não estimativas nem latência de produção, e podem variar de forma não monotônica pelo scheduler.
+
+Em 1.005 projetos, a lista inicial do legado precisa de duas páginas, somadas às `5 × 1.005` consultas filhas: `5.026` consultas lógicas tornam-se `5.027` requests HTTP. No overview novo são seis projeções lógicas, mas cada uma precisa de duas páginas, totalizando 12 requests HTTP. O teste padrão inclui 1.005 e o comando dedicado registrou:
+
+```text
+legado:   5.026 lógicas / 5.027 HTTP / 14.398.425 bytes / 239,939 ms
+overview: 6 lógicas / 12 HTTP / 2.009.790 bytes / 8,669 ms
+detalhe:  2 lógicas / 2 HTTP / 13.070 bytes / 0,402 ms
+```
 
 ## Contratos verificados
 
@@ -73,10 +83,29 @@ Gates:
 
 ```text
 npm run test:db  -> PASS, Files=7, Tests=77
-npm run lint:db  -> PASS, No schema errors found
+npm run lint:db
+  -> supabase db lint --local --schema public,private --level warning --fail-on error
+  -> PASS, lintou public e private, No schema errors found, exit code 0
 ```
 
-`EXPLAIN (COSTS OFF)` no Postgres local confirmou `Index Only Scan` pelos oito índices para os predicados keyset. Como a tabela local de briefings estava vazia, o planner preferiu inicialmente o PK via bitmap; com bitmap desabilitado para demonstrar elegibilidade, selecionou `project_brief_revisions_workspace_id_keyset_idx`. Isso é prova de elegibilidade, não uma afirmação de que o planner sempre escolherá o mesmo plano em produção.
+A primeira tentativa do pgTAP nesta rodada encontrou drift no banco local compartilhado: os índices da migration não estavam materializados. A migration versionada foi reaplicada localmente, sem criar arquivo novo, e a reexecução passou 77/77 antes do lint estrito.
+
+Os oito índices são estruturalmente compatíveis com os predicados keyset: as chaves de igualdade (`workspace_id` e, no detalhe, `project_id`) lideram o B-tree e `id` atende ao range/ordenação. O pgTAP verifica essas definições; isso demonstra elegibilidade, não escolha universal pelo planner.
+
+O `EXPLAIN (COSTS OFF)` real foi executado sem desabilitar `Seq Scan` ou `Bitmap Scan`. Com as tabelas locais contendo somente 0–7 linhas, o planner escolheu:
+
+| Consulta | Linhas locais | Plano observado |
+|---|---:|---|
+| projetos — overview | 2 | `Seq Scan + Sort` |
+| briefings — overview | 4 | `Seq Scan + Sort` |
+| artefatos — overview | 3 | `Seq Scan + Sort` |
+| skill runs — overview | 3 | `Seq Scan + Sort` |
+| planos — overview | 7 | `Seq Scan + Sort` |
+| painéis semanais — overview | 0 | `Index Only Scan` com `weekly_panels_workspace_id_keyset_idx` |
+| artefatos — detalhe | 3 | `Seq Scan + Sort` |
+| skill runs — detalhe | 3 | `Seq Scan + Sort` |
+
+Portanto, a evidência registra os índices como elegíveis/compatíveis. A escolha efetiva continua dependente de cardinalidade, estatísticas e custo no ambiente onde a consulta roda.
 
 ## Renderer Chromium
 
@@ -104,7 +133,8 @@ Diagnóstico:
 | Baseline focado pré-mudança | PASS — 47/47 |
 | Freeze red inicial | EXPECTED FAIL — 6 contratos falharam antes da implementação |
 | Regressões do QG Round 1 | PASS — paginação >1.000 e mutation race cobertas |
-| Benchmark executável | PASS — tamanhos 1, 10, 50 e 250 |
+| Benchmark executável padrão | PASS — tamanhos 1, 10, 50, 250 e 1.005 |
+| Benchmark dedicado >1.000 | PASS — 5.027 requests legado e 12 requests overview |
 | Smoke controlado do repository | PASS — 6 leves + 2 pesadas |
 | TypeScript | PASS — `npm run typecheck` |
 | ESLint | PASS — `npm run lint` |
@@ -112,11 +142,13 @@ Diagnóstico:
 | Build server | PASS — `npm run build:server` |
 | Suíte completa pós-fix #1 | PASS — 607 passed, 5 skipped, 0 failed |
 | Suíte completa pós-fix #2 | PASS — 607 passed, 5 skipped, 0 failed |
+| Suíte completa da remediação QG2 | PASS — 607 passed, 5 skipped, 0 failed |
 | Renderer serial pós-fix | PASS — 20/20 rodadas |
 | pgTAP | PASS — 77/77 |
-| Supabase DB lint | PASS — sem erros |
+| Supabase DB lint estrito | PASS — `public,private`, nível `warning`, `--fail-on error`, exit 0 |
 | Catálogo de skills | PASS — 31 skills, 41 edges, 31 full-parity |
 | CodeRabbit pós-remediação | PASS — revisão concluída sem findings após o cooldown do rate limit |
+| CodeRabbit diff QG2 → QG3 | PASS — sem findings |
 
 ## Smoke de interface — demonstração local
 
@@ -134,5 +166,5 @@ Este smoke é uma demonstração visual do fluxo e não uma prova do repository 
 - `campaigns.router.ts` permaneceu inalterado porque as projeções pertencem ao repository cliente RLS-aware.
 - Houve apenas migration aditiva de índices; nenhum contrato de tabela, policy, grant ou função mudou.
 - `epic-18-state.json` permanece sob autoridade do fan-in da wave.
-- A story permanece `InReview`; o QG Round 2 pertence a `@architect`.
+- A story permanece `InReview`; o QG Round 3 pertence a `@architect`.
 - Não houve push, PR, merge ou deploy (`deploy_type: none`).

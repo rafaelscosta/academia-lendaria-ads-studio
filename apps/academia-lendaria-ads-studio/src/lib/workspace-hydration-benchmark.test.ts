@@ -13,7 +13,9 @@ describe('workspace hydration executable benchmark', () => {
     for (const size of sizes) results.push(await runWorkspaceHydrationBenchmark(size));
 
     for (const result of results) {
-      const projectionPages = Math.ceil(result.projects / 1_000);
+      // O adapter pede uma página vazia de confirmação quando N é múltiplo
+      // exato de 1.000; para os demais tamanhos, a última página já é parcial.
+      const projectionPages = Math.floor(result.projects / 1_000) + 1;
       expect(result.before.logicalQueries).toBe(1 + (5 * result.projects));
       expect(result.before.requests).toBe(projectionPages + (5 * result.projects));
       expect(result.afterOverview.logicalQueries).toBe(6);

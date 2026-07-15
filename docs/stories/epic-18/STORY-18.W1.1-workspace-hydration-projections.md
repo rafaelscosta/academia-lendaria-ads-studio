@@ -92,6 +92,10 @@ affected_paths:
 - [x] Substituir estimativa sintética por benchmark executável e smoke controlado do repository.
 - [x] Reproduzir o timeout do renderer sob repetição serial e suíte completa.
 - [x] Atualizar evidência e devolver a story, ainda em `InReview`, ao QG Round 2 independente.
+- [x] Separar projeções lógicas de requests físicos e executar o benchmark dedicado com 1.005 projetos.
+- [x] Tornar `lint:db` estrito para `public,private` e falhar em erros.
+- [x] Registrar o `EXPLAIN` real sem universalizar a escolha do planner.
+- [x] Manter a story em `InReview` e devolver a evidência corrigida ao QG Round 3 independente.
 
 ## File List
 
@@ -152,6 +156,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Started at: `2026-07-15T02:52:25Z`
 - Initial handoff at: `2026-07-15T03:16:00Z`
 - QG Round 1 remediation completed at: `2026-07-15T04:08:00Z`
+- QG Round 2 evidence remediation completed at: `2026-07-15T04:25:00Z`
 
 ### Debug Log
 
@@ -167,6 +172,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Duas execuções completas pós-fix passaram com 607 testes verdes, 5 skipped e zero falhas.
 - O smoke de interface é apenas uma demonstração visual local. A prova do repository é um smoke controlado separado, que executa seis consultas leves no overview e duas consultas pesadas no detalhe.
 - Após o cooldown do rate limit, a revisão CodeRabbit pós-remediação concluiu sem findings. Esse resultado é revisão estática do executor, não aprovação do QG Round 2, que permanece sob autoridade independente de `@architect`.
+- O QG Round 2 fechou os findings de runtime e devolveu três correções de evidência: contabilização física acima de 1.000 linhas, lint de banco com exit code estrito e relato fiel do `EXPLAIN`.
+- No cenário de 1.005 projetos, o legado executa 5.026 consultas lógicas em 5.027 requests físicos; o overview novo mantém seis projeções lógicas, materializadas em 12 requests físicos de duas páginas cada.
+- O `EXPLAIN` sem flags de coerção escolheu um índice no painel semanal e `Seq Scan + Sort` nas outras sete consultas sobre tabelas locais com 0–7 linhas. Os oito índices são compatíveis com os predicados keyset, mas a escolha permanece do planner por custo.
+- A revisão CodeRabbit do diff QG2 → QG3 concluiu sem findings; isso não substitui o verdict independente do `@architect`.
 
 ### Completion Notes
 
@@ -189,6 +198,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `bbf17db` — limita a inicialização do Chromium e estabiliza o smoke.
 - `583b348` — substitui paginação por offset por keyset e alinha os índices.
 - `dce362c` — mede também a contagem real de chamadas do detalhe no benchmark.
+- `8e90f44` — congela a contabilização física acima do limite de 1.000 linhas.
+- `5f1d0c5` — inclui 1.005 no benchmark, separa consultas/requests e endurece `lint:db`.
 
 ## QA Results
 
@@ -196,9 +207,13 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 O `@architect` bloqueou a story por seis findings: paginação completa acima de 1.000 linhas; invalidação de detalhe em toda mutation persistida; benchmark executável; smoke controlado que atravesse o repository; índices compostos com prova Supabase/RLS; e diagnóstico reproduzível do timeout do renderer. A remediação permanece sob `@dev`; o verdict não foi autoaprovado.
 
-### Round 2 — aguardando `@architect`
+### Round 2 — FAIL (score 8,6)
 
-Os seis findings foram remediados e a evidência foi atualizada. A story permanece `InReview`; nenhum PASS de Round 2 foi autoatribuído pelo executor.
+O `@architect` confirmou os findings de runtime como fechados e devolveu três findings de evidência/gate: requests físicos acima de 1.000 não contabilizados, `lint:db` sem exit code estrito e afirmação universal indevida sobre `Index Only Scan`.
+
+### Round 3 — aguardando `@architect`
+
+Os três findings de evidência/gate foram remediados. A story permanece `InReview`; nenhum PASS de Round 3 foi autoatribuído pelo executor.
 
 ## Change Log
 
@@ -209,3 +224,5 @@ Os seis findings foram remediados e a evidência foi atualizada. A story permane
 | 2026-07-15 | @dev | Endureceu invalidação/concorrência após self-review e moveu a story para InReview. |
 | 2026-07-15 | @architect | QG Round 1 FAIL 5,4 — seis findings bloqueantes devolvidos para remediação. |
 | 2026-07-15 | @dev | Remediou os seis findings, manteve `InReview` e devolveu o pacote ao QG Round 2 independente. |
+| 2026-07-15 | @architect | QG Round 2 FAIL 8,6 — runtime fechado; três correções de evidência/gate devolvidas. |
+| 2026-07-15 | @dev | Corrigiu contagem física, lint estrito e relato do planner; devolveu ao QG Round 3. |
