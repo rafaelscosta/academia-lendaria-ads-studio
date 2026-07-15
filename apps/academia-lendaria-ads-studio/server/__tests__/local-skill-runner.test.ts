@@ -115,6 +115,56 @@ describe('local skill runner endpoint', () => {
     expect((done.proposal as { summary: string }).summary).toBe('Proposta pronta');
   });
 
+  it('redacts intake, journal logs and proposal before the durable job can expose them', async () => {
+    let runnerInput: unknown;
+    const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY';
+    const runner = stubRunner({
+      async run(skillId, input, options) {
+        runnerInput = input;
+        options?.onLog?.({ level: 'info', message: `authorization=${rawCredential}` });
+        return {
+          skillId,
+          skillHash: 'privacy-hash',
+          model: 'test-model',
+          proposal: {
+            summary: `contato person@example.invalid`,
+            resultMarkdown: '# Resultado seguro',
+            artifacts: [{
+              artifactType: 'privacyFixture',
+              title: 'Fixture',
+              path: 'privacy/result.json',
+              format: 'json',
+              content: JSON.stringify({ token: rawCredential, correlationId: 'job-synthetic-1' }),
+            }],
+            fields: [], questions: [], warnings: [],
+          },
+        };
+      },
+    });
+    const app = await buildApp({ campaignRepo: null, skillRunner: runner, localRunnerToken: TOKEN });
+    apps.push(app);
+
+    const response = await app.inject({
+      method: 'POST', url: '/api/local/skills/offerbook/run', headers: AUTH,
+      payload: {
+        ...VALID_BODY,
+        brief: { authorization: rawCredential, hash: 'a'.repeat(64), origin: 'brief/source.json' },
+        operatorInput: 'escreva para person@example.invalid',
+      },
+    });
+    const done = await pollUntil(app, response.json().jobId, (view) => view.status === 'succeeded');
+    const serializedRunnerInput = JSON.stringify(runnerInput);
+    const serializedView = JSON.stringify(done);
+
+    expect(serializedRunnerInput).not.toContain(rawCredential);
+    expect(serializedRunnerInput).not.toContain('person@example.invalid');
+    expect(serializedRunnerInput).toContain('brief/source.json');
+    expect(serializedView).not.toContain(rawCredential);
+    expect(serializedView).not.toContain('person@example.invalid');
+    expect(serializedView).toContain('job-synthetic-1');
+    expect(serializedView).toContain('policy=central-evidence-redaction.v1');
+  });
+
   it('rejects runner requests that do not originate from loopback', async () => {
     const app = await buildApp({ campaignRepo: null, skillRunner: stubRunner(), localRunnerToken: TOKEN });
     apps.push(app);

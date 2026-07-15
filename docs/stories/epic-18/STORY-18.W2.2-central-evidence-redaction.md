@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "18.W2.2"
 title: "Redação central de evidências e intake"
 epic: 18
@@ -84,8 +84,8 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Mapear boundaries de persistência/export e confirmar que nenhum PR aberto cobre a story.
-- [ ] Congelar corpus sintético e testes de regressão antes da implementação.
+- [x] Mapear boundaries de persistência/export e confirmar que nenhum PR aberto cobre a story.
+- [x] Congelar corpus sintético e testes de regressão antes da implementação.
 - [ ] Centralizar a policy e integrar os boundaries dentro da File List aprovada.
 - [ ] Executar testes unitários, integração `intake -> job -> evidence` e scan final dos outputs.
 - [ ] Registrar evidência sanitizada, File List real e handoff ao quality gate.

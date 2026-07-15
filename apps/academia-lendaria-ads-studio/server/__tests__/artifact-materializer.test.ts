@@ -123,6 +123,29 @@ describe('materializeArtifact — formatos JSON/YAML (AC6)', () => {
     expect(res.outcome).toBe('written');
   });
 
+  it('redige o export antes da escrita e audita somente metadados agregados', async () => {
+    const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY';
+    const res = await materializeArtifact(
+      request({
+        relativePath: 'privacy.json',
+        format: 'json',
+        content: JSON.stringify({ authorization: rawCredential, hash: 'a'.repeat(64), origin: 'research/source.json' }),
+      }),
+      { projectsRoot, now: FIXED_NOW },
+    );
+    const written = await readFile(join(projectsRoot, 'cliente-x', 'privacy.json'), 'utf8');
+
+    expect(written).not.toContain(rawCredential);
+    expect(JSON.parse(written)).toMatchObject({ hash: 'a'.repeat(64), origin: 'research/source.json' });
+    expect(res.privacy).toEqual({
+      policyVersion: 'central-evidence-redaction.v1',
+      category: 'artifact',
+      total: 1,
+      counts: { credential: 1 },
+    });
+    expect(JSON.stringify(res)).not.toContain(rawCredential);
+  });
+
   it('rejeita conteúdo JSON inválido antes de qualquer escrita', async () => {
     await expect(
       materializeArtifact(
