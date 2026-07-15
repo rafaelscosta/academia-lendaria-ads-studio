@@ -35,6 +35,7 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx"
+  - "apps/academia-lendaria-ads-studio/src/index.css"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/briefing/$sectionId.tsx"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/weeks.tsx"
@@ -47,6 +48,7 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-activity.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx"
+  - "apps/academia-lendaria-ads-studio/src/index.css"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/briefing/$sectionId.tsx"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx"
   - "apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/weeks.tsx"
@@ -87,6 +89,7 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/components/artifact-approval-review.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx`
+- `apps/academia-lendaria-ads-studio/src/index.css`
 - `apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/briefing/$sectionId.tsx`
 - `apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/journey.tsx`
 - `apps/academia-lendaria-ads-studio/src/routes/projects/$projectId/weeks.tsx`
@@ -100,6 +103,17 @@ affected_paths:
 - Prefira semântica nativa e queries por role/name; atributos ARIA não substituem controles nativos.
 - Screenshots complementam, mas não substituem, checks automatizados e roteiro manual de teclado.
 - `deploy_type: none`; nenhum dado de operador real é necessário.
+
+### Contrato Round 2 após QG1
+
+- A allowlist é ampliada por exatamente um path:
+  `apps/academia-lendaria-ads-studio/src/index.css`.
+- Importar/exportar no briefing e na semana devem manter nome acessível, foco e
+  alvo, mas também exibir rótulo textual perceptível nos dois viewports.
+- A timeline deve separar visualmente estado, revisão, data e ação; o gate mede
+  geometria, espaçamento e reflow, não pixels de screenshot.
+- As capturas QG1 são referência diagnóstica; RED, GREEN e aprovação continuam
+  dependentes de comportamento executável.
 
 ## Executor Assignment
 
