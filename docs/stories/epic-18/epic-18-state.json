@@ -4,7 +4,7 @@
   "namespace": "APP",
   "title": "Confianca, privacidade e escala do runtime",
   "status": "in_progress",
-  "verification_verdict": "NOT_RUN",
+  "verification_verdict": "IN_REVIEW",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
   "baseline_ref": "dceb9cba14720b95fa0fe4d45ce144a90678aaa8",
@@ -167,7 +167,7 @@
         {
           "story_id": "18.W3.1",
           "title": "Gate de escala, recovery e segurança",
-          "status": "Ready",
+          "status": "InReview",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "storyId": "18.W3.1",
+  "result": "PASS",
+  "profile": "local",
+  "evaluatedHead": "e64ac6e79db839db6fab9100bfc81213ea039f8a",
+  "branch": "wave/18-w3/story-18.W3.1",
+  "governance": {
+    "volumes": {
+      "projects": 1005,
+      "campaigns": 1005,
+      "artifacts": 2010,
+      "jobs": 1005,
+      "events": 10050
+    },
+    "budgets": {
+      "syntheticWorkloadMs": 2500,
+      "gateTotalMs": 1200000
+    },
+    "security": {
+      "requireLocalSupabase": true,
+      "requireRetentionRoundTrip": true
+    }
+  },
+  "synthetic": {
+    "counts": {
+      "projects": 1005,
+      "campaigns": 1005,
+      "artifacts": 2010,
+      "jobs": 1005,
+      "events": 10050
+    },
+    "uniqueTerminalJobs": 1005,
+    "replayedEvents": 10050,
+    "duplicateTerminalEffects": 0,
+    "orphanArtifacts": 0,
+    "durationMs": 2
+  },
+  "commands": [
+    {
+      "id": "hydration-1005",
+      "status": "PASS",
+      "durationMs": 1624
+    },
+    {
+      "id": "stream-fallback",
+      "status": "PASS",
+      "durationMs": 2186
+    },
+    {
+      "id": "journal-recovery",
+      "status": "PASS",
+      "durationMs": 1145
+    },
+    {
+      "id": "retention-redaction",
+      "status": "PASS",
+      "durationMs": 722
+    },
+    {
+      "id": "composition-lifecycle-observability",
+      "status": "PASS",
+      "durationMs": 1740
+    },
+    {
+      "id": "retention-down-forward",
+      "status": "PASS",
+      "durationMs": 29966
+    },
+    {
+      "id": "supabase-db-tests",
+      "status": "PASS",
+      "durationMs": 1384
+    },
+    {
+      "id": "supabase-db-lint",
+      "status": "PASS",
+      "durationMs": 92
+    },
+    {
+      "id": "quality-suite",
+      "status": "PASS",
+      "durationMs": 18991
+    },
+    {
+      "id": "typecheck",
+      "status": "PASS",
+      "durationMs": 7844
+    },
+    {
+      "id": "lint",
+      "status": "PASS",
+      "durationMs": 6984
+    },
+    {
+      "id": "server-build",
+      "status": "PASS",
+      "durationMs": 2945
+    },
+    {
+      "id": "client-build",
+      "status": "PASS",
+      "durationMs": 2103
+    }
+  ],
+  "totalDurationMs": 77729,
+  "evidence": "design-qa-evidence/epic-18/runtime-scale-security-gate.json",
+  "payloadsRecorded": false,
+  "deploymentPerformed": false,
+  "realDataUsed": false
+}
