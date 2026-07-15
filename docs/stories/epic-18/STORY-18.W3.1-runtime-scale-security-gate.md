@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Ready
 story_id: "18.W3.1"
 title: "Gate de escala, recovery e segurança"
 epic: 18
@@ -43,6 +43,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml"
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -57,6 +59,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml"
   - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.ts"
+  - "apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -74,13 +78,13 @@ Provar que o runtime suporta crescimento e falhas controladas sem regressão de 
 
 ## Acceptance Criteria
 
-1. Um checkout limpo reproduz o gate com volumes e thresholds explícitos, aprovados e validados por `runtime-scale-gate.schema.json`; a execução falha fechada quando um limite não é atendido e o contrato rolling de `runtime-governance.yaml` permanece inalterado.
-2. A carga sintética determinística cobre no mínimo `1005` projetos, `1005` campanhas, `2010` artefatos, `1005` jobs e `10050` eventos, registrando duração, bytes/contagens e resultado por fronteira sem persistir payload bruto.
+1. `runtime-governance.yaml` é a raiz canônica e referencia por shape exato `runtime-scale-gate.yaml` e seu schema; AJV, parser rolling e runner validam a mesma referência sem duplicar thresholds ou afrouxar `additionalProperties`.
+2. A carga sintética determinística exige exatamente `1005` projetos, `1005` campanhas, `2010` artefatos, `1005` jobs e `10050` eventos; terminal exactly-once é derivado do multiset por `(jobId,effectKey)`, e injeções de duplicata, job ausente ou artefato órfão fazem o gate falhar.
 3. Testes integrados cobrem hidratação paginada, SSE primário, polling fallback, journal/recovery, restart, perda de stream, lease race, conflito, concorrência e banco degradado sem duplicar efeito terminal.
 4. Retenção executa a sequência local forward/down/forward e consultas reais provam RLS, grants, funções/RPCs e isolamento de `service_role`; nenhuma credencial privilegiada alcança código ou artefato de cliente.
-5. O redactor central é exercitado antes de persistência, log, erro, stream e export; scan fail-closed confirma ausência de secrets, email, telefone, tokens, payload bruto e paths absolutos no pacote de evidência.
+5. O redactor central e um scanner independente normalizam case e todos os separadores (`_`, `-`, `.`, espaço); rejeitam access token, `service.role.key`, credenciais, PII, paths e payload/raw business content em memória, no pacote completo de evidência e no diff. O perfil CI executa o scan mesmo com escrita de evidência desabilitada.
 6. Grafo modular, lifecycle, startup/shutdown/recovery e observabilidade mantêm dependências acíclicas, cleanup idempotente, labels limitadas e thresholds vindos da governança validada.
-7. Suites completa, typecheck, lint, builds server/client e gate focal passam localmente; o workflow de CI executa o mesmo runner quando disponível, sem deploy e sem dados reais.
+7. Volumes e budgets são igualdade estrita (`syntheticWorkloadMs: 250`, `gateTotalMs: 180000`) e as 13 fronteiras têm budgets máximos e mínimos positivos de bytes/resultados/work units validados; suites, typecheck, lint, builds e perfil CI falham em qualquer fronteira vacuamente verde.
 8. `@qa` registra veredito executor com comandos, métricas, limitações e HEAD; `@architect` independente registra `PASS` ou `FAIL`, confiança, score e blockers residuais antes de qualquer fechamento.
 
 ## Tasks
@@ -99,6 +103,8 @@ Provar que o runtime suporta crescimento e falhas controladas sem regressão de 
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml`
 - `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
 - `apps/academia-lendaria-ads-studio/package.json`
 - `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**`
 - `.github/workflows/quality.yml`
@@ -141,6 +147,21 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - RLS/grant permitindo acesso `anon`/`authenticated` indevido, ou `service_role` presente no cliente.
 - Retenção não restaurada ao estado forward após o teste de down migration.
 - Suite/build falha, teste flakey não explicado ou falha de recovery que duplique efeito terminal.
+- Evidência não corresponder ao functional HEAD por hash de conteúdo ou checkout conter arquivo untracked fora da allowlist operacional (`.sdc-ack/`, `node_modules/`, `dist/`).
+- Restart não provar stop/start/reset limpo e banco forward, ou depender de estado prévio silencioso.
+
+## Contract reapproval after QG1
+
+`@po` reabre a story para `Ready` e aprova a remediação somente sob este contrato:
+
+- `runtime-governance.yaml.scaleGate` deve conter exatamente `config` e `schema`, ambos paths relativos constantes; o parser rolling passa a validar e preservar essa referência.
+- Volumes são igualdade, não mínimos: `1005/1005/2010/1005/10050`.
+- Budgets globais são `250 ms` sintético e `180.000 ms` total; cada uma das 13 fronteiras recebe `maxDurationMs`, `minOutputBytes`, `minResultCount` e `minWorkUnits` positivos no documento versionado.
+- Exactly-once vem dos dados de eventos e effect keys. Nenhum contador de sucesso pode ser literal, nem pode a injeção adversarial ser ignorada.
+- Privacy normaliza nomes removendo todo caractere não alfanumérico e faz scan do artefato em memória antes de qualquer decisão de escrita; pacote e diff têm verificação separada.
+- O artefato inclui `functionalHead`, `functionalTree`, hash SHA-256 do contrato de governança e hash SHA-256 do manifesto de comandos. A revisão usa o commit que contém esse artefato, mas a prova funcional é content-addressed.
+- O clean gate inclui tracked e untracked, com allowlist fechada para `.sdc-ack/`, `node_modules/` e outputs de build conhecidos; nenhum outro untracked é tolerado.
+- A recuperação local executa stop/start/reset de modo idempotente, falha fechada se o banco não voltar saudável e deixa o schema forward.
 
 ## Sign-off contract
 
@@ -199,6 +220,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 |---|---|---|---:|---|
 | Gate 1 | `@qa` | FAIL | 1 | Novo bloco na governança compartilhada violava o parser rolling de retenção. |
 | Gate 2 | `@qa` | PASS | 0 | 13/13 comandos locais e perfil CI aprovados; handoff ao `@architect`. |
+| QG1 | `@architect` | FAIL 52/100 | 4 | Governança desconectada, exactly-once literal, privacy bypassável e evidência/budgets permissivos. |
 
 ### Handoff
 
@@ -212,3 +234,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 - 2026-07-15: contrato W3 materializado após W1/W2 `Done`, com SDC metadata, allowlist, entidades, gates Supabase, volumes, thresholds e sign-offs explícitos.
 - 2026-07-15: runner test-first, workload determinístico, round-trip local de retenção, security queries, CI profile e evidência sanitizada entregues para revisão independente.
+- 2026-07-15: QG1 reprovado; `@po` reabriu e reprovou qualquer implementação fora do contrato Round 2 content-addressed, não-vacuous e fail-closed acima.
