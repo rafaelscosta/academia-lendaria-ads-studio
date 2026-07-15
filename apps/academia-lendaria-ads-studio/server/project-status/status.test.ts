@@ -53,6 +53,20 @@ const emptyIndex = {
   summary: { total: 0, confirmed: 0, pendingConfirmation: 0 },
 }
 
+function fullIndex(projectSlug: string, path = 'avatar.md') {
+  return {
+    schemaVersion: 'artifact-index-v1',
+    project: { slug: projectSlug },
+    rules: { schemaVersion: '0.1.0', confirmationRequiredByDefault: true },
+    entries: path ? [{
+      artifactType: 'avatar', path, sha256: 'a'.repeat(64), sizeBytes: 10,
+      origin: { kind: 'declared_glob', rule: 'artifactGlobs.avatar', patterns: ['avatar.md'] },
+      confirmationStatus: 'confirmed', satisfiesCriticalRequirement: true,
+    }] : [],
+    summary: { total: path ? 1 : 0, confirmed: path ? 1 : 0, pendingConfirmation: 0 },
+  }
+}
+
 describe('public project-journey contract', () => {
   it('reproduz a decisão pública por prioridade e skill_id, independente da ordem', () => {
     const refs = createReadinessContractRefs(rules)
@@ -99,5 +113,35 @@ describe('public project-journey contract', () => {
       projectBrief: brief,
       artifactIndex: emptyIndex,
     })).toThrowError(expect.objectContaining({ code: 'INVALID_SKILL_COMMAND' }))
+  })
+
+  it('rejeita contractRefs com chaves extras, subset divergente ou avaliação duplicada como o decider público', () => {
+    const refs = createReadinessContractRefs(rules)
+    expect(() => decideNextSkill({
+      rules, contractRefs: { ...refs, privateFallback: true } as never,
+      evaluatedSkills: evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex }),
+      projectBrief: brief, artifactIndex: emptyIndex,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_CONTRACT_REFS' }))
+    expect(() => decideNextSkill({
+      rules, contractRefs: { ...refs, skills: { ...refs.skills, alpha: { ...refs.skills.alpha, requiredFields: [] } } },
+      evaluatedSkills: evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex }),
+      projectBrief: brief, artifactIndex: emptyIndex,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_CONTRACT_REFS' }))
+    const evaluations = evaluatePublicSkills({ catalog, rules, projectBrief: brief, artifactIndex: emptyIndex })
+    expect(() => decideNextSkill({
+      rules, contractRefs: refs, evaluatedSkills: [...evaluations, evaluations[0]!],
+      projectBrief: brief, artifactIndex: emptyIndex,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_SKILL_EVALUATION' }))
+  })
+
+  it('valida o ArtifactIndex público completo, o slug e a proveniência glob antes de calcular', () => {
+    expect(() => createProjectJourneySnapshot({
+      projectSlug: 'cliente-sintetico', catalog, rules, projectBrief: brief,
+      artifactIndex: fullIndex('outro-projeto') as never, contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_ARTIFACT_INDEX' }))
+    expect(() => createProjectJourneySnapshot({
+      projectSlug: 'cliente-sintetico', catalog, rules, projectBrief: brief,
+      artifactIndex: fullIndex('cliente-sintetico', 'arbitrary.md') as never, contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
+    })).toThrowError(expect.objectContaining({ code: 'INVALID_ARTIFACT_INDEX' }))
   })
 })

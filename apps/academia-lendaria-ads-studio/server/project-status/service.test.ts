@@ -74,6 +74,23 @@ describe('project status read-only service', () => {
     })
     await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-project-slug' } satisfies Partial<ProjectStatusError>)
   })
+
+  it('rejeita artefato arbitrário fora dos globs públicos mesmo quando marcado confirmed', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-arbitrary-'))
+    roots.push(projectsRoot)
+    const root = join(projectsRoot, 'cliente-x')
+    await mkdir(root)
+    await writeFile(join(root, 'notes.md'), 'não é um artefato público')
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() { return [{ artifactType: 'avatar', path: 'notes.md', verification: 'confirmed' }] },
+      },
+    })
+    await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-artifact-index' })
+  })
 })
 
 describe('project status HTTP boundary', () => {

@@ -30,6 +30,8 @@ entity_output:
   status_expected: "parity-confirmed"
 file_scope: shared
 touched_paths:
+  - "apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.mjs"
+  - "apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.d.mts"
   - "data/contracts/public-skill-catalog.1.0.0.json"
   - "data/contracts/public-skill-unlock-rules.0.1.0.json"
   - "data/skill-catalog.json"
@@ -49,6 +51,8 @@ touched_paths:
   - "docs/stories/epic-17/STORY-17.W1.2-deterministic-project-journey.md"
   - "docs/stories/epic-17/evidence/STORY-17.W1.2.md"
 affected_paths:
+  - "apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.mjs"
+  - "apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.d.mts"
   - "data/contracts/public-skill-catalog.1.0.0.json"
   - "data/contracts/public-skill-unlock-rules.0.1.0.json"
   - "data/skill-catalog.json"
@@ -101,6 +105,8 @@ Exibir no Studio o mesmo estado e próxima skill calculados pelos contratos púb
 
 ## File List proposta
 
+- `apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.mjs`
+- `apps/academia-lendaria-ads-studio/server/project-status/public-skill-readiness.d.mts`
 - `data/contracts/public-skill-catalog.1.0.0.json`
 - `data/contracts/public-skill-unlock-rules.0.1.0.json`
 - `data/skill-catalog.json`
@@ -161,6 +167,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para snapshots públicos imutáveis, isolando-os do catálogo privado enriquecido. |
 | 2026-07-15 | @dev | Contratos públicos pinados, engine determinística, serviço read-only e apresentação do snapshot implementados e validados. |
 | 2026-07-15 | @dev | Story movida para InReview com evidência sanitizada; QG independente permanece pendente. |
+| 2026-07-15 | @qa | QG1 FAIL (46/100): fallback local na UI, parser permissivo, drift do decider e ArtifactIndex parcial bloqueiam aprovação. |
+| 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para vendor imutável do decider público 16.W2.3 e sua declaração de tipos. |
 
 ## Dev Agent Record
 

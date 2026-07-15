@@ -64,7 +64,27 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
 
   it('renders the journey map', () => {
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
-    expect(screen.getByRole('heading', { name: /Mapa do/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Carregando.*contrato público/i)).toBeInTheDocument();
+  });
+
+  it('fails closed without the snapshot instead of rendering local readiness', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('unavailable', { status: 503 })));
+    render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    expect(await screen.findByRole('status', { name: /Jornada indisponível/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
+  });
+
+  it('fails closed when the public decision has no nextSkill instead of selecting a local next action', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      schemaVersion: 'project-journey-v1', readOnly: true,
+      contractRefs: { schemaVersion: 'skill-readiness-contract-refs-v1' },
+      decision: { schemaVersion: 'skill-readiness-decision-v1', state: 'done', nextSkill: null },
+      skills: [], sourceHashes: {},
+    }), { status: 200 })));
+    render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    expect(await screen.findByRole('status', { name: /Jornada indisponível/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
   });
 
   it('apresenta literalmente o snapshot público, incluindo nome, role e estado dos requisitos', async () => {
