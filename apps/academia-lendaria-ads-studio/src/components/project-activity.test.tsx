@@ -14,7 +14,7 @@ describe('ProjectActivity', () => {
       schemaVersion: 'human-review-timeline-v1', readOnly: true,
       journeyRef: { schemaVersion: 'project-journey-v1', publicRelease: 'cohort-de-marketing@ff1e014' },
       events: [{
-        eventId: 'approval:1:rejected:1', type: 'review.rejected', state: 'rejected',
+        eventId: 'approval:40000000-0000-4000-8000-000000000001:rejected:1', type: 'review.rejected', state: 'rejected',
         actor: { kind: 'human', ref: 'local-review-boundary' }, timestamp: '2026-07-15T12:00:00.000Z',
         projectId: PROJECT_ID, skillRunId: '30000000-0000-4000-8000-000000000001', proposalRevision: 1,
         reference: { kind: 'skill_run', id: '30000000-0000-4000-8000-000000000001', href: `/projects/${PROJECT_ID}/journey?run=30000000-0000-4000-8000-000000000001` },

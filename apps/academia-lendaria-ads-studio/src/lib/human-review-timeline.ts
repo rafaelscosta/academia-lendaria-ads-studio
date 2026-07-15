@@ -4,7 +4,6 @@ export const HUMAN_REVIEW_JOURNEY_RELEASE = 'cohort-de-marketing@ff1e014' as con
 export type HumanReviewEventType =
   | 'review.approved'
   | 'review.rejected'
-  | 'review.changes_requested'
   | 'review.failed'
 
 export interface HumanReviewTimelineEvent {
@@ -32,7 +31,7 @@ export interface HumanReviewTimelineSnapshot {
 }
 
 const EVENT_TYPES = new Set<HumanReviewEventType>([
-  'review.approved', 'review.rejected', 'review.changes_requested', 'review.failed',
+  'review.approved', 'review.rejected', 'review.failed',
 ])
 const STATES = new Set(['done', 'rejected', 'failed'])
 const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
@@ -53,7 +52,7 @@ function nonEmpty(value: unknown): value is string {
     })
 }
 
-function parseEvent(value: unknown): HumanReviewTimelineEvent | null {
+function parseEvent(value: unknown, expectedProjectId: string): HumanReviewTimelineEvent | null {
   if (!exactKeys(value, [
     'eventId', 'type', 'state', 'actor', 'timestamp', 'projectId', 'skillRunId',
     'proposalRevision', 'reference', 'provenance',
@@ -65,7 +64,7 @@ function parseEvent(value: unknown): HumanReviewTimelineEvent | null {
     || !['human', 'system'].includes(String(value.actor.kind))
     || !['local-review-boundary', 'approval-saga'].includes(String(value.actor.ref))
     || typeof value.timestamp !== 'string' || !RFC3339.test(value.timestamp) || !Number.isFinite(Date.parse(value.timestamp))
-    || !nonEmpty(value.projectId) || !nonEmpty(value.skillRunId)
+    || !nonEmpty(value.projectId) || value.projectId !== expectedProjectId || !nonEmpty(value.skillRunId)
     || !Number.isSafeInteger(value.proposalRevision) || Number(value.proposalRevision) < 1
     || !exactKeys(value.reference, ['kind', 'id', 'href'])
     || value.reference.kind !== 'skill_run'
@@ -76,14 +75,18 @@ function parseEvent(value: unknown): HumanReviewTimelineEvent | null {
     || value.provenance.source !== 'artifact_approval_outbox'
     || !nonEmpty(value.provenance.recordId)
     || value.provenance.privacyPolicyVersion !== 'central-evidence-redaction.v1') return null
-  if ((value.type === 'review.approved' && (value.state !== 'done' || value.actor.kind !== 'human'))
-    || (value.type === 'review.rejected' && (value.state !== 'rejected' || value.actor.kind !== 'human'))
-    || ((value.type === 'review.changes_requested' || value.type === 'review.failed')
-      && (value.state !== 'failed' || value.actor.kind !== 'system'))) return null
+  const expectedEventId = `approval:${value.provenance.recordId}:${value.state}:${value.proposalRevision}`
+  if (value.eventId !== expectedEventId
+    || (value.type === 'review.approved'
+      && (value.state !== 'done' || value.actor.kind !== 'human' || value.actor.ref !== 'local-review-boundary'))
+    || (value.type === 'review.rejected'
+      && (value.state !== 'rejected' || value.actor.kind !== 'human' || value.actor.ref !== 'local-review-boundary'))
+    || (value.type === 'review.failed'
+      && (value.state !== 'failed' || value.actor.kind !== 'system' || value.actor.ref !== 'approval-saga'))) return null
   return value as unknown as HumanReviewTimelineEvent
 }
 
-export function parseHumanReviewTimeline(value: unknown): HumanReviewTimelineSnapshot {
+export function parseHumanReviewTimeline(value: unknown, expectedProjectId: string): HumanReviewTimelineSnapshot {
   if (!exactKeys(value, ['schemaVersion', 'readOnly', 'journeyRef', 'events'])
     || value.schemaVersion !== HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION
     || value.readOnly !== true
@@ -93,13 +96,15 @@ export function parseHumanReviewTimeline(value: unknown): HumanReviewTimelineSna
     || !Array.isArray(value.events)) {
     throw new Error('Contrato da timeline de revisão não suportado.')
   }
-  const events = value.events.map(parseEvent)
+  if (!nonEmpty(expectedProjectId)) throw new Error('Projeto esperado para a timeline é inválido.')
+  const events = value.events.map((event) => parseEvent(event, expectedProjectId))
   if (events.some((event) => event === null)) throw new Error('Contrato da timeline de revisão não suportado.')
   const parsed = events as HumanReviewTimelineEvent[]
   if (new Set(parsed.map((event) => event.eventId)).size !== parsed.length
     || parsed.some((event, index) => index > 0 && (
-      parsed[index - 1]!.timestamp.localeCompare(event.timestamp) > 0
-      || (parsed[index - 1]!.timestamp === event.timestamp && parsed[index - 1]!.eventId.localeCompare(event.eventId) > 0)
+      Date.parse(parsed[index - 1]!.timestamp) > Date.parse(event.timestamp)
+      || (Date.parse(parsed[index - 1]!.timestamp) === Date.parse(event.timestamp)
+        && parsed[index - 1]!.eventId.localeCompare(event.eventId) > 0)
     ))) throw new Error('Contrato da timeline de revisão não é determinístico.')
   return { ...value, events: parsed } as HumanReviewTimelineSnapshot
 }
@@ -115,5 +120,5 @@ export async function fetchHumanReviewTimeline(projectId: string, signal?: Abort
     signal,
   })
   if (!response.ok) throw new Error(`Histórico de revisão indisponível (${response.status}).`)
-  return parseHumanReviewTimeline(await response.json())
+  return parseHumanReviewTimeline(await response.json(), projectId)
 }

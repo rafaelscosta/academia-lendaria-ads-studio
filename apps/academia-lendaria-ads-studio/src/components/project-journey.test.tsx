@@ -69,7 +69,7 @@ function journeyPayload(nextSkillId: string | null = 'avatar-funil') {
       reason: 'fixture pública',
     },
     skills: publicSkillCatalog.skills.map((skill) => ({
-      skillId: skill.id, state: 'available', requirements: [],
+      skillId: skill.id, state: rule ? 'available' : 'done', requirements: [],
     })),
     sourceHashes: {
       projectBrief: SHA, artifactIndex: SHA,

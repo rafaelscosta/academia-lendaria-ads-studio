@@ -7,52 +7,7 @@ import { chromium } from 'playwright';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(__dirname, '..');
 const url = 'http://127.0.0.1:5198';
-const endpoint = '**/api/local/projects/browser-project/review-timeline';
-
-function event(type, state, revision, timestamp) {
-  const skillRunId = `run-${revision}`;
-  return {
-    eventId: `event-${revision}`,
-    type,
-    state,
-    actor: type === 'review.approved' || type === 'review.rejected'
-      ? { kind: 'human', ref: 'local-review-boundary' }
-      : { kind: 'system', ref: 'approval-saga' },
-    timestamp,
-    projectId: 'browser-project',
-    skillRunId,
-    proposalRevision: revision,
-    reference: {
-      kind: 'skill_run',
-      id: skillRunId,
-      href: `/projects/browser-project/journey?run=${skillRunId}`,
-    },
-    provenance: {
-      source: 'artifact_approval_outbox',
-      recordId: `record-${revision}`,
-      privacyPolicyVersion: 'central-evidence-redaction.v1',
-    },
-  };
-}
-
-function snapshot(events) {
-  return {
-    schemaVersion: 'human-review-timeline-v1',
-    readOnly: true,
-    journeyRef: {
-      schemaVersion: 'project-journey-v1',
-      publicRelease: 'cohort-de-marketing@ff1e014',
-    },
-    events,
-  };
-}
-
-const mixedEvents = [
-  event('review.approved', 'done', 1, '2026-07-15T10:00:00.000Z'),
-  event('review.rejected', 'rejected', 2, '2026-07-15T10:01:00.000Z'),
-  event('review.changes_requested', 'failed', 3, '2026-07-15T10:02:00.000Z'),
-  event('review.failed', 'failed', 4, '2026-07-15T10:03:00.000Z'),
-];
+const journeyUrl = `${url}/projects/demo-project-academia-lendaria/journey`;
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 80; attempt += 1) {
@@ -67,6 +22,16 @@ async function waitForServer() {
   throw new Error(`Vite não respondeu em ${url}.`);
 }
 
+async function authenticate(page) {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const enter = page.getByRole('button', { name: 'Entrar', exact: true });
+  if (!await enter.isVisible().catch(() => false)) return;
+  await page.getByLabel('E-mail').fill('demo@academialendaria.local');
+  await page.getByLabel('Senha').fill('adsfactory');
+  await enter.click();
+  await enter.waitFor({ state: 'hidden' });
+}
+
 async function proveViewport(browser, scenario) {
   const context = await browser.newContext({ viewport: scenario.viewport });
   const runtimeErrors = [];
@@ -76,31 +41,28 @@ async function proveViewport(browser, scenario) {
   mixedPage.on('console', (message) => {
     if (message.type() === 'error') runtimeErrors.push(message.text());
   });
-  await mixedPage.route(endpoint, async (route) => {
-    await new Promise((resolveWait) => setTimeout(resolveWait, 150));
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(snapshot(mixedEvents)) });
-  });
-  await mixedPage.goto(url);
+  await authenticate(mixedPage);
+  await mixedPage.goto(`${journeyUrl}?timeline=mixed`, { waitUntil: 'domcontentloaded' });
   await mixedPage.getByText('Carregando histórico de revisão…').waitFor();
+  await mixedPage.getByRole('heading', { name: 'Mapa do trabalho' }).waitFor();
   await mixedPage.getByRole('heading', { name: 'Histórico de decisões' }).waitFor();
-  for (const label of ['Aprovada', 'Rejeitada', 'Devolvida para correção', 'Falha registrada']) {
-    assert.equal(await mixedPage.getByText(label, { exact: true }).count(), 1);
-  }
+  assert.equal(await mixedPage.getByText('Aprovada', { exact: true }).count(), 1);
+  assert.equal(await mixedPage.getByText('Rejeitada', { exact: true }).count(), 1);
+  assert.equal(await mixedPage.getByText('Falha registrada', { exact: true }).count(), 2);
   assert.equal(await mixedPage.getByRole('link', { name: 'Abrir revisão' }).count(), 4);
+  assert.equal(await mixedPage.getByRole('status', { name: 'Jornada indisponível' }).count(), 0);
   assert.ok(await mixedPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
 
   const emptyPage = await context.newPage();
-  await emptyPage.route(endpoint, (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify(snapshot([])),
-  }));
-  await emptyPage.goto(url);
+  await authenticate(emptyPage);
+  await emptyPage.goto(`${journeyUrl}?timeline=empty`);
+  await emptyPage.getByRole('heading', { name: 'Mapa do trabalho' }).waitFor();
   await emptyPage.getByText('Nenhuma decisão humana registrada.').waitFor();
 
   const errorPage = await context.newPage();
-  await errorPage.route(endpoint, (route) => route.fulfill({ status: 503, body: '' }));
-  await errorPage.goto(url);
+  await authenticate(errorPage);
+  await errorPage.goto(`${journeyUrl}?timeline=error`);
+  await errorPage.getByRole('heading', { name: 'Mapa do trabalho' }).waitFor();
   await errorPage.getByText('Histórico indisponível. Nenhum evento local foi usado como fallback.').waitFor();
   assert.deepEqual(runtimeErrors, []);
   await context.close();

@@ -3,13 +3,12 @@ import { EVIDENCE_PRIVACY_POLICY_VERSION, redactEvidence } from './evidence-priv
 import { PUBLIC_PROJECT_JOURNEY_CONTRACT } from './project-status/status.js'
 
 export const HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION = 'human-review-timeline-v1' as const
-const SOURCE_COLUMNS = 'id, workspace_id, project_id, skill_run_id, decision, proposal_revision, state, outcome, error, created_at, updated_at'
+const SOURCE_COLUMNS = 'id, workspace_id, project_id, skill_run_id, decision, proposal_revision, state, outcome, updated_at'
 const PAGE_SIZE = 1_000
 
 export type HumanReviewEventType =
   | 'review.approved'
   | 'review.rejected'
-  | 'review.changes_requested'
   | 'review.failed'
 
 export type HumanReviewSourceState =
@@ -30,8 +29,6 @@ export interface HumanReviewSourceRecord {
   proposalRevision: number
   state: HumanReviewSourceState
   outcome: 'written' | 'unchanged' | 'conflict' | 'rejected' | null
-  errorCode: string | null
-  createdAt: string
   updatedAt: string
 }
 
@@ -86,11 +83,7 @@ const SOURCE_STATES = new Set<HumanReviewSourceState>([
 const SOURCE_DECISIONS = new Set(['approve', 'reject'])
 const SOURCE_OUTCOMES = new Set(['written', 'unchanged', 'conflict', 'rejected'])
 const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
-const CORRECTION_CODES = new Set(['superseded', 'stale', 'hash-mismatch'])
-const SAFE_ERROR_CODES = new Set([
-  'run-not-found', 'not-reviewable', 'stale', 'hash-mismatch', 'invalid-path',
-  'duplicate-path', 'idempotency-conflict', 'superseded', 'write-failed',
-])
+const APPROVAL_OUTCOMES = new Set(['written', 'unchanged', 'conflict'])
 
 function assertIdentity(value: string, field: string): void {
   const containsControl = typeof value === 'string' && [...value].some((character) => {
@@ -110,11 +103,21 @@ function normalizeTimestamp(value: string): string {
 }
 
 function typeFor(record: HumanReviewSourceRecord): HumanReviewEventType | null {
-  if (record.state === 'done' && record.decision === 'approve') return 'review.approved'
-  if (record.state === 'rejected' && record.decision === 'reject') return 'review.rejected'
-  if (record.state === 'failed' && record.errorCode && CORRECTION_CODES.has(record.errorCode)) return 'review.changes_requested'
-  if (record.state === 'failed') return 'review.failed'
-  return null
+  if (!['done', 'rejected', 'failed'].includes(record.state)) return null
+  if (record.state === 'done'
+    && record.decision === 'approve'
+    && record.outcome !== null
+    && APPROVAL_OUTCOMES.has(record.outcome)) return 'review.approved'
+  if (record.state === 'rejected'
+    && record.decision === 'reject'
+    && record.outcome === 'rejected') return 'review.rejected'
+  if (record.state === 'failed'
+    && ((record.decision === 'approve' && (record.outcome === null || APPROVAL_OUTCOMES.has(record.outcome)))
+      || (record.decision === 'reject' && record.outcome === null))) return 'review.failed'
+  throw new HumanReviewTimelineError(
+    'invalid-source',
+    'Decisão, estado e outcome terminais são incoerentes no contrato da timeline.',
+  )
 }
 
 function projectRecord(record: HumanReviewSourceRecord, input: { workspaceId: string; projectId: string }): HumanReviewTimelineEvent | null {
@@ -138,7 +141,7 @@ function projectRecord(record: HumanReviewSourceRecord, input: { workspaceId: st
   if (!type) return null
   const timestamp = normalizeTimestamp(record.updatedAt)
   const eventId = `approval:${record.id}:${record.state}:${record.proposalRevision}`
-  const system = type === 'review.changes_requested' || type === 'review.failed'
+  const system = type === 'review.failed'
   const event: HumanReviewTimelineEvent = {
     eventId,
     type,
@@ -194,7 +197,7 @@ export function createHumanReviewTimelineService(input: { store: HumanReviewTime
         byId.set(event.eventId, event)
       }
       const events = [...byId.values()].sort((left, right) =>
-        left.timestamp.localeCompare(right.timestamp) || left.eventId.localeCompare(right.eventId))
+        Date.parse(left.timestamp) - Date.parse(right.timestamp) || left.eventId.localeCompare(right.eventId))
       return {
         schemaVersion: HUMAN_REVIEW_TIMELINE_SCHEMA_VERSION,
         readOnly: true,
@@ -217,15 +220,7 @@ interface HumanReviewSourceRow {
   proposal_revision: unknown
   state: unknown
   outcome: unknown
-  error: unknown
-  created_at: unknown
   updated_at: unknown
-}
-
-function safeErrorCode(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  const code = value.split(':', 1)[0]?.trim() ?? ''
-  return SAFE_ERROR_CODES.has(code) ? code : 'unknown'
 }
 
 function fromRow(row: HumanReviewSourceRow): HumanReviewSourceRecord {
@@ -238,8 +233,6 @@ function fromRow(row: HumanReviewSourceRow): HumanReviewSourceRecord {
     proposalRevision: Number(row.proposal_revision),
     state: String(row.state ?? '') as HumanReviewSourceState,
     outcome: row.outcome == null ? null : String(row.outcome) as HumanReviewSourceRecord['outcome'],
-    errorCode: safeErrorCode(row.error),
-    createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? ''),
   }
 }

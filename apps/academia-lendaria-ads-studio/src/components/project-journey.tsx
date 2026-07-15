@@ -402,7 +402,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
     .filter((group) => group.skills.length > 0);
 
   if (!brief) return null;
-  if (journeyLoadState !== 'ready' || !journeySnapshot?.decision.nextSkill || !next || !selectedEvaluation || !selectedSkill) {
+  if (journeyLoadState !== 'ready' || !journeySnapshot || !selectedEvaluation || !selectedSkill) {
     const loading = journeyLoadState === 'loading';
     return (
       <div className="asx-page cms-page">
@@ -415,7 +415,7 @@ export function ProjectJourney({ projectId }: { projectId: string }) {
           <h1>{loading ? 'Carregando contrato público' : 'Jornada indisponível'}</h1>
           <p>{loading
             ? 'Aguardando o snapshot determinístico do serviço.'
-            : 'O snapshot público está ausente, inválido ou não declarou uma próxima skill. Nenhuma regra local foi usada.'}</p>
+            : 'O snapshot público está ausente ou inválido. Nenhuma regra local foi usada.'}</p>
         </section>
       </div>
     );

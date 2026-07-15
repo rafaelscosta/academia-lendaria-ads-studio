@@ -9,7 +9,6 @@ import {
 const LABELS = {
   'review.approved': 'Aprovada',
   'review.rejected': 'Rejeitada',
-  'review.changes_requested': 'Devolvida para correção',
   'review.failed': 'Falha registrada',
 } as const
 

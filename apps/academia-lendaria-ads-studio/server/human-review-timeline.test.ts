@@ -21,8 +21,6 @@ function source(overrides: Partial<HumanReviewSourceRecord> = {}): HumanReviewSo
     proposalRevision: 1,
     state: 'done',
     outcome: 'written',
-    errorCode: null,
-    createdAt: '2026-07-15T12:00:00.000Z',
     updatedAt: '2026-07-15T12:00:01.000Z',
     ...overrides,
   }
@@ -31,8 +29,8 @@ function source(overrides: Partial<HumanReviewSourceRecord> = {}): HumanReviewSo
 describe('human review timeline projection', () => {
   it('orders deterministically, preserves mixed terminal states and deduplicates exact replays', async () => {
     const rows = [
-      source({ id: '40000000-0000-4000-8000-000000000004', state: 'failed', errorCode: 'write-failed', updatedAt: '2026-07-15T12:00:03.000Z' }),
-      source({ id: '40000000-0000-4000-8000-000000000003', state: 'failed', errorCode: 'superseded', updatedAt: '2026-07-15T12:00:02.000Z' }),
+      source({ id: '40000000-0000-4000-8000-000000000004', state: 'failed', outcome: null, updatedAt: '2026-07-15T12:00:03.000Z' }),
+      source({ id: '40000000-0000-4000-8000-000000000003', state: 'failed', outcome: null, updatedAt: '2026-07-15T12:00:02.000Z' }),
       source({ id: '40000000-0000-4000-8000-000000000002', decision: 'reject', state: 'rejected', outcome: 'rejected' }),
       source(),
       source(),
@@ -58,13 +56,12 @@ describe('human review timeline projection', () => {
       reference: { kind: 'skill_run', id: RUN_ID },
       provenance: { source: 'artifact_approval_outbox', recordId: '40000000-0000-4000-8000-000000000001' },
     })
-    expect(snapshot.events[2]?.actor.kind).toBe('system')
+    expect(snapshot.events[2]?.actor).toEqual({ kind: 'system', ref: 'approval-saga' })
     expect(new Set(snapshot.events.map((event) => event.eventId)).size).toBe(snapshot.events.length)
   })
 
   it('returns only minimized/redacted fields and never leaks raw journal material', async () => {
     const poison = source({
-      errorCode: 'superseded',
       // The adapter may receive a legacy/non-minimal row at runtime; the public
       // projection must remain an allow-list rather than spreading it.
       rawError: 'password=hunter2 /Users/private/proposal.md owner@example.com',
