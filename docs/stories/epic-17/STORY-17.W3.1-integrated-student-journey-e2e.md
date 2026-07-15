@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: InReview
 story_id: "17.W3.1"
 title: "E2E integrado da jornada do aluno"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: building
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -91,12 +91,12 @@ compõem o mesmo fluxo antes do piloto com operador real.
 ## Tasks
 
 - [x] Confirmar baseline, dependências W2/APP-18 e cobertura de PR aberta.
-- [ ] Congelar fixture sintética, fault injection e RED ponta a ponta.
-- [ ] Implementar a suíte e o comando E2E padrão dentro da allowlist.
-- [ ] Rodar browser desktop/mobile, recovery/restart e gates proporcionais.
-- [ ] Registrar evidência sanitizada, File List real e handoff `InReview`.
+- [x] Congelar fixture sintética, fault injection e RED ponta a ponta.
+- [x] Implementar a suíte e o comando E2E padrão dentro da allowlist.
+- [x] Rodar browser desktop/mobile, recovery/restart e gates proporcionais.
+- [x] Registrar evidência sanitizada, File List real e handoff `InReview`.
 
-## File List proposta
+## File List
 
 - `apps/academia-lendaria-ads-studio/e2e/epic-17-student-journey.spec.ts`
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w3/index.html`
@@ -159,6 +159,51 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - PR `#6` inspecionada por arquivos; não cobre o E2E integrado.
 - Nenhum dado real, fan-in, state, push, PR ou deploy autorizado.
 
+### RED / GREEN
+
+- Materialização antes dos testes: `7be80e4`.
+- RED congelado em `796f3bb`: `0/1`, `UNRESOLVED_ENTRY` porque a fixture W3
+  ainda não existia; nenhuma asserção anterior foi alterada para obter GREEN.
+- GREEN em `e2a75c2`: `1/1` no build de produção e Chromium real.
+- Contrato público v1 fechado em `fb5d117`: a fixture injeta somente o adapter
+  de persistência sintético e importa o envelope v1 real pela UI.
+- O runtime sintético registrou `failed -> cancelled -> succeeded` nas tentativas
+  `1 -> 2 -> 3`, uma perda de stream com fallback por polling, um restart real
+  do preview e zero efeito terminal duplicado.
+
+### Acceptance Criteria
+
+| AC | Resultado | Evidência |
+|---|---|---|
+| 1 | PASS | ProjectBrief v1 sintético importado pela UI; contrato público pinado; job/proposta/revisão e artefato confirmado. |
+| 2 | PASS | Campanha, semana, leitura literal, proposta do Diagnosticador e decisão humana; zero mutação Meta. |
+| 3 | PASS | Build de produção em Chromium 1440x1000 e 390x844, sem overflow horizontal. |
+| 4 | PASS | Falha, retry, cancelamento, novo retry, sucesso e restart/reload sem reviver terminal. |
+| 5 | PASS | Regressões W2.1/W2.2/W2.3, full suite, typecheck e builds verdes; zero migration/RLS/grant. |
+| 6 | PASS | Fixture exclusivamente sintética; artefato e diff com zero findings na policy central. |
+| 7 | PASS com baseline conhecido | A suíte está em `npm run test:e2e` e passa isoladamente; o comando agregado para antes no legado W3.2, reproduzido sem o delta no baseline `443abf8`. |
+| 8 | PASS | Entrega somente `InReview`; gate independente segue pendente; nenhuma operação externa executada. |
+
+### Gates
+
+| Gate | Resultado |
+|---|---|
+| `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test e2e/epic-17-student-journey.spec.ts` | PASS; 1/1 |
+| `node e2e/story-17-w2-human-review-timeline.mjs` | PASS; desktop/mobile, zero runtime errors |
+| `EPIC_17_RECOVERY_PORT=5231 ... e2e/epic-17-recovery.spec.ts` | PASS; 6 assertions |
+| `... --test e2e/epic-17-accessibility.spec.ts` | PASS; 7/7 |
+| `npm test` | PASS; 89 files + 2 skipped, 797 tests + 5 skipped |
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS; zero erros e um warning preexistente |
+| `npm run build` / `npm run build:server` | PASS / PASS |
+| `scanEvidencePrivacy` no diff completo | PASS; zero findings |
+| migration/RLS/grant e mutação Meta | PASS; zero mudanças / zero requests |
+| `npm run test:e2e` | BASELINE FAIL; timeout no legado `story-8-w3-2.mjs:163`, reproduzido também no baseline limpo `443abf8` |
+
+O gate agregado não foi mascarado nem corrigido fora da allowlist desta story. A
+suíte nova, sua chamada direta e todos os gates proporcionais estão verdes; o
+resultado legado fica explícito para disposição independente do `@architect`.
+
 ## QA Results
 
 - `@architect`: PENDING — gate independente obrigatório no review target limpo.
@@ -168,3 +213,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: rascunho mínimo rematerializado em contrato completo
   `Ready -> InProgress` antes do RED, com allowlist, entidades, gates,
   privacidade, recovery e fronteira W3.2 explícitos.
+- 2026-07-15: RED/GREEN concluído; jornada integrada e regressões proporcionais
+  comprovadas; handoff `InProgress -> InReview` sem fan-in ou alteração de state.
