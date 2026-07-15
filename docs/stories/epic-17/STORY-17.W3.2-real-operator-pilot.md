@@ -1,6 +1,6 @@
 ---
-status: InProgress
-pilot_readiness: PREPARING_AUTOMATABLE_PACKAGE
+status: InReview
+pilot_readiness: READY_FOR_HUMAN_PILOT
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: building
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -106,11 +106,11 @@ desenvolvimento em evidência humana.
 
 - [x] Confirmar baseline exato, dependência W3.1 e cobertura de PR aberta.
 - [x] Rematerializar contrato, allowlist, REDs e fronteira humana antes do código.
-- [ ] Congelar schemas, JSONs pending e manifesto de hashes.
-- [ ] Preparar runbook, checklist do observador e script de consentimento.
-- [ ] Implementar validador e testes fail-closed por TDD.
-- [ ] Rodar pacote, privacidade, W3.1/W2 e gates completos.
-- [ ] Registrar evidência, File List real e handoff `READY_FOR_HUMAN_PILOT`.
+- [x] Congelar schemas, JSONs pending e manifesto de hashes.
+- [x] Preparar runbook, checklist do observador e script de consentimento.
+- [x] Implementar validador e testes fail-closed por TDD.
+- [x] Rodar pacote, privacidade, W3.1/W2 e gates completos.
+- [x] Registrar evidência, File List real e handoff `READY_FOR_HUMAN_PILOT`.
 - [ ] Observar sessão humana consentida. **HUMAN-ONLY / não executar nesta wave.**
 - [ ] Registrar decisão do PO. **HUMAN-ONLY / não executar nesta wave.**
 
@@ -199,11 +199,60 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-- Preparação automatizável: `IN_PROGRESS`.
+- Preparação automatizável: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
+
+### TDD e pacote
+
+- Materialização: `54b72cc`, antes de qualquer artefato do pacote.
+- RED: `bae2716`; módulo do validador ausente, `0/1` arquivo de teste.
+- GREEN: `bd19dc4`; `16/16` invariantes, zero falhas.
+- Validador canônico: `READY_FOR_HUMAN_PILOT`, `humanSessionRun=false`,
+  `poDecisionRun=false`, dez materiais e uma source anchor com SHA-256 válido.
+- `operator-pilot.json`: participante, consentimento, sessão, steps, findings e
+  outcome permanecem `null`.
+- `po-decision.json`: sessão, decisor, decisão, racional, follow-ups e horário
+  permanecem `null`.
+
+### Gates automáticos
+
+| Gate | Resultado |
+|---|---|
+| validador do pacote | `READY_FOR_HUMAN_PILOT` |
+| testes do validador | PASS; 16/16 |
+| `npm run test:e2e` | PASS; legado + W3.1 desktop/mobile/recovery |
+| W2.1 human review | PASS; desktop/mobile, zero runtime errors |
+| W2.2 recovery | PASS; 6 assertions |
+| W2.3 acessibilidade | PASS; 7/7 |
+| `npm test` | PASS; 89 arquivos + 2 ignorados, 797 testes + 5 ignorados |
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS; zero erros, um warning preexistente |
+| `npm run build` / `npm run build:server` | PASS / PASS |
+| privacy gate nos JSONs/manifesto | PASS; 3 arquivos, zero findings |
+
+### Inputs humanos ainda necessários
+
+1. Seleção humana de um operador-alvo, representado no pacote somente por
+   `participantRef` opaco.
+2. Resposta afirmativa ao script de consentimento e `consentRef` opaco; nenhum
+   nome, contato, assinatura ou gravação entra no Git.
+3. `sessionRef`, início/fim reais e confirmação de desktop/mobile.
+4. Para cada uma das sete etapas: duração observada, conclusão, pedidos de ajuda
+   literais e nota sanitizada; nenhuma lacuna pode ser estimada.
+5. Findings literais sanitizados, severidade e outcome real, preservando
+   invalidação quando houver assistência.
+6. Após sessão `completed`, decisão humana do PO, racional, timestamp e
+   follow-ups obrigatórios para `conditional-go` ou `no-go`.
+
+### Stop point
+
+Esta wave termina aqui. Não houve recrutamento, contacto, consentimento, sessão,
+observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou deploy.
 
 ## Change Log
 
 - 2026-07-15: story rematerializada `Ready -> InProgress` antes dos artefatos,
   com allowlist exata de 14 paths, gates fail-closed e fronteira humana explícita.
+- 2026-07-15: preparação automatizável concluída `InProgress -> InReview` como
+  `READY_FOR_HUMAN_PILOT`; sessão e decisão PO permanecem `NOT_RUN`.
