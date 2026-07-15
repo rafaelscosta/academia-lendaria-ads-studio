@@ -80,6 +80,14 @@ npm run lint:db  -> PASS, No schema errors found
 
 ## Renderer Chromium
 
+Comando sanitizado da repetição serial pós-fix:
+
+```bash
+for run in $(seq 1 20); do
+  npx vitest run server/carousel-production/renderer.test.ts --pool=forks --maxWorkers=1
+done
+```
+
 Diagnóstico:
 
 - o smoke real do renderer tinha envelope externo de 20 s;

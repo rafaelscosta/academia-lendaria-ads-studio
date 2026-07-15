@@ -188,6 +188,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `e1596d2` — adiciona benchmark e smoke controlado executáveis.
 - `bbf17db` — limita a inicialização do Chromium e estabiliza o smoke.
 - `583b348` — substitui paginação por offset por keyset e alinha os índices.
+- `dce362c` — mede também a contagem real de chamadas do detalhe no benchmark.
 
 ## QA Results
 
