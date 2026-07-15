@@ -8,6 +8,7 @@
  * change. (AC2/AC8 — skeleton; arch §6.3.)
  */
 import { randomUUID } from 'node:crypto'
+import { formatEvidencePrivacyLog, redactEvidence } from '../evidence-privacy.js'
 import type {
   AdsJobError,
   AdsJobItem,
@@ -423,6 +424,7 @@ export function createInMemorySkillRunJobStore(
   return {
     async create(input) {
       const ts = now()
+      const privacy = redactEvidence(input.input, { category: 'input' })
       const record: SkillRunJobRecord = {
         jobId: randomUUID(),
         workspaceId: input.workspaceId,
@@ -433,8 +435,10 @@ export function createInMemorySkillRunJobStore(
         attempt: 1,
         attempts: [],
         steps: [],
-        logs: [],
-        input: input.input,
+        logs: privacy.metadata.total > 0
+          ? [{ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts }]
+          : [],
+        input: privacy.value,
         proposal: null,
         model: null,
         error: null,
@@ -502,7 +506,13 @@ export function createInMemorySkillRunJobStore(
         record.attempt !== expectedAttempt ||
         !leaseIsActive(record, ts)
       ) return false
-      record.logs.push(line)
+      const privacy = redactEvidence(line.message, { category: 'log' })
+      record.logs.push({
+        ...line,
+        message: privacy.metadata.total > 0
+          ? `${privacy.value} | ${formatEvidencePrivacyLog(privacy.metadata)}`
+          : privacy.value,
+      })
       record.updatedAt = ts
       return true
     },
@@ -510,8 +520,13 @@ export function createInMemorySkillRunJobStore(
     async complete(jobId, owner, expectedAttempt, completion) {
       const record = jobs.get(jobId)
       if (!record) return undefined
-      const next = computeSkillRunComplete(record, owner, expectedAttempt, completion, now())
+      const ts = now()
+      const privacy = redactEvidence(completion.proposal, { category: 'proposal' })
+      const next = computeSkillRunComplete(record, owner, expectedAttempt, { ...completion, proposal: privacy.value }, ts)
       if (!next) return undefined
+      if (privacy.metadata.total > 0) {
+        next.logs.push({ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts })
+      }
       jobs.set(jobId, next)
       return cloneSkillRun(next)
     },
@@ -519,8 +534,13 @@ export function createInMemorySkillRunJobStore(
     async fail(jobId, owner, expectedAttempt, error) {
       const record = jobs.get(jobId)
       if (!record) return undefined
-      const next = computeSkillRunFail(record, owner, expectedAttempt, error, now())
+      const ts = now()
+      const privacy = redactEvidence(error, { category: 'failure' })
+      const next = computeSkillRunFail(record, owner, expectedAttempt, privacy.value, ts)
       if (!next) return undefined
+      if (privacy.metadata.total > 0) {
+        next.logs.push({ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts })
+      }
       jobs.set(jobId, next)
       return cloneSkillRun(next)
     },

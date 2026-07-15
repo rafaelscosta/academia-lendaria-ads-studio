@@ -13,6 +13,7 @@
  * (AC5) safe without a duplicated side effect.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { formatEvidencePrivacyLog, redactEvidence } from '../evidence-privacy.js'
 import type {
   LocalSkillRunInput,
   SkillProposal,
@@ -75,6 +76,9 @@ const SELECT_COLUMNS =
   'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, retry_eligible_until, journal_sequence, journal_cutover_sequence, created_at, updated_at'
 
 function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
+  const input = redactEvidence(row.input, { category: 'input' }).value
+  const proposal = row.proposal === null ? null : redactEvidence(row.proposal, { category: 'proposal' }).value
+  const error = row.error === null ? null : redactEvidence(row.error, { category: 'failure' }).value
   return {
     jobId: row.id,
     workspaceId: row.workspace_id,
@@ -85,11 +89,11 @@ function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
     attempt: row.attempt,
     attempts: row.attempts ?? [],
     steps: row.steps ?? [],
-    logs: row.logs ?? [],
-    input: row.input,
-    proposal: row.proposal,
+    logs: (row.logs ?? []).map((line) => ({ ...line, message: redactEvidence(line.message, { category: 'log' }).value })),
+    input,
+    proposal,
     model: row.model,
-    error: row.error,
+    error,
     leaseOwner: row.lease_owner,
     leaseExpiresAt: row.lease_expires_at,
     createdAt: row.created_at,
@@ -195,7 +199,14 @@ export function createSupabaseSkillRunJobStore(
     kind: 'step' | 'log',
     entry: SkillRunStep | SkillRunLogLine,
   ): Promise<boolean> {
-    const entryBytes = new TextEncoder().encode(JSON.stringify(entry)).byteLength
+    const privacy = redactEvidence(entry, { category: 'log' })
+    const sanitizedEntry: SkillRunStep | SkillRunLogLine = kind === 'log' && privacy.metadata.total > 0
+      ? {
+          ...(privacy.value as SkillRunLogLine),
+          message: `${(privacy.value as SkillRunLogLine).message} | ${formatEvidencePrivacyLog(privacy.metadata)}`,
+        }
+      : privacy.value
+    const entryBytes = new TextEncoder().encode(JSON.stringify(sanitizedEntry)).byteLength
     if (entryBytes > SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES) {
       throw new Error(
         `[skill-run-jobs] journal payload exceeds ${SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES} bytes`,
@@ -206,7 +217,7 @@ export function createSupabaseSkillRunJobStore(
       p_owner: owner,
       p_expected_attempt: expectedAttempt,
       p_kind: kind,
-      p_entry: entry,
+      p_entry: sanitizedEntry,
     })
     if (error) throw new Error(`[skill-run-jobs] ${kind} append failed: ${error.message}`)
     return data !== null
@@ -235,16 +246,22 @@ export function createSupabaseSkillRunJobStore(
     const expectedJournalSequence = Number(snapshotRow.journal_sequence ?? 0)
 
     const succeeded = terminal.status === 'succeeded'
+    const sanitizedProposal = succeeded
+      ? redactEvidence(terminal.completion.proposal, { category: 'proposal' }).value
+      : null
+    const sanitizedError = succeeded
+      ? null
+      : redactEvidence(terminal.error, { category: 'failure' }).value
     const { data, error } = await client.rpc(SKILL_RUN_JOB_TERMINAL_RPC, {
       p_job_id: jobId,
       p_owner: owner,
       p_expected_attempt: expectedAttempt,
       p_expected_journal_sequence: expectedJournalSequence,
       p_terminal_status: terminal.status,
-      p_proposal: succeeded ? terminal.completion.proposal : null,
+      p_proposal: sanitizedProposal,
       p_skill_hash: succeeded ? terminal.completion.skillHash : null,
       p_model: succeeded ? terminal.completion.model : null,
-      p_error: succeeded ? null : terminal.error,
+      p_error: sanitizedError,
     })
     if (error) throw new Error(`[skill-run-jobs] ${terminal.status} failed: ${error.message}`)
     const row = Array.isArray(data) ? data[0] : data
@@ -263,6 +280,7 @@ export function createSupabaseSkillRunJobStore(
   return {
     async create(input: CreateSkillRunJobInput) {
       const ts = now()
+      const privacy = redactEvidence(input.input, { category: 'input' })
       const insertRow = {
         workspace_id: input.workspaceId,
         project_id: input.projectId,
@@ -271,8 +289,10 @@ export function createSupabaseSkillRunJobStore(
         attempt: 1,
         attempts: [] as SkillRunAttempt[],
         steps: [] as SkillRunStep[],
-        logs: [] as SkillRunLogLine[],
-        input: input.input,
+        logs: privacy.metadata.total > 0
+          ? [{ level: 'info' as const, message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts }]
+          : [] as SkillRunLogLine[],
+        input: privacy.value,
         created_at: ts,
         updated_at: ts,
       }
@@ -338,7 +358,8 @@ export function createSupabaseSkillRunJobStore(
       const row = await readRow(jobId)
       if (!row) return undefined
       const record = await hydrateJournal(row)
-      const next = computeSkillRunCancel(record, reason, now())
+      const sanitizedReason = reason === undefined ? undefined : redactEvidence(reason, { category: 'failure' }).value
+      const next = computeSkillRunCancel(record, sanitizedReason, now())
       // Already terminal at read time: hand back the REAL record (idempotent) —
       // never resurrect or relabel it. The caller decides by inspecting `status`.
       if (!next) return record

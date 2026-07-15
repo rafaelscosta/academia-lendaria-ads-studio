@@ -7,6 +7,15 @@
   "required": ["schemaVersion", "retention"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "redaction": {
+      "$ref": "#/$defs/redactionPolicy",
+      "default": {
+        "policyVersion": "central-evidence-redaction.v1",
+        "configuredPii": ["email", "phone"],
+        "applyBefore": ["persistence", "export"],
+        "aggregateLogsOnly": true
+      }
+    },
     "retention": {
       "type": "object",
       "additionalProperties": false,
@@ -32,6 +41,25 @@
     }
   },
   "$defs": {
+    "redactionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policyVersion", "configuredPii", "applyBefore", "aggregateLogsOnly"],
+      "properties": {
+        "policyVersion": { "const": "central-evidence-redaction.v1" },
+        "configuredPii": {
+          "type": "array",
+          "prefixItems": [{ "const": "email" }, { "const": "phone" }],
+          "items": false
+        },
+        "applyBefore": {
+          "type": "array",
+          "prefixItems": [{ "const": "persistence" }, { "const": "export" }],
+          "items": false
+        },
+        "aggregateLogsOnly": { "const": true }
+      }
+    },
     "baseRule": {
       "type": "object",
       "additionalProperties": false,

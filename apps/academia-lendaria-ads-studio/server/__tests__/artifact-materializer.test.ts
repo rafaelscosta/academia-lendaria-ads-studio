@@ -130,6 +130,7 @@ describe('materializeArtifact — formatos JSON/YAML (AC6)', () => {
         relativePath: 'privacy.json',
         format: 'json',
         content: JSON.stringify({ authorization: rawCredential, hash: 'a'.repeat(64), origin: 'research/source.json' }),
+        expectedHash: sha256(JSON.stringify({ authorization: rawCredential, hash: 'a'.repeat(64), origin: 'research/source.json' })),
       }),
       { projectsRoot, now: FIXED_NOW },
     );

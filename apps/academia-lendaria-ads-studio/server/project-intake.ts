@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
 import { basename, extname, join, normalize, relative, resolve, sep } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { redactEvidence, type EvidencePrivacyMetadata } from './evidence-privacy.js'
 
 export const PROJECT_INTAKE_MANIFEST_VERSION = 'filesystem-project-intake.v1' as const
 export const PROJECT_INTAKE_ALLOWLIST_VERSION = 'filesystem-project-intake-allowlist.v1' as const
@@ -121,6 +122,7 @@ export interface ProjectIntakePreview {
   manifest: ProjectIntakeManifest
   files: ProjectIntakePreviewFile[]
   conflicts: Array<{ path: string; existingHash: string; incomingHash: string }>
+  privacy: EvidencePrivacyMetadata
 }
 
 export interface ProjectIntakeConfirmation {
@@ -136,6 +138,7 @@ export interface ProjectIntakeConfirmation {
     hash: string
     outcome: 'imported' | 'updated' | 'unchanged'
   }>
+  privacy: EvidencePrivacyMetadata
 }
 
 export interface ProjectIntakeStore {
@@ -300,9 +303,10 @@ async function collectFiles(root: string, current: string, output: ProjectIntake
     if (looksLikeKnownSecret(relativePath, content)) {
       throw new ProjectIntakeError('secret-rejected', `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`)
     }
+    const safePath = redactEvidence(relativePath, { category: 'input' }).value
     output.push({
-      path: relativePath,
-      artifactType: deriveArtifactType(relativePath),
+      path: safePath,
+      artifactType: deriveArtifactType(safePath),
       format: classifyFormat(relativePath),
       hash: sha256(content),
       sizeBytes: content.byteLength,
@@ -365,13 +369,14 @@ export function createProjectIntakeService({
       ),
     } satisfies ProjectIntakeManifest
 
-    return {
+    const privacy = redactEvidence({
       projectId: project.id,
       projectSlug: project.slug,
       manifest,
       files,
       conflicts,
-    }
+    }, { category: 'input' })
+    return { ...privacy.value, privacy: privacy.metadata }
   }
 
   return {
@@ -379,10 +384,11 @@ export function createProjectIntakeService({
       const root = await realpath(projectsRoot).catch(() => null)
       if (!root) return []
       const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
-      return entries
+      const sources = entries
         .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink() && !entry.name.startsWith('.'))
         .map((entry) => ({ slug: entry.name, root: `projetos/${entry.name}` }))
         .sort((left, right) => left.slug.localeCompare(right.slug))
+      return redactEvidence(sources, { category: 'input' }).value
     },
 
     preview: readPreview,
@@ -428,7 +434,7 @@ export function createProjectIntakeService({
         })
       }
 
-      return {
+      const privacy = redactEvidence({
         projectId: project.id,
         projectSlug: project.slug,
         manifestHash: preview.manifest.hash,
@@ -436,7 +442,8 @@ export function createProjectIntakeService({
         imported,
         unchanged,
         files: results,
-      }
+      }, { category: 'input' })
+      return { ...privacy.value, privacy: privacy.metadata }
     },
   }
 }
@@ -479,13 +486,14 @@ export function createSupabaseProjectIntakeStore(client: SupabaseClient): Projec
     },
 
     async saveArtifact(input) {
+      const safeInput = redactEvidence(input, { category: 'input' }).value
       const payload = {
-        workspace_id: input.workspaceId,
-        project_id: input.projectId,
-        artifact_type: input.artifactType,
-        title: input.title,
-        path: input.path,
-        format: input.format,
+        workspace_id: safeInput.workspaceId,
+        project_id: safeInput.projectId,
+        artifact_type: safeInput.artifactType,
+        title: safeInput.title,
+        path: safeInput.path,
+        format: safeInput.format,
         state: 'confirmed',
         verification: 'confirmed',
         source: 'filesystem',
@@ -494,11 +502,11 @@ export function createSupabaseProjectIntakeStore(client: SupabaseClient): Projec
         skill_run_id: null,
         updated_at: new Date().toISOString(),
       }
-      if (input.id) {
+      if (safeInput.id) {
         const { data, error } = await client
           .from('project_artifacts')
           .update(payload)
-          .eq('id', input.id)
+          .eq('id', safeInput.id)
           .select('id, project_id, path, artifact_type, format, content_hash, source, updated_at')
           .single()
         if (error) throw new Error(`Falha ao atualizar metadata do intake: ${error.message}`)

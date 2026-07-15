@@ -708,6 +708,31 @@ describe('local skill runner endpoint', () => {
       .resolves.toMatchObject({ proposal: { questions: ['Qual é a oferta?'], artifacts: [] } });
   });
 
+  it('redacts the direct Codex prompt export and the parsed proposal before returning', async () => {
+    const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY';
+    let capturedPrompt = '';
+    const execute = vi.fn(async ({ outputPath, prompt }: { outputPath: string; prompt: string }) => {
+      capturedPrompt = prompt;
+      await writeFile(outputPath, JSON.stringify({
+        summary: 'Falar com person@example.invalid.',
+        resultMarkdown: 'Preencha a decisão pendente.',
+        artifacts: [], fields: [], questions: ['Qual é a oferta?'], warnings: [],
+      } satisfies SkillProposal));
+    });
+    const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
+
+    const result = await runner.run('offerbook', {
+      projectId: 'project-1',
+      brief: { authorization: rawCredential, origin: 'brief/source.json', hash: 'a'.repeat(64) },
+      operatorInput: 'Use person@example.invalid apenas como contato sintético.',
+    });
+
+    expect(capturedPrompt).not.toContain(rawCredential);
+    expect(capturedPrompt).not.toContain('person@example.invalid');
+    expect(capturedPrompt).toContain('brief/source.json');
+    expect(JSON.stringify(result)).not.toContain('person@example.invalid');
+  });
+
   it('normalizes blank and duplicate elicitation questions before exposing the checkpoint', async () => {
     const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
       await writeFile(outputPath, JSON.stringify({

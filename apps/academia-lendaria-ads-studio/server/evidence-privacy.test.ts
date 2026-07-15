@@ -42,6 +42,18 @@ describe('evidence privacy gate', () => {
     ]))
   })
 
+  it('matches the versioned governance default without changing the retention v1 wire shape', () => {
+    const schema = JSON.parse(
+      readFileSync(new URL('../data/runtime-governance.schema.json', import.meta.url), 'utf8'),
+    ) as { properties: { redaction: { default: Record<string, unknown> } } }
+    expect(schema.properties.redaction.default).toEqual({
+      policyVersion: EVIDENCE_PRIVACY_POLICY_VERSION,
+      configuredPii: ['email', 'phone'],
+      applyBefore: ['persistence', 'export'],
+      aggregateLogsOnly: true,
+    })
+  })
+
   it.each(corpus.cases)('redacts corpus case $id deterministically', ({ input, expectedCategories }) => {
     const first = redactEvidence(input, { category: 'approved_evidence' })
     const second = redactEvidence(first.value, { category: 'approved_evidence' })
