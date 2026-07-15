@@ -2,8 +2,9 @@
 
 ## Status
 
-Em waves. Gate 0, W1 e W2 foram concluídos localmente; W3 está `Ready` para o
-gate integrado de escala, recovery e segurança, sem deploy nem dados reais.
+Em waves. Gate 0, W1 e W2 foram concluídos localmente; o executor de W3 passou
+o gate integrado e a story está `InReview`, aguardando QG2 independente, sem
+deploy nem dados reais.
 
 ## Objetivo
 
@@ -42,7 +43,7 @@ enfraquecidos.
 | W2 | 18.W2.1 | Retenção de evidências | 18.W1.3 | Done |
 | W2 | 18.W2.2 | Redação central | 18.W2.1 | Done |
 | W2 | 18.W2.3 | Composition root e observabilidade | 18.W1.1, 18.W1.2, 18.W2.1, 18.W2.2 | Done |
-| W3 | 18.W3.1 | Gate de escala/recovery/segurança | W1 e W2 | Ready |
+| W3 | 18.W3.1 | Gate de escala/recovery/segurança | W1 e W2 | InReview |
 
 ## Gate de conclusão
 

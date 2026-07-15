@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W3.1"
 title: "Gate de escala, recovery e segurança"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: false
 task_mode: VALIDAR
@@ -185,38 +185,56 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Base limpa confirmada em `39e2eeb2cdf92dccc60067f7c01bf0394baf185c`.
 - Dependências W1/W2 confirmadas como `Done` antes do dispatch.
 - PR aberta #6 revisada; o escopo é CI privado e não cobre este release gate.
-- Materialização PO: `118f891`; contrato RED: `4621c23`; runner inicial: `eb90031`.
+- QG1 independente reprovou o primeiro handoff em `2d2c31a` com score `52/100`
+  e quatro blockers: governança desconectada, exactly-once literal, privacy
+  contornável e evidência/budgets permissivos.
+- O PO reabriu a story e reprovou o contrato Round 2 em `cf1c7cd` antes de
+  qualquer remediação funcional.
 
-### Execução test-first
+### Execução Round 2 test-first
 
-- O RED falhou pela ausência esperada de `runtime-load-gate.mjs`.
-- A primeira execução real detectou incompatibilidade do novo bloco com o parser rolling de retenção; o gate falhou fechado.
-- A remediação `e64ac6e` isolou volumes e budgets em `runtime-scale-gate.yaml`, preservando byte/semanticamente o contrato de produção compartilhado.
-- O runner local executou 13 fronteiras em `77.729 ms`, todas `PASS`, e gravou somente métricas agregadas.
-- O perfil usado no workflow executou as cinco fronteiras portáveis em `7.304 ms`, todas `PASS`.
+- `e9b0238` congelou testes adversariais antes da implementação: duplicação de
+  efeito terminal, job inexistente, artefato órfão, separadores em chaves
+  sensíveis, raw business payload e referência canônica da governança.
+- `2a7ce99` conectou o scale gate à raiz canônica e ao parser rolling;
+  `9c82849` tornou exactly-once derivado, fechou clean/privacy/restart e gerou
+  evidência content-addressed; `5fc6a66` calibrou work units não-vácuos.
+- `c9ddcfb` e `8a5d7cf` fecharam o scan do diff sem criar exceção textual que
+  pudesse mascarar um segredo real.
+- O perfil CI executou cinco fronteiras em `6.705 ms`, todas `PASS`, com scan
+  em memória mesmo sem escrita de artefato.
+- O gate local executou 13 fronteiras em `127.372 ms`, todas `PASS`, e o
+  artefato versionado foi registrado em `f3f6e35`.
 
 ### Acceptance Criteria verification
 
 | AC | Status | Evidência |
 |---|---|---|
-| 1 | PASS | YAML dedicado validado por JSON Schema; workload `2 ms`, abaixo do budget `2.500 ms`; gate total abaixo de `1.200.000 ms`. |
-| 2 | PASS | `1005` projetos, `1005` campanhas, `2010` artefatos, `1005` jobs e `10050` eventos, sem órfãos. |
-| 3 | PASS | Suites focais de hidratação, SSE/fallback, worker/journal/recovery e lifecycle aprovadas; zero efeito terminal duplicado. |
-| 4 | PASS | Reset local, down/forward real, queries de RLS/grants/backend-only, 195 asserts pgTAP e DB lint aprovados. |
-| 5 | PASS | Redactor central focal, scanner adversarial, privacy CLI e gitleaks sem finding; artefato contém apenas agregados. |
+| 1 | PASS | `runtime-governance.yaml.scaleGate` referencia shape exato; schema, parser rolling e runner preservam a mesma referência. Hash da governança: `eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458`. |
+| 2 | PASS | Igualdade `1005/1005/2010/1005/10050`; 1005 terminais únicos e 10050 eventos derivados; duplicata, job ausente e artefato órfão falham. |
+| 3 | PASS | Hidratação, stream/fallback, journal/recovery e lifecycle aprovados; 74 + 51 testes focais e zero duplicação terminal. |
+| 4 | PASS | Stop/start/reset, down e três forwards reais; `forward_restored`, RLS e backend-only verdadeiros; 195/195 pgTAP; DB lint limpo. |
+| 5 | PASS | Dois scanners em memória, pacote e diff; variantes por case/separador rejeitadas; 1242 linhas adicionadas inspecionadas; privacy CLI aprovou o JSON. |
 | 6 | PASS | Composition/lifecycle/startup/observability: 18 testes focais aprovados e full suite sem regressão. |
-| 7 | PASS | 763 testes + 5 skips, typecheck, lint, build server/client e perfil CI aprovados; nenhum deploy/dado real. |
+| 7 | PASS | Budgets estritos `250/180000`; 13 fronteiras não-vácuas; 764 testes + 5 skips, typecheck, lint e builds aprovados; nenhum deploy/dado real. |
 | 8 | PENDING | `@qa` concluiu o executor gate; aguarda veredito independente do `@architect`. |
 
 ### File List real
 
 - `.github/workflows/quality.yml`
-- `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
+- `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
 - `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json`
+- `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml`
 - `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/runtime-scale-security-gate.json`
 - `apps/academia-lendaria-ads-studio/e2e/epic-18-runtime-resilience.spec.ts`
 - `apps/academia-lendaria-ads-studio/package.json`
 - `apps/academia-lendaria-ads-studio/scripts/runtime-load-gate.mjs`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `docs/stories/epic-18/EPIC-18-EVIDENCE.md`
 - `docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md`
 - `docs/stories/epic-18/STORY-18.W3.1-runtime-scale-security-gate.md`
@@ -230,12 +248,16 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Gate 1 | `@qa` | FAIL | 1 | Novo bloco na governança compartilhada violava o parser rolling de retenção. |
 | Gate 2 | `@qa` | PASS | 0 | 13/13 comandos locais e perfil CI aprovados; handoff ao `@architect`. |
 | QG1 | `@architect` | FAIL 52/100 | 4 | Governança desconectada, exactly-once literal, privacy bypassável e evidência/budgets permissivos. |
+| Round 2 | `@qa` | PASS | 0 | Contrato PO reprovado antes do RED; CI 5/5 e local 13/13 aprovados; handoff para QG2 independente. |
 
 ### Handoff
 
-- Executor review target: o HEAD limpo retornado ao orquestrador; o artefato primário avaliou o código em `e64ac6e`.
+- Functional HEAD comprovado: `8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0`;
+  tree `e28ba86599035873d9885a9ba5f67c92d5d12316`.
+- Evidence HEAD: `f3f6e35a3c6dd550c13c3c26b4a92279ce7ddf9d`;
+  o review target é o commit limpo que contém este handoff.
 - `@qa`: ACK — gate, evidências e File List completos.
-- `@architect`: PENDING — revisão independente obrigatória.
+- `@architect`: PENDING — QG2 independente obrigatório sobre o review target.
 - `@devops`: não acionado; não houve push, merge, deploy ou fan-in.
 - Story permanece `InReview`; epic permanece `in_progress`.
 
@@ -244,3 +266,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: contrato W3 materializado após W1/W2 `Done`, com SDC metadata, allowlist, entidades, gates Supabase, volumes, thresholds e sign-offs explícitos.
 - 2026-07-15: runner test-first, workload determinístico, round-trip local de retenção, security queries, CI profile e evidência sanitizada entregues para revisão independente.
 - 2026-07-15: QG1 reprovado; `@po` reabriu e reprovou qualquer implementação fora do contrato Round 2 content-addressed, não-vacuous e fail-closed acima.
+- 2026-07-15: Round 2 remediou os quatro blockers, passou os perfis CI/local,
+  restaurou o Supabase ao estado forward e entregou evidência sanitizada para QG2.

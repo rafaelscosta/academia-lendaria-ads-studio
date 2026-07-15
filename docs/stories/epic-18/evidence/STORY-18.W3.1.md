@@ -2,106 +2,106 @@
 
 ## Executor verdict
 
-`@qa` verdict: `PASS`, zero executor blockers. Story remains `InReview` until
-the independent `@architect` quality gate evaluates the committed review HEAD.
+`@qa` Round 2: `PASS`, zero executor blockers. A story permanece `InReview`
+até o QG2 independente do `@architect` avaliar o review target limpo.
 
-## Provenance and boundaries
+## Proveniência
 
 - Baseline: `39e2eeb2cdf92dccc60067f7c01bf0394baf185c`.
-- PO contract: `118f891`.
-- RED contract: `4621c23`.
-- Initial runner: `eb90031`.
-- Rolling-governance remediation: `e64ac6e`.
+- QG1: `FAIL 52/100` sobre `2d2c31a`, com quatro blockers.
+- PO reapproval anterior à implementação: `cf1c7cd`.
+- Functional HEAD: `8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0`.
+- Functional tree: `e28ba86599035873d9885a9ba5f67c92d5d12316`.
+- Evidence HEAD: `f3f6e35a3c6dd550c13c3c26b4a92279ce7ddf9d`.
+- Governance hash: `eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458`.
+- Command manifest hash: `9f8ad2fd02eb2b15e26e0868eeb2e2b111c1875e97255e5c870fa15e073ca9eb`.
 - Branch: `wave/18-w3/story-18.W3.1`.
-- No push, merge, deploy or real-data operation was performed.
+- Nenhum push, merge, deploy ou uso de dados reais foi realizado.
 
-## Test-first result
+## Remediação dos blockers QG1
 
-The RED contract failed because `runtime-load-gate.mjs` did not exist. The
-first executable run then exposed one real compatibility failure: adding the
-scale gate to `runtime-governance.yaml` violated the exact rolling parser used
-by retention. The release governance was moved to its own schema-validated
-document. Production runtime parsing was not relaxed.
+| Blocker | Prova Round 2 |
+|---|---|
+| Governança desconectada | `runtime-governance.yaml.scaleGate` contém referência exata validada pelo schema, parser rolling e runner; volumes, budgets e 13 boundaries são validados fail-closed. |
+| Exactly-once literal | Terminal é derivado do multiset por `(jobId,effectKey)`; injeções de duplicata, job ausente e artefato órfão falham. |
+| Privacy contornável | Dois scanners normalizam case e separadores; artefato em memória é sempre escaneado, inclusive no perfil CI sem escrita; pacote e diff têm gates próprios. |
+| Evidência/budgets permissivos | Budgets globais têm igualdade estrita, as 13 fronteiras exigem bytes/resultados/work units positivos e o artefato registra HEAD/tree/hashes e métricas derivadas. |
 
-## Scale evidence
+## Escala e exatamente uma vez
 
-| Boundary | Result |
+| Medida | Resultado |
 |---|---:|
-| Projects | 1005 |
-| Campaigns | 1005 |
-| Artifacts | 2010 |
+| Projetos | 1005 |
+| Campanhas | 1005 |
+| Artefatos | 2010 |
 | Jobs | 1005 |
-| Events replayed | 10050 |
-| Unique terminal jobs | 1005 |
-| Duplicate terminal effects | 0 |
-| Orphan entities | 0 |
-| Synthetic duration | 2 ms / 2500 ms budget |
-| Complete local gate | 77,729 ms / 1,200,000 ms budget |
+| Eventos reproduzidos | 10050 |
+| Jobs com efeito terminal único | 1005 |
+| Efeitos terminais duplicados | 0 |
+| Artefatos órfãos | 0 |
+| Carga sintética | 3 ms / 250 ms |
+| Gate local completo | 127.372 ms / 180.000 ms |
 
-The 1005-project hydration benchmark observed 5027 requests and 14,398,425
-bytes on the characterized path, versus 12 requests and 2,009,790 bytes on the
-overview projection. On-demand detail remained two requests and 13,070 bytes.
+## Banco, recovery e segurança
 
-## Runtime and recovery evidence
+O gate descartou o estado prévio com `supabase stop`, iniciou um stack limpo,
+validou saúde, executou reset, aplicou a down migration e reaplicou as três
+migrations forward. Consultas SQL reais provaram:
 
-- Hydration 1005: `PASS`.
-- SSE primary, heartbeat loss, polling fallback, cursor reconnect and terminal
-  deduplication: `PASS`, 74 focal tests with the server stream contracts.
-- Job store, append journal, lease/retry/recovery and worker redaction: `PASS`,
-  51 focal tests.
-- Retention and central redaction: `PASS`, 30 focal tests.
-- Composition graph, lifecycle, startup/shutdown and observability: `PASS`, 18
-  focal tests.
-- Full suite: 86 files passed, 2 skipped; 763 tests passed, 5 skipped.
+- RPCs de retenção restauradas;
+- `anon` e `authenticated` sem execução indevida;
+- `service_role` com a superfície backend-only necessária;
+- RLS ativo nas tabelas privadas e ausência de `SELECT` público;
+- estado final forward e stack saudável.
 
-## Supabase security and recovery evidence
+Depois da restauração, pgTAP passou `195/195` asserts em 10 arquivos. O lint
+dos schemas `public,private` não encontrou erro.
 
-The local disposable database was reset to migration HEAD. The executable down
-migration removed the retention API/state and passed its assertions. The three
-forward migrations were then reapplied, followed by real SQL assertions that:
+## Privacidade e evidência
 
-- retention RPCs were restored;
-- `anon` and `authenticated` could not execute the protected RPC surface;
-- `service_role` could execute the backend-only preview/apply surface;
-- private retention tables had RLS enabled and no public-role SELECT grant.
+- O artefato armazena somente identificadores relativos, contagens, durações,
+  hashes e vereditos; `payloadsRecorded` é falso.
+- Chaves com case e separadores alternativos, credenciais, PII, paths absolutos
+  e raw/business payload são rejeitados pelo scanner independente e pelo
+  redactor central.
+- O perfil CI executou os dois scanners em memória com escrita desabilitada.
+- O scan de diff inspecionou 1242 linhas adicionadas sem exceção textual capaz
+  de mascarar uma credencial.
+- O privacy CLI aprovou o pacote JSON final.
 
-After restoration, `supabase test db` passed 10 files and 195 assertions.
-`supabase db lint --local --schema public,private --level warning --fail-on
-error` reported no schema errors. The database was left in forward state.
+## Matriz sanitizada do gate local
 
-## Privacy and quality evidence
+| Fronteira | Resultado | Duração | Resultados | Work units |
+|---|---|---:|---:|---:|
+| hydration-1005 | PASS | 1.436 ms | 1 | 1005 |
+| stream-fallback | PASS | 3.240 ms | 74 | 2 |
+| journal-recovery | PASS | 4.882 ms | 51 | 2 |
+| retention-redaction | PASS | 1.052 ms | 31 | 3 |
+| composition-lifecycle-observability | PASS | 2.059 ms | 18 | 4 |
+| retention-down-forward | PASS | 72.049 ms | 3 | 6 |
+| supabase-db-tests | PASS | 1.836 ms | 195 | 10 |
+| supabase-db-lint | PASS | 130 ms | 2 | 2 |
+| quality-suite | PASS | 17.007 ms | 764 | 86 |
+| typecheck | PASS | 9.237 ms | 31 | 41 |
+| lint | PASS | 7.229 ms | 1 | 1 |
+| server-build | PASS | 3.287 ms | 1 | 1 |
+| client-build | PASS | 3.920 ms | 433 | 433 |
 
-- The gate artifact records only relative identifiers, counts, durations,
-  hashes and verdicts; command output and payloads are not stored.
-- The independent adversarial scanner rejects credential-shaped keys, secrets,
-  email, phone, raw payload fields and absolute paths.
-- The production privacy CLI approved the final JSON artifact.
-- Gitleaks 8.30.1 scanned the four story commits and found no leak.
-- Typecheck, ESLint, server build and client build all passed.
-- CI profile ran the same portable runner boundaries in 7,304 ms and passed.
+O perfil CI passou cinco fronteiras portáveis em 6.705 ms. A suíte completa
+passou 86 arquivos e 764 testes, com 2 arquivos e 5 testes skipped; typecheck,
+ESLint e builds server/client passaram.
 
-## Sanitized command matrix
+## Limitações observadas
 
-| Command ID | Result | Duration |
-|---|---|---:|
-| hydration-1005 | PASS | 1,624 ms |
-| stream-fallback | PASS | 2,186 ms |
-| journal-recovery | PASS | 1,145 ms |
-| retention-redaction | PASS | 722 ms |
-| composition-lifecycle-observability | PASS | 1,740 ms |
-| retention-down-forward | PASS | 29,966 ms |
-| supabase-db-tests | PASS | 1,384 ms |
-| supabase-db-lint | PASS | 92 ms |
-| quality-suite | PASS | 18,991 ms |
-| typecheck | PASS | 7,844 ms |
-| lint | PASS | 6,984 ms |
-| server-build | PASS | 2,945 ms |
-| client-build | PASS | 2,103 ms |
+- A execução local usou Node 25 e emitiu o warning conhecido de versão; o
+  workflow CI permanece fixado em Node 22.
+- O QG2 independente ainda não foi executado. Nenhum fechamento, fan-in ou
+  publicação está autorizado antes desse veredito.
 
-## Review handoff
+## Handoff
 
-- Executor sign-off: `@qa` `PASS`, zero blockers.
-- Quality gate: `@architect` pending independent review.
+- Executor: `@qa` `PASS`, zero blockers.
+- Quality gate: `@architect` QG2 pendente.
 - Status: `InReview`.
-- The reviewer must verify the committed HEAD, the primary JSON artifact and
-  the down/forward final-state guarantee before any close or fan-in.
+- O revisor deve validar o review target limpo, o JSON primário, os hashes, os
+  testes adversariais e a garantia de estado final forward antes do fechamento.

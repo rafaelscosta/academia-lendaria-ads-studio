@@ -15,7 +15,7 @@ independente do `@architect` permanece pendente.
 | 18.W2.1 | dry-run/apply, retenção e recovery protegido |
 | 18.W2.2 | corpus sintético e scan end-to-end |
 | 18.W2.3 | contracts de rotas e logs correlacionados |
-| 18.W3.1 | gate local `PASS`: 13/13 comandos, 77.729 ms, evidência sanitizada; architect pendente |
+| 18.W3.1 | Round 2 `PASS`: CI 5/5 em 6.705 ms e local 13/13 em 127.372 ms; QG2 pendente |
 
 ## Gates
 
@@ -29,14 +29,17 @@ independente do `@architect` permanece pendente.
 
 - Workload: 1005 projetos, 1005 campanhas, 2010 artefatos, 1005 jobs e
   10050 eventos; zero órfãos e zero efeito terminal duplicado.
-- Hidratação 1005: 5027 requests antes e 12 requests na projeção integrada;
-  14.398.425 bytes antes e 2.009.790 bytes depois no run registrado.
-- Supabase local: reset, down/forward de retenção, RLS/grants/backend-only,
+- Exactly-once: 1005 terminais únicos derivados de `(jobId,effectKey)`; corpus
+  adversarial prova falha para duplicata, job ausente e artefato órfão.
+- Supabase local: stop/start/reset, down e três forwards de retenção, RLS/grants/backend-only,
   10 arquivos pgTAP e 195 asserts aprovados; lint sem erro.
-- Aplicação: 86 arquivos de teste aprovados, 2 skipped; 763 testes aprovados,
+- Aplicação: 86 arquivos de teste aprovados, 2 skipped; 764 testes aprovados,
   5 skipped; typecheck, lint e builds server/client aprovados.
-- Segurança: privacy gate e gitleaks sem findings. Nenhum output bruto,
-  segredo, PII ou path absoluto foi persistido no artefato.
+- Segurança: dois scanners em memória, pacote e diff aprovados; 1242 linhas
+  adicionadas inspecionadas. Nenhum output bruto, segredo, PII ou path absoluto
+  foi persistido no artefato.
+- Proveniência: functional HEAD `8a5d7cf7c537a5dd1c1c923cbc76153b8d5970a0`,
+  governance hash `eacbe1a89bfc3fade51d6ae460702c12bc6c93d12460e402d90ae9a4d9505458`.
 - Limites: ambiente local usou Node 25 e reportou warning porque o projeto
   declara Node 22; o perfil CI continua fixado em Node 22 no workflow.
 - Evidência primária:
