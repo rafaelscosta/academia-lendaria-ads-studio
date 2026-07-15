@@ -28,6 +28,15 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - Focused GREEN: 4 arquivos, 39 testes aprovados.
 - Suite completa após remediação: 81 arquivos aprovados, 2 ignorados; 710 testes aprovados, 5 ignorados.
 
+### Remediação após QG2
+
+- QG2: **FAIL (84/100)**. Único bloqueio: o parser cliente validava a forma de `contractRefs`, mas ainda aceitava skills e referências escolhidas pelo payload.
+- RED de remediação: `0fc5f7a`; 4 falhas esperadas para skill `evil`, artifact type `arbitrary`, referência `arbitrary` e omissão de skill pública.
+- Implementação de remediação: `0beac0c`.
+- O cliente compara `contractRefs` em profundidade com o manifesto congelado gerado da release pública e valida a ordem exata das 31 skills e seus comandos confiáveis.
+- Focused GREEN: 4 arquivos, 43 testes aprovados.
+- Suite completa após remediação: 81 arquivos aprovados, 2 ignorados; 714 testes aprovados, 5 ignorados.
+
 ## Gates executados
 
 | Gate | Resultado |
@@ -37,15 +46,15 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS |
 | `npm run build` | PASS |
-| Testes focados | PASS; 39/39 |
-| Suite completa | PASS; 710 pass, 5 skipped |
+| Testes focados | PASS; 43/43 |
+| Suite completa | PASS; 714 pass, 5 skipped |
 | Browser smoke Chromium | PASS |
 
 ## Browser smoke sanitizado
 
 - Rota: `/projects/demo-project-academia-lendaria/journey`
 - Fixture: IDs e hashes sintéticos; sem dados de cliente.
-- Asserções: contrato público válido renderizou `Mapa do trabalho`; HTTP 503 e decisão com `nextSkill: null` renderizaram `Jornada indisponível`, declararam que nenhuma regra local foi usada e mantiveram o mapa ausente.
+- Asserções: contrato público válido renderizou `Mapa do trabalho`; HTTP 503, decisão com `nextSkill: null` e payload com skill `evil` renderizaram `Jornada indisponível`, declararam que nenhuma regra local foi usada e mantiveram o mapa ausente.
 - Erros de runtime/console: 0.
 
 ## Segurança e fronteiras
@@ -55,6 +64,7 @@ Os dois contratos públicos são snapshots imutáveis e byte-idênticos à relea
 - O snapshot não inclui slug, valores do ProjectBrief nem paths dos artefatos.
 - Versão ou hash público divergente falha fechado antes do cálculo.
 - O cliente aceita apenas as chaves, versões, hashes, schemas e `contractRefs` exatos da release pinada; extras e contratos mutáveis são rejeitados.
+- Skills, artifact types, refs, ordem e comandos são comparados ao manifesto confiável gerado, sem usar as skills do próprio snapshot como fonte de verdade.
 - O serviço valida slug, schema, regras, glob público, confinamento por `realpath`, hash, tamanho, origem, confirmação e proveniência de cada item do ArtifactIndex; paths arbitrários falham fechado.
 - Fixtures adversariais são rejeitadas tanto pelo wrapper privado quanto pelo decider público incorporado, com o mesmo código de contrato.
 - Nenhum push, merge, deploy ou avanço do epic state foi realizado.

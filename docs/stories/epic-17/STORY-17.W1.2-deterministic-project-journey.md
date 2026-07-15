@@ -170,6 +170,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-15 | @qa | QG1 FAIL (46/100): fallback local na UI, parser permissivo, drift do decider e ArtifactIndex parcial bloqueiam aprovação. |
 | 2026-07-15 | @po/@qa | Allow-list ampliada e revalidada para vendor imutável do decider público 16.W2.3 e sua declaração de tipos. |
 | 2026-07-15 | @dev | QG1 remediado: UI fail-closed, parser pinado, decider público byte-idêntico e ArtifactIndex integral; gates e browser smoke aprovados para handoff QG2. |
+| 2026-07-15 | @qa | QG2 FAIL (84/100): parser cliente ainda aceitava `contractRefs` com skills e refs controlados pelo payload. |
+| 2026-07-15 | @dev | QG2 remediado com manifesto público congelado, comparação deep-exact e validação da ordem/comandos das 31 skills; gates aprovados para handoff QG3. |
 
 ## Dev Agent Record
 
@@ -180,6 +182,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Implementação: `62d540e`
 - RED da remediação QG1: `5171a04`
 - Implementação da remediação QG1: `138e978`
+- RED da remediação QG2: `0fc5f7a`
+- Implementação da remediação QG2: `0beac0c`
 - Evidência: `docs/stories/epic-17/evidence/STORY-17.W1.2.md`
 
 ## File List real
@@ -203,4 +207,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## QA Results
 
-QG1 independente de `@qa` falhou com 46/100 e seus quatro bloqueios foram remediados em `138e978`, com evidência atualizada. Story permanece `InReview`, pendente de QG2 independente. Nenhum status `Done`, merge, push ou deploy foi executado.
+QG2 independente de `@qa` falhou com 84/100 e seu único bloqueio foi remediado em `0beac0c`, com evidência atualizada. Story permanece `InReview`, pendente de QG3 independente. Nenhum status `Done`, merge, push ou deploy foi executado.
