@@ -2,8 +2,9 @@
 
 ## Resultado
 
-Implementação pronta para Quality Gate independente (`@architect`). Nenhum
-push, PR, merge, deploy remoto ou alteração no checkout canônico foi realizado.
+Implementação aprovada no Quality Gate independente Round 3 (`@architect`) com
+score 98/100 e alta confiança. A story foi encerrada como `Done`; nenhum push,
+PR, merge, deploy remoto ou alteração no checkout canônico foi realizado.
 
 ## Preflight
 
@@ -38,6 +39,10 @@ push, PR, merge, deploy remoto ou alteração no checkout canônico foi realizad
 - `supabase db reset --local`: todas as migrations reaplicadas do zero, PASS.
 - `supabase test db`: 10 arquivos, 195 testes PASS.
 - `npm run lint:db`: nenhum erro em `public,private`.
+- Observação operacional: duas tentativas intermediárias de reset aplicaram as
+  migrations, mas receberam 502 transitório ao reiniciar containers. Um
+  `supabase stop/start` explícito normalizou o stack; o reset completo e as
+  validações pós-reset passaram, tornando o evento não bloqueante.
 
 ## Medição sanitizada
 
@@ -64,5 +69,7 @@ subsequente restaurou todas as migrations forward.
 - `deploy_type: none`: nenhuma migration foi enviada a ambiente remoto.
 - Apply é irreversível para conteúdo redigido ou artefato deletado; backup e
   autorização externa continuam obrigatórios em produção.
-- QG Rounds 1 e 2 foram remediados, mas não substituídos por autoaprovação. QG
-  Round 3 independente deve revisar a entrega; a story permanece `InReview`.
+- QG Rounds 1 e 2 foram remediados; o Round 3 independente aprovou todos os
+  critérios com 98/100, alta confiança e nenhum blocker.
+- Story `Done`; próximo passo é o fan-in da wave por `@devops`. Push, merge e
+  deploy continuam fora da autorização deste worktree.

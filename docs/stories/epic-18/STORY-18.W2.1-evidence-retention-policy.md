@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W2.1"
 title: "Política de retenção de jobs e evidências"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: done
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -100,8 +100,6 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
-- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
-- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
 - `docs/architecture/evidence-retention.md`
@@ -184,7 +182,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 ### Handoff
 
 - Executor: `@data-engineer`.
-- Próxima fase autorizada: Quality Gate independente `@architect`.
+- Quality Gate independente: Round 3 aprovado por `@architect` com 98/100 e
+  alta confiança.
+- Próxima fase autorizada: fan-in da wave por `@devops`.
 - Deploy: skipped (`deploy_type: none`).
 
 ## QA Results
@@ -192,11 +192,17 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Round 1 independente: `FAIL`, com remediação requerida em autoridade de
   `service_role`, vínculo job/run, proteção de evidência aprovada, protocolo
   dry-run-first, granularidade do journal, atomicidade e harnesses operacionais.
-- Remediação implementada e validada pelo executor; story permanece `InReview`.
+- Remediação implementada e validada pelo executor antes do Round 2.
 - Round 2 independente: `FAIL`, com blockers em grants efetivos, lock global,
   clock do retry, revalidação temporal e rollback não executável.
-- Blockers do Round 2 remediados e validados pelo executor; story continua
-  `InReview` aguardando QG Round 3 independente.
+- Blockers do Round 2 remediados e validados pelo executor.
+- Round 3 independente: `PASS`, score 98/100, alta confiança e nenhum finding
+  bloqueante. AC1-AC6 e stop conditions foram aprovados; story encerrada como
+  `Done`.
+- Duas tentativas intermediárias de `supabase db reset --local` reaplicaram as
+  migrations, mas receberam 502 transitório no restart dos containers. Após
+  `supabase stop/start`, o reset completo, 195 pgTAP e `db lint` passaram; o
+  evento foi classificado como não bloqueante e sem impacto no schema.
 
 ## Change Log
 
@@ -206,3 +212,6 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   benchmark e rollback materializados; QG Round 2 solicitado.
 - 2026-07-15: blockers do QG Round 2 remediados com row locks por entidade,
   retry DB-clock, cutoffs finais e down executável; QG Round 3 solicitado.
+- 2026-07-15: QG Round 3 PASS 98/100 com alta confiança; 502 transitório do
+  restart local isolado por reset subsequente verde; story encerrada como Done e
+  entregue ao fan-in `@devops`.
