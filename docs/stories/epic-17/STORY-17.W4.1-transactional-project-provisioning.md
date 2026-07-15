@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "17.W4.1"
 title: "Provisionamento persistente antes da Jornada"
 epic: 17
@@ -43,7 +43,7 @@ architecture: "docs/architecture/project-provisioning.md"
 
 - [x] Registrar opções A/B/C e decisão arquitetural antes do código.
 - [x] Definir contrato HTTP, autoridade, saga, rollback e plano de testes.
-- [ ] Congelar REDs do worker, serviço, rota e fluxo real.
+- [x] Congelar REDs do worker, serviço e rota.
 - [ ] Implementar RPCs e `ProjectProvisioningService`.
 - [ ] Integrar UI persistente e preservar demo/recovery.
 - [ ] Rodar gates automáticos e materializar evidência.
@@ -58,6 +58,7 @@ architecture: "docs/architecture/project-provisioning.md"
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715173000_project_provisioning.sql`
 - `apps/academia-lendaria-ads-studio/server/project-provisioning.ts`
 - `apps/academia-lendaria-ads-studio/server/project-provisioning.test.ts`
+- `apps/academia-lendaria-ads-studio/server/project-root-provisioning.test.ts`
 - `apps/academia-lendaria-ads-studio/server/artifact-fs-worker-client.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts`
 - `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts`
@@ -73,4 +74,3 @@ architecture: "docs/architecture/project-provisioning.md"
 - Uso de `service_role` sem JWT e membership validados.
 - Projeto ativo antes de raiz e brief confirmados.
 - Push, PR, deploy, APP-19 ou piloto humano sem nova autorização.
-

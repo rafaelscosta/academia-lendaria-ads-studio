@@ -18,6 +18,10 @@
 
 ## Gates de implementação
 
-PENDING / NOT_RUN. Nenhum resultado será promovido antes dos REDs, GREENs,
-regressões e E2E real.
+### RED
 
+- `project-provisioning.test.ts`: suíte não carrega porque o serviço ainda não
+  existe.
+- `project-root-provisioning.test.ts`: 2/2 falham porque a primitiva confinada
+  ainda não foi exportada.
+- Nenhum resultado será promovido antes dos GREENs, regressões e E2E real.
