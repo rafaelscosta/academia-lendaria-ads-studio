@@ -16,7 +16,7 @@
     {
       "wave_id": "W1",
       "name": "Performance e transporte",
-      "status": "in_progress",
+      "status": "completed",
       "parallel_groups": [
         [
           "18.W1.1",
@@ -58,7 +58,7 @@
         {
           "story_id": "18.W1.3",
           "title": "Journal de jobs eficiente e recuperável",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
