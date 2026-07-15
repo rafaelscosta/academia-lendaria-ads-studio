@@ -67,7 +67,7 @@ describe('project status browser client', () => {
       payload.contractRefs.skills = {
         evil: { requiredFields: [], requiredArtifacts: [], anyOfLabels: [], recommended: [] },
       } as never;
-      payload.skills = [{ skillId: 'evil', state: 'available', requirements: [] }];
+      payload.skills = [{ skillId: 'evil', state: 'available', requirements: [] }] as never;
     }],
     ['attacker artifact type', (payload: ReturnType<typeof validPayload>) => {
       payload.contractRefs.artifactTypes.splice(1, 0, 'arbitrary');

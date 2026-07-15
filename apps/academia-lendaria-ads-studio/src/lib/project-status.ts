@@ -1,3 +1,9 @@
+import {
+  publicSkillCatalog,
+  publicSkillContract,
+  skillReadinessContractRefs,
+} from '@/generated/skill-catalog';
+
 export type ProjectJourneyState = 'available' | 'recommended' | 'almost' | 'blocked' | 'not_applicable' | 'done';
 export type ProjectJourneyRequirementRole = 'required_field' | 'required_artifact' | 'alternative' | 'recommended_field' | 'recommended_artifact' | 'scope';
 
@@ -83,6 +89,20 @@ function sortedStrings(value: unknown): value is string[] {
   return strings(value) && value.every((item, index, values) => index === 0 || values[index - 1]!.localeCompare(item) <= 0);
 }
 
+function deepExact(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (Array.isArray(actual) || Array.isArray(expected)) {
+    return Array.isArray(actual) && Array.isArray(expected)
+      && actual.length === expected.length
+      && actual.every((item, index) => deepExact(item, expected[index]));
+  }
+  if (!isRecord(actual) || !isRecord(expected)) return false;
+  const actualKeys = Object.keys(actual);
+  const expectedKeys = Object.keys(expected);
+  return actualKeys.length === expectedKeys.length
+    && actualKeys.every((key, index) => key === expectedKeys[index] && deepExact(actual[key], expected[key]));
+}
+
 function requirementSummary(value: unknown, recommended = false): boolean {
   const keys = recommended ? ['fields', 'artifacts', 'paths', 'recommended'] : ['fields', 'artifacts', 'paths'];
   return exactKeys(value, keys) && keys.every((key) => sortedStrings(value[key]));
@@ -105,9 +125,7 @@ function validContractRefs(value: unknown): boolean {
     || value.artifactIndexSchemaVersion !== 'artifact-index-v1'
     || !sortedStrings(value.artifactTypes)
     || !isRecord(value.skills)) return false;
-  return Object.entries(value.skills).every(([skillId, refs]) => /^[a-z0-9][a-z0-9-]*$/.test(skillId)
-    && exactKeys(refs, ['requiredFields', 'requiredArtifacts', 'anyOfLabels', 'recommended'])
-    && [refs.requiredFields, refs.requiredArtifacts, refs.anyOfLabels, refs.recommended].every(sortedStrings));
+  return deepExact(value, TRUSTED_CONTRACT_REFS);
 }
 
 function validEvidence(value: unknown): boolean {
@@ -167,6 +185,16 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+const TRUSTED_CONTRACT_REFS = deepFreeze(JSON.parse(JSON.stringify({
+  ...publicSkillContract,
+  ...skillReadinessContractRefs,
+})) as ProjectStatusView['contractRefs']);
+
+const TRUSTED_SKILL_COMMANDS = deepFreeze(publicSkillCatalog.skills.map((skill) => ({
+  id: skill.id,
+  command: skill.command,
+})));
+
 function parseProjectStatus(value: unknown): ProjectStatusView {
   if (!exactKeys(value, ['schemaVersion', 'readOnly', 'contractRefs', 'decision', 'skills', 'sourceHashes'])
     || value.schemaVersion !== 'project-journey-v1' || value.readOnly !== true
@@ -181,10 +209,14 @@ function parseProjectStatus(value: unknown): ProjectStatusView {
     throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
   }
   const snapshot = value as unknown as Omit<ProjectStatusView, 'nextCommand' | 'completed' | 'total' | 'pending' | 'divergences'>;
-  const refSkillIds = Object.keys(snapshot.contractRefs.skills).sort();
-  const snapshotSkillIds = snapshot.skills.map((skill) => skill.skillId).sort();
-  if (JSON.stringify(refSkillIds) !== JSON.stringify(snapshotSkillIds)
-    || (snapshot.decision.nextSkill && !refSkillIds.includes(snapshot.decision.nextSkill.id))) {
+  const trustedSkillIds = TRUSTED_SKILL_COMMANDS.map((skill) => skill.id);
+  const snapshotSkillIds = snapshot.skills.map((skill) => skill.skillId);
+  const nextSkill = snapshot.decision.nextSkill;
+  const trustedNextSkill = nextSkill
+    ? TRUSTED_SKILL_COMMANDS.find((skill) => skill.id === nextSkill.id)
+    : undefined;
+  if (!deepExact(snapshotSkillIds, trustedSkillIds)
+    || (nextSkill && (!trustedNextSkill || nextSkill.command !== trustedNextSkill.command))) {
     throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
   }
   const completed = snapshot.skills.filter((skill) => skill.state === 'done').length;
