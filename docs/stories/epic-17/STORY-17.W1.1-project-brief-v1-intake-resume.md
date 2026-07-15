@@ -42,6 +42,14 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx"
   - "apps/academia-lendaria-ads-studio/src/components/project-briefing.test.tsx"
+  - "apps/academia-lendaria-ads-studio/package.json"
+  - "apps/academia-lendaria-ads-studio/package-lock.json"
+  - "apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.test.ts"
+  - "apps/academia-lendaria-ads-studio/e2e/story-17-w1-project-brief.mjs"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/index.html"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/main.ts"
+  - "apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/vite.config.mjs"
   - "docs/stories/epic-17/STORY-17.W1.1-project-brief-v1-intake-resume.md"
   - "docs/stories/epic-17/evidence/STORY-17.W1.1.md"
 affected_paths:
@@ -105,11 +113,23 @@ Consumir o contrato público ProjectBrief v1 para criar, importar, retomar e tro
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.tsx`
 - `apps/academia-lendaria-ads-studio/src/components/project-briefing.test.tsx`
+- `apps/academia-lendaria-ads-studio/package.json`
+- `apps/academia-lendaria-ads-studio/package-lock.json`
+- `apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/private-project-brief-adapter.test.ts`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w1-project-brief.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/index.html`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/main.ts`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w1/vite.config.mjs`
 - `docs/stories/epic-17/STORY-17.W1.1-project-brief-v1-intake-resume.md`
 - `docs/stories/epic-17/evidence/STORY-17.W1.1.md`
 
 A File List é uma allow-list inicial. Alteração fora dela exige atualizar esta
 story e repetir a validação de arquitetura antes de implementar.
+
+Ampliação aprovada para remediation do QG Round 1: dependências AJV 2020,
+adapter privado versionado e harness/browser proof entram na allow-list sem
+alterar a fronteira de produção fora do intake.
 
 ## Dev Notes
 
@@ -207,3 +227,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | 2026-07-14 | @po | Contrato enriquecido e validado para dispatch na APP-17 W1. |
 | 2026-07-15 | @dev | Implementação teste-first concluída e encaminhada ao Quality Gate independente. |
 | 2026-07-15 | @dev | Self-review endureceu referências POSIX e revalidou a suíte integral. |
+| 2026-07-15 | @architect | QG Round 1 FAIL 62; solicitado AJV/paridade, adapter privado e prova persistente completa. |
