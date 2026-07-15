@@ -34,6 +34,19 @@
   complete sample before the sink. Thresholds come from schema-validated YAML
   without hidden Zod defaults.
 
+## QG2 remediation - Round 3
+
+- QG2 reached 84/100 with one blocker: the hand-maintained dependency graph
+  had drifted from the real imports.
+- RED commit `bff18f5` replaces substring probes with a deterministic TypeScript
+  AST extractor and exact normalized node/edge comparison.
+- The declaration now includes `runtime-graph`, `runtime-lifecycle`, job events
+  and every real scoped edge, including scheduler to lifecycle and composition
+  to worker/adapters. Conceptual edges without a matching import were removed.
+- Graph node ownership is one-to-one with files. Static relative and type-only
+  imports are included; packages, Node built-ins, dynamic imports and project
+  modules outside the documented bounded scope are excluded.
+
 ## Verification
 
 Executed from `apps/academia-lendaria-ads-studio`:
@@ -42,6 +55,7 @@ Executed from `apps/academia-lendaria-ads-studio`:
 | --- | --- |
 | Focused baseline before refactor (legacy HTTP, orchestration, intake, runner) | PASS, 74 tests |
 | Focused composition/routes/observability/lifecycle/startup suite | PASS, 88 tests |
+| Round 3 graph/composition/lifecycle/governance/observability focal | PASS, 20 tests |
 | `npm test` | PASS, 86 files + 2 skipped; 747 tests + 5 skipped |
 | `npm run typecheck` | PASS; catalog 31 skills / 41 edges / full parity |
 | `npm run build:server` | PASS |

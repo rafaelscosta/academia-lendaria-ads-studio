@@ -175,6 +175,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 ### Validação
 
 - Round 2 focal: 88 testes aprovados após a extração real de rotas/admission/recovery.
+- Round 3 focal: 20 testes aprovados, incluindo igualdade AST exata do grafo.
 - Suíte completa: 747 passed, 5 skipped; 86 arquivos passed, 2 skipped.
 - Typecheck, lint, build server e build client: PASS.
 - Evidência detalhada: `docs/stories/epic-18/evidence/STORY-18.W2.3.md`.
@@ -184,6 +185,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Story entregue em `InReview` para QG independente de `@architect`.
 - Nenhum push, merge, deploy, alteração de epic-state ou marcação `Done` realizada.
 - QG1 remediado em Round 2; status permanece `InReview` para o re-gate independente.
+- QG2 remediado em Round 3 com derivação AST e igualdade exata do grafo; status permanece `InReview`.
 
 ## QA Results
 
@@ -194,3 +196,4 @@ Preencher pelo quality gate independente.
 - 2026-07-15: contrato materializado para APP-18 W2; executor/QG, dependências e composition scope corrigidos.
 - 2026-07-15: composition root, lifecycle explícito, observabilidade correlacionada e evidência entregues para QG.
 - 2026-07-15: QG1 remediado com módulos reais, drain FIFO, governança canônica, métricas exatas e isolamento multi-app.
+- 2026-07-15: QG2 remediado eliminando drift do grafo por comparação exata com imports TypeScript normalizados.

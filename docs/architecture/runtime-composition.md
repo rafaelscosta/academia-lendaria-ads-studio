@@ -21,6 +21,21 @@ app facade
 unknown nodes, cycles and any `domain:* -> adapter:*` edge. Concrete adapter
 selection occurs only in the composition root; domain workers receive ports.
 
+### Graph derivation contract
+
+Every graph node maps one-to-one to a source file. The graph contract test uses
+the TypeScript parser to enumerate static relative `ImportDeclaration` entries,
+normalizes emitted `.js` specifiers back to `.ts`, removes duplicate imports and
+compares the exact sorted node and edge sets with the declaration. Type-only
+imports count because they are architectural dependencies.
+
+The bounded scope is the production modules under `server/composition/`, plus
+`runtime-observability.ts` and the directly wired runtime domain/privacy files:
+artifact approval, evidence privacy, job events/store/worker and the local
+runner. Node/npm imports, dynamic imports and internal modules outside this
+explicit scope are excluded. Expanding that ownership boundary requires adding
+the file to the scope and the declared graph in the same change.
+
 ## Module responsibilities
 
 | Module | Responsibility |
