@@ -152,6 +152,11 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
       // Serialize journal writes so every step/log is persisted before the
       // terminal transition (ordering matters for the snapshot projection).
       let writes: Promise<unknown> = Promise.resolve()
+      // A rejected append is authoritative proof that this worker no longer owns
+      // the attempt (expired/reclaimed lease, cancel, or terminal transition).
+      // Once tripped, this run may neither persist a proposal/terminal state nor
+      // publish a terminal event; recovery owns the still-running job from here.
+      let lostExecutionRight = false
 
       // Announce the queued→running transition to already-connected subscribers.
       bus.publish(jobId, {
@@ -167,8 +172,12 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           timestamp: now(),
         }
         writes = writes.then(async () => {
+          if (lostExecutionRight) return
           const appended = await store.recordStep(jobId, ownerId, claimed.attempt, full)
-          if (!appended) return
+          if (!appended) {
+            lostExecutionRight = true
+            return
+          }
           await store.renewLease(jobId, ownerId, leaseMs)
           bus.publish(jobId, {
             type: 'progress',
@@ -180,8 +189,12 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
       const onLog = (line: { level: 'info' | 'warn' | 'error'; message: string }) => {
         const full = { level: line.level, message: line.message, timestamp: now() }
         writes = writes.then(async () => {
+          if (lostExecutionRight) return
           const appended = await store.recordLog(jobId, ownerId, claimed.attempt, full)
-          if (!appended) return
+          if (!appended) {
+            lostExecutionRight = true
+            return
+          }
           bus.publish(jobId, {
             type: 'progress',
             payload: { jobId, status: 'running', attempt: claimed.attempt, log: full, timestamp: full.timestamp },
@@ -207,7 +220,8 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         // may have been reclaimed while it ran. Neither the proposal nor the
         // `done` event may exist unless the store confirms we still own the run.
         if (controller.signal.aborted) return // `cancel()` already made this terminal.
-        const completed = await store.complete(jobId, ownerId, {
+        if (lostExecutionRight) return
+        const completed = await store.complete(jobId, ownerId, claimed.attempt, {
           proposal: result.proposal,
           skillHash: result.skillHash,
           model: result.model,
@@ -229,6 +243,7 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         // `cancel()` owns the durable transition AND the single terminal event for
         // an operator cancel — republishing here would double-emit on the stream.
         if (controller.signal.aborted) return
+        if (lostExecutionRight) return
         if (isLocalSkillRunAbortError(error)) {
           // Aborted by something other than `cancel()` (the runner raised it on its
           // own): nobody has persisted a terminal yet, so close it here — once.
@@ -248,7 +263,7 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
           capabilityUnavailable: false,
         }
-        const failed = await store.fail(jobId, ownerId, failure)
+        const failed = await store.fail(jobId, ownerId, claimed.attempt, failure)
         if (!failed) return // Lost the lease: not ours to fail either.
         bus.publish(jobId, {
           type: 'error',

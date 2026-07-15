@@ -218,14 +218,16 @@ export function createSupabaseSkillRunJobStore(
    * The read that built `next` is only a SNAPSHOT: between it and this UPDATE the
    * operator may have cancelled the run, or a recovery worker may have reclaimed
    * the lease. So the WHERE carries the live guard (`status = 'running' AND
-   * lease_owner = owner`) — a stale executor's UPDATE then matches ZERO rows and
-   * returns undefined instead of resurrecting a cancelled job as `succeeded` or
-   * stomping the attempt of the worker that now owns the lease. Same guard shape
-   * as claim()/cancel()/startRetry(); linearizable at the DB, not in the process.
+   * lease_owner = owner AND attempt = expectedAttempt AND lease_expires_at > now`)
+   * — the same fence as journal appends. A stale executor's UPDATE then matches
+   * ZERO rows instead of resurrecting a cancelled/expired job or stomping a newer
+   * attempt. The decision is linearizable at the DB, not in the process.
    */
   async function persistTerminal(
     next: SkillRunJobRecord,
     owner: string,
+    expectedAttempt: number,
+    terminalAt: string,
     op: string,
   ): Promise<SkillRunJobRecord | undefined> {
     const { data, error } = await table()
@@ -233,6 +235,8 @@ export function createSupabaseSkillRunJobStore(
       .eq('id', next.jobId)
       .eq('status', 'running')
       .eq('lease_owner', owner)
+      .eq('attempt', expectedAttempt)
+      .gt('lease_expires_at', terminalAt)
       .select(SELECT_COLUMNS)
       .maybeSingle()
     if (error) throw new Error(`[skill-run-jobs] ${op} failed: ${error.message}`)
@@ -305,22 +309,30 @@ export function createSupabaseSkillRunJobStore(
       return appendJournal(jobId, owner, expectedAttempt, 'log', line)
     },
 
-    async complete(jobId, owner, completion: SkillRunCompletion) {
+    async complete(jobId, owner, expectedAttempt, completion: SkillRunCompletion) {
       // The read is still needed to carry the attempt journal forward; the guard
       // that actually decides the winner lives in the UPDATE below.
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunComplete(await hydrateJournal(row), owner, completion, now())
+      const terminalAt = now()
+      const next = computeSkillRunComplete(
+        await hydrateJournal(row),
+        owner,
+        expectedAttempt,
+        completion,
+        terminalAt,
+      )
       if (!next) return undefined
-      return persistTerminal(next, owner, 'complete')
+      return persistTerminal(next, owner, expectedAttempt, terminalAt, 'complete')
     },
 
-    async fail(jobId, owner, error: SkillRunJobError) {
+    async fail(jobId, owner, expectedAttempt, error: SkillRunJobError) {
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunFail(await hydrateJournal(row), owner, error, now())
+      const terminalAt = now()
+      const next = computeSkillRunFail(await hydrateJournal(row), owner, expectedAttempt, error, terminalAt)
       if (!next) return undefined
-      return persistTerminal(next, owner, 'fail')
+      return persistTerminal(next, owner, expectedAttempt, terminalAt, 'fail')
     },
 
     async cancel(jobId, reason) {
