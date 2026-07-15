@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(46);
 
 select ok(
   has_table_privilege('service_role', 'public.skill_run_jobs', 'SELECT')
@@ -406,14 +406,14 @@ select results_eq(
 select has_function(
   'public',
   'finalize_skill_run_job',
-  array['uuid', 'text', 'integer', 'text', 'jsonb', 'text', 'text', 'jsonb'],
+  array['uuid', 'text', 'integer', 'bigint', 'text', 'jsonb', 'text', 'text', 'jsonb'],
   'atomic terminal RPC is present'
 );
 
 select ok(
   has_function_privilege(
     'service_role',
-    'public.finalize_skill_run_job(uuid,text,integer,text,jsonb,text,text,jsonb)',
+    'public.finalize_skill_run_job(uuid,text,integer,bigint,text,jsonb,text,text,jsonb)',
     'EXECUTE'
   ),
   'service_role can execute the backend-only terminal RPC'
@@ -478,7 +478,7 @@ select results_eq(
     select status, proposal ->> 'summary'
     from public.finalize_skill_run_job(
       '40000000-0000-0000-0000-000000000006'::uuid,
-      'worker-terminal', 1, 'succeeded',
+      'worker-terminal', 1, 0, 'succeeded',
       '{"summary":"db-complete"}'::jsonb, 'hash-db', 'model-db', null
     )
   $$,
@@ -508,7 +508,7 @@ select results_eq(
     select status, error ->> 'reason'
     from public.finalize_skill_run_job(
       '40000000-0000-0000-0000-000000000007'::uuid,
-      'worker-terminal', 1, 'failed',
+      'worker-terminal', 1, 0, 'failed',
       null, null, null,
       '{"reason":"db-fail","capabilityUnavailable":false}'::jsonb
     )
@@ -538,7 +538,7 @@ select results_eq(
     select count(*)
     from public.finalize_skill_run_job(
       '40000000-0000-0000-0000-000000000008'::uuid,
-      'worker-terminal', 1, 'succeeded',
+      'worker-terminal', 1, 0, 'succeeded',
       '{"summary":"must-not-land"}'::jsonb, 'stale-hash', 'stale-model', null
     )
   $$,
@@ -557,6 +557,56 @@ select ok(
     where id = '40000000-0000-0000-0000-000000000008'
   ),
   'rejected expired terminal keeps the job running and recoverable'
+);
+
+insert into public.skill_run_jobs (
+  id, workspace_id, project_id, skill_id, status, attempt, attempts,
+  lease_owner, lease_expires_at
+)
+values (
+  '40000000-0000-0000-0000-000000000009',
+  '20000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000001',
+  'bonus-funil', 'running', 1,
+  '[{"attempt":1,"status":"running","startedAt":"2026-07-15T00:00:00.000Z"}]'::jsonb,
+  'worker-terminal', now() + interval '5 minutes'
+);
+
+select lives_ok(
+  $$
+    select public.append_skill_run_job_journal(
+      '40000000-0000-0000-0000-000000000009'::uuid,
+      'worker-terminal', 1, 'log',
+      '{"level":"info","message":"concurrent","timestamp":"2026-07-15T00:00:01.000Z"}'::jsonb
+    )
+  $$,
+  'concurrent append advances the terminal watermark'
+);
+
+select results_eq(
+  $$
+    select count(*)
+    from public.finalize_skill_run_job(
+      '40000000-0000-0000-0000-000000000009'::uuid,
+      'worker-terminal', 1, 0, 'succeeded',
+      '{"summary":"must-not-land"}'::jsonb, 'stale-hash', 'stale-model', null
+    )
+  $$,
+  $$ values (0::bigint) $$,
+  'terminal CAS rejects a snapshot whose journal watermark advanced'
+);
+
+select ok(
+  (
+    select status = 'running'
+       and proposal is null
+       and error is null
+       and journal_sequence = 1
+       and lease_owner = 'worker-terminal'
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000009'
+  ),
+  'watermark rejection preserves the running owner and terminal payloads'
 );
 
 select * from finish();

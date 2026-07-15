@@ -141,6 +141,47 @@ describe('skill-run worker', () => {
     expect((await store.findRecoverable()).map((candidate) => candidate.jobId)).toContain(job.jobId)
   })
 
+  it('does not publish a terminal event when pre-terminal journal validation fails', async () => {
+    let clock = Date.parse('2026-07-09T12:00:00.000Z')
+    const now = () => new Date(clock).toISOString()
+    const durableStore = createInMemorySkillRunJobStore({ now })
+    const gapError = new Error('[skill-run-jobs] journal gap for retained snapshot')
+    const store: SkillRunJobStore = {
+      ...durableStore,
+      async complete() {
+        throw gapError
+      },
+      async fail() {
+        throw gapError
+      },
+    }
+    const runner: LocalSkillRunner = {
+      async run(skillId) {
+        clock += 31_000
+        return proposalResult(skillId)
+      },
+    }
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await store.create({
+      workspaceId: 'ws-1',
+      projectId: 'project-1',
+      skillId: 'offerbook',
+      input: INPUT,
+    })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const worker = createSkillRunWorker({ store, runner, bus, ownerId: 'worker-a', leaseMs: 30_000, now })
+
+    await expect(worker.run(job.jobId)).rejects.toThrow('journal gap')
+
+    expect(events.filter((event) => event.type === 'done' || event.type === 'error')).toEqual([])
+    const record = await store.get(job.jobId)
+    expect(record?.status).toBe('running')
+    expect(record?.proposal).toBeNull()
+    expect(record?.leaseOwner).toBe('worker-a')
+    expect((await store.findRecoverable()).map((candidate) => candidate.jobId)).toContain(job.jobId)
+  })
+
   it('cancels an in-flight run, aborting the child and recording terminal (AC4)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()

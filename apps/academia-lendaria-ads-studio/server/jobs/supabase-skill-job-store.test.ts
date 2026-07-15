@@ -32,6 +32,7 @@ interface TerminalCall {
   p_job_id: string
   p_owner: string
   p_expected_attempt: number
+  p_expected_journal_sequence?: number
   p_terminal_status: 'succeeded' | 'failed'
   p_proposal: Row | null
   p_skill_hash: string | null
@@ -101,11 +102,40 @@ class FakeQuery {
 
 function createFakeSupabase(
   rows: Map<string, Row>,
-  options: { dbNow?: string; terminalCalls?: TerminalCall[] } = {},
+  options: {
+    dbNow?: string
+    terminalCalls?: TerminalCall[]
+    journal?: Row[]
+    journalRanges?: Array<[number, number]>
+    onJournalRange?: () => void
+  } = {},
 ): SupabaseClient {
   const dbNow = options.dbNow ?? TS
   return {
-    from: () => new FakeQuery(rows),
+    from(tableName: string) {
+      if (tableName === SKILL_RUN_JOBS_TABLE) return new FakeQuery(rows)
+      if (tableName !== SKILL_RUN_JOB_JOURNAL_TABLE) throw new Error(`unexpected table ${tableName}`)
+      let upperSequence = Number.POSITIVE_INFINITY
+      const query = {
+        select: () => query,
+        eq: () => query,
+        lte: (_column: string, value: number) => {
+          upperSequence = value
+          return query
+        },
+        order: () => query,
+        range: async (from: number, to: number) => {
+          options.onJournalRange?.()
+          options.journalRanges?.push([from, to])
+          const page = (options.journal ?? [])
+            .filter((entry) => Number(entry.sequence) <= upperSequence)
+            .sort((left, right) => Number(left.sequence) - Number(right.sequence))
+            .slice(from, to + 1)
+          return { data: page.map((entry) => ({ ...entry })), error: null }
+        },
+      }
+      return query
+    },
     async rpc(name: string, args: TerminalCall) {
       if (name !== 'finalize_skill_run_job') throw new Error(`unexpected rpc ${name}`)
       options.terminalCalls?.push(args)
@@ -118,6 +148,8 @@ function createFakeSupabase(
         parent?.status === 'running' &&
         parent.lease_owner === args.p_owner &&
         parent.attempt === args.p_expected_attempt &&
+        (args.p_expected_journal_sequence === undefined ||
+          Number(parent.journal_sequence ?? 0) === args.p_expected_journal_sequence) &&
         typeof parent.lease_expires_at === 'string' &&
         parent.lease_expires_at > dbNow
       if (!fenced) return { data: [], error: null }
@@ -273,6 +305,7 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     expect(rows.get('job-1')?.status).toBe('succeeded')
     expect(terminalCalls).toHaveLength(1)
     expect(terminalCalls[0]?.p_terminal_status).toBe('succeeded')
+    expect(terminalCalls[0]?.p_expected_journal_sequence).toBe(0)
   })
 
   it('o owner do lease vence: fail grava o erro e limpa o lease', async () => {
@@ -378,6 +411,63 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     expect(rows.get('job-1')?.status).toBe('running')
     expect(rows.get('job-1')?.proposal).toBeNull()
     expect(rows.get('job-1')?.error).toBeNull()
+  })
+
+  it('valida o snapshot antes do RPC e não fecha um job com gap retido', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.journal_sequence = 2
+    const journal: Row[] = [{
+      sequence: 1,
+      attempt: 1,
+      kind: 'log',
+      entry: { level: 'info', message: 'sequence-1', timestamp: TS },
+    }]
+    const terminalCalls: TerminalCall[] = []
+    const store = createSupabaseSkillRunJobStore(
+      createFakeSupabase(rows, { journal, terminalCalls }),
+      { now: () => TS },
+    )
+
+    await expect(store.complete('job-1', 'worker-a', 1, COMPLETION)).rejects.toThrow('journal gap')
+    expect(terminalCalls).toEqual([])
+    expect(rows.get('job-1')?.status).toBe('running')
+    expect(rows.get('job-1')?.proposal).toBeNull()
+    expect(rows.get('job-1')?.lease_owner).toBe('worker-a')
+  })
+
+  it('perde o terminal CAS quando um append avança o watermark após a validação', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.journal_sequence = 1
+    const journal: Row[] = [{
+      sequence: 1,
+      attempt: 1,
+      kind: 'log',
+      entry: { level: 'info', message: 'validated', timestamp: TS },
+    }]
+    const terminalCalls: TerminalCall[] = []
+    let appended = false
+    const client = createFakeSupabase(rows, {
+      journal,
+      terminalCalls,
+      onJournalRange() {
+        if (appended) return
+        appended = true
+        rows.get('job-1')!.journal_sequence = 2
+        journal.push({
+          sequence: 2,
+          attempt: 1,
+          kind: 'log',
+          entry: { level: 'info', message: 'concurrent', timestamp: TS },
+        })
+      },
+    })
+    const store = createSupabaseSkillRunJobStore(client, { now: () => TS })
+
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(terminalCalls[0]?.p_expected_journal_sequence).toBe(1)
+    expect(rows.get('job-1')?.status).toBe('running')
+    expect(rows.get('job-1')?.proposal).toBeNull()
+    expect(rows.get('job-1')?.journal_sequence).toBe(2)
   })
 
   it('cancel que perde o CAS devolve undefined — nunca o snapshot obsoleto `running`', async () => {
