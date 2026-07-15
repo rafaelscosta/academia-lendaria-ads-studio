@@ -57,6 +57,7 @@ interface SkillRunJobRow {
   error: SkillRunJobError | null
   lease_owner: string | null
   lease_expires_at: string | null
+  retry_eligible_until?: string | null
   journal_sequence?: number
   journal_cutover_sequence?: number
   created_at: string
@@ -71,7 +72,7 @@ interface SkillRunJobJournalRow {
 }
 
 const SELECT_COLUMNS =
-  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, journal_sequence, journal_cutover_sequence, created_at, updated_at'
+  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, retry_eligible_until, journal_sequence, journal_cutover_sequence, created_at, updated_at'
 
 function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
   return {
@@ -358,7 +359,11 @@ export function createSupabaseSkillRunJobStore(
     async startRetry(jobId) {
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunRetry(await hydrateJournal(row), now())
+      const ts = now()
+      if (row.retry_eligible_until !== undefined && (
+        row.retry_eligible_until === null || row.retry_eligible_until <= ts
+      )) return undefined
+      const next = computeSkillRunRetry(await hydrateJournal(row), ts)
       if (!next) return undefined
       // Atomic terminal-state compare-and-swap (QA-W2B1-01): only the retry that
       // observes the job STILL terminal flips it → queued. A concurrent second
@@ -367,10 +372,12 @@ export function createSupabaseSkillRunJobStore(
       // (WHERE status IN terminal); the loser's UPDATE hits zero rows → returns
       // undefined, so the endpoint replies 409 and never schedules a duplicate
       // Codex child. Same guard shape as cancel()/claim().
-      const { data, error } = await table()
+      let query = table()
         .update(mutableColumns(next))
         .eq('id', next.jobId)
         .in('status', [...SKILL_RUN_TERMINAL_STATUSES])
+      if (row.retry_eligible_until !== undefined) query = query.gt('retry_eligible_until', ts)
+      const { data, error } = await query
         .select(SELECT_COLUMNS)
         .maybeSingle()
       if (error) throw new Error(`[skill-run-jobs] retry failed: ${error.message}`)

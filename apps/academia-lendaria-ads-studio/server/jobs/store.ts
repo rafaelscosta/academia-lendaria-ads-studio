@@ -222,6 +222,8 @@ export interface EvidenceRetentionRunOptions {
   apply?: boolean
   confirmApply?: boolean
   overrideReason?: string
+  previewRunId?: string
+  policyHash?: string
 }
 
 export interface EvidenceRetentionAggregate {
@@ -234,6 +236,8 @@ export interface EvidenceRetentionAggregate {
 
 export interface EvidenceRetentionResult {
   mode: 'dry-run' | 'apply'
+  runId: string
+  policyHash: string
   asOf: string
   aggregates: EvidenceRetentionAggregate[]
   totals: { candidates: number; applied: number }

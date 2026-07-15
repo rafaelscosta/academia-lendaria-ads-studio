@@ -70,8 +70,8 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
   const retention = document.retention
   if (!exactKeys(retention, ['defaultMode', 'retryGraceDays', 'categories'])) invalid('invalid retention fields')
   if (retention.defaultMode !== 'dry-run') invalid('defaultMode must be dry-run')
-  if (!Number.isInteger(retention.retryGraceDays) || Number(retention.retryGraceDays) < 1 || Number(retention.retryGraceDays) > 90) {
-    invalid('retryGraceDays must be an integer between 1 and 90')
+  if (retention.retryGraceDays !== 7) {
+    invalid('retryGraceDays must match the job store retry window of 7 days')
   }
   if (!isRecord(retention.categories) || !exactKeys(retention.categories, RETENTION_CATEGORIES)) {
     invalid('all and only canonical retention categories are required')
@@ -110,6 +110,8 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
 }
 
 interface RetentionRpcRow {
+  run_id: string
+  policy_hash: string
   category: string
   reason: string
   action: string
@@ -138,19 +140,47 @@ export function createSupabaseEvidenceRetentionStore(
       if (apply && (!options.overrideReason || !/^[a-z0-9][a-z0-9._:-]{7,159}$/i.test(options.overrideReason))) {
         throw new Error('[evidence retention] an audited override reason is required for mutation')
       }
+      if (apply && (!options.previewRunId || !options.policyHash)) {
+        throw new Error('[evidence retention] a persisted preview run id and policy hash are required for apply')
+      }
 
-      const { data, error } = await client.rpc('run_evidence_retention', {
-        p_policy: {
-          retryGraceDays: governance.retention.retryGraceDays,
-          categories: governance.retention.categories,
-        },
-        p_as_of: options.asOf,
-        p_apply: apply,
-        p_override_reason: apply ? options.overrideReason : null,
-      })
+      const policy = {
+        retryGraceDays: governance.retention.retryGraceDays,
+        categories: governance.retention.categories,
+      }
+
+      if (apply) {
+        const approval = await client.rpc('approve_evidence_retention_run', {
+          p_run_id: options.previewRunId,
+          p_policy_hash: options.policyHash,
+          p_as_of: options.asOf,
+          p_approval_reason: options.overrideReason,
+        })
+        if (approval.error) {
+          throw new Error(`[evidence retention] approval failed: ${approval.error.message}`)
+        }
+        if (approval.data !== true) throw new Error('[evidence retention] preview approval was not persisted')
+      }
+
+      const { data, error } = await client.rpc(
+        apply ? 'apply_evidence_retention' : 'preview_evidence_retention',
+        apply
+          ? { p_run_id: options.previewRunId, p_policy: policy, p_as_of: options.asOf }
+          : { p_policy: policy, p_as_of: options.asOf },
+      )
       if (error) throw new Error(`[evidence retention] database run failed: ${error.message}`)
 
-      const aggregates = ((data as RetentionRpcRow[] | null) ?? []).map((row) => {
+      const rows = (data as RetentionRpcRow[] | null) ?? []
+      if (rows.length === 0) throw new Error('[evidence retention] database returned no aggregate rows')
+      const runId = rows[0]?.run_id
+      const policyHash = rows[0]?.policy_hash
+      if (!runId || !/^[0-9a-f-]{36}$/i.test(runId) || !policyHash || !/^[0-9a-f]{64}$/i.test(policyHash)) {
+        throw new Error('[evidence retention] database returned an invalid preview identity')
+      }
+      if (rows.some((row) => row.run_id !== runId || row.policy_hash !== policyHash)) {
+        throw new Error('[evidence retention] database returned inconsistent preview identities')
+      }
+      const aggregates = rows.map((row) => {
         if (!RETENTION_CATEGORIES.includes(row.category as RetentionCategory)) {
           throw new Error(`[evidence retention] database returned an unknown category: ${row.category}`)
         }
@@ -167,6 +197,8 @@ export function createSupabaseEvidenceRetentionStore(
       })
       return {
         mode: apply ? 'apply' as const : 'dry-run' as const,
+        runId,
+        policyHash,
         asOf: options.asOf,
         aggregates,
         totals: aggregates.reduce(

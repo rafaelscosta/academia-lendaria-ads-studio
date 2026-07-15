@@ -13,7 +13,7 @@
       "required": ["defaultMode", "retryGraceDays", "categories"],
       "properties": {
         "defaultMode": { "const": "dry-run" },
-        "retryGraceDays": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "retryGraceDays": { "type": "integer", "const": 7 },
         "categories": {
           "type": "object",
           "additionalProperties": false,

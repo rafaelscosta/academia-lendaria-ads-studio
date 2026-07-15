@@ -57,7 +57,7 @@ describe('Supabase retention adapter', () => {
       async rpc(name: string, args: Record<string, unknown>) {
         calls.push({ name, args })
         return {
-          data: [{ category: 'log', reason: 'bounded-history', action: 'compact', candidate_count: 2, applied_count: 0 }],
+          data: [{ run_id: '90000000-0000-0000-0000-000000000001', policy_hash: 'a'.repeat(64), category: 'log', reason: 'bounded-history', action: 'compact', candidate_count: 2, applied_count: 0 }],
           error: null,
         }
       },
@@ -70,11 +70,9 @@ describe('Supabase retention adapter', () => {
     expect(result.totals).toEqual({ candidates: 2, applied: 0 })
     expect(calls).toEqual([
       {
-        name: 'run_evidence_retention',
+        name: 'preview_evidence_retention',
         args: expect.objectContaining({
-          p_apply: false,
           p_as_of: '2026-08-01T00:00:00.000Z',
-          p_override_reason: null,
         }),
       },
     ])
@@ -92,9 +90,10 @@ describe('Supabase retention adapter', () => {
 
   it('never serializes payloads, secrets, PII or absolute paths in aggregate results', async () => {
     const client = {
-      async rpc() {
+      async rpc(name: string) {
+        if (name === 'approve_evidence_retention_run') return { data: true, error: null }
         return {
-          data: [{ category: 'input', reason: 'data-minimization', action: 'redact', candidate_count: 1, applied_count: 1 }],
+          data: [{ run_id: '90000000-0000-0000-0000-000000000002', policy_hash: 'b'.repeat(64), category: 'input', reason: 'data-minimization', action: 'redact', candidate_count: 1, applied_count: 1 }],
           error: null,
         }
       },
@@ -105,6 +104,8 @@ describe('Supabase retention adapter', () => {
       apply: true,
       confirmApply: true,
       overrideReason: 'operator-approved-window-2026-08',
+      previewRunId: '90000000-0000-0000-0000-000000000002',
+      policyHash: 'b'.repeat(64),
     })
 
     expect(JSON.stringify(result)).not.toMatch(/payload|secret|email|\/[A-Za-z]/i)

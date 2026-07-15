@@ -249,6 +249,23 @@ describe('supabase skill-run job store — atomic retry guard (QA-W2B1-01)', () 
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(new Map()), { now: () => TS })
     expect(await store.startRetry('nope')).toBeUndefined()
   })
+
+  it('permite retry somente enquanto a janela autoritativa do banco está vigente', async () => {
+    const rows = seedTerminalRow('failed')
+    rows.get('job-1')!.retry_eligible_until = '2026-07-10T12:00:00.000Z'
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    expect((await store.startRetry('job-1'))?.status).toBe('queued')
+  })
+
+  it('rejeita retry depois de retry_eligible_until, alinhado à elegibilidade da retenção', async () => {
+    const rows = seedTerminalRow('failed')
+    rows.get('job-1')!.retry_eligible_until = '2026-07-08T12:00:00.000Z'
+    const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
+
+    expect(await store.startRetry('job-1')).toBeUndefined()
+    expect(rows.get('job-1')?.status).toBe('failed')
+  })
 })
 
 /**
