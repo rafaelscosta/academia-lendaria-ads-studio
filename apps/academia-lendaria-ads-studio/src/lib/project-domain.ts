@@ -86,6 +86,23 @@ export interface ProjectArtifact {
 
 export type SkillRunStatus = 'queued' | 'running' | 'needs_review' | 'done' | 'failed' | 'cancelled';
 
+export interface SkillRunRecoveryAttempt {
+  attempt: number;
+  status: 'running' | 'succeeded' | 'failed' | 'cancelled';
+  reason?: string;
+  startedAt: string;
+  endedAt?: string;
+}
+
+/** Read-only provenance projected from the backend-owned skill_run_jobs journal. */
+export interface SkillRunRecoveryProvenance {
+  jobId: string;
+  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  attempt: number;
+  attempts: SkillRunRecoveryAttempt[];
+  updatedAt: string;
+}
+
 export interface SkillRun {
   id: string;
   workspaceId: string;
@@ -103,6 +120,8 @@ export interface SkillRun {
   proposalHash?: string;
   /** Bumped on each proposal edit — invalidates a stale in-flight approval. */
   proposalRevision?: number;
+  /** Journal attempt evidence used only to reconcile authoritative recovery. */
+  recovery?: SkillRunRecoveryProvenance;
   error?: string;
   createdAt: string;
   updatedAt: string;

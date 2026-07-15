@@ -441,7 +441,7 @@ describe('skill-run worker', () => {
       ...store,
       async cancel(jobId) {
         const record = await store.get(jobId)
-        return record ? { ...record, status: 'failed' } : undefined
+        return record ? { record: { ...record, status: 'failed' }, transitioned: false } : undefined
       },
     }
     const worker = createSkillRunWorker({
@@ -757,7 +757,8 @@ describe('skill-run worker', () => {
         await store.complete(jobId, 'worker-a', 1, {
           proposal: proposalResult('offerbook').proposal, skillHash: 'hash-1', model: 'test-model',
         })
-        return store.get(jobId)
+        const record = await store.get(jobId)
+        return record ? { record, transitioned: false } : undefined
       },
     }
     const worker = createSkillRunWorker({ store: losingStore, runner: abortingRunner, bus, ownerId: 'worker-a', leaseMs: 30_000 })

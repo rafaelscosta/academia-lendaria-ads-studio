@@ -7,6 +7,7 @@ import type {
   ProjectBriefData,
   ProjectBriefRevision,
   SkillRun,
+  SkillRunRecoveryProvenance,
   WeeklyPanel,
 } from '@/lib/project-domain';
 import { PROJECT_BRIEF_SCHEMA_VERSION } from '@/lib/project-domain';
@@ -172,6 +173,16 @@ interface SkillRunRow {
   updated_at: string;
 }
 
+interface SkillRunJobRecoveryRow {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  status: SkillRunRecoveryProvenance['status'];
+  attempt: number;
+  attempts: SkillRunRecoveryProvenance['attempts'];
+  updated_at: string;
+}
+
 type SkillRunOverviewRow = Omit<SkillRunRow, 'proposal'>;
 
 interface CampaignPlanRow {
@@ -260,7 +271,17 @@ export function rowToArtifactOverview(row: ArtifactOverviewRow): ProjectArtifact
   return rowToArtifact({ ...row, content: null });
 }
 
-export function rowToSkillRun(row: SkillRunRow): SkillRun {
+function rowToSkillRunRecovery(row: SkillRunJobRecoveryRow): SkillRunRecoveryProvenance {
+  return {
+    jobId: row.id,
+    status: row.status,
+    attempt: row.attempt,
+    attempts: row.attempts ?? [],
+    updatedAt: row.updated_at,
+  };
+}
+
+export function rowToSkillRun(row: SkillRunRow, recovery?: SkillRunRecoveryProvenance): SkillRun {
   return {
     id: row.id,
     workspaceId: row.workspace_id,
@@ -272,6 +293,7 @@ export function rowToSkillRun(row: SkillRunRow): SkillRun {
     ...(row.proposal != null ? { proposal: row.proposal } : {}),
     ...(row.proposal_hash != null ? { proposalHash: row.proposal_hash } : {}),
     ...(row.proposal_revision != null ? { proposalRevision: row.proposal_revision } : {}),
+    ...(recovery ? { recovery } : {}),
     ...(row.error != null ? { error: row.error } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -578,6 +600,8 @@ const SKILL_RUN_COLS =
   'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal, proposal_hash, proposal_revision, error, created_at, updated_at';
 const SKILL_RUN_OVERVIEW_COLS =
   'id, workspace_id, project_id, skill_id, skill_hash, status, input_snapshot, proposal_hash, proposal_revision, error, created_at, updated_at';
+const SKILL_RUN_JOB_RECOVERY_COLS =
+  'id, workspace_id, project_id, status, attempt, attempts, updated_at';
 const CAMPAIGN_PLAN_COLS =
   'id, workspace_id, project_id, campaign_id, revision, schema_version, data, created_at, updated_at';
 const WEEKLY_PANEL_COLS =
@@ -692,7 +716,7 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
     },
 
     async getProjectDetail(workspaceId, projectId) {
-      const [artifacts, skillRuns] = await Promise.all([
+      const [artifacts, skillRuns, recoveryRows] = await Promise.all([
         fetchAllProjectionRows<ArtifactRow>('project_artifacts', () => client
           .from('project_artifacts')
           .select(ARTIFACT_COLS)
@@ -705,10 +729,22 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
           .eq('workspace_id', workspaceId)
           .eq('project_id', projectId)
           .order('id') as unknown as SupabaseKeysetQuery),
+        fetchAllProjectionRows<SkillRunJobRecoveryRow>('skill_run_jobs', () => client
+          .from('skill_run_jobs')
+          .select(SKILL_RUN_JOB_RECOVERY_COLS)
+          .eq('workspace_id', workspaceId)
+          .eq('project_id', projectId)
+          .order('id') as unknown as SupabaseKeysetQuery),
       ]);
+      const recoveryByJobId = new Map(recoveryRows.map((row) => [row.id, rowToSkillRunRecovery(row)]));
       return {
         artifacts: artifacts.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToArtifact),
-        skillRuns: skillRuns.sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id)).map(rowToSkillRun),
+        skillRuns: skillRuns
+          .sort((left, right) => compareText(right.created_at, left.created_at) || compareText(left.id, right.id))
+          .map((row) => {
+            const jobId = typeof row.input_snapshot?.jobId === 'string' ? row.input_snapshot.jobId : undefined;
+            return rowToSkillRun(row, jobId ? recoveryByJobId.get(jobId) : undefined);
+          }),
       };
     },
 
@@ -821,7 +857,7 @@ export function createSupabaseProjectRepository(client: SupabaseClient = supabas
         .eq('project_id', projectId)
         .order('created_at', { ascending: false });
       if (error) throw toRepositoryError(error, 'skill_runs');
-      return (data as SkillRunRow[] | null ?? []).map(rowToSkillRun);
+      return (data as SkillRunRow[] | null ?? []).map((row) => rowToSkillRun(row));
     },
 
     async createSkillRun(input) {

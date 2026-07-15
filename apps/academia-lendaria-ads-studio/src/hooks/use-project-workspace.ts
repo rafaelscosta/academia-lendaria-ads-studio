@@ -18,6 +18,7 @@ import {
   type ProjectBriefData,
   type ProjectBriefRevision,
   type SkillRun,
+  type SkillRunRecoveryProvenance,
   type WeeklyPanel,
 } from '@/lib/project-domain';
 import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
@@ -126,11 +127,172 @@ export interface ProjectWorkspaceController {
   destroy: () => void;
 }
 
-const PROJECT_RUN_TERMINALS = new Set<SkillRun['status']>(['needs_review', 'done', 'failed', 'cancelled']);
+const PROJECT_RUN_FORWARD_TRANSITIONS: Readonly<Record<SkillRun['status'], ReadonlySet<SkillRun['status']>>> = {
+  queued: new Set(['running', 'needs_review', 'done', 'failed', 'cancelled']),
+  running: new Set(['needs_review', 'done', 'failed', 'cancelled']),
+  needs_review: new Set(['done', 'cancelled']),
+  done: new Set(),
+  failed: new Set(['running']),
+  cancelled: new Set(),
+};
 
 function recoveryJobId(run: SkillRun): string | undefined {
   const candidate = run.inputSnapshot.jobId;
   return typeof candidate === 'string' && candidate.length > 0 ? candidate : undefined;
+}
+
+function isValidTimestamp(value: string): boolean {
+  return Number.isFinite(Date.parse(value));
+}
+
+function assertRecoveryProvenance(run: SkillRun): void {
+  const recovery = run.recovery;
+  if (!recovery) return;
+  const jobId = recoveryJobId(run);
+  if (!jobId || recovery.jobId !== jobId) {
+    throw new Error('Recovery recusado: proveniência aponta para outro jobId.');
+  }
+  if (!Number.isInteger(recovery.attempt) || recovery.attempt < 1 || !isValidTimestamp(recovery.updatedAt)) {
+    throw new Error('Recovery recusado: tentativa/proveniência inválida.');
+  }
+  // A queued attempt has not been claimed yet. A cancellation may likewise
+  // close the queued job before any worker creates that attempt journal entry.
+  const unclaimedCurrentAttempt = (
+    recovery.status === 'queued' || recovery.status === 'cancelled'
+  ) && recovery.attempts.length === recovery.attempt - 1;
+  const expectedAttemptCount = unclaimedCurrentAttempt ? recovery.attempt - 1 : recovery.attempt;
+  if (
+    recovery.attempts.length !== expectedAttemptCount ||
+    (recovery.status === 'queued' && !unclaimedCurrentAttempt)
+  ) {
+    throw new Error('Recovery recusado: journal não contém a sequência coerente de tentativas.');
+  }
+  recovery.attempts.forEach((attempt, index) => {
+    if (
+      attempt.attempt !== index + 1 ||
+      !isValidTimestamp(attempt.startedAt) ||
+      (attempt.endedAt !== undefined && !isValidTimestamp(attempt.endedAt)) ||
+      (attempt.endedAt !== undefined && Date.parse(attempt.endedAt) < Date.parse(attempt.startedAt))
+    ) {
+      throw new Error('Recovery recusado: journal contém tentativa inválida.');
+    }
+    const isLatest = index === recovery.attempts.length - 1;
+    if (!isLatest && (attempt.status === 'running' || attempt.endedAt === undefined)) {
+      throw new Error('Recovery recusado: tentativa anterior permanece aberta.');
+    }
+    if (attempt.status === 'running' ? attempt.endedAt !== undefined : attempt.endedAt === undefined) {
+      throw new Error('Recovery recusado: término da tentativa diverge do status auditado.');
+    }
+  });
+  if (!unclaimedCurrentAttempt) {
+    const latest = recovery.attempts.at(-1);
+    if (!latest || latest.status !== recovery.status) {
+      throw new Error('Recovery recusado: status do journal diverge da tentativa atual.');
+    }
+  }
+  const latestAudit = recovery.attempts.at(-1);
+  const latestAuditTime = latestAudit?.endedAt ?? latestAudit?.startedAt;
+  if (latestAuditTime && Date.parse(recovery.updatedAt) < Date.parse(latestAuditTime)) {
+    throw new Error('Recovery recusado: relógio da proveniência antecede o journal da tentativa.');
+  }
+  const coherentStatuses: Readonly<Record<SkillRun['status'], ReadonlySet<SkillRunRecoveryProvenance['status']>>> = {
+    queued: new Set(['queued']),
+    running: new Set(['queued', 'running']),
+    needs_review: new Set(['succeeded']),
+    done: new Set(['succeeded']),
+    failed: new Set(['failed']),
+    // `cancelled` is also the durable domain decision for a human rejection
+    // after the backend job itself already succeeded.
+    cancelled: new Set(['cancelled', 'succeeded']),
+  };
+  if (!coherentStatuses[run.status].has(recovery.status)) {
+    throw new Error('Recovery recusado: status do run diverge da proveniência do job.');
+  }
+}
+
+function assertProposalPreserved(current: SkillRun, incoming: SkillRun): void {
+  if (
+    (current.proposal !== undefined && !sameJsonValue(current.proposal, incoming.proposal)) ||
+    (current.proposalHash !== undefined && current.proposalHash !== incoming.proposalHash) ||
+    (current.proposalRevision !== undefined && current.proposalRevision !== incoming.proposalRevision)
+  ) {
+    throw new Error('Recovery recusado: proposta/revisão foi substituída durante a transição.');
+  }
+}
+
+function projectedArtifactValue(artifact: ProjectArtifact, key: keyof ProjectArtifact): unknown {
+  return Object.prototype.hasOwnProperty.call(artifact, key) ? artifact[key] : undefined;
+}
+
+function assertRunArtifactsPreserved(
+  runId: string,
+  currentArtifacts: ProjectArtifact[],
+  incomingArtifacts: ProjectArtifact[],
+  options: { allowConfirmedAdditions?: boolean } = {},
+): void {
+  const current = currentArtifacts.filter((artifact) => artifact.skillRunId === runId);
+  const incoming = incomingArtifacts.filter((artifact) => artifact.skillRunId === runId);
+  if (current.length > incoming.length || (!options.allowConfirmedAdditions && current.length !== incoming.length)) {
+    throw new Error('Recovery recusado: conjunto de artefatos do run foi substituído.');
+  }
+  const comparableKeys: Array<keyof ProjectArtifact> = [
+    'id', 'workspaceId', 'projectId', 'artifactType', 'title', 'path', 'format', 'state',
+    'verification', 'source', 'hash', 'content', 'skillRunId', 'createdAt', 'updatedAt',
+  ];
+  for (const currentArtifact of current) {
+    const incomingArtifact = incoming.find((artifact) => artifact.id === currentArtifact.id);
+    if (!incomingArtifact || comparableKeys.some((key) => (
+      Object.prototype.hasOwnProperty.call(currentArtifact, key) &&
+      !sameJsonValue(projectedArtifactValue(currentArtifact, key), projectedArtifactValue(incomingArtifact, key))
+    ))) {
+      throw new Error('Recovery recusado: artefato ligado ao run não foi preservado.');
+    }
+  }
+  const currentIds = new Set(current.map((artifact) => artifact.id));
+  const invalidAddition = incoming.find((artifact) => (
+    !currentIds.has(artifact.id) &&
+    (artifact.source !== 'skill_run' || artifact.state !== 'confirmed' || artifact.verification !== 'confirmed')
+  ));
+  if (invalidAddition) {
+    throw new Error('Recovery recusado: novo artefato não preserva o vínculo confirmado com o run.');
+  }
+}
+
+function assertHumanDecisionTransition(current: SkillRun, incoming: SkillRun): void {
+  const provenance = incoming.recovery;
+  if (!provenance || provenance.status !== 'succeeded' || provenance.jobId !== recoveryJobId(current)) {
+    throw new Error('Recovery recusado: decisão humana sem proveniência de sucesso da mesma tentativa.');
+  }
+  if (current.recovery && (
+    provenance.attempt !== current.recovery.attempt ||
+    !sameJsonValue(provenance.attempts, current.recovery.attempts)
+  )) {
+    throw new Error('Recovery recusado: decisão humana pertence a outra tentativa.');
+  }
+}
+
+function assertRetryTransition(current: SkillRun, incoming: SkillRun): void {
+  const provenance = incoming.recovery;
+  if (!provenance || provenance.status !== 'running' || provenance.jobId !== recoveryJobId(current)) {
+    throw new Error('Recovery recusado: retry sem proveniência running do mesmo job.');
+  }
+  const previousAttempt = provenance.attempts.at(-2);
+  const currentAttempt = provenance.attempts.at(-1);
+  if (
+    provenance.attempt < 2 ||
+    previousAttempt?.attempt !== provenance.attempt - 1 ||
+    previousAttempt.status !== 'failed' ||
+    currentAttempt?.attempt !== provenance.attempt ||
+    currentAttempt.status !== 'running'
+  ) {
+    throw new Error('Recovery recusado: nova tentativa não sucede uma falha auditada.');
+  }
+  if (current.recovery && (
+    provenance.attempt !== current.recovery.attempt + 1 ||
+    !sameJsonValue(provenance.attempts.slice(0, -1), current.recovery.attempts)
+  )) {
+    throw new Error('Recovery recusado: retry rompeu a sequência de tentativas.');
+  }
 }
 
 export interface ProjectRecoveryDetailInput {
@@ -168,15 +330,38 @@ export function reconcileProjectRecoveryDetail(input: ProjectRecoveryDetailInput
     const jobId = recoveryJobId(run);
     if (jobId && jobIds.has(jobId)) throw new Error('Recovery recusado: jobId duplicado.');
     if (jobId) jobIds.add(jobId);
+    assertRecoveryProvenance(run);
     const current = input.currentRuns.find((candidate) => candidate.id === run.id);
     if (!current) continue;
+    assertRecoveryProvenance(current);
     const currentTime = Date.parse(current.updatedAt);
     const incomingTime = Date.parse(run.updatedAt);
     if (!Number.isFinite(incomingTime) || !Number.isFinite(currentTime) || incomingTime < currentTime) {
       throw new Error('Recovery recusado: snapshot autoritativo mais antigo que o cache observado.');
     }
-    if (PROJECT_RUN_TERMINALS.has(current.status) && current.status !== run.status) {
-      throw new Error('Recovery recusado: uma transição terminal não pode ser reaberta ou substituída.');
+    if (current.status === run.status) continue;
+    if (incomingTime <= currentTime) {
+      throw new Error('Recovery recusado: transição exige snapshot autoritativo mais novo.');
+    }
+    if (!PROJECT_RUN_FORWARD_TRANSITIONS[current.status].has(run.status)) {
+      throw new Error('Recovery recusado: transição regride, ressuscita ou substitui um estado terminal.');
+    }
+    if (current.status === 'needs_review') {
+      assertHumanDecisionTransition(current, run);
+      assertProposalPreserved(current, run);
+      assertRunArtifactsPreserved(run.id, input.currentArtifacts, detail.artifacts, {
+        allowConfirmedAdditions: run.status === 'done',
+      });
+    }
+    if (current.status === 'failed') {
+      assertRetryTransition(current, run);
+      assertProposalPreserved(current, run);
+      assertRunArtifactsPreserved(run.id, input.currentArtifacts, detail.artifacts);
+    }
+  }
+  for (const artifact of detail.artifacts) {
+    if (artifact.skillRunId && !runIds.has(artifact.skillRunId)) {
+      throw new Error('Recovery recusado: artefato aponta para um skill run ausente do detalhe.');
     }
   }
   return {

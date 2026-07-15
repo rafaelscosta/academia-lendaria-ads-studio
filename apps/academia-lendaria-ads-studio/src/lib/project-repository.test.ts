@@ -474,7 +474,7 @@ describe('adapter Supabase', () => {
     }
   });
 
-  it('carrega conteúdo de artefatos e proposals somente na projeção de detalhe', async () => {
+  it('carrega conteúdo, proposals e proveniência de recovery somente na projeção de detalhe', async () => {
     const { client, builder } = makeClient({ data: [], error: null });
     const repo = createSupabaseProjectRepository(client) as ProjectRepository & {
       getProjectDetail(workspaceId: string, projectId: string): Promise<unknown>;
@@ -482,14 +482,50 @@ describe('adapter Supabase', () => {
 
     await repo.getProjectDetail('ws1', 'p1');
 
-    expect(client.from).toHaveBeenCalledTimes(2);
+    expect(client.from).toHaveBeenCalledTimes(3);
     expect(client.from).toHaveBeenNthCalledWith(1, 'project_artifacts');
     expect(client.from).toHaveBeenNthCalledWith(2, 'skill_runs');
+    expect(client.from).toHaveBeenNthCalledWith(3, 'skill_run_jobs');
     const select = builder.select as ReturnType<typeof vi.fn>;
     const selectedColumns = select.mock.calls.map(([columns]) =>
       String(columns).split(',').map((column) => column.trim()));
     expect(selectedColumns[0]).toContain('content');
     expect(selectedColumns[1]).toContain('proposal');
+    expect(selectedColumns[2]).toEqual(expect.arrayContaining(['attempt', 'attempts']));
+  });
+
+  it('liga o journal backend-only ao skill run pelo jobId sem cruzar workspace/projeto', async () => {
+    const timestamp = '2026-07-15T12:00:00.000Z';
+    const attempts = [{
+      attempt: 1,
+      status: 'failed',
+      reason: 'runner_failed',
+      startedAt: '2026-07-15T11:59:00.000Z',
+      endedAt: timestamp,
+    }];
+    const { client, executions } = makePaginatedClient({
+      project_artifacts: [],
+      skill_runs: [{
+        id: 'run-1', workspace_id: 'ws1', project_id: 'p1', skill_id: 'offerbook',
+        skill_hash: 'hash', status: 'failed', input_snapshot: { jobId: 'job-1' }, proposal: null,
+        proposal_hash: null, proposal_revision: null, error: 'runner_failed',
+        created_at: timestamp, updated_at: timestamp,
+      }],
+      skill_run_jobs: [
+        { id: 'job-1', workspace_id: 'ws1', project_id: 'p1', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+        { id: 'job-foreign', workspace_id: 'ws2', project_id: 'p1', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+        { id: 'job-other-project', workspace_id: 'ws1', project_id: 'p2', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+      ],
+    });
+    const repo = createSupabaseProjectRepository(client);
+
+    const detail = await repo.getProjectDetail('ws1', 'p1');
+
+    expect(detail.skillRuns).toHaveLength(1);
+    expect(detail.skillRuns[0]?.recovery).toEqual({
+      jobId: 'job-1', status: 'failed', attempt: 1, attempts, updatedAt: timestamp,
+    });
+    expect(executions.filter((execution) => execution.table === 'skill_run_jobs')).toHaveLength(1);
   });
 
   it('createBriefRevision converte conflito de revisão em RevisionConflictError (AC3)', async () => {
