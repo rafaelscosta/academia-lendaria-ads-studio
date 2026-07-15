@@ -158,6 +158,58 @@ for (const [name, segments] of [
   });
 }
 
+for (const name of ['validate-operator-pilot.mjs', 'validate-operator-pilot.test.mjs']) {
+  test(`privacy gate rejeita UNC serializado por JSON.stringify em ${name}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      const uncPath = ['', '', 'server', 'share', 'operator-pilot-qg3.json'].join('\\');
+      await appendSource(copyDir, name, `const qg3SerializedUnc = ${JSON.stringify(uncPath)};`);
+      await assert.rejects(
+        validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+        /privacy gate reprovado/,
+      );
+    });
+  });
+}
+
+for (const [label, encodedParts] of [
+  ['barra escapada', ['\\', '/', 'etc', '\\', '/', 'operator-pilot-qg3.json']],
+  ['hexadecimal', ['\\', 'x2f', 'etc', '\\', 'x2f', 'operator-pilot-qg3.json']],
+  ['Unicode', ['\\', 'u002f', 'tmp', '\\', 'u002f', 'operator-pilot-qg3.json']],
+]) {
+  test(`privacy gate decodifica escape ${label}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      const encodedValue = encodedParts.join('');
+      await appendSource(copyDir, 'validate-operator-pilot.mjs', `const qg3EncodedPath = "${encodedValue}";`);
+      await assert.rejects(
+        validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+        /privacy gate reprovado/,
+      );
+    });
+  });
+}
+
+test('privacy gate falha fechado para escape JavaScript inválido', async () => {
+  await withPackageCopy(async (copyDir) => {
+    const malformedEscape = ['\\', 'xZZ'].join('');
+    await appendSource(copyDir, 'validate-operator-pilot.test.mjs', `const qg3MalformedEscape = "${malformedEscape}";`);
+    await assert.rejects(
+      validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+      /privacy gate reprovado/,
+    );
+  });
+});
+
+test('privacy gate continua inspecionando comentários JavaScript', async () => {
+  await withPackageCopy(async (copyDir) => {
+    const commentPath = ['', 'tmp', 'operator-pilot-qg3.json'].join('/');
+    await appendSource(copyDir, 'validate-operator-pilot.mjs', `// qg3 comment probe: ${commentPath}`);
+    await assert.rejects(
+      validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+      /privacy gate reprovado/,
+    );
+  });
+});
+
 test('manifesto rejeita hash divergente', async () => {
   await withPackageCopy(async (copyDir) => {
     await writeFile(join(copyDir, 'README.md'), 'conteúdo sintético alterado\n');
