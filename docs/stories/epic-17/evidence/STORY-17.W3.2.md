@@ -2,9 +2,9 @@
 
 ## Resultado
 
-QG1 independente: `FAIL 85/100`, confiança `0.99`; remediação automatizável em
-andamento. O último pacote validado permanece sem dados humanos, mas não retorna
-ao handoff até ampliar a detecção de paths absolutos.
+QG1 independente preservado: `FAIL 85/100`, confiança `0.99`. A remediação
+automatizável foi concluída e o pacote retorna ao QG2 como
+`READY_FOR_HUMAN_PILOT`, ainda sem qualquer dado humano.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -34,18 +34,25 @@ humanos continuam `pending` e fail-closed.
 | Materialização | `54b72cc` | Story completa em `InProgress` antes dos artefatos. |
 | RED | `bae2716` | Teste falhou porque o validador ainda não existia. |
 | GREEN | `bd19dc4` | 16/16 testes; pacote retorna `READY_FOR_HUMAN_PILOT`. |
+| QG1 registrado | `2938b16` | `FAIL 85/100`, confiança `0.99`, antes do código. |
+| RED paths genéricos | `5646a07` | 20/24; quatro falhas esperadas: POSIX `/etc`, POSIX `/tmp`, drive e UNC. |
+| GREEN paths genéricos | `cb2a054` | 24/24; quatro absolutos rejeitados e quatro controles aceitos. |
 
 Os REDs rejeitam participante, consentimento, sessão, tempos, achados ou outcome
 em `pending`; `completed` incompleto; decisão PO antecipada; email, telefone,
 segredo e path absoluto; hash divergente, material ausente, autorreferência e
 fuga do pacote.
 
+A remediação amplia o fail-closed para paths POSIX genéricos, Windows drive e
+UNC. URLs HTTPS, URL HTTP local, paths relativos e texto comum `desktop/mobile`
+permanecem aceitos para evitar falsos positivos.
+
 ## Gates
 
 | Comando/prova | Resultado |
 |---|---|
 | `node validate-operator-pilot.mjs` | `READY_FOR_HUMAN_PILOT`; sessão false, PO false |
-| `node --test validate-operator-pilot.test.mjs` | PASS; 16/16 |
+| `node --test validate-operator-pilot.test.mjs` | PASS; 24/24 |
 | `npm run test:e2e` | PASS; legado e W3.1 integrado desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -55,6 +62,7 @@ fuga do pacote.
 | `npm run lint` | PASS; zero erros, um warning preexistente |
 | `npm run build` / `npm run build:server` | PASS / PASS |
 | privacy gate nos JSONs e manifesto | PASS; 3 arquivos, zero findings |
+| privacy gate no diff integral | PASS; zero findings |
 
 ## Fronteira humana
 
@@ -86,12 +94,11 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InProgress` após QG1.
-- QG1: `FAIL 85/100`, confiança `0.99`.
-- Finding: privacy gate incompleto para POSIX genérico, Windows drive e UNC.
-- Remediação: REDs de paths absolutos e controles negativos antes do código;
-  depois focal, privacy central, diff, File List, W3.1 e gates proporcionais.
-- Readiness durante a remediação: `REMEDIATING_QG1`.
+- Status: `InReview` após remediação do QG1.
+- QG1 preservado: `FAIL 85/100`, confiança `0.99`.
+- Matriz de remediação: RED `20/24`; GREEN `24/24`; quatro paths absolutos
+  rejeitados e quatro controles aceitos.
+- Readiness: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- QG2: pendente da matriz verde e novo handoff.
+- QG2: handoff solicitado; revisão humana ainda pendente.

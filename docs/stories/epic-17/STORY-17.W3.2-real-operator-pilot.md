@@ -1,6 +1,6 @@
 ---
-status: InProgress
-pilot_readiness: REMEDIATING_QG1
+status: InReview
+pilot_readiness: READY_FOR_HUMAN_PILOT
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: building
+hill_phase: reviewing
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -217,6 +217,19 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Estado durante a remediação: `InProgress`; sessão humana e PO continuam
   `NOT_RUN`.
 
+### QG2 - Handoff após remediação
+
+- Registro do finding antes do código: `2938b16`.
+- RED: `5646a07`; `20/24`, com exatamente quatro falhas esperadas para POSIX
+  `/etc`, POSIX `/tmp`, Windows drive e UNC.
+- GREEN: `cb2a054`; `24/24`, com os quatro paths absolutos rejeitados.
+- Controles negativos preservados: URL HTTPS, URL HTTP local, paths relativos e
+  texto comum `desktop/mobile` continuam aceitos sem falso positivo.
+- Validador canônico: `READY_FOR_HUMAN_PILOT`, zero findings de privacidade,
+  `humanSessionRun=false` e `poDecisionRun=false`.
+- Solicitação ao QG2: revisar a matriz verde e a fronteira humana. Este handoff
+  não executa a sessão humana nem antecipa a decisão do PO.
+
 ### TDD e pacote
 
 - Materialização: `54b72cc`, antes de qualquer artefato do pacote.
@@ -234,7 +247,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | Gate | Resultado |
 |---|---|
 | validador do pacote | `READY_FOR_HUMAN_PILOT` |
-| testes do validador | PASS; 16/16 |
+| testes do validador | PASS; 24/24 |
 | `npm run test:e2e` | PASS; legado + W3.1 desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
 | W2.2 recovery | PASS; 6 assertions |
@@ -244,6 +257,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | `npm run lint` | PASS; zero erros, um warning preexistente |
 | `npm run build` / `npm run build:server` | PASS / PASS |
 | privacy gate nos JSONs/manifesto | PASS; 3 arquivos, zero findings |
+| privacy gate no diff integral | PASS; zero findings |
 
 ### Inputs humanos ainda necessários
 
@@ -272,3 +286,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   `READY_FOR_HUMAN_PILOT`; sessão e decisão PO permanecem `NOT_RUN`.
 - 2026-07-15: QG1 registrou `FAIL 85/100`, confiança `0.99`; story retornou a
   `InProgress` antes do RED para generalizar o privacy gate de paths absolutos.
+- 2026-07-15: remediação concluiu RED `20/24` e GREEN `24/24`; story retornou a
+  `InReview` como `READY_FOR_HUMAN_PILOT` para QG2, sem sessão humana ou decisão PO.
