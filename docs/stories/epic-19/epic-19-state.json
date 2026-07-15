@@ -1,0 +1,116 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "19",
+  "namespace": "APP",
+  "title": "Cockpit de dados e ciclo de aprendizado",
+  "status": "Draft",
+  "verification_verdict": "NOT_RUN",
+  "created": "2026-07-14",
+  "autonomy_level": "AL2",
+  "depends_on": [
+    "APP-17",
+    "APP-18",
+    "PUB-17"
+  ],
+  "implementation_authorized": false,
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Persistencia e series",
+      "status": "planned",
+      "stories": [
+        {
+          "story_id": "19.W1.1",
+          "title": "Persistência e consulta do ledger semanal",
+          "status": "Draft",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@data-engineer",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "PUB-17.W1.2",
+            "APP-18.W2.1"
+          ]
+        },
+        {
+          "story_id": "19.W1.2",
+          "title": "Séries históricas conscientes de qualidade",
+          "status": "Draft",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "19.W1.1",
+            "PUB-17.W2.3"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W2",
+      "name": "Experimentos e decisao",
+      "status": "planned",
+      "stories": [
+        {
+          "story_id": "19.W2.1",
+          "title": "Timeline de experimentos e decisões",
+          "status": "Draft",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "19.W1.1",
+            "APP-17.W2.1",
+            "PUB-17.W2.2"
+          ]
+        },
+        {
+          "story_id": "19.W2.2",
+          "title": "Alavanca única com aprovação humana",
+          "status": "Draft",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@dev",
+          "quality_gate": "@po",
+          "depends_on": [
+            "19.W1.2",
+            "19.W2.1",
+            "PUB-17.W2.2"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W3",
+      "name": "Cockpit e gate",
+      "status": "planned",
+      "stories": [
+        {
+          "story_id": "19.W3.1",
+          "title": "Cockpit de dados do projeto",
+          "status": "Draft",
+          "task_mode": "IMPLEMENTAR",
+          "executor": "@ux-design-expert",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "19.W1.2",
+            "19.W2.1",
+            "19.W2.2"
+          ]
+        },
+        {
+          "story_id": "19.W3.2",
+          "title": "Gate ponta a ponta com dados reais sanitizados",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "19.W3.1",
+            "APP-18.W3.1",
+            "PUB-17.W3.2"
+          ]
+        }
+      ]
+    }
+  ]
+}
+
