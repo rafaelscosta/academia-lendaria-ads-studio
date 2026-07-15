@@ -28,6 +28,12 @@ async function mutateJson(copyDir, name, mutate) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+async function appendSource(copyDir, name, source) {
+  const path = join(copyDir, name);
+  const current = await readFile(path, 'utf8');
+  await writeFile(path, `${current}\n${source}\n`);
+}
+
 test('pacote canônico fica pronto somente para o piloto humano', async () => {
   const result = await validateOperatorPilotPackage({ packageDir });
   assert.equal(result.status, READY_FOR_HUMAN_PILOT);
@@ -113,6 +119,33 @@ for (const [label, allowed] of [
   test(`privacy gate preserva ${label}`, async () => {
     await withPackageCopy(async (copyDir) => {
       await writeFile(join(copyDir, 'README.md'), `${allowed}\n`);
+      const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
+      assert.equal(result.status, READY_FOR_HUMAN_PILOT);
+    });
+  });
+}
+
+for (const [name, segments] of [
+  ['validate-operator-pilot.mjs', ['', 'etc', 'operator-pilot-qg2.json']],
+  ['validate-operator-pilot.test.mjs', ['', 'tmp', 'operator-pilot-qg2.json']],
+]) {
+  test(`privacy gate rejeita path POSIX literal injetado em ${name}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      const literalPath = segments.join('/');
+      await appendSource(copyDir, name, `const qg2LiteralProbe = ${JSON.stringify(literalPath)};`);
+      await assert.rejects(
+        validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true }),
+        /privacy gate reprovado/,
+      );
+    });
+  });
+
+  test(`privacy gate preserva sintaxe legítima em ${name}`, async () => {
+    await withPackageCopy(async (copyDir) => {
+      const regexSource = String.raw`const qg2AllowedRegex = /https?:\\/\\/[^\\s]+/gi;`;
+      const urlSource = `const qg2AllowedUrl = ${JSON.stringify(['https:', '', 'docs.example.invalid', 'operator', 'pilot'].join('/'))};`;
+      const relativeSource = `const qg2AllowedRelative = ${JSON.stringify(['docs', 'operator-pilot', 'README.md'].join('/'))};`;
+      await appendSource(copyDir, name, [regexSource, urlSource, relativeSource].join('\n'));
       const result = await validateOperatorPilotPackage({ packageDir: copyDir, skipManifestHashes: true });
       assert.equal(result.status, READY_FOR_HUMAN_PILOT);
     });
