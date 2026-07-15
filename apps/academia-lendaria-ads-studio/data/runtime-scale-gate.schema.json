@@ -4,7 +4,7 @@
   "title": "Runtime scale and security release gate",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "volumes", "budgets", "security"],
+  "required": ["schemaVersion", "volumes", "budgets", "security", "boundaries"],
   "properties": {
     "schemaVersion": { "const": 1 },
     "volumes": {
@@ -24,8 +24,8 @@
       "additionalProperties": false,
       "required": ["syntheticWorkloadMs", "gateTotalMs"],
       "properties": {
-        "syntheticWorkloadMs": { "type": "integer", "minimum": 1, "maximum": 300000 },
-        "gateTotalMs": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+        "syntheticWorkloadMs": { "const": 250 },
+        "gateTotalMs": { "const": 180000 }
       }
     },
     "security": {
@@ -35,6 +35,30 @@
       "properties": {
         "requireLocalSupabase": { "const": true },
         "requireRetentionRoundTrip": { "const": true }
+      }
+    },
+    "boundaries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hydration-1005", "stream-fallback", "journal-recovery", "retention-redaction",
+        "composition-lifecycle-observability", "retention-down-forward", "supabase-db-tests",
+        "supabase-db-lint", "quality-suite", "typecheck", "lint", "server-build", "client-build"
+      ],
+      "properties": {
+        "hydration-1005": { "const": { "maxDurationMs": 10000, "minOutputBytes": 500, "minResultCount": 1, "minWorkUnits": 1005 } },
+        "stream-fallback": { "const": { "maxDurationMs": 15000, "minOutputBytes": 500, "minResultCount": 74, "minWorkUnits": 74 } },
+        "journal-recovery": { "const": { "maxDurationMs": 10000, "minOutputBytes": 300, "minResultCount": 51, "minWorkUnits": 51 } },
+        "retention-redaction": { "const": { "maxDurationMs": 10000, "minOutputBytes": 300, "minResultCount": 30, "minWorkUnits": 30 } },
+        "composition-lifecycle-observability": { "const": { "maxDurationMs": 10000, "minOutputBytes": 300, "minResultCount": 18, "minWorkUnits": 18 } },
+        "retention-down-forward": { "const": { "maxDurationMs": 120000, "minOutputBytes": 1000, "minResultCount": 3, "minWorkUnits": 6 } },
+        "supabase-db-tests": { "const": { "maxDurationMs": 30000, "minOutputBytes": 500, "minResultCount": 195, "minWorkUnits": 10 } },
+        "supabase-db-lint": { "const": { "maxDurationMs": 30000, "minOutputBytes": 50, "minResultCount": 2, "minWorkUnits": 2 } },
+        "quality-suite": { "const": { "maxDurationMs": 60000, "minOutputBytes": 1000, "minResultCount": 763, "minWorkUnits": 86 } },
+        "typecheck": { "const": { "maxDurationMs": 30000, "minOutputBytes": 100, "minResultCount": 31, "minWorkUnits": 41 } },
+        "lint": { "const": { "maxDurationMs": 30000, "minOutputBytes": 50, "minResultCount": 1, "minWorkUnits": 1 } },
+        "server-build": { "const": { "maxDurationMs": 30000, "minOutputBytes": 100, "minResultCount": 1, "minWorkUnits": 1 } },
+        "client-build": { "const": { "maxDurationMs": 30000, "minOutputBytes": 500, "minResultCount": 433, "minWorkUnits": 433 } }
       }
     }
   }

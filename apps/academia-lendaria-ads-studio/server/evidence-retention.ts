@@ -26,6 +26,10 @@ export interface RetentionRule {
 
 export interface RuntimeGovernance {
   schemaVersion: 1
+  scaleGate: {
+    config: 'runtime-scale-gate.yaml'
+    schema: 'runtime-scale-gate.schema.json'
+  }
   observability: { thresholds: RuntimeObservabilityConfig }
   retention: {
     defaultMode: 'dry-run'
@@ -65,10 +69,15 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
   } catch (error) {
     invalid(`invalid YAML: ${(error as Error).message}`)
   }
-  if (!isRecord(document) || !exactKeys(document, ['schemaVersion', 'observability', 'retention'])) {
-    invalid('root must contain only schemaVersion, observability and retention')
+  if (!isRecord(document) || !exactKeys(document, ['schemaVersion', 'scaleGate', 'observability', 'retention'])) {
+    invalid('root must contain only schemaVersion, scaleGate, observability and retention')
   }
-  if (document.schemaVersion !== 1 || !isRecord(document.observability) || !isRecord(document.retention)) invalid('unsupported schemaVersion, observability or retention')
+  if (document.schemaVersion !== 1 || !isRecord(document.scaleGate) || !isRecord(document.observability) || !isRecord(document.retention)) invalid('unsupported schemaVersion, scaleGate, observability or retention')
+  if (!exactKeys(document.scaleGate, ['config', 'schema'])
+    || document.scaleGate.config !== 'runtime-scale-gate.yaml'
+    || document.scaleGate.schema !== 'runtime-scale-gate.schema.json') {
+    invalid('scaleGate must reference the canonical config and schema')
+  }
   if (!exactKeys(document.observability, ['thresholds'])) invalid('invalid observability fields')
   let observability: RuntimeObservabilityConfig
   try {
@@ -110,6 +119,10 @@ export function parseRuntimeGovernance(source: string): RuntimeGovernance {
 
   return {
     schemaVersion: 1,
+    scaleGate: {
+      config: 'runtime-scale-gate.yaml',
+      schema: 'runtime-scale-gate.schema.json',
+    },
     observability: { thresholds: observability! },
     retention: {
       defaultMode: 'dry-run',

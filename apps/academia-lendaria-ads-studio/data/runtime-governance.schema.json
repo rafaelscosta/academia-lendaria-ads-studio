@@ -4,9 +4,18 @@
   "title": "Runtime governance",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "observability", "retention"],
+  "required": ["schemaVersion", "scaleGate", "observability", "retention"],
   "properties": {
     "schemaVersion": { "const": 1 },
+    "scaleGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["config", "schema"],
+      "properties": {
+        "config": { "const": "runtime-scale-gate.yaml" },
+        "schema": { "const": "runtime-scale-gate.schema.json" }
+      }
+    },
     "observability": {
       "type": "object",
       "additionalProperties": false,
