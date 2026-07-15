@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createInMemorySkillRunJobStore, type SkillRunJobStore } from './store.js'
+import { createInMemoryJobStore, createInMemorySkillRunJobStore, type SkillRunJobStore } from './store.js'
 import { createSkillRunEventBus, type SkillRunEvent } from './events.js'
 import { createSkillRunWorker } from './skill-run-worker.js'
 import {
@@ -73,6 +73,28 @@ function collect(store: SkillRunJobStore) {
 }
 
 describe('skill-run worker', () => {
+  it('redacts generic job fields, skill step labels and cancellation attempt reasons before storage', async () => {
+    const rawCredential = 'SYNTHETIC_STORE_TOKEN_ONLY'
+    const generic = createInMemoryJobStore()
+    const genericJob = generic.create({ type: 'factory', campaignId: 'campaign-1', spoke: 'spoke-1', payload: {} }, 'L2')
+    generic.upsertStep(genericJob.jobId, { id: 'step-1', label: `authorization=${rawCredential}`, status: 'running' })
+    generic.upsertItem(genericJob.jobId, { id: 'item-1', stepId: 'step-1', status: 'failed', attempts: 1, error: `accessToken=${rawCredential}` })
+    generic.appendLog(genericJob.jobId, `password=${rawCredential}`)
+    generic.setStatus(genericJob.jobId, 'failed', { reason: `token=${rawCredential}`, capabilityUnavailable: false })
+    expect(JSON.stringify(generic.view(genericJob.jobId))).not.toContain(rawCredential)
+
+    const skill = createInMemorySkillRunJobStore()
+    const skillJob = await skill.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'offerbook', input: INPUT })
+    await skill.claim(skillJob.jobId, 'worker-a', 30_000)
+    await skill.recordStep(skillJob.jobId, 'worker-a', 1, {
+      id: 'step-1', label: `authorization=${rawCredential}`, status: 'running', timestamp: new Date().toISOString(),
+    })
+    await skill.cancel(skillJob.jobId, `accessToken=${rawCredential}`)
+    const persisted = JSON.stringify(await skill.get(skillJob.jobId))
+    expect(persisted).not.toContain(rawCredential)
+    expect(persisted).toContain('[REDACTED:credential]')
+  })
+
   it('runs a job to success, persisting the proposal and emitting done (AC1/AC3)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()

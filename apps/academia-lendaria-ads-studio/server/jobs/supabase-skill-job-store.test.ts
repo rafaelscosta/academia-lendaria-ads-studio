@@ -737,6 +737,22 @@ describe('supabase skill-run job store — append-efficient journal (Story 18.W1
     expect(recovered?.logs.map((line) => line.message)).toEqual(['tentativa 1', 'tentativa 2'])
   })
 
+  it('redacts legacy journal entries while hydrating a Supabase read snapshot', async () => {
+    const rawCredential = 'SYNTHETIC_LEGACY_JOURNAL_TOKEN_ONLY'
+    const rows = seedRunningRow('worker-b')
+    rows.get('job-1')!.journal_sequence = 2
+    const journal: Row[] = [
+      { sequence: 1, attempt: 1, kind: 'step', entry: { id: 'codex', label: `accessToken=${rawCredential}`, status: 'running', timestamp: TS } },
+      { sequence: 2, attempt: 1, kind: 'log', entry: { level: 'info', message: `authorization=${rawCredential}`, timestamp: TS } },
+    ]
+    const store = createSupabaseSkillRunJobStore(createJournalSupabase(rows, journal, []), { now: () => TS })
+
+    const recovered = await store.get('job-1')
+    const serialized = JSON.stringify(recovered)
+    expect(serialized).not.toContain(rawCredential)
+    expect(serialized).toContain('[REDACTED:credential]')
+  })
+
   it('allocates a unique monotonic sequence under 100 concurrent appends', async () => {
     const rows = seedRunningRow('worker-a')
     const journal: Row[] = []

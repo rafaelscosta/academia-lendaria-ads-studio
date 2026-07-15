@@ -94,4 +94,60 @@ describe('evidence privacy gate', () => {
     expect(result.value).not.toContain('SYNTHETIC_CREDENTIAL_TEST_ONLY')
     expect(JSON.parse(result.value).path).toBe('reports/result.json')
   })
+
+  it('covers generic absolute paths, access tokens and encrypted private keys with an independent scan', () => {
+    const input = {
+      posix: '/root/workspace/private/report.json',
+      windows: 'D:\\workspace\\private\\report.json',
+      url: 'https://example.invalid/callback?access_token=SYNTHETIC_ACCESS_TOKEN_ONLY',
+      accessToken: 'SYNTHETIC_CAMEL_TOKEN_ONLY',
+      encryptedKey: [
+        '-----BEGIN ENCRYPTED PRIVATE KEY-----',
+        'SYNTHETIC_PRIVATE_KEY_MATERIAL_ONLY',
+        '-----END ENCRYPTED PRIVATE KEY-----',
+      ].join('\n'),
+    }
+
+    expect(new Set(scanEvidencePrivacy(input).map((finding) => finding.code))).toEqual(new Set([
+      'absolute-path', 'credential-url', 'private-content-key', 'private-key',
+    ]))
+    const result = redactEvidence(input, { category: 'approved_evidence' })
+    expect(JSON.stringify(result.value)).not.toContain('SYNTHETIC_')
+    expect(scanEvidencePrivacy(result.value)).toEqual([])
+  })
+
+  it('redacts double-encoded JSON deterministically', () => {
+    const encoded = JSON.stringify(JSON.stringify({
+      accessToken: 'SYNTHETIC_DOUBLE_ENCODED_TOKEN_ONLY',
+      origin: 'research/source.json',
+    }))
+    const first = redactEvidence(encoded, { category: 'artifact' })
+    const second = redactEvidence(first.value, { category: 'artifact' })
+
+    expect(first.value).not.toContain('SYNTHETIC_DOUBLE_ENCODED_TOKEN_ONLY')
+    expect(first.value).toContain('research/source.json')
+    expect(second.metadata.total).toBe(0)
+    expect(second.value).toBe(first.value)
+  })
+
+  it('handles a circular graph with 20k nested nodes without RangeError', () => {
+    const root: Record<string, unknown> = { origin: 'research/source.json' }
+    let cursor = root
+    for (let index = 0; index < 20_000; index += 1) {
+      const next: Record<string, unknown> = { index }
+      cursor.next = next
+      cursor = next
+    }
+    cursor.accessToken = 'SYNTHETIC_DEEP_TOKEN_ONLY'
+    cursor.root = root
+
+    const result = redactEvidence(root, { category: 'input' })
+    expect(result.metadata.counts.credential).toBe(1)
+    expect(() => scanEvidencePrivacy(result.value)).not.toThrow()
+
+    let sanitizedCursor = result.value as Record<string, unknown>
+    for (let index = 0; index < 20_000; index += 1) sanitizedCursor = sanitizedCursor.next as Record<string, unknown>
+    expect(sanitizedCursor.accessToken).toBe('[REDACTED:credential]')
+    expect(sanitizedCursor.root).toBe(result.value)
+  })
 })

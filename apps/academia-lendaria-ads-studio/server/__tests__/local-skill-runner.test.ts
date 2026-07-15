@@ -1,4 +1,5 @@
-import { writeFile } from 'node:fs/promises';
+import { stat, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
 import { createSkillRunEventBus, type SkillRunEvent } from '../jobs/events.js';
@@ -731,6 +732,41 @@ describe('local skill runner endpoint', () => {
     expect(capturedPrompt).not.toContain('person@example.invalid');
     expect(capturedPrompt).toContain('brief/source.json');
     expect(JSON.stringify(result)).not.toContain('person@example.invalid');
+  });
+
+  it('captures the proposal in memory without provisioning a raw proposal.json path', async () => {
+    const proposal: SkillProposal = {
+      summary: 'Faltam dados.', resultMarkdown: 'Checkpoint.', artifacts: [], fields: [],
+      questions: ['Qual é a oferta?'], warnings: [],
+    };
+    let capturedExecution: Record<string, unknown> | undefined;
+    const execute = (async (execution: Record<string, unknown>) => {
+      capturedExecution = execution;
+      return JSON.stringify(proposal);
+    }) as never;
+    const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
+
+    await expect(runner.run('offerbook', { projectId: 'project-1', brief: {} }))
+      .resolves.toMatchObject({ proposal: { questions: ['Qual é a oferta?'] } });
+    expect(capturedExecution).not.toHaveProperty('outputPath');
+    expect(capturedExecution?.args).not.toContain('--output-last-message');
+  });
+
+  it('leaves no raw proposal path or crash residue when the executor fails', async () => {
+    let capturedExecution: Record<string, unknown> | undefined;
+    let schemaPath = '';
+    const execute = (async (execution: Record<string, unknown>) => {
+      capturedExecution = execution;
+      const args = execution.args as string[];
+      schemaPath = args[args.indexOf('--output-schema') + 1] ?? '';
+      throw new Error('synthetic executor crash');
+    }) as never;
+    const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
+
+    await expect(runner.run('offerbook', { projectId: 'project-1', brief: {} })).rejects.toThrow('synthetic executor crash');
+    expect(capturedExecution).not.toHaveProperty('outputPath');
+    expect(schemaPath).not.toBe('');
+    await expect(stat(dirname(schemaPath))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('normalizes blank and duplicate elicitation questions before exposing the checkpoint', async () => {

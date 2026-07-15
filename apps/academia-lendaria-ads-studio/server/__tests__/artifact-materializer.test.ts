@@ -23,6 +23,7 @@ import {
   type ArtifactWriteRequest,
 } from '../artifact-materializer.js';
 import { materializeConfinedArtifact } from '../artifact-fs-worker-client.js';
+import { scanEvidencePrivacy } from '../evidence-privacy.js';
 
 const FIXED_NOW = () => new Date('2026-07-09T00:00:00.000Z');
 const sha256 = (content: string) => createHash('sha256').update(content, 'utf8').digest('hex');
@@ -105,11 +106,12 @@ describe('materializeArtifact — escrita canônica (AC3/AC4)', () => {
     expect(written).toBe(req.content);
   });
 
-  it('não escreve fora de projetos/{slug}/ (a raiz do write é o projeto)', async () => {
+  it('não exporta o absolutePath bruto após escrever dentro da raiz confinada', async () => {
     const req = request();
     const res = await materializeArtifact(req, { projectsRoot, now: FIXED_NOW });
-    const realRoot = await realpath(join(projectsRoot, 'cliente-x'));
-    expect(res.absolutePath.startsWith(realRoot)).toBe(true);
+    await realpath(join(projectsRoot, 'cliente-x'));
+    expect(res.absolutePath).toBe('[REDACTED:absolute-path]');
+    expect(scanEvidencePrivacy(res)).toEqual([]);
   });
 });
 
@@ -669,6 +671,22 @@ describe('materializeArtifactBundle — publicação atômica de bundle', () => 
     const { readdir } = await import('node:fs/promises');
     const siblings = await readdir(join(projectsRoot, 'cliente-x', 'criativos/factory/campaign-1/lote-1'));
     expect(siblings).toEqual(['final']);
+  });
+
+  it('redige Buffer textual antes de persistir o bundle e não exporta path absoluto', async () => {
+    const rawCredential = 'SYNTHETIC_BUFFER_TOKEN_ONLY';
+    const content = Buffer.from(JSON.stringify({ accessToken: rawCredential, origin: 'research/source.json' }), 'utf8');
+    const res = await materializeArtifactBundle(bundle({
+      files: [file(`${BASE}/manifest.json`, content)],
+    }), { projectsRoot });
+    const persisted = await readFile(join(finalDir(), 'manifest.json'), 'utf8');
+
+    expect(persisted).not.toContain(rawCredential);
+    expect(persisted).toContain('[REDACTED:credential]');
+    expect(persisted).toContain('research/source.json');
+    expect(res.privacy.counts.credential).toBe(1);
+    expect(res.absolutePath).toBe('[REDACTED:absolute-path]');
+    expect(scanEvidencePrivacy(res)).toEqual([]);
   });
 
   it('o mesmo bundle duas vezes é idempotente', async () => {
