@@ -30,6 +30,7 @@ entity_output:
 touched_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/events.ts"
   - "apps/academia-lendaria-ads-studio/server/lib/job-stream/events.ts"
   - "apps/academia-lendaria-ads-studio/server/app.ts"
@@ -38,6 +39,7 @@ touched_paths:
 affected_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/events.ts"
   - "apps/academia-lendaria-ads-studio/server/lib/job-stream/events.ts"
   - "apps/academia-lendaria-ads-studio/server/app.ts"
@@ -73,6 +75,7 @@ affected_paths:
 
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts`
+- `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/events.ts`
 - `apps/academia-lendaria-ads-studio/server/app.ts`
 - `docs/stories/epic-18/STORY-18.W1.2-event-stream-failover.md`
@@ -113,7 +116,12 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Testes congelados: `c0556e1`.
 - Implementação: `703c6df`.
 - Correção de lint/narrowing: `79b62fe`.
-- Testes finais: 598 passaram, 5 ignorados; 76 arquivos passaram, 2 ignorados.
+- Regressões do QG congeladas: `7a37c3e`.
+- Hardening de gerações, cursores e timers: `08b96de`.
+- Testes focados finais: 84/84 no recorte cliente + worker + endpoint SSE.
+- Suíte integral: 615 passaram e 5 foram ignorados; 1 teste Playwright fora do
+  escopo excedeu 20 s tanto no modo paralelo quanto serial. O arquivo isolado
+  passou com 13 testes e 2 ignorados após o cold start do Chromium.
 - Gates: catálogo, typecheck, lint, build servidor, build frontend e smoke
   Playwright passaram.
 - Evidência sanitizada: `docs/stories/epic-18/evidence/STORY-18.W1.2.md`.
@@ -130,3 +138,4 @@ Status: pendente de quality gate independente por `@qa`. A story permanece em
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
 | 2026-07-14 | @dev | Testes congelados, SSE primário e failover determinístico implementados; gates locais aprovados e handoff para QA. |
+| 2026-07-15 | @dev | QG Round 1 remediado com guards por geração, cursor seguro e monotônico, reset explícito, integração no endpoint SSE real e limites seguros para timers. |
