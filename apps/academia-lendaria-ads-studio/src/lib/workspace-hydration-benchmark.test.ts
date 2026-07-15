@@ -7,19 +7,30 @@ import {
 } from '../../scripts/workspace-hydration-benchmark';
 
 describe('workspace hydration executable benchmark', () => {
-  it('mede requests, bytes serializados e duração real em fixture escalável', async () => {
+  it('mede projeções lógicas, requests físicos, bytes e duração incluindo paginação acima de 1.000', async () => {
     const sizes = parseBenchmarkSizes(process.env.WORKSPACE_BENCHMARK_SIZES);
     const results = [];
     for (const size of sizes) results.push(await runWorkspaceHydrationBenchmark(size));
 
     for (const result of results) {
-      expect(result.before.requests).toBe(1 + (5 * result.projects));
-      expect(result.afterOverview.requests).toBe(6);
+      const projectionPages = Math.ceil(result.projects / 1_000);
+      expect(result.before.logicalQueries).toBe(1 + (5 * result.projects));
+      expect(result.before.requests).toBe(projectionPages + (5 * result.projects));
+      expect(result.afterOverview.logicalQueries).toBe(6);
+      expect(result.afterOverview.requests).toBe(6 * projectionPages);
+      expect(result.onDemandDetail.logicalQueries).toBe(2);
       expect(result.onDemandDetail.requests).toBe(2);
       expect(result.afterOverview.bytes).toBeLessThan(result.before.bytes);
       expect(result.before.durationMs).toBeGreaterThanOrEqual(0);
       expect(result.afterOverview.durationMs).toBeGreaterThanOrEqual(0);
     }
+
+    const abovePostgrestLimit = results.find((result) => result.projects === 1_005);
+    expect(abovePostgrestLimit).toMatchObject({
+      before: { logicalQueries: 5_026, requests: 5_027 },
+      afterOverview: { logicalQueries: 6, requests: 12 },
+      onDemandDetail: { logicalQueries: 2, requests: 2 },
+    });
 
     process.stdout.write(`${JSON.stringify({ fixture: 'synthetic-v1', results }, null, 2)}\n`);
   });
