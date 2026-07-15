@@ -116,7 +116,7 @@ Diagnóstico:
 | pgTAP | PASS — 77/77 |
 | Supabase DB lint | PASS — sem erros |
 | Catálogo de skills | PASS — 31 skills, 41 edges, 31 full-parity |
-| CodeRabbit pós-remediação | BLOCKED EXTERNO — rate limit temporário; nenhuma aprovação inferida |
+| CodeRabbit pós-remediação | PASS — revisão concluída sem findings após o cooldown do rate limit |
 
 ## Smoke de interface — demonstração local
 

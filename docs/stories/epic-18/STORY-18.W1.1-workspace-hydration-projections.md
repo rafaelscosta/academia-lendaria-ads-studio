@@ -151,7 +151,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Branch: `wave/18-w1/story-18.W1.1`
 - Started at: `2026-07-15T02:52:25Z`
 - Initial handoff at: `2026-07-15T03:16:00Z`
-- QG Round 1 remediation completed at: `2026-07-15T04:00:00Z`
+- QG Round 1 remediation completed at: `2026-07-15T04:08:00Z`
 
 ### Debug Log
 
@@ -166,7 +166,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - O timeout do renderer foi reproduzido como alta variância na inicialização real do Chromium: 10/10 rodadas pré-fix passaram entre 0,865 s e 10,27 s, mas `chromium.launch()` não recebia o orçamento do caller. Após propagar o timeout e ajustar o envelope do smoke, 20/20 rodadas seriais passaram.
 - Duas execuções completas pós-fix passaram com 607 testes verdes, 5 skipped e zero falhas.
 - O smoke de interface é apenas uma demonstração visual local. A prova do repository é um smoke controlado separado, que executa seis consultas leves no overview e duas consultas pesadas no detalhe.
-- A revisão CodeRabbit pós-remediação foi solicitada, mas o serviço respondeu com rate limit temporário; isso não é apresentado como aprovação. O QG Round 2 permanece sob autoridade independente de `@architect`.
+- Após o cooldown do rate limit, a revisão CodeRabbit pós-remediação concluiu sem findings. Esse resultado é revisão estática do executor, não aprovação do QG Round 2, que permanece sob autoridade independente de `@architect`.
 
 ### Completion Notes
 
