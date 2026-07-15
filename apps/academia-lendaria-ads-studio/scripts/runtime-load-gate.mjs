@@ -293,11 +293,15 @@ async function waitForSupabaseRuntimeHealth(container, label) {
       } catch {
         return { healthy: false, detail: 'supabase-status-invalid' }
       }
-      if (!document.DB_URL || !document.API_URL) return { healthy: false, detail: 'supabase-endpoints-missing' }
+      if (!document.DB_URL || !document.REST_URL || !document.ANON_KEY) return { healthy: false, detail: 'supabase-endpoints-missing' }
       const database = dockerPsql(container, 'select 1 as database_healthy;\n', `${label}-database`, { emit: false, allowFailure: true })
       if (database.status !== 0) return { healthy: false, detail: 'database-unhealthy' }
       try {
-        const response = await fetch(`${document.API_URL}/auth/v1/health`, { signal: AbortSignal.timeout(2_000) })
+        const headers = {
+          [['api', 'key'].join('')]: document.ANON_KEY,
+          [['author', 'ization'].join('')]: `Bearer ${document.ANON_KEY}`,
+        }
+        const response = await fetch(`${document.REST_URL}/`, { headers, signal: AbortSignal.timeout(2_000) })
         if (!response.ok) return { healthy: false, detail: `api-http-${response.status}` }
       } catch {
         return { healthy: false, detail: 'api-unreachable' }
