@@ -26,7 +26,8 @@ do contrato. O modo padrão é sempre `dry-run`.
 4. Apply exige `confirmApply=true`, razão auditável e a identidade devolvida pelo
    preview; `approve_evidence_retention_run` persiste essa autorização.
 5. `apply_evidence_retention` consome somente o preview aprovado. Cada DML
-   repete as proteções sob um lock transacional e contabiliza apenas `RETURNING`.
+   adquire o target por categoria/ID, repete proteções e cutoffs em uma nova
+   instrução e contabiliza apenas `RETURNING`.
 6. Repetir ou concorrer pelo mesmo `run_id` devolve o resultado persistido sem
    duplicar mutação ou auditoria.
 
@@ -48,8 +49,14 @@ e ao Supabase local.
   é constrangido a `NULL`.
 - Evidência aprovada é `retain` por contrato; artefatos com
   `verification='confirmed'` ou approval outbox também são preservados.
-- Triggers de serialização impedem que lease, hold, revisão, verificação ou
-  aprovação mudem entre a rechecagem e o DML destrutivo.
+- Não existe lock advisory global. Holds, links de review e approval outbox
+  bloqueiam primeiro o mesmo target; apply percorre jobs, journal, artefatos e
+  decisões em ordem determinística. Quem vence o row lock define a ordem real.
+- Lease, status, verificação, timestamps e rationale usam o row lock natural do
+  próprio target; o DML final revalida todos os cutoffs contra `as_of` e policy.
+- Retry usa `retry_skill_run_job(job_id)`: status, tentativa e
+  `retry_eligible_until > now()` são decididos no mesmo UPDATE pelo relógio do
+  PostgreSQL. Nenhum timestamp da aplicação participa do fence.
 
 As decisões seguem a documentação atual do Supabase para RLS, funções
 backend-only e pgTAP:
@@ -60,14 +67,16 @@ backend-only e pgTAP:
 
 ## Rollback
 
-O bloco de rollback está documentado ao final da migration e o harness local
-versionado vive em `supabase/benchmarks/evidence_retention.sql`. Execute apenas
-em ambiente autorizado e dentro de uma transação. A ordem segura é:
+O down migration executável vive em
+`supabase/rollbacks/20260715053147_evidence_retention.down.sql`; benchmark e
+concorrência vivem em `supabase/benchmarks/evidence_retention*.sql`. Execute
+apenas em ambiente autorizado. A ordem segura é:
 
 1. interromper novas execuções de retenção;
 2. preservar/exportar o audit trail quando houver obrigação de compliance;
-3. remover o RPC e índices específicos;
-4. remover staging, audit, holds e runs, nessa ordem de dependência.
+3. remover triggers antes das funções e da coluna de retry;
+4. remover API, índices, audit, resultados, staging, holds e runs na ordem de FK;
+5. restaurar grants anteriores e executar as assertions de schema do próprio down.
 
 Rollback remove o mecanismo, mas não tenta reconstruir payload já redigido ou
 artefato já descartado. Por isso apply exige dry-run anterior, razão explícita e

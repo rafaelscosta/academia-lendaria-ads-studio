@@ -40,7 +40,9 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/rollbacks/*evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -55,7 +57,9 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/supabase/migrations/*evidence-retention*.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql"
   - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql"
   - "apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention*.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/rollbacks/*evidence_retention*.sql"
   - "docs/architecture/evidence-retention.md"
   - "docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md"
   - "docs/stories/epic-18/evidence/STORY-18.W2.1.md"
@@ -148,6 +152,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   identidade do preview, rechecagens atômicas e resultado real idempotente.
 - `retry_eligible_until` tornou a janela de retry autoritativa no banco e no
   adapter; vínculo de review usa `skill_runs.input_snapshot.jobId`.
+- Remediação do QG Round 2 removeu a serialização advisory global: lifecycle e
+  apply agora compartilham row locks por entidade em ordem determinística.
+- Retry terminal virou RPC atômico no relógio do banco; todos os cutoffs são
+  revalidados no DML final e existe down migration executável com assertions.
 
 ### File List real
 
@@ -155,13 +163,20 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.ts`
 - `apps/academia-lendaria-ads-studio/server/evidence-retention.test.ts`
+- `apps/academia-lendaria-ads-studio/server/evidence-retention.qg.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715053147_evidence_retention_policy.sql`
 - `apps/academia-lendaria-ads-studio/supabase/migrations/20260715060237_evidence_retention_qg_hardening.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715064215_evidence_retention_qg2_hardening.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg.sql`
+- `apps/academia-lendaria-ads-studio/supabase/tests/evidence_retention_qg2.sql`
 - `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention.sql`
 - `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention_concurrency.sql`
+- `apps/academia-lendaria-ads-studio/supabase/benchmarks/evidence_retention_lifecycle_concurrency.sql`
+- `apps/academia-lendaria-ads-studio/supabase/rollbacks/20260715053147_evidence_retention.down.sql`
 - `docs/architecture/evidence-retention.md`
 - `docs/stories/epic-18/STORY-18.W2.1-evidence-retention-policy.md`
 - `docs/stories/epic-18/evidence/STORY-18.W2.1.md`
@@ -178,8 +193,10 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   `service_role`, vínculo job/run, proteção de evidência aprovada, protocolo
   dry-run-first, granularidade do journal, atomicidade e harnesses operacionais.
 - Remediação implementada e validada pelo executor; story permanece `InReview`.
-- QG Round 2 deve ser executado separadamente por `@architect`; nenhum
-  auto-approve foi realizado.
+- Round 2 independente: `FAIL`, com blockers em grants efetivos, lock global,
+  clock do retry, revalidação temporal e rollback não executável.
+- Blockers do Round 2 remediados e validados pelo executor; story continua
+  `InReview` aguardando QG Round 3 independente.
 
 ## Change Log
 
@@ -187,3 +204,5 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - 2026-07-15: política, migration, adapter, testes e evidência implementados; story movida para `InReview`.
 - 2026-07-15: findings do QG Round 1 remediados; adversarial, concorrência,
   benchmark e rollback materializados; QG Round 2 solicitado.
+- 2026-07-15: blockers do QG Round 2 remediados com row locks por entidade,
+  retry DB-clock, cutoffs finais e down executável; QG Round 3 solicitado.
