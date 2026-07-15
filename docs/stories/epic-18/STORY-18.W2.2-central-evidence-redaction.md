@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "18.W2.2"
 title: "Redação central de evidências e intake"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: verifying
+hill_phase: done
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -85,12 +85,12 @@ affected_paths:
 
 ## Acceptance Criteria
 
-1. Uma API central, determinística e idempotente cobre secrets conhecidos, credenciais key/value ou URL, PII configurada, paths absolutos e chaves privadas.
-2. Intake, journal/store, runner e materialização aplicam minimização e redação antes de qualquer persistência ou export; renderização não é o único gate.
-3. Hash, categoria, origem relativa e correlação continuam verificáveis sem armazenar conteúdo bruto quando a decisão não depende dele.
-4. O corpus sintético versiona true positives, true negatives, false positives aceitos e regressões de false negative, sem incorporar segredo ou PII real.
-5. Logs da redação informam versão da policy, categoria e contagem; nunca incluem o valor removido, fragmentos reversíveis ou path absoluto.
-6. Contratos e testes provam o fluxo `intake -> job -> evidence`, export sanitizado e compatibilidade com a política de retenção de `18.W2.1`.
+1. [x] Uma API central, determinística e idempotente cobre secrets conhecidos, credenciais key/value ou URL, PII configurada, paths absolutos e chaves privadas.
+2. [x] Intake, journal/store, runner e materialização aplicam minimização e redação antes de qualquer persistência ou export; renderização não é o único gate.
+3. [x] Hash, categoria, origem relativa e correlação continuam verificáveis sem armazenar conteúdo bruto quando a decisão não depende dele.
+4. [x] O corpus sintético versiona true positives, true negatives, false positives aceitos e regressões de false negative, sem incorporar segredo ou PII real.
+5. [x] Logs da redação informam versão da policy, categoria e contagem; nunca incluem o valor removido, fragmentos reversíveis ou path absoluto.
+6. [x] Contratos e testes provam o fluxo `intake -> job -> evidence`, export sanitizado e compatibilidade com a política de retenção de `18.W2.1`.
 
 ## Tasks
 
@@ -211,12 +211,25 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Full Vitest: 727 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
 - Supabase local: 195 pgTAP PASS, `db lint` sem erros e RLS ativa confirmada.
 - Privacy CLI: output sintético sanitizado aprovado.
-- Executor: `@dev`; quality gate independente requerido: `@qa`.
+- Executor: `@dev`; quality gate independente concluído por `@qa`.
 - Deploy: skipped (`deploy_type: none`).
 
 ## QA Results
 
-Preencher pelo quality gate independente.
+| Round | Veredito | Score | Confiança | Blockers | Resultado |
+|---|---|---:|---:|---:|---|
+| QG1 | FAIL | 38/100 | — | 6 | Gaps adversariais e de boundaries congelados em nove probes RED. |
+| QG2 | FAIL | 82/100 | — | 1 | Leak residual do failure bruto no bus/SSE reproduzido por subscriber. |
+| QG3 | PASS | 99/100 | 0,99 | 0 | Todos os ACs e probes aprovados no HEAD `3528989`. |
+
+### ACKs finais
+
+- `@dev`: ACK — implementação, remediações e evidência completas; File List real
+  reconciliada com o diff desde o baseline.
+- `@qa`: ACK — QG3 `PASS`, confiança `0,99`, zero blockers.
+- `@devops`: handoff pronto; nenhuma operação exclusiva de push/merge/deploy foi
+  executada pelo `@dev`.
+- Epic state: não alterado; fechamento/fan-in permanece com o owner do epic.
 
 ## Change Log
 
@@ -226,3 +239,5 @@ Preencher pelo quality gate independente.
   story permanece `InReview` para QG2 independente.
 - 2026-07-15: blocker residual do QG2 remediado em Round 3; polling e SSE agora
   compartilham o mesmo failure envelope sanitizado; story entregue ao QG3.
+- 2026-07-15: QG3 aprovado com `99/100`, confiança `0,99` e zero blockers;
+  story encerrada como `Done` e entregue ao handoff `@devops`.

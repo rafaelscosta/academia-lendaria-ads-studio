@@ -2,10 +2,23 @@
 
 ## Resultado
 
-Política central `central-evidence-redaction.v1` implementada em TDD e entregue
-para quality gate independente. Intake, execução local, journal em memória,
-adapter Supabase e materialização aplicam a mesma API antes de persistência ou
-export. A story está `InReview`; nenhum push, merge, PR ou deploy foi realizado.
+Política central `central-evidence-redaction.v1` implementada em TDD e aprovada
+no QG3 com `99/100`, confiança `0,99` e zero blockers. Intake, execução local,
+journal em memória, adapter Supabase e materialização aplicam a mesma API antes
+de persistência ou export. A story está `Done`; nenhum push, merge, PR ou deploy
+foi realizado.
+
+## Veredito final — QG3
+
+- Veredito: `PASS`.
+- Score: `99/100`.
+- Confiança: `0,99`.
+- Blockers: `0`.
+- HEAD avaliado: `3528989a4f56916f15970627725b26efeac0ee91`.
+- ACs: `6/6` satisfeitos.
+- Tasks: `5/5` concluídas.
+- File List real: reconciliada com os 22 paths alterados desde o baseline.
+- Epic state: deliberadamente não alterado; o fan-in pertence ao owner do epic.
 
 ## Remediação QG1 — Round 2
 
@@ -106,5 +119,13 @@ mas `skill-run-worker` publicava o objeto bruto diretamente no bus/SSE.
 - `2aed531` — subscriber RED para o leak SSE residual.
 - `e487964` — sanitização única antes de store/bus e envelope compartilhado.
 - Executor: `@dev`.
-- Quality gate solicitado: `@qa`.
+- Quality gate: `@qa`, QG3 `PASS`.
 - Deploy: skipped (`deploy_type: none`).
+
+## ACKs e handoff
+
+- `@dev`: implementação e evidência completas; worktree validado e pronto para
+  integração.
+- `@qa`: `PASS`, confiança `0,99`, zero blockers.
+- `@devops`: próximo owner para operação git exclusiva; nenhum push, merge ou
+  deploy foi executado nesta story.
