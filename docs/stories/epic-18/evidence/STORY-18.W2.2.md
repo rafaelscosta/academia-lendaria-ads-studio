@@ -7,6 +7,25 @@ para quality gate independente. Intake, execução local, journal em memória,
 adapter Supabase e materialização aplicam a mesma API antes de persistência ou
 export. A story está `InReview`; nenhum push, merge, PR ou deploy foi realizado.
 
+## Remediação QG1 — Round 2
+
+O QG1 retornou `FAIL` (`38/100`) com seis blockers. O commit `6f3ea58` congelou nove
+falhas reproduzíveis antes das correções:
+
+1. Buffer textual em bundle agora é redigido antes do worker persistir; bytes
+   binários permanecem intactos.
+2. Policy e scanner independente cobrem `/root`, Windows genérico,
+   `access_token`, `accessToken`, chave privada criptografada, JSON
+   double-encoded e grafos circulares com 20 mil nós sem `RangeError`.
+3. Store genérico, `SkillRunStep.label` e `attempt.reason` de cancelamento são
+   sanitizados antes de mutar o registro.
+4. `hydrateJournal` aplica read defense a entries legadas do Supabase.
+5. O executor removeu `--output-last-message`: captura stdout em memória e
+   nunca provisiona `proposal.json`; erro/cancelamento deixam apenas o schema
+   não sensível, removido no `finally`.
+6. O materializador mantém o path real somente dentro do worker confinado e
+   exporta `[REDACTED:absolute-path]`.
+
 ## Preflight
 
 - Baseline: `ec2123a8f6a7e3764f1afa96a24394c83c4293bb`.
@@ -34,7 +53,9 @@ export. A story está `InReview`; nenhum push, merge, PR ou deploy foi realizado
 - RED: 19 falhas esperadas e 127 testes existentes verdes, commit `43f8991`.
 - Targeted GREEN final: 89/89 PASS nos boundaries de policy/runner/Supabase.
 - Integração ampliada policy/intake/job/materializer/retention: 157/157 PASS.
-- Full Vitest: 81 arquivos PASS, 2 skipped; 717 testes PASS, 5 skipped.
+- Round 2 RED: 9 falhas esperadas e 152 testes existentes PASS.
+- Round 2 targeted GREEN: 162/162 PASS.
+- Full Vitest: 81 arquivos PASS, 2 skipped; 726 testes PASS, 5 skipped.
 - `npm run typecheck`: PASS.
 - `npm run lint`: PASS.
 - `npm run build`: PASS; 31 skills, 41 edges e mirror canônico validados.
@@ -61,6 +82,12 @@ export. A story está `InReview`; nenhum push, merge, PR ou deploy foi realizado
 - `43f8991` — corpus e boundaries RED.
 - `6a554fb` — policy central e integrações.
 - `2332470` — log agregado scan-safe e output sanitizado.
+- `52b03f6`, `37796e6` — allow-list ampliada antes dos novos probes.
+- `6f3ea58` — nove probes RED dos seis blockers do QG1.
+- `cfd1e23` — policy/scanner adversarial, iterativo e independente.
+- `d41cb0f` — Buffer, stores, read defense e export sem path bruto.
+- `2db1871` — proposta capturada em memória, sem resíduo bruto em disco.
+- `41ea5c4`, `0d93287`, `4e6134b` — compatibilidade, tipos e lint final.
 - Executor: `@dev`.
 - Quality gate solicitado: `@qa`.
 - Deploy: skipped (`deploy_type: none`).

@@ -161,6 +161,12 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   integrados antes de persistência/export; read Supabase também redige legado.
 - Hashes, origens relativas e IDs de correlação permanecem intactos.
 - Retention v1 preservada sem migration e sem mudanças de RLS/grants.
+- Round 2 do QG1 congelou nove probes RED para os seis blockers reportados e
+  eliminou escrita bruta de `proposal.json`, paths absolutos em resultados,
+  gaps de Buffer/store/journal e bypasses adversariais da policy/scanner.
+- O scanner passou a ser independente do redactor; ambos percorrem grafos de
+  20 mil nós e ciclos sem recursão de stack, preservando determinismo e
+  idempotência.
 
 ### File List real
 
@@ -187,7 +193,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ### Validação e handoff
 
-- Full Vitest: 717 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
+- Round 2 RED: 9 falhas esperadas e 152 testes existentes verdes; GREEN focado:
+  162/162 PASS.
+- Full Vitest: 726 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
 - Supabase local: 195 pgTAP PASS, `db lint` sem erros e RLS ativa confirmada.
 - Privacy CLI: output sintético sanitizado aprovado.
 - Executor: `@dev`; quality gate independente requerido: `@qa`.
@@ -201,3 +209,5 @@ Preencher pelo quality gate independente.
 
 - 2026-07-15: contrato materializado para APP-18 W2; boundaries e corpus de privacidade tornados explícitos.
 - 2026-07-15: policy central e todos os boundaries da File List implementados em TDD; story movida para `InReview` e entregue ao `@qa`.
+- 2026-07-15: seis blockers do QG1 remediados em Round 2 com nove probes RED;
+  story permanece `InReview` para QG2 independente.
