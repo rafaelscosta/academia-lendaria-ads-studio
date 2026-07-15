@@ -88,10 +88,10 @@ affected_paths:
 - [x] Implementar dentro da File List aprovada.
 - [x] Comparar antes/depois e registrar evidência sanitizada.
 - [x] Atualizar checkboxes, File List real e epic state.
-- [ ] Remediar paginação completa, invalidação pós-mutation e índices compostos do QG Round 1.
-- [ ] Substituir estimativa sintética por benchmark executável e smoke controlado do repository.
-- [ ] Reproduzir o timeout do renderer sob repetição serial e suíte completa.
-- [ ] Atualizar evidência e devolver a story, ainda em `InReview`, ao QG Round 2 independente.
+- [x] Remediar paginação completa, invalidação pós-mutation e índices compostos do QG Round 1.
+- [x] Substituir estimativa sintética por benchmark executável e smoke controlado do repository.
+- [x] Reproduzir o timeout do renderer sob repetição serial e suíte completa.
+- [x] Atualizar evidência e devolver a story, ainda em `InReview`, ao QG Round 2 independente.
 
 ## File List
 
@@ -114,7 +114,7 @@ affected_paths:
 
 ## Dev Notes
 
-- Baseline integrado: `dceb9cba14720b95fa0fe4d45ce144a90678aaa8`. A story não deve buscar commits de `GATE-0`; esse gate já compõe a branch de origem.
+- Baseline integrado: `4b9192c3fc5ab5bb447044ce21b7f85b72abaf9e`. A story não deve buscar commits de `GATE-0`; esse gate já compõe a branch de origem.
 - O fan-out atual está concentrado em `loadWorkspaceSnapshot()` de `use-project-workspace.ts`: lista projetos e depois executa cinco consultas por projeto. A correção deve preservar o repository/Supabase como fonte autoritativa e o Zustand apenas como cache.
 - As projeções precisam separar lista, overview e detalhe. Payloads de artefato e proposal não pertencem às projeções leves e só podem ser carregados sob demanda.
 - Instrumente a fixture escalável com contagem de requests/queries, bytes serializados e latência. Registre somente números e identificadores sintéticos no arquivo de evidência da story.
@@ -150,7 +150,8 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Modo: `sinkra-wave-execute` → `sinkra-full-cycle`, worktree externo
 - Branch: `wave/18-w1/story-18.W1.1`
 - Started at: `2026-07-15T02:52:25Z`
-- Completed at: `2026-07-15T03:16:00Z`
+- Initial handoff at: `2026-07-15T03:16:00Z`
+- QG Round 1 remediation completed at: `2026-07-15T04:00:00Z`
 
 ### Debug Log
 
@@ -158,19 +159,22 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Baseline focado antes da mudança: 47/47 testes verdes.
 - Contrato red congelado no commit `e0bebd8`: seis falhas esperadas provaram ausência das projeções e o fan-out `1+5N`.
 - Code intelligence e checklists Sinkra específicos não existem neste repositório; fallback graceful registrado.
-- CodeRabbit round 1 encontrou três `potential_issue` de cache/concorrência; todos foram verificados e corrigidos em `0355d63` e `a254bcb`.
-- CodeRabbit round 2 concluiu sem findings.
-- A suíte completa teve um timeout isolado em `server/carousel-production/renderer.test.ts`; o arquivo passou na reexecução isolada (13 passed, 2 skipped), caracterizando flake do Chromium e não regressão.
-- A execução completa final passou: 602 testes verdes e 5 skipped.
-- Smoke local demo percorreu lista → overview → detalhe sem page errors. Chamadas auxiliares ao backend local retornaram 401 porque o smoke usou Vite isolado, sem impedir as superfícies demo.
+- Na implementação inicial, CodeRabbit round 1 encontrou três `potential_issue` de cache/concorrência, corrigidos em `0355d63` e `a254bcb`; o round 2 inicial concluiu sem findings.
+- O QG Round 1 independente devolveu seis findings bloqueantes. A remediação congelou regressões em `a3ab026` e implementou paginação keyset completa, invalidação pós-mutation, benchmark/smoke executáveis, índices Supabase e estabilização do renderer.
+- As seis projeções recuperam 1.005 linhas distintas em duas páginas cada, com cursor único/imutável em `id`; a ordem de apresentação é aplicada após a leitura completa.
+- Toda mutation persistida de projeto, briefing, artefato, skill run, plano ou painel incrementa a geração do detalhe. Testes cobrem `request detail → persist artifact/run → stale response` sem sobrescrita.
+- O timeout do renderer foi reproduzido como alta variância na inicialização real do Chromium: 10/10 rodadas pré-fix passaram entre 0,865 s e 10,27 s, mas `chromium.launch()` não recebia o orçamento do caller. Após propagar o timeout e ajustar o envelope do smoke, 20/20 rodadas seriais passaram.
+- Duas execuções completas pós-fix passaram com 607 testes verdes, 5 skipped e zero falhas.
+- O smoke de interface é apenas uma demonstração visual local. A prova do repository é um smoke controlado separado, que executa seis consultas leves no overview e duas consultas pesadas no detalhe.
+- A revisão CodeRabbit pós-remediação foi solicitada, mas o serviço respondeu com rate limit temporário; isso não é apresentado como aprovação. O QG Round 2 permanece sob autoridade independente de `@architect`.
 
 ### Completion Notes
 
-- A abertura do workspace passou de `1+5N` para seis consultas agregadas, constantes em relação ao número de projetos.
+- A abertura do workspace passou de `1+5N` para seis consultas lógicas agregadas, constantes em relação ao número de projetos; cada consulta pagina por keyset sob o limite de 1.000 linhas do Data API.
 - `ProjectArtifact.content` e `SkillRun.proposal` foram retirados do overview e são carregados somente por `getProjectDetail()`.
-- O detalhe sempre reconsulta o repository; entradas removidas são despejadas do cache e respostas concorrentes antigas são descartadas por geração por projeto.
+- O detalhe sempre reconsulta o repository; entradas removidas são despejadas do cache, mutations persistidas invalidam a geração e respostas concorrentes antigas são descartadas por projeto.
 - Falha localizada de detalhe não derruba o overview já hidratado; indisponibilidade de rede preserva a transição global para offline.
-- Não houve escrita de entidade nem mudança de schema: OCC é N/A. A transição comprovada é `WorkspaceHydration: fan-out-baseline → projection-based`.
+- Não houve alteração de tabela, policy, grant ou função. Uma migration aditiva criou oito índices B-tree alinhados às projeções keyset; OCC de entidades continua N/A. A transição comprovada é `WorkspaceHydration: fan-out-baseline → projection-based`.
 - `epic-18-state.json` não foi alterado neste worktree: a própria story atribui o estado consolidado ao fan-in da wave.
 
 ### Commits
@@ -179,12 +183,21 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `4a73829` — implementa projeções agregadas e detalhe sob demanda.
 - `0355d63` — remove entradas obsoletas do cache de detalhe.
 - `a254bcb` — protege ordering concorrente e erro localizado.
+- `a3ab026` — congela as regressões do QG Round 1.
+- `73309c7` — completa projeções paginadas e invalidação pós-mutation.
+- `e1596d2` — adiciona benchmark e smoke controlado executáveis.
+- `bbf17db` — limita a inicialização do Chromium e estabiliza o smoke.
+- `583b348` — substitui paginação por offset por keyset e alinha os índices.
 
 ## QA Results
 
 ### Round 1 — FAIL (score 5,4)
 
 O `@architect` bloqueou a story por seis findings: paginação completa acima de 1.000 linhas; invalidação de detalhe em toda mutation persistida; benchmark executável; smoke controlado que atravesse o repository; índices compostos com prova Supabase/RLS; e diagnóstico reproduzível do timeout do renderer. A remediação permanece sob `@dev`; o verdict não foi autoaprovado.
+
+### Round 2 — aguardando `@architect`
+
+Os seis findings foram remediados e a evidência foi atualizada. A story permanece `InReview`; nenhum PASS de Round 2 foi autoatribuído pelo executor.
 
 ## Change Log
 
@@ -194,3 +207,4 @@ O `@architect` bloqueou a story por seis findings: paginação completa acima de
 | 2026-07-15 | @dev | Congelou o contrato de escala, implementou projeções agregadas e detalhe sob demanda. |
 | 2026-07-15 | @dev | Endureceu invalidação/concorrência após self-review e moveu a story para InReview. |
 | 2026-07-15 | @architect | QG Round 1 FAIL 5,4 — seis findings bloqueantes devolvidos para remediação. |
+| 2026-07-15 | @dev | Remediou os seis findings, manteve `InReview` e devolveu o pacote ao QG Round 2 independente. |
