@@ -43,7 +43,12 @@ if (!baseURL) {
   baseURL = `http://127.0.0.1:${port}`;
   demoServer = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: process.cwd(),
-    env: { ...process.env, VITE_DEMO_AUTH: 'true' },
+    env: {
+      ...process.env,
+      VITE_DEMO_AUTH: 'true',
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_ANON_KEY: 'synthetic-browser-contract-key',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   await waitForServer(baseURL);
