@@ -1,9 +1,58 @@
-import { access, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { buildApp } from '../app.js'
 import { RUNTIME_COMPOSITION_GRAPH, validateRuntimeCompositionGraph } from './runtime-composition.js'
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js'
 import type { RuntimeMetricSample } from '../observability/runtime-observability.js'
+
+const GRAPH_SCOPE = [
+  './routes/artifact-approval-routes.ts',
+  './routes/creative-factory-routes.ts',
+  './routes/health-bootstrap-routes.ts',
+  './routes/project-routes.ts',
+  './routes/skill-run-routes.ts',
+  './runtime-adapters.ts',
+  './runtime-admission.ts',
+  './runtime-composition.ts',
+  './runtime-governance.ts',
+  './runtime-graph.ts',
+  './runtime-guards.ts',
+  './runtime-lifecycle.ts',
+  './runtime-recovery.ts',
+  './runtime-scheduler.ts',
+  '../artifact-approval.ts',
+  '../evidence-privacy.ts',
+  '../jobs/events.ts',
+  '../jobs/skill-run-worker.ts',
+  '../jobs/store.ts',
+  '../local-skill-runner.ts',
+] as const
+
+async function deriveScopedImportGraph(): Promise<{
+  nodes: string[]
+  edges: Array<{ from: string; to: string }>
+}> {
+  const scopeByUrl = new Map(GRAPH_SCOPE.map((module) => [new URL(module, import.meta.url).href, module]))
+  const edges: Array<{ from: string; to: string }> = []
+  for (const module of GRAPH_SCOPE) {
+    const sourceUrl = new URL(module, import.meta.url)
+    const source = await readFile(sourceUrl, 'utf8')
+    const ast = ts.createSourceFile(sourceUrl.pathname, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+    for (const statement of ast.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue
+      const specifier = statement.moduleSpecifier.text
+      if (!specifier.startsWith('.')) continue
+      const targetUrl = new URL(specifier.replace(/\.js$/, '.ts'), sourceUrl)
+      const target = scopeByUrl.get(targetUrl.href)
+      if (target) edges.push({ from: module, to: target })
+    }
+  }
+  return {
+    nodes: [...GRAPH_SCOPE].sort(),
+    edges: edges.sort((left, right) => `${left.from}->${left.to}`.localeCompare(`${right.from}->${right.to}`)),
+  }
+}
 
 describe('explicit runtime composition root', () => {
   it('keeps concrete adapters behind the composition boundary', async () => {
@@ -21,24 +70,22 @@ describe('explicit runtime composition root', () => {
     )).toBe(false)
   })
 
-  it('maps graph nodes to real bounded modules imported by the composition root', async () => {
-    const source = await readFile(new URL('./runtime-composition.ts', import.meta.url), 'utf8')
-    for (const module of [
-      './runtime-adapters.js',
-      './runtime-guards.js',
-      './runtime-scheduler.js',
-      './runtime-recovery.js',
-      './runtime-governance.js',
-      './routes/health-bootstrap-routes.js',
-      './routes/project-routes.js',
-      './routes/artifact-approval-routes.js',
-      './routes/creative-factory-routes.js',
-      './routes/skill-run-routes.js',
-    ]) expect(source).toContain(module)
-    for (const node of RUNTIME_COMPOSITION_GRAPH.nodes) {
-      expect(node.module.length).toBeGreaterThan(0)
-      await expect(access(new URL(node.module, import.meta.url))).resolves.toBeUndefined()
+  it('exactly matches the scoped internal TypeScript import graph', async () => {
+    const actual = await deriveScopedImportGraph()
+    const moduleById = new Map(RUNTIME_COMPOSITION_GRAPH.nodes.map((node) => [node.id, node.module]))
+    expect(new Set(moduleById.values()).size).toBe(RUNTIME_COMPOSITION_GRAPH.nodes.length)
+    const declared = {
+      nodes: RUNTIME_COMPOSITION_GRAPH.nodes.map((node) => node.module).sort(),
+      edges: RUNTIME_COMPOSITION_GRAPH.edges.map((edge) => ({
+        from: moduleById.get(edge.from)!,
+        to: moduleById.get(edge.to)!,
+      })).sort((left, right) => `${left.from}->${left.to}`.localeCompare(`${right.from}->${right.to}`)),
     }
+    expect(declared).toEqual(actual)
+    expect(actual.nodes).toContain('./runtime-lifecycle.ts')
+    expect(actual.edges).toContainEqual({ from: './runtime-scheduler.ts', to: './runtime-lifecycle.ts' })
+    expect(actual.edges).toContainEqual({ from: './runtime-composition.ts', to: '../jobs/skill-run-worker.ts' })
+    expect(actual.edges).toContainEqual({ from: './runtime-composition.ts', to: './runtime-adapters.ts' })
   })
 
   it('preserves the HTTP surface while propagating an opaque request id', async () => {
