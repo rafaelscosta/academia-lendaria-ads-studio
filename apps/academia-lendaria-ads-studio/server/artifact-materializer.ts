@@ -301,6 +301,9 @@ export async function materializeArtifact(
     });
     return {
       ...result,
+      // O worker confinado precisa do path real internamente, mas ele nunca
+      // atravessa o boundary público/auditável do materializador.
+      absolutePath: '[REDACTED:absolute-path]',
       audit: buildAudit(result.outcome, result.hashBefore, result.bytesWritten),
       privacy: privacy.metadata,
     };
@@ -403,9 +406,21 @@ export async function materializeArtifactBundle(
         `Hash do conteúdo recebido (${rawDigest}) diverge do expectedHash (${file.expectedHash}) em ${JSON.stringify(bundlePath)}.`,
       );
     }
-    const privacy = typeof file.content === 'string'
-      ? redactEvidence(file.content, { category: 'artifact' })
-      : { value: file.content, metadata: redactEvidence('', { category: 'artifact' }).metadata };
+    const emptyPrivacy = redactEvidence('', { category: 'artifact' }).metadata;
+    let privacy: { value: string | Buffer; metadata: EvidencePrivacyMetadata };
+    if (typeof file.content === 'string') {
+      privacy = redactEvidence(file.content, { category: 'artifact' });
+    } else {
+      const decoded = file.content.toString('utf8');
+      const isUtf8Text = Buffer.from(decoded, 'utf8').equals(file.content) && !decoded.includes('\0');
+      if (isUtf8Text) {
+        const textual = redactEvidence(decoded, { category: 'artifact' });
+        privacy = {
+          value: textual.metadata.total > 0 ? Buffer.from(textual.value, 'utf8') : file.content,
+          metadata: textual.metadata,
+        };
+      } else privacy = { value: file.content, metadata: emptyPrivacy };
+    }
     aggregatePrivacy.total += privacy.metadata.total;
     for (const [code, count] of Object.entries(privacy.metadata.counts)) {
       const key = code as keyof typeof aggregatePrivacy.counts;
@@ -426,7 +441,7 @@ export async function materializeArtifactBundle(
     return {
       outcome: result.outcome,
       basePath: result.basePath,
-      absolutePath: result.absolutePath,
+      absolutePath: '[REDACTED:absolute-path]',
       files: result.files.map(({ path, hash }) => ({ relativePath: projectPaths.get(path) ?? `${basePath}/${path}`, hash })),
       bytesWritten: result.bytesWritten,
       privacy: aggregatePrivacy,

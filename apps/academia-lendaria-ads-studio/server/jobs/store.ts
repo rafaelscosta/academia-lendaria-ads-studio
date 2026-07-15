@@ -97,7 +97,7 @@ export function createInMemoryJobStore(): JobStore {
       const record = jobs.get(jobId)
       if (!record) return
       record.status = status
-      if (error) record.error = error
+      if (error) record.error = redactEvidence(error, { category: 'failure' }).value
       record.updatedAt = nowIso()
     },
 
@@ -111,25 +111,27 @@ export function createInMemoryJobStore(): JobStore {
     upsertStep(jobId, step) {
       const record = jobs.get(jobId)
       if (!record) return
-      const idx = record.steps.findIndex((s) => s.id === step.id)
-      if (idx >= 0) record.steps[idx] = step
-      else record.steps.push(step)
+      const sanitizedStep = redactEvidence(step, { category: 'log' }).value
+      const idx = record.steps.findIndex((s) => s.id === sanitizedStep.id)
+      if (idx >= 0) record.steps[idx] = sanitizedStep
+      else record.steps.push(sanitizedStep)
       record.updatedAt = nowIso()
     },
 
     upsertItem(jobId, item) {
       const record = jobs.get(jobId)
       if (!record) return
-      const idx = record.items.findIndex((i) => i.id === item.id)
-      if (idx >= 0) record.items[idx] = item
-      else record.items.push(item)
+      const sanitizedItem = redactEvidence(item, { category: 'failure' }).value
+      const idx = record.items.findIndex((i) => i.id === sanitizedItem.id)
+      if (idx >= 0) record.items[idx] = sanitizedItem
+      else record.items.push(sanitizedItem)
       record.updatedAt = nowIso()
     },
 
     appendLog(jobId, line) {
       const record = jobs.get(jobId)
       if (!record) return
-      record.log.push(line)
+      record.log.push(redactEvidence(line, { category: 'log' }).value)
       record.updatedAt = nowIso()
     },
   }
@@ -489,9 +491,10 @@ export function createInMemorySkillRunJobStore(
         record.attempt !== expectedAttempt ||
         !leaseIsActive(record, ts)
       ) return false
-      const idx = record.steps.findIndex((candidate) => candidate.id === step.id)
-      if (idx >= 0) record.steps[idx] = step
-      else record.steps.push(step)
+      const sanitizedStep = redactEvidence(step, { category: 'log' }).value
+      const idx = record.steps.findIndex((candidate) => candidate.id === sanitizedStep.id)
+      if (idx >= 0) record.steps[idx] = sanitizedStep
+      else record.steps.push(sanitizedStep)
       record.updatedAt = ts
       return true
     },
@@ -551,7 +554,8 @@ export function createInMemorySkillRunJobStore(
       // Single-threaded: read + write are atomic here, so there is no CAS to miss.
       // An already-terminal job comes back AS IT IS (its real status) — the caller
       // is what decides, by checking for `cancelled`.
-      const next = computeSkillRunCancel(record, reason, now())
+      const sanitizedReason = reason === undefined ? undefined : redactEvidence(reason, { category: 'failure' }).value
+      const next = computeSkillRunCancel(record, sanitizedReason, now())
       if (!next) return cloneSkillRun(record)
       jobs.set(jobId, next)
       return cloneSkillRun(next)

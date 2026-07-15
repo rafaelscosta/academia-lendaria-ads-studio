@@ -87,9 +87,9 @@ function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
     skillHash: row.skill_hash,
     status: row.status,
     attempt: row.attempt,
-    attempts: row.attempts ?? [],
-    steps: row.steps ?? [],
-    logs: (row.logs ?? []).map((line) => ({ ...line, message: redactEvidence(line.message, { category: 'log' }).value })),
+    attempts: redactEvidence(row.attempts ?? [], { category: 'failure' }).value,
+    steps: redactEvidence(row.steps ?? [], { category: 'log' }).value,
+    logs: redactEvidence(row.logs ?? [], { category: 'log' }).value,
     input,
     proposal,
     model: row.model,
@@ -177,10 +177,11 @@ export function createSupabaseSkillRunJobStore(
     const steps = new Map<string, SkillRunStep>()
     const logs: SkillRunLogLine[] = []
     for (const journalEntry of entries) {
+      const sanitizedEntry = redactEvidence(journalEntry.entry, { category: 'log' }).value
       if (journalEntry.kind === 'log') {
-        logs.push(journalEntry.entry as SkillRunLogLine)
+        logs.push(sanitizedEntry as SkillRunLogLine)
       } else if (journalEntry.attempt === record.attempt) {
-        const step = journalEntry.entry as SkillRunStep
+        const step = sanitizedEntry as SkillRunStep
         steps.set(step.id, step)
       }
     }
