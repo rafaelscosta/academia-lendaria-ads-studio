@@ -39,7 +39,7 @@
     },
     {
       "path": "validate-operator-pilot.mjs",
-      "sha256": "d411ce7c287694f511a39d3f0968a41bbe312be0ec91bd752051ea08179b2167"
+      "sha256": "ba06ef259195660cbe8987bfb8ecc42d9d5debc127de3d8387ce7859995d256e"
     },
     {
       "path": "validate-operator-pilot.test.mjs",

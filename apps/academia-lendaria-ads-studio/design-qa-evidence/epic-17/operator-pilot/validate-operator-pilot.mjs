@@ -65,10 +65,97 @@ function pathInside(base, candidate) {
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
+function decodeJavaScriptString(content, quoteIndex) {
+  const quote = content[quoteIndex];
+  const simpleEscapes = new Map([
+    ['b', '\b'], ['f', '\f'], ['n', '\n'], ['r', '\r'], ['t', '\t'],
+    ['v', '\v'], ['0', '\0'], ['\\', '\\'], ['/', '/'], ["'", "'"],
+    ['"', '"'], ['`', '`'],
+  ]);
+  let index = quoteIndex + 1;
+  let value = '';
+  let invalidEscape = false;
+
+  while (index < content.length) {
+    const character = content[index];
+    if (character === quote) {
+      return { end: index + 1, value, invalidEscape };
+    }
+    if ((character === '\n' || character === '\r') && quote !== '`') {
+      return { end: index, value, invalidEscape: true };
+    }
+    if (character !== '\\') {
+      value += character;
+      index += 1;
+      continue;
+    }
+
+    const escaped = content[index + 1];
+    if (escaped === undefined) return { end: content.length, value, invalidEscape: true };
+    if (escaped === '\n') {
+      index += 2;
+      continue;
+    }
+    if (escaped === '\r') {
+      index += content[index + 2] === '\n' ? 3 : 2;
+      continue;
+    }
+    if (escaped === 'x') {
+      const digits = content.slice(index + 2, index + 4);
+      if (!/^[A-Fa-f0-9]{2}$/.test(digits)) {
+        invalidEscape = true;
+        index += 2;
+        continue;
+      }
+      value += String.fromCodePoint(Number.parseInt(digits, 16));
+      index += 4;
+      continue;
+    }
+    if (escaped === 'u') {
+      if (content[index + 2] === '{') {
+        const close = content.indexOf('}', index + 3);
+        const digits = close === -1 ? '' : content.slice(index + 3, close);
+        const codePoint = /^[A-Fa-f0-9]{1,6}$/.test(digits)
+          ? Number.parseInt(digits, 16)
+          : Number.NaN;
+        if (close === -1 || !Number.isInteger(codePoint) || codePoint > 0x10FFFF) {
+          invalidEscape = true;
+          index += 2;
+          continue;
+        }
+        value += String.fromCodePoint(codePoint);
+        index = close + 1;
+        continue;
+      }
+      const digits = content.slice(index + 2, index + 6);
+      if (!/^[A-Fa-f0-9]{4}$/.test(digits)) {
+        invalidEscape = true;
+        index += 2;
+        continue;
+      }
+      value += String.fromCodePoint(Number.parseInt(digits, 16));
+      index += 6;
+      continue;
+    }
+    if (escaped === '0' && /[0-9]/.test(content[index + 2] ?? '')) {
+      invalidEscape = true;
+      index += 2;
+      continue;
+    }
+    if (/[1-9]/.test(escaped)) {
+      invalidEscape = true;
+      index += 2;
+      continue;
+    }
+    value += simpleEscapes.get(escaped) ?? escaped;
+    index += 2;
+  }
+
+  return { end: content.length, value, invalidEscape: true };
+}
+
 function javascriptPrivacyText(content) {
-  const output = Array.from(content, (character) => (
-    character === '\n' || character === '\r' ? character : ' '
-  ));
+  const semanticParts = [];
   const regexPrefixKeywords = new Set([
     'await', 'case', 'delete', 'else', 'in', 'instanceof', 'new', 'return',
     'throw', 'typeof', 'void', 'yield',
@@ -76,9 +163,7 @@ function javascriptPrivacyText(content) {
   let index = 0;
   let canStartRegex = true;
 
-  const copy = (start, end) => {
-    for (let cursor = start; cursor < end; cursor += 1) output[cursor] = content[cursor];
-  };
+  let invalidEscape = false;
 
   while (index < content.length) {
     const character = content[index];
@@ -90,19 +175,10 @@ function javascriptPrivacyText(content) {
     }
 
     if (character === "'" || character === '"' || character === '`') {
-      const quote = character;
-      const start = index + 1;
-      index += 1;
-      while (index < content.length) {
-        if (content[index] === '\\') {
-          index += Math.min(2, content.length - index);
-          continue;
-        }
-        if (content[index] === quote) break;
-        index += 1;
-      }
-      copy(start, index);
-      if (content[index] === quote) index += 1;
+      const decoded = decodeJavaScriptString(content, index);
+      semanticParts.push(decoded.value);
+      invalidEscape ||= decoded.invalidEscape;
+      index = decoded.end;
       canStartRegex = false;
       continue;
     }
@@ -111,7 +187,7 @@ function javascriptPrivacyText(content) {
       const start = index;
       index += 2;
       while (index < content.length && content[index] !== '\n' && content[index] !== '\r') index += 1;
-      copy(start, index);
+      semanticParts.push(content.slice(start, index));
       continue;
     }
 
@@ -120,7 +196,7 @@ function javascriptPrivacyText(content) {
       index += 2;
       while (index < content.length && !(content[index] === '*' && content[index + 1] === '/')) index += 1;
       if (index < content.length) index += 2;
-      copy(start, index);
+      semanticParts.push(content.slice(start, index));
       continue;
     }
 
@@ -171,14 +247,16 @@ function javascriptPrivacyText(content) {
     index += 1;
   }
 
-  return output.join('');
+  return { text: semanticParts.join('\nJS_TOKEN_BOUNDARY\n'), invalidEscape };
 }
 
 function scanTextPrivacy(content, location) {
   const findings = [];
-  const privacyContent = location.endsWith('.mjs')
+  const javascriptText = location.endsWith('.mjs')
     ? javascriptPrivacyText(content)
-    : content;
+    : { text: content, invalidEscape: false };
+  const privacyContent = javascriptText.text;
+  if (javascriptText.invalidEscape) findings.push({ code: 'invalid-js-escape', location });
   const privateValuePatterns = [
     ['email', /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
     ['phone', /\+?\d{1,3}[\s.-]?\(?\d{2}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}\b/g],
