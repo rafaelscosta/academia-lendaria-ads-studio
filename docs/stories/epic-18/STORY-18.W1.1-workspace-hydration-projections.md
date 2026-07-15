@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W1.1"
 title: "Hidratação por projeções e consultas agregadas"
 epic: 18
@@ -67,23 +67,22 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Medir baseline e confirmar cobertura de PR.
-- [ ] Congelar configuração, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Comparar antes/depois e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [x] Medir baseline e confirmar cobertura de PR.
+- [x] Congelar configuração, fixtures e testes.
+- [x] Implementar dentro da File List aprovada.
+- [x] Comparar antes/depois e registrar evidência sanitizada.
+- [x] Atualizar checkboxes, File List real e epic state.
 
-## File List proposta
+## File List
 
-- `apps/academia-lendaria-ads-studio/src/lib/project-repository.ts`
-- `apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts`
-- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
-- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
-- `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx`
-- `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx`
-- `apps/academia-lendaria-ads-studio/server/trpc/routers/campaigns.router.ts`
-- `docs/stories/epic-18/STORY-18.W1.1-workspace-hydration-projections.md`
-- `docs/stories/epic-18/evidence/STORY-18.W1.1.md`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.ts` — MODIFY
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts` — MODIFY
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts` — MODIFY
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts` — MODIFY
+- `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx` — MODIFY
+- `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.test.tsx` — MODIFY
+- `docs/stories/epic-18/STORY-18.W1.1-workspace-hydration-projections.md` — MODIFY
+- `docs/stories/epic-18/evidence/STORY-18.W1.1.md` — ADD
 
 ## Dev Notes
 
@@ -114,8 +113,52 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Otimização remover dado necessário da tela.
 - Cache passar a aceitar write sem persistência autoritativa.
 
+## Dev Agent Record
+
+### Agent Model
+
+- Executor: `@dev` (Codex)
+- Modo: `sinkra-wave-execute` → `sinkra-full-cycle`, worktree externo
+- Branch: `wave/18-w1/story-18.W1.1`
+- Started at: `2026-07-15T02:52:25Z`
+- Completed at: `2026-07-15T03:16:00Z`
+
+### Debug Log
+
+- Cobertura live de PR verificada: a PR #6 já compõe o baseline local; nenhuma PR concorrente cobre `18.W1.1`.
+- Baseline focado antes da mudança: 47/47 testes verdes.
+- Contrato red congelado no commit `e0bebd8`: seis falhas esperadas provaram ausência das projeções e o fan-out `1+5N`.
+- Code intelligence e checklists Sinkra específicos não existem neste repositório; fallback graceful registrado.
+- CodeRabbit round 1 encontrou três `potential_issue` de cache/concorrência; todos foram verificados e corrigidos em `0355d63` e `a254bcb`.
+- CodeRabbit round 2 concluiu sem findings.
+- A suíte completa teve um timeout isolado em `server/carousel-production/renderer.test.ts`; o arquivo passou na reexecução isolada (13 passed, 2 skipped), caracterizando flake do Chromium e não regressão.
+- A execução completa final passou: 602 testes verdes e 5 skipped.
+- Smoke local demo percorreu lista → overview → detalhe sem page errors. Chamadas auxiliares ao backend local retornaram 401 porque o smoke usou Vite isolado, sem impedir as superfícies demo.
+
+### Completion Notes
+
+- A abertura do workspace passou de `1+5N` para seis consultas agregadas, constantes em relação ao número de projetos.
+- `ProjectArtifact.content` e `SkillRun.proposal` foram retirados do overview e são carregados somente por `getProjectDetail()`.
+- O detalhe sempre reconsulta o repository; entradas removidas são despejadas do cache e respostas concorrentes antigas são descartadas por geração por projeto.
+- Falha localizada de detalhe não derruba o overview já hidratado; indisponibilidade de rede preserva a transição global para offline.
+- Não houve escrita de entidade nem mudança de schema: OCC é N/A. A transição comprovada é `WorkspaceHydration: fan-out-baseline → projection-based`.
+- `epic-18-state.json` não foi alterado neste worktree: a própria story atribui o estado consolidado ao fan-in da wave.
+
+### Commits
+
+- `e0bebd8` — congela o contrato de testes.
+- `4a73829` — implementa projeções agregadas e detalhe sob demanda.
+- `0355d63` — remove entradas obsoletas do cache de detalhe.
+- `a254bcb` — protege ordering concorrente e erro localizado.
+
+## QA Results
+
+Aguardando Quality Gate independente por `@architect`.
+
 ## Change Log
 
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
+| 2026-07-15 | @dev | Congelou o contrato de escala, implementou projeções agregadas e detalhe sob demanda. |
+| 2026-07-15 | @dev | Endureceu invalidação/concorrência após self-review e moveu a story para InReview. |
