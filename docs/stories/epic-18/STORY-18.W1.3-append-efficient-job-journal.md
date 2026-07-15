@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "18.W1.3"
 title: "Journal de jobs eficiente e recuperável"
 epic: 18
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-18/EPIC-18-RUNTIME-TRUST-SCALE.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: verifying
 confidence_level: know-how
 involves_ui: false
 task_mode: EXECUTAR
@@ -67,20 +67,17 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Medir baseline e confirmar cobertura de PR.
-- [ ] Congelar configuração, fixtures e testes.
-- [ ] Implementar dentro da File List aprovada.
-- [ ] Comparar antes/depois e registrar evidência sanitizada.
-- [ ] Atualizar checkboxes, File List real e epic state.
+- [x] Medir baseline e confirmar cobertura de PR.
+- [x] Congelar configuração, fixtures e testes.
+- [x] Implementar dentro da File List aprovada.
+- [x] Comparar antes/depois e registrar evidência sanitizada.
+- [x] Atualizar checkboxes e File List real; epic state reservado ao fan-in da wave.
 
-## File List proposta
+## File List
 
-- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
-- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
-- `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
-- `apps/academia-lendaria-ads-studio/supabase/migrations/*skill-run-job-journal*.sql`
+- `apps/academia-lendaria-ads-studio/supabase/migrations/20260715033743_skill_run_job_journal.sql`
 - `apps/academia-lendaria-ads-studio/supabase/tests/skill_run_jobs.sql`
 - `docs/stories/epic-18/STORY-18.W1.3-append-efficient-job-journal.md`
 - `docs/stories/epic-18/evidence/STORY-18.W1.3.md`
@@ -115,8 +112,41 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Alteração enfraquecer CAS ou atomicidade terminal.
 - Migração exigir apagar journal existente.
 
+## Dev Agent Record
+
+- Base de dispatch: `9689271`.
+- Cobertura de PR: o único PR aberto é o #6, de gate de qualidade geral, e não
+  cobre esta story.
+- Testes congelados antes da implementação: `d2a0447` (3 falhas esperadas).
+- Implementação append-only, migration e pgTAP: `61b41c3`.
+- Journal: tabela backend-only, sequência monotônica alocada por RPC atômica e
+  projeção ordenada; step vigente é derivado pelo último evento da tentativa.
+- CAS preservado: `claim`, `complete`, `fail`, `cancel` e `startRetry` mantêm os
+  guards no parent; steps/logs foram removidos das escritas de transição.
+- Migração: backfill não destrutivo, jobs em voo cobertos, arrays legados
+  preservados e rollback DDL validado dentro de transação.
+- Benchmark local com 1.000 logs: 458,064 ms e 80.086.893 bytes cumulativos no
+  array legado contra 69,491 ms e 190.893 bytes estimados no journal; redução de
+  6,59x no tempo e 419,5x no volume reescrito, mesmo com duas escritas pequenas
+  por append (counter + entrada).
+- Contenção: 8 writers paralelos x 125 appends produziram 1.000 sequências
+  distintas e sem gaps (`1..1000`); writer mais lento concluiu em 0,725 s.
+- Gates: 619 testes passaram e 5 foram ignorados; pgTAP 18/18; catálogo,
+  typecheck, ESLint, build frontend, build servidor e lint de schema passaram.
+- Advisor local: nenhum finding introduzido pela story; permanece um warning
+  preexistente de índice duplicado em `marketing_projects`, fora da allow-list.
+- Evidência sanitizada: `docs/stories/epic-18/evidence/STORY-18.W1.3.md`.
+- Restrições preservadas: nenhum payload real, segredo, push, PR, merge ou deploy.
+
+## QA Handoff
+
+Status: pronto para Quality Gate independente por `@architect`. A story permanece
+`InReview`; aprovação, `Done` e consolidação do epic state são reservadas ao QG e
+ao fan-in da wave.
+
 ## Change Log
 
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para execução na APP-18 W1. |
+| 2026-07-15 | @data-engineer | Testes congelados, journal append-only e migration reversível implementados; gates locais aprovados e handoff para arquitetura. |
