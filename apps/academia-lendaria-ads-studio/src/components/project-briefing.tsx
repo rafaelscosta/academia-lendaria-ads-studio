@@ -36,7 +36,7 @@ function sourceLabel(source?: string, confirmation?: string) {
   return 'Preenchido por você';
 }
 
-function FieldControl({
+export function FieldControl({
   id,
   labelledBy,
   definition,
@@ -60,7 +60,7 @@ function FieldControl({
   if (schema.type === 'boolean') {
     return (
       <label className="cms-boolean-control">
-        <input id={id} type="checkbox" checked={value === true} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.checked)} />
+        <input id={id} type="checkbox" checked={value === true} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.checked)} />
         <span>{value === true ? 'Sim' : 'Não'}</span>
       </label>
     );
@@ -68,7 +68,7 @@ function FieldControl({
 
   if (schema.enum) {
     return (
-      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value || undefined)}>
+      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value || undefined)}>
         <option value="">Selecione</option>
         {schema.enum.map((option) => <option key={String(option)} value={String(option)}>{enumLabel(option)}</option>)}
       </select>
@@ -88,6 +88,7 @@ function FieldControl({
           max={schema.maximum}
           value={typeof value === 'number' ? value : ''}
           disabled={disabled}
+          aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
           onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
@@ -167,6 +168,7 @@ function FieldControl({
         className="al-input cms-brief-textarea"
         value={text}
         disabled={disabled}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))}
@@ -178,7 +180,7 @@ function FieldControl({
   const useTextarea = schema['x-control'] === 'textarea' || (schema.maxLength ?? 0) > 180;
   if (useTextarea) {
     return (
-      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value)} rows={4} />
+      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value)} rows={4} />
     );
   }
 
@@ -189,6 +191,7 @@ function FieldControl({
       type={schema.format === 'uri' ? 'url' : schema.format === 'date' ? 'date' : 'text'}
       value={String(value ?? '')}
       disabled={disabled}
+      aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-invalid={invalid || undefined}
       onChange={(event) => onChange(event.target.value)}

@@ -15,6 +15,10 @@ NO_GO.
 | 17.W2.3 | semantic queries, teclado e desktop/mobile |
 | 17.W3.1 | Playwright integrado em build de produção |
 | 17.W3.2 | readiness QG4 `PASS 99/100`; sessão `not-completed` por blocker; decisão PO `NO_GO` |
+| 17.W4.1 | provisionamento persistente e validação de archive |
+| 17.W4.2 | requisitos públicos amigáveis, agrupamento `anyOf` e labels do briefing |
+| 17.W4.3 | arquivamento seguro com cadeia de artefatos preservada |
+| 17.W4.4 | selects escuros, execução observável e preenchimento inline; suíte focada verde |
 
 ## Gates
 

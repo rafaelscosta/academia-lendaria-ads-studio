@@ -828,7 +828,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       projectId,
       setTimeout(() => {
         timers.delete(projectId);
-        void flush(projectId);
+        void flush(projectId).catch(() => undefined);
       }, debounceMs),
     );
   }
@@ -840,10 +840,13 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       clearTimeout(pending);
       timers.delete(projectId);
     }
-    if (demoEnabled || destroyed || !acceptedBeforeArchive) return;
+    if (demoEnabled || destroyed) return;
+    if (!acceptedBeforeArchive) throw new ProjectArchivingError();
 
     const state = store.getState();
-    if (state.hydration.status === 'conflict') return; // aguarda reconciliação explícita antes de tentar de novo
+    if (state.hydration.status === 'conflict') {
+      throw new Error('O briefing está em conflito. Recarregue a versão atual antes de salvar.');
+    }
     const project = state.projects.find((candidate) => candidate.id === projectId);
     const brief = activeBriefFor(projectId, state.briefRevisions);
     if (!project || !brief) return;
@@ -873,6 +876,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       } else {
         store.getState().setHydrationError(messageFor(error));
       }
+      throw error;
     }
   }
 
@@ -1168,6 +1172,8 @@ export interface UseProjectWorkspaceResult {
   error: string | null;
   conflict: HydrationConflict | null;
   loadProjectDetail: (projectId: string) => Promise<void>;
+  /** Força o flush do autosave do briefing antes de uma leitura autoritativa. */
+  flush: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
   createProject: (name: string) => Promise<string>;
   /** Arquiva o projeto; dados e filesystem permanecem preservados. */
@@ -1211,6 +1217,11 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
   const loadProjectDetail = useCallback(async (projectId: string): Promise<void> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
     return controllerRef.current.loadProjectDetail(projectId);
+  }, []);
+
+  const flush = useCallback(async (projectId: string): Promise<void> => {
+    if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
+    return controllerRef.current.flush(projectId);
   }, []);
 
   const createProject = useCallback(async (name: string): Promise<string> => {
@@ -1257,6 +1268,7 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     error: hydration.error,
     conflict: hydration.conflict,
     loadProjectDetail,
+    flush,
     createProject,
     archiveProject,
     importProjectBrief,

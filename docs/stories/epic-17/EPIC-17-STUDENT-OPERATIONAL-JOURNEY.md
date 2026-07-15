@@ -2,11 +2,13 @@
 
 ## Status
 
-Em progresso na W3. W1 e W2 estão concluídas; `17.W3.1` está `Done` após QG2
-`PASS 97/100`, confiança `0.99`. O pacote de `17.W3.2` passou no QG4 de
-readiness com `99/100` e está `READY_FOR_HUMAN_PILOT`; a story permanece
-`InReview` porque a sessão genuína com operador-alvo e a decisão humana do PO
-estão `NOT_RUN`. Push, PR e release permanecem bloqueados.
+Em progresso na W4. W1, W2 e W3 estão concluídas; a remediação da W4 está em
+revisão. `17.W4.4` cobre a observabilidade da execução e o preenchimento inline
+solicitado no piloto, mas ainda está `InReview` porque o projeto visual usado
+no piloto não tem snapshot público válido, apesar da suíte completa estar
+verde.
+O veredito global continua `NO_GO` até esses bloqueios serem resolvidos e a
+sessão humana repetir a jornada.
 
 ## Objetivo
 
@@ -38,6 +40,10 @@ ProjectBrief v1 -> readiness -> skill run -> proposal/artifact
 | W2 | 17.W2.3 | Acessibilidade dos fluxos críticos | 17.W1.2, 17.W2.1 |
 | W3 | 17.W3.1 | E2E integrado | W2 |
 | W3 | 17.W3.2 | Piloto com operador real | 17.W3.1 |
+| W4 | 17.W4.1 | Provisionamento persistente antes da Jornada | 17.W3.2 |
+| W4 | 17.W4.2 | Requisitos públicos compreensíveis | 17.W4.1 |
+| W4 | 17.W4.3 | Arquivamento seguro de projetos | 17.W4.1 |
+| W4 | 17.W4.4 | Execução observável e preenchimento inline | 17.W4.2, 17.W4.3 |
 
 ## Ordem de dispatch da W1
 

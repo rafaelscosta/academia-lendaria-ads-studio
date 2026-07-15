@@ -1291,7 +1291,7 @@ describe('use-project-workspace — autosave e conflito', () => {
     });
 
     // Nosso flush local também tenta gravar a revisão 2 → colide.
-    await controller.flush(projectId);
+    await expect(controller.flush(projectId)).rejects.toThrow('revision');
 
     expect(store.getState().hydration.status).toBe('conflict');
     expect(store.getState().hydration.conflict?.projectId).toBe(projectId);

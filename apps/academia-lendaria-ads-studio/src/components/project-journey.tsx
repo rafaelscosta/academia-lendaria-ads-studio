@@ -13,14 +13,22 @@ import {
 } from '@/lib/skill-execution-parity';
 import type { SkillEvaluation } from '@/lib/readiness';
 import { fetchProjectStatus, type ProjectStatusView } from '@/lib/project-status';
-import { briefFieldLabel, type BriefJsonSchema } from '@/lib/briefing-fields';
+import {
+  briefFieldLabel,
+  briefFieldValue,
+  flattenBriefSection,
+  validateBriefField,
+  type BriefFieldDefinition,
+  type BriefJsonSchema,
+} from '@/lib/briefing-fields';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
 import { buildTrafficPanelContext } from '@/lib/traffic-panel';
 import { trafficApprovalBlockReason, trafficWorkflowBlockReason } from '@/lib/traffic-workflow';
 import { TrafficSimulationBanner } from '@/components/traffic-simulation-banner';
-import type { ProjectArtifact, SkillRun } from '@/lib/project-domain';
+import type { ProjectArtifact, ProjectBriefRevision, SkillRun } from '@/lib/project-domain';
+import { FieldControl } from '@/components/project-briefing';
 import { useOptionalProjectWorkspaceActions } from '@/components/project-hydration-boundary';
-import { toCacheRunPatch, type PersistSkillRunStartInput } from '@/hooks/use-project-workspace';
+import { AUTOSAVE_DEBOUNCE_MS, toCacheRunPatch, type PersistSkillRunStartInput } from '@/hooks/use-project-workspace';
 import type { UpdateSkillRunInput } from '@/lib/project-repository';
 import { appendElicitationHistory, buildElicitationContinuation, pendingElicitationQuestions } from '@/lib/skill-elicitation';
 import { ArtifactApprovalReview } from '@/components/artifact-approval-review';
@@ -44,6 +52,7 @@ import {
   retrySkillRun,
   startSkillRun,
   type SkillProposal,
+  type SkillRunTransportState,
   type SkillRunView,
 } from '@/lib/skill-runtime';
 
@@ -57,10 +66,62 @@ function jobIdOf(run: SkillRun): string | undefined {
 function currentStepLabel(view: SkillRunView | undefined): string | null {
   if (!view || view.steps.length === 0) return null;
   const running = [...view.steps].reverse().find((step) => step.status === 'running');
-  return (running ?? view.steps[view.steps.length - 1]).label;
+  if (running) return running.label;
+  const pending = view.steps.find((step) => step.status === 'pending');
+  if (pending) return `Preparando: ${pending.label}`;
+  return 'Finalizando execução';
 }
 
+function fieldDefinitionForPath(path: string): BriefFieldDefinition | undefined {
+  const sectionId = path.split('.')[0] ?? 'project';
+  return flattenBriefSection(PROJECT_BRIEF_SCHEMA, sectionId).find((field) => field.path === path);
+}
+
+function inlineFieldId(path: string): string {
+  return `journey-inline-${path.replace(/[^a-z0-9]+/gi, '-')}`;
+}
+
+function formatRemainingTime(seconds: number | null): string {
+  if (seconds == null) return 'Estimativa após a primeira etapa';
+  if (seconds <= 0) return 'Quase concluído';
+  if (seconds < 60) return 'menos de 1 min';
+  if (seconds < 3_600) return `${Math.ceil(seconds / 60)} min restantes`;
+  return `${Math.floor(seconds / 3_600)} h ${Math.ceil((seconds % 3_600) / 60)} min restantes`;
+}
+
+function progressFor(view: SkillRunView | undefined, now: number): {
+  done: number;
+  total: number;
+  percent: number | null;
+  etaSeconds: number | null;
+} {
+  if (!view) return { done: 0, total: 0, percent: null, etaSeconds: null };
+  const total = view.steps.length;
+  const done = view.steps.filter((step) => step.status === 'done').length;
+  const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : null;
+  const startedAt = view.attempts.at(-1)?.startedAt;
+  const started = startedAt ? Date.parse(startedAt) : Number.NaN;
+  const elapsedSeconds = Number.isFinite(started) ? Math.max(0, (now - started) / 1_000) : 0;
+  const etaSeconds = percent != null && done > 0 && done < total
+    ? Math.max(0, Math.round((elapsedSeconds / done) * (total - done)))
+    : percent === 100 ? 0 : null;
+  return { done, total, percent, etaSeconds };
+}
+
+const TRANSPORT_LABELS: Record<SkillRunTransportState, string> = {
+  connecting: 'Conectando',
+  streaming: 'Transmissão ao vivo',
+  degraded: 'Conexão degradada',
+  closed: 'Acompanhamento encerrado',
+};
+
 type ViewMode = 'flow' | 'grid';
+
+type InlineSavePending = {
+  timer: number;
+  resolve: () => void;
+  reject: (reason?: unknown) => void;
+};
 
 const STATE_LABELS: Record<string, string> = {
   ready: 'Pronta',
@@ -125,16 +186,29 @@ function requirementLabel(requirement: JourneyRequirement): string {
     : requirement.name;
 }
 
-function RequirementAction({ requirement, projectId }: { requirement: JourneyRequirement; projectId: string }) {
+function RequirementAction({
+  requirement,
+  projectId,
+  inlinePath,
+  onFieldSelect,
+}: {
+  requirement: JourneyRequirement;
+  projectId: string;
+  inlinePath: string | null;
+  onFieldSelect: (path: string) => void;
+}) {
   const label = requirementLabel(requirement);
   if (requirement.role.endsWith('_field') && requirement.name.includes('.')) {
     return (
-      <Link
-        to="/projects/$projectId/briefing/$sectionId"
-        params={{ projectId, sectionId: requirement.name.split('.')[0] ?? 'project' }}
+      <button
+        type="button"
+        className="cms-requirement-action"
+        aria-expanded={inlinePath === requirement.name}
+        aria-controls={inlinePath === requirement.name ? inlineFieldId(requirement.name) : undefined}
+        onClick={() => onFieldSelect(inlinePath === requirement.name ? '' : requirement.name)}
       >
         {label}<span>Falta completar</span>
-      </Link>
+      </button>
     );
   }
   if (requirement.role.endsWith('_artifact')) {
@@ -151,10 +225,18 @@ function ProjectJourneyRequirements({
   requirements,
   projectId,
   skillId,
+  brief,
+  inlinePath,
+  onFieldSelect,
+  onFieldSave,
 }: {
   requirements: JourneyRequirement[];
   projectId: string;
   skillId: string;
+  brief: ProjectBriefRevision;
+  inlinePath: string | null;
+  onFieldSelect: (path: string) => void;
+  onFieldSave: (path: string, value: unknown) => Promise<void>;
 }) {
   const missing = requirements.filter((requirement) => requirement.status === 'missing');
   const blockers = missing.filter((requirement) => requirement.role === 'required_field' || requirement.role === 'required_artifact');
@@ -163,6 +245,23 @@ function ProjectJourneyRequirements({
   const recommended = missing.filter((requirement) => requirement.role === 'recommended_field' || requirement.role === 'recommended_artifact');
   const completed = requirements.filter((requirement) => requirement.role !== 'alternative' && requirement.status === 'met');
   const headingId = `requirements-${skillId.replace(/[^a-z0-9-]/gi, '-')}`;
+
+  function requirementItem(requirement: JourneyRequirement) {
+    const canEditInline = requirement.role.endsWith('_field') && requirement.name.includes('.');
+    return (
+      <li key={`${requirement.role}:${requirement.name}`} className={inlinePath === requirement.name ? 'is-inline-open' : undefined}>
+        <RequirementAction
+          requirement={requirement}
+          projectId={projectId}
+          inlinePath={inlinePath}
+          onFieldSelect={onFieldSelect}
+        />
+        {canEditInline && inlinePath === requirement.name ? (
+          <InlineBriefField brief={brief} path={requirement.name} onClose={() => onFieldSelect('')} onSave={onFieldSave} />
+        ) : null}
+      </li>
+    );
+  }
 
   return (
     <section className="cms-detail-block cms-public-requirements" aria-labelledby={headingId}>
@@ -173,9 +272,7 @@ function ProjectJourneyRequirements({
         <div className="cms-requirement-group">
           <h4>Para liberar esta etapa</h4>
           <ul>
-            {blockers.map((requirement) => (
-              <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
-            ))}
+            {blockers.map(requirementItem)}
           </ul>
         </div>
       ) : null}
@@ -189,9 +286,7 @@ function ProjectJourneyRequirements({
             <>
               <p>Basta concluir uma opção para liberar esta etapa.</p>
               <ul>
-                {alternatives.map((requirement) => (
-                  <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
-                ))}
+                {alternatives.map(requirementItem)}
               </ul>
             </>
           )}
@@ -202,9 +297,7 @@ function ProjectJourneyRequirements({
         <div className="cms-requirement-group is-recommended">
           <h4>Recomendado para melhorar o resultado</h4>
           <ul>
-            {recommended.map((requirement) => (
-              <li key={`${requirement.role}:${requirement.name}`}><RequirementAction requirement={requirement} projectId={projectId} /></li>
-            ))}
+            {recommended.map(requirementItem)}
           </ul>
         </div>
       ) : null}
@@ -220,6 +313,75 @@ function ProjectJourneyRequirements({
         </details>
       ) : null}
     </section>
+  );
+}
+
+function InlineBriefField({
+  brief,
+  path,
+  onClose,
+  onSave,
+}: {
+  brief: ProjectBriefRevision;
+  path: string;
+  onClose: () => void;
+  onSave: (path: string, value: unknown) => Promise<void>;
+}) {
+  const saveRequestRef = useRef(0);
+  const [touched, setTouched] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const definition = fieldDefinitionForPath(path);
+  if (!definition) return null;
+
+  const inputId = inlineFieldId(path);
+  const labelId = `${inputId}-label`;
+  const feedbackId = `${inputId}-feedback`;
+  const label = briefFieldLabel(PROJECT_BRIEF_SCHEMA, path);
+  const value = briefFieldValue(brief.data, path);
+  const error = touched ? validateBriefField(definition, value) : null;
+
+  return (
+    <div className="cms-inline-brief-field" id={inputId} role="region" aria-labelledby={labelId}>
+      <div className="cms-inline-brief-field__head">
+        <div>
+          <span className="cms-kicker">Preencher na Jornada</span>
+          <strong id={labelId}>{label}</strong>
+        </div>
+        <button type="button" className="cms-inline-brief-field__close" onClick={onClose} aria-label={`Fechar edição de ${label}`}>
+          Fechar
+        </button>
+      </div>
+      <p>Complete este campo sem sair do mapa. A alteração é salva automaticamente no briefing.</p>
+      <FieldControl
+        id={`${inputId}-control`}
+        labelledBy={labelId}
+        definition={definition}
+        value={value}
+        disabled={false}
+        describedBy={feedbackId}
+        invalid={Boolean(error)}
+        onChange={(nextValue) => {
+          setTouched(true);
+          setSaveState('saving');
+          setSaveError(null);
+          const requestId = saveRequestRef.current + 1;
+          saveRequestRef.current = requestId;
+          void onSave(path, nextValue)
+            .then(() => {
+              if (saveRequestRef.current === requestId) setSaveState('saved');
+            })
+            .catch((saveFailure: unknown) => {
+              if (saveRequestRef.current !== requestId) return;
+              setSaveState('error');
+              setSaveError(saveFailure instanceof Error ? saveFailure.message : 'Falha ao salvar este campo.');
+            });
+        }}
+      />
+      <small id={feedbackId} className={error || saveError ? 'cms-inline-brief-field__feedback is-error' : 'cms-inline-brief-field__feedback'} role={error || saveError ? 'alert' : 'status'}>
+        {error ?? saveError ?? (saveState === 'saving' ? 'Salvando...' : saveState === 'saved' ? 'Salvo automaticamente.' : 'Edite este campo para salvar.')}
+      </small>
+    </div>
   );
 }
 
@@ -258,6 +420,7 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   const allRuns = useProjectStore((state) => state.skillRuns);
   const artifacts = useMemo(() => allArtifacts.filter((artifact) => artifact.projectId === projectId), [allArtifacts, projectId]);
   const runs = useMemo(() => allRuns.filter((run) => run.projectId === projectId), [allRuns, projectId]);
+  const updateBriefField = useProjectStore((state) => state.updateBriefField);
   const startRun = useProjectStore((state) => state.startSkillRun);
   const updateRun = useProjectStore((state) => state.updateSkillRun);
   const addArtifact = useProjectStore((state) => state.addArtifact);
@@ -299,8 +462,15 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   // Live progress projection per jobId (SSE/polling). Persisted status/proposal
   // live in the store; this is the ephemeral timeline rehydrated on reload.
   const [runViews, setRunViews] = useState<Record<string, SkillRunView>>({});
+  const [runTransportStates, setRunTransportStates] = useState<Record<string, SkillRunTransportState>>({});
+  const [runClock, setRunClock] = useState(() => Date.now());
+  const [inlineRequirementPath, setInlineRequirementPath] = useState<string | null>(null);
   const observedRef = useRef<Set<string>>(new Set());
   const unsubsRef = useRef<Map<string, () => void>>(new Map());
+  const inlineSavePendingRef = useRef<Map<string, InlineSavePending>>(new Map());
+  const inlineSaveLatestValuesRef = useRef<Map<string, unknown>>(new Map());
+  const inlineSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const inlineSaveGenerationRef = useRef(0);
 
   // Início durável de um skill run: repository+cache em modo real (ações do
   // workspace presentes); só cache quando renderizado fora da boundary.
@@ -358,6 +528,7 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
         const logs = payload.log ? [...current.logs, payload.log] : current.logs;
         return { ...prev, [jobId]: { ...current, status: payload.status, attempt: payload.attempt, steps, logs } };
       }),
+      onTransportChange: (state) => setRunTransportStates((prev) => ({ ...prev, [jobId]: state })),
       onDone: ({ proposal, skillHash }) => {
         // Persiste a transição terminal com a proposta e o skillHash REAL
         // devolvido pelo journal durável (QA-W2B1-02).
@@ -399,22 +570,74 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
     };
   }, []);
 
+  const loadJourneySnapshot = useCallback(async (signal?: AbortSignal, generation?: number): Promise<ProjectStatusView> => {
+    const snapshot = await fetchProjectStatus(projectId, signal);
+    if (generation !== undefined && inlineSaveGenerationRef.current !== generation) return snapshot;
+    setJourneySnapshot(snapshot);
+    setJourneyLoadState('ready');
+    return snapshot;
+  }, [projectId]);
+
+  const saveInlineField = useCallback(async (path: string, value: unknown): Promise<void> => {
+    updateBriefField(projectId, path, value);
+    inlineSaveLatestValuesRef.current.set(path, value);
+    const previous = inlineSavePendingRef.current.get(path);
+    if (previous) {
+      window.clearTimeout(previous.timer);
+      inlineSavePendingRef.current.delete(path);
+      previous.resolve();
+    }
+    const generation = inlineSaveGenerationRef.current;
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        inlineSavePendingRef.current.delete(path);
+        const saveOperation = {
+          projectId,
+          path,
+          value: inlineSaveLatestValuesRef.current.get(path),
+          generation,
+        };
+        const operation = inlineSaveQueueRef.current
+          .catch(() => undefined)
+          .then(async () => {
+            if (inlineSaveGenerationRef.current !== saveOperation.generation) return;
+            const latestValue = inlineSaveLatestValuesRef.current.has(saveOperation.path)
+              ? inlineSaveLatestValuesRef.current.get(saveOperation.path)
+              : saveOperation.value;
+            updateBriefField(saveOperation.projectId, saveOperation.path, latestValue);
+            if (workspaceActions?.flush) await workspaceActions.flush(saveOperation.projectId);
+            if (inlineSaveGenerationRef.current !== saveOperation.generation) return;
+            await loadJourneySnapshot(undefined, saveOperation.generation);
+          });
+        inlineSaveQueueRef.current = operation.catch(() => undefined);
+        operation.then(resolve, reject);
+      }, AUTOSAVE_DEBOUNCE_MS);
+      inlineSavePendingRef.current.set(path, { timer, resolve, reject });
+    });
+  }, [loadJourneySnapshot, projectId, updateBriefField, workspaceActions]);
+
+  useEffect(() => () => {
+    inlineSaveGenerationRef.current += 1;
+    for (const pending of inlineSavePendingRef.current.values()) {
+      window.clearTimeout(pending.timer);
+      pending.reject(new Error('Edição inline encerrada antes do salvamento.'));
+    }
+    inlineSavePendingRef.current.clear();
+    inlineSaveLatestValuesRef.current.clear();
+  }, [projectId]);
+
   useEffect(() => {
     const controller = new AbortController();
     setJourneySnapshot(null);
     setJourneyLoadState('loading');
-    void fetchProjectStatus(projectId, controller.signal)
-      .then((snapshot) => {
-        setJourneySnapshot(snapshot);
-        setJourneyLoadState('ready');
-      })
+    void loadJourneySnapshot(controller.signal)
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         setJourneySnapshot(null);
         setJourneyLoadState('unavailable');
       });
     return () => controller.abort();
-  }, [projectId]);
+  }, [loadJourneySnapshot]);
 
   const evaluations = useMemo(
     () => journeySnapshot ? evaluationsFromSnapshot(journeySnapshot, runs) : [],
@@ -456,6 +679,17 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   useEffect(() => {
     setElicitationAnswers([]);
   }, [latestRunForSelected?.id]);
+
+  useEffect(() => {
+    setInlineRequirementPath(null);
+  }, [selectedEvaluation?.skillId]);
+
+  useEffect(() => {
+    const status = latestRunForSelected?.status;
+    if (status !== 'running' && status !== 'queued') return undefined;
+    const timer = window.setInterval(() => setRunClock(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [latestRunForSelected?.id, latestRunForSelected?.status]);
 
   const [approvalPlan, setApprovalPlan] = useState<ApprovalPlan | null>(null);
   const [approvalPlanLoading, setApprovalPlanLoading] = useState(false);
@@ -560,6 +794,10 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   const latestRun = latestRunForSelected;
   const latestJobId = latestRun ? jobIdOf(latestRun) : undefined;
   const latestLiveView = latestJobId ? runViews[latestJobId] : undefined;
+  const latestTransport = latestJobId ? runTransportStates[latestJobId] : undefined;
+  const latestRunProgress = latestRun && (latestRun.status === 'running' || latestRun.status === 'queued')
+    ? progressFor(latestLiveView, runClock)
+    : null;
 
   // Two-phase approval review data (AC1): the exact artifacts the human approves
   // + the downstream artifacts this decision would invalidate (client graph).
@@ -1066,18 +1304,42 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
               requirements={selectedJourneySkill.requirements}
               projectId={projectId}
               skillId={selectedJourneySkill.skillId}
+              brief={brief}
+              inlinePath={inlineRequirementPath}
+              onFieldSelect={(path) => setInlineRequirementPath(path || null)}
+              onFieldSave={saveInlineField}
             />
           ) : null}
 
           {latestRun ? (
-            <div className="cms-run-status">
-              <span>Execução</span>
+            <div className={`cms-run-status is-${latestRun.status} ${latestTransport === 'degraded' ? 'is-degraded' : ''}`} aria-live="polite">
+              <div className="cms-run-status__heading">
+                <span>Execução</span>
+                {(latestRun.status === 'running' || latestRun.status === 'queued') ? (
+                  <small className={`cms-run-transport is-${latestTransport ?? 'connecting'}`}>
+                    <i className="cms-run-loader" aria-hidden="true" />
+                    {TRANSPORT_LABELS[latestTransport ?? 'connecting']}
+                  </small>
+                ) : null}
+              </div>
               <strong>{STATE_LABELS[latestRun.status] ?? latestRun.status}</strong>
-              {latestLiveView && (latestRun.status === 'running' || latestRun.status === 'queued') ? (
-                <small className="cms-run-progress" role="status" aria-label="Progresso da execução" aria-atomic="true">
-                  {currentStepLabel(latestLiveView) ?? 'Preparando execução'}
-                  {latestLiveView.attempt > 1 ? ` · tentativa #${latestLiveView.attempt}` : ''}
-                </small>
+              {latestRunProgress ? (
+                <div className="cms-run-progress" role="status" aria-label="Progresso da execução" aria-atomic="true">
+                  <div className="cms-run-progress__meta">
+                    <span>{latestRunProgress.percent == null ? 'Aguardando primeira etapa' : `${latestRunProgress.percent}% concluído`}</span>
+                    <span>{latestRunProgress.total > 0 ? `${latestRunProgress.done} de ${latestRunProgress.total} etapas` : 'Etapas sendo preparadas'}</span>
+                  </div>
+                  <div className={`cms-run-progress__track ${latestRunProgress.percent == null ? 'is-indeterminate' : ''}`} role="progressbar" aria-label="Progresso da execução" aria-valuemin={0} aria-valuemax={100} aria-valuenow={latestRunProgress.percent ?? undefined}>
+                    <span style={latestRunProgress.percent == null ? undefined : { width: `${latestRunProgress.percent}%` }} />
+                  </div>
+                  <div className="cms-run-progress__details">
+                    <span>{currentStepLabel(latestLiveView) ?? 'Preparando execução'}</span>
+                    <span>{formatRemainingTime(latestRunProgress.etaSeconds)}</span>
+                  </div>
+                  {latestTransport === 'degraded' ? (
+                    <small className="cms-run-progress__notice">Conexão instável. Continuamos conferindo o journal e atualizamos esta tela assim que houver novidade.</small>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           ) : null}

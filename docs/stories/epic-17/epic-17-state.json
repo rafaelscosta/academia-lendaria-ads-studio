@@ -197,7 +197,7 @@
     {
       "wave_id": "W4",
       "name": "Remediação do piloto",
-      "status": "ready_for_human_pilot",
+      "status": "in_progress",
       "parallel_groups": [
         [
           "17.W4.1"
@@ -205,6 +205,9 @@
         [
           "17.W4.2",
           "17.W4.3"
+        ],
+        [
+          "17.W4.4"
         ]
       ],
       "stories": [
@@ -257,6 +260,20 @@
           "quality_gate": "@architect",
           "depends_on": [
             "17.W4.1"
+          ]
+        },
+        {
+          "story_id": "17.W4.4",
+          "title": "Execução observável e preenchimento inline na Jornada",
+          "status": "InReview",
+          "implementation_authorized": true,
+          "quality_gate_verdict": "FAIL",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "17.W4.2",
+            "17.W4.3"
           ]
         }
       ]
