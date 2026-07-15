@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "17.W2.3"
 title: "Acessibilidade dos fluxos críticos"
 epic: 17
@@ -74,7 +74,7 @@ affected_paths:
 
 ## Tasks
 
-- [ ] Confirmar `17.W2.1` como `Done`, baseline e ausência de PR aberto equivalente.
+- [x] Confirmar `17.W2.1` como `Done`, baseline e ausência de PR aberto equivalente.
 - [ ] Congelar testes RED por role/name, foco, live regions e viewport.
 - [ ] Implementar correções dentro da File List aprovada sem reduzir informação ou ação.
 - [ ] Rodar unitários, axe/equivalente, E2E e roteiro manual desktop/mobile.
@@ -124,7 +124,13 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+### Preflight
+
+- Baseline de integração privado: `1bd61dcb4cf67cc17e2e7163bc86b5900fd7c27b`.
+- Dependências `17.W1.2` e `17.W2.1` confirmadas como `Done`.
+- PR aberta #6 inspecionada; cobre CI/runtime privado e não contém os fluxos ou
+  arquivos de acessibilidade desta story.
+- Branch isolada: `wave/17-w2/story-17.W2.3`; nenhum fan-in, push, PR ou deploy.
 
 ## QA Results
 
