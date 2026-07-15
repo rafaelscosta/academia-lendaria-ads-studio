@@ -27,15 +27,15 @@ export const REQUIRED_GATE_COMMANDS = Object.freeze([
 ])
 
 export async function loadGateGovernance() {
-  const yamlSource = readFileSync(resolve(appRoot, 'data/runtime-governance.yaml'), 'utf8')
-  const schema = JSON.parse(readFileSync(resolve(appRoot, 'data/runtime-governance.schema.json'), 'utf8'))
+  const yamlSource = readFileSync(resolve(appRoot, 'data/runtime-scale-gate.yaml'), 'utf8')
+  const schema = JSON.parse(readFileSync(resolve(appRoot, 'data/runtime-scale-gate.schema.json'), 'utf8'))
   const document = parseYaml(yamlSource)
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema)
   if (!validate(document)) {
     const detail = validate.errors?.map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ')
     throw new Error(`runtime gate governance schema validation failed: ${detail}`)
   }
-  return document.releaseGate
+  return document
 }
 
 export function createSyntheticWorkload(volumes) {

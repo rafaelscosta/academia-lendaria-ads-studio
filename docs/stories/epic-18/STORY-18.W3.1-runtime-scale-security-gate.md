@@ -41,6 +41,8 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/scripts/runtime-load-gate.mjs"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
+  - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml"
+  - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -53,6 +55,8 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/scripts/runtime-load-gate.mjs"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.yaml"
   - "apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json"
+  - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml"
+  - "apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json"
   - "apps/academia-lendaria-ads-studio/package.json"
   - "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**"
   - ".github/workflows/quality.yml"
@@ -70,7 +74,7 @@ Provar que o runtime suporta crescimento e falhas controladas sem regressão de 
 
 ## Acceptance Criteria
 
-1. Um checkout limpo reproduz o gate com volumes e thresholds explícitos, aprovados e validados por schema em `runtime-governance.yaml`; a execução falha fechada quando um limite não é atendido.
+1. Um checkout limpo reproduz o gate com volumes e thresholds explícitos, aprovados e validados por `runtime-scale-gate.schema.json`; a execução falha fechada quando um limite não é atendido e o contrato rolling de `runtime-governance.yaml` permanece inalterado.
 2. A carga sintética determinística cobre no mínimo `1005` projetos, `1005` campanhas, `2010` artefatos, `1005` jobs e `10050` eventos, registrando duração, bytes/contagens e resultado por fronteira sem persistir payload bruto.
 3. Testes integrados cobrem hidratação paginada, SSE primário, polling fallback, journal/recovery, restart, perda de stream, lease race, conflito, concorrência e banco degradado sem duplicar efeito terminal.
 4. Retenção executa a sequência local forward/down/forward e consultas reais provam RLS, grants, funções/RPCs e isolamento de `service_role`; nenhuma credencial privilegiada alcança código ou artefato de cliente.
@@ -93,6 +97,8 @@ Provar que o runtime suporta crescimento e falhas controladas sem regressão de 
 - `apps/academia-lendaria-ads-studio/scripts/runtime-load-gate.mjs`
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.yaml`
 - `apps/academia-lendaria-ads-studio/data/runtime-governance.schema.json`
+- `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.yaml`
+- `apps/academia-lendaria-ads-studio/data/runtime-scale-gate.schema.json`
 - `apps/academia-lendaria-ads-studio/package.json`
 - `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-18/**`
 - `.github/workflows/quality.yml`

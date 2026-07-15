@@ -5,20 +5,6 @@ observability:
     streamWarningConnections: 100
     journalSlowMs: 2000
     recoveryWarningRuns: 100
-releaseGate:
-  schemaVersion: 1
-  volumes:
-    projects: 1005
-    campaigns: 1005
-    artifacts: 2010
-    jobs: 1005
-    events: 10050
-  budgets:
-    syntheticWorkloadMs: 2500
-    gateTotalMs: 1200000
-  security:
-    requireLocalSupabase: true
-    requireRetentionRoundTrip: true
 # Redação central usa o default versionado em runtime-governance.schema.json:
 # central-evidence-redaction.v1, PII configurada: email e phone. O campo fica
 # omitido para preservar compatibilidade rolling com o loader de retenção v1.
