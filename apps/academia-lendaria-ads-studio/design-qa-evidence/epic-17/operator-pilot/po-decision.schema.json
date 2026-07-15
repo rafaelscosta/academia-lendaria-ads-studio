@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://academialendaria.local/schemas/operator-pilot-po-decision.v1.json",
+  "title": "OperatorPilotPoDecision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "status",
+    "sessionRef",
+    "decidedByRole",
+    "decision",
+    "rationale",
+    "followUps",
+    "decidedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "kind": { "const": "OperatorPilotPoDecision" },
+    "status": { "enum": ["pending", "decided"] },
+    "sessionRef": { "type": ["string", "null"], "pattern": "^session-[a-z0-9-]+$", "maxLength": 80 },
+    "decidedByRole": { "type": ["string", "null"], "enum": [null, "human-product-owner"] },
+    "decision": { "type": ["string", "null"], "enum": [null, "go", "conditional-go", "no-go"] },
+    "rationale": { "type": ["string", "null"], "minLength": 1, "maxLength": 4000 },
+    "followUps": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      ]
+    },
+    "decidedAt": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": { "const": "pending" },
+        "sessionRef": { "const": null },
+        "decidedByRole": { "const": null },
+        "decision": { "const": null },
+        "rationale": { "const": null },
+        "followUps": { "const": null },
+        "decidedAt": { "const": null }
+      }
+    },
+    {
+      "properties": {
+        "status": { "const": "decided" },
+        "sessionRef": { "type": "string" },
+        "decidedByRole": { "const": "human-product-owner" },
+        "decision": { "enum": ["go", "conditional-go", "no-go"] },
+        "rationale": { "type": "string" },
+        "followUps": { "type": "array" },
+        "decidedAt": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "enum": ["conditional-go", "no-go"] } } },
+          "then": { "properties": { "followUps": { "type": "array", "minItems": 1 } } }
+        }
+      ]
+    }
+  ]
+}

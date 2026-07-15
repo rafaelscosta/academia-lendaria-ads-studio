@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "OperatorPilotPoDecision",
+  "status": "pending",
+  "sessionRef": null,
+  "decidedByRole": null,
+  "decision": null,
+  "rationale": null,
+  "followUps": null,
+  "decidedAt": null
+}

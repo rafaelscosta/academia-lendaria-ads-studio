@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "OperatorPilotObservation",
+  "status": "pending",
+  "readiness": "READY_FOR_HUMAN_PILOT",
+  "baselineRef": "577a9432191773c80c37ea937a648ccc3d95baa2",
+  "participantRef": null,
+  "consent": null,
+  "session": null,
+  "steps": null,
+  "findings": null,
+  "outcome": null,
+  "privacy": {
+    "piiStored": false,
+    "rawRecordingStored": false,
+    "privateContentStored": false,
+    "sanitized": true
+  }
+}
