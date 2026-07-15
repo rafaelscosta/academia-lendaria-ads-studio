@@ -289,6 +289,29 @@ describe('supabase skill-run job store — owner-aware terminal guard (Plan 001)
     expect(rows.get('job-1')?.lease_owner).toBe('worker-a')
   })
 
+  it('reavalia o lease depois de hidratar o journal antes do CAS terminal', async () => {
+    const rows = seedRunningRow('worker-a')
+    rows.get('job-1')!.journal_sequence = 1
+    rows.get('job-1')!.lease_expires_at = '2026-07-09T12:00:00.500Z'
+    const journal: Row[] = [{
+      job_id: 'job-1',
+      sequence: 1,
+      attempt: 1,
+      kind: 'log',
+      entry: { level: 'info', message: 'antes do vencimento', timestamp: TS },
+      created_at: TS,
+    }]
+    let clock = TS
+    const client = createJournalSupabase(rows, journal, [], [], () => {
+      clock = '2026-07-09T12:00:01.000Z'
+    })
+    const store = createSupabaseSkillRunJobStore(client, { now: () => clock })
+
+    expect(await store.complete('job-1', 'worker-a', 1, COMPLETION)).toBeUndefined()
+    expect(rows.get('job-1')?.status).toBe('running')
+    expect(rows.get('job-1')?.proposal).toBeNull()
+  })
+
   it('cancel que perde o CAS devolve undefined — nunca o snapshot obsoleto `running`', async () => {
     const rows = seedRunningRow('worker-a')
     const store = createSupabaseSkillRunJobStore(createFakeSupabase(rows), { now: () => TS })
@@ -338,6 +361,7 @@ function createJournalSupabase(
   journal: Row[],
   calls: JournalCall[],
   ranges: Array<[number, number]> = [],
+  onRange?: () => void,
 ): SupabaseClient {
   return {
     from(tableName: string) {
@@ -353,6 +377,7 @@ function createJournalSupabase(
         },
         order: () => query,
         range: async (from: number, to: number) => {
+          onRange?.()
           ranges.push([from, to])
           const page = journal
             .filter((entry) => Number(entry.sequence) <= upperSequence)

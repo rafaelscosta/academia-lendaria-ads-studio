@@ -314,9 +314,12 @@ export function createSupabaseSkillRunJobStore(
       // that actually decides the winner lives in the UPDATE below.
       const row = await readRow(jobId)
       if (!row) return undefined
+      const record = await hydrateJournal(row)
+      // Capture after hydration: a lease that expires while journal pages are
+      // loading must not pass the terminal UPDATE under an earlier timestamp.
       const terminalAt = now()
       const next = computeSkillRunComplete(
-        await hydrateJournal(row),
+        record,
         owner,
         expectedAttempt,
         completion,
@@ -329,8 +332,9 @@ export function createSupabaseSkillRunJobStore(
     async fail(jobId, owner, expectedAttempt, error: SkillRunJobError) {
       const row = await readRow(jobId)
       if (!row) return undefined
+      const record = await hydrateJournal(row)
       const terminalAt = now()
-      const next = computeSkillRunFail(await hydrateJournal(row), owner, expectedAttempt, error, terminalAt)
+      const next = computeSkillRunFail(record, owner, expectedAttempt, error, terminalAt)
       if (!next) return undefined
       return persistTerminal(next, owner, expectedAttempt, terminalAt, 'fail')
     },
