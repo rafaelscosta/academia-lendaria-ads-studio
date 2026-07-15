@@ -4,6 +4,7 @@ import { readFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { performance } from 'node:perf_hooks'
+import { setTimeout as delay } from 'node:timers/promises'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { parse as parseYaml } from 'yaml'
 
@@ -129,55 +130,13 @@ export function executeSyntheticWorkload(workload) {
   }
 }
 
-function normalizeSensitiveKey(value) {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
-}
-
-const forbiddenKeys = new Set([
-  'accesstoken', 'apikey', 'authorization', 'clientsecret', 'credential', 'credentials', 'password',
-  'passphrase', 'privatecontent', 'privatekey', 'rawcontent', 'secret', 'servicerolekey', 'token',
-  'rawpayload', 'businesspayload', 'rawbusinesspayload', 'payloadrawbusiness', 'businesspayloadraw',
-])
-const forbiddenPatterns = [
-  /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
-  /(?<![A-Za-z0-9])(?:\+\d{1,3}[ .-]?)?(?:\(?\d{3}\)?[ .-]?)\d{3}[ .-]\d{4}(?![A-Za-z0-9])/,
-  /\/(?:Users|home|private|var|tmp|opt|etc|root)\/[^\s"'<>]+/,
-  /\b[A-Za-z]:\\[^\s"'<>]+/,
-  /(?:sk-|sb_secret_|ghp_|AKIA)[A-Za-z0-9_-]{8,}/,
-  /\b(?:OPENAI_API_KEY|APIFY_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY)\b/,
-  /\b(?:access[\s._-]*token|service[\s._-]*role[\s._-]*key)\s*[:=]/i,
-]
-
-export function assertGateArtifactIsPrivate(value) {
-  const failures = []
-  const queue = [{ value, path: '$' }]
-  const seen = new WeakSet()
-  for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    const entry = queue[cursor]
-    if (typeof entry.value === 'string') {
-      if (forbiddenPatterns.some((pattern) => pattern.test(entry.value))) failures.push(entry.path)
-      continue
-    }
-    if (!entry.value || typeof entry.value !== 'object' || seen.has(entry.value)) continue
-    seen.add(entry.value)
-    for (const [key, child] of Object.entries(entry.value)) {
-      const compactKey = normalizeSensitiveKey(key)
-      const childPath = `${entry.path}.${key}`
-      if (forbiddenKeys.has(compactKey)) failures.push(childPath)
-      queue.push({ value: child, path: childPath })
-    }
-  }
-  if (failures.length) throw new Error(`privacy gate rejected ${failures.length} unsafe field(s)`)
-}
-
-export async function assertGateArtifactPrivacy(value) {
-  assertGateArtifactIsPrivate(value)
+function centralPrivacyFindings(value) {
   const moduleUrl = pathToFileURL(resolve(appRoot, 'server/evidence-privacy.ts')).href
   const source = [
     `import { scanEvidencePrivacy } from ${JSON.stringify(moduleUrl)}`,
     "import { readFileSync } from 'node:fs'",
     "const value = JSON.parse(readFileSync(0, 'utf8'))",
-    "if (scanEvidencePrivacy(value).length) process.exit(42)",
+    "process.stdout.write(JSON.stringify(scanEvidencePrivacy(value)))",
   ].join(';')
   const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', source], {
     cwd: appRoot,
@@ -185,7 +144,21 @@ export async function assertGateArtifactPrivacy(value) {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
   })
-  if (result.status !== 0) throw new Error('central privacy gate rejected in-memory evidence')
+  if (result.status !== 0) throw new Error('central privacy scanner failed closed')
+  try {
+    return JSON.parse(result.stdout || '[]')
+  } catch {
+    throw new Error('central privacy scanner returned invalid output')
+  }
+}
+
+export function assertGateArtifactIsPrivate(value) {
+  const findings = centralPrivacyFindings(value)
+  if (findings.length) throw new Error(`central privacy gate rejected ${findings.length} finding(s)`)
+}
+
+export async function assertGateArtifactPrivacy(value) {
+  assertGateArtifactIsPrivate(value)
 }
 
 const allowedDirtyPrefixes = [
@@ -227,10 +200,11 @@ function run(command, args, options = {}) {
     if (stdout) process.stdout.write(stdout)
     if (stderr) process.stderr.write(stderr)
   }
-  if (result.error || result.status !== 0) {
+  if ((result.error || result.status !== 0) && !options.allowFailure) {
     throw new Error(`${options.id ?? command} failed with exit ${result.status ?? 'spawn-error'}`)
   }
   return {
+    status: result.status,
     durationMs,
     outputBytes: Buffer.byteLength(stdout) + Buffer.byteLength(stderr),
     stdout,
@@ -239,34 +213,44 @@ function run(command, args, options = {}) {
   }
 }
 
-function dockerPsql(container, sql, id) {
-  return run('docker', ['exec', '-i', container, 'psql', '-X', '--no-psqlrc', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'], { input: sql, id })
+function dockerPsql(container, sql, id, options = {}) {
+  return run('docker', ['exec', '-i', container, 'psql', '-X', '--no-psqlrc', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres'], { input: sql, id, ...options })
 }
 
-function runRetentionRoundTrip() {
-  const config = readFileSync(resolve(appRoot, 'supabase/config.toml'), 'utf8')
-  const projectId = config.match(/^project_id\s*=\s*"([a-z0-9-]+)"/m)?.[1]
-  if (!projectId) throw new Error('retention-round-trip failed: project_id unavailable')
-  const container = `supabase_db_${projectId}`
-  const startedAt = performance.now()
-  const records = []
-
-  records.push(run('supabase', ['stop', '--no-backup', '--yes'], { id: 'supabase-clean-stop' }))
-  records.push(run('supabase', ['start', '--yes'], { id: 'supabase-clean-start', emit: false }))
-  const startedStatus = run('supabase', ['status', '-o', 'json'], { id: 'supabase-start-status', emit: false })
-  const statusDocument = JSON.parse(startedStatus.stdout)
-  if (!statusDocument.DB_URL || !statusDocument.API_URL) throw new Error('supabase restart health check failed')
-  records.push(startedStatus)
-  records.push(run('supabase', ['db', 'reset', '--local', '--yes'], { id: 'retention-forward-reset' }))
-  records.push(dockerPsql(container, readFileSync(resolve(appRoot, 'supabase/rollbacks/20260715053147_evidence_retention.down.sql'), 'utf8'), 'retention-down'))
-  for (const migration of [
-    '20260715053147_evidence_retention_policy.sql',
-    '20260715060237_evidence_retention_qg_hardening.sql',
-    '20260715064215_evidence_retention_qg2_hardening.sql',
-  ]) {
-    records.push(dockerPsql(container, readFileSync(resolve(appRoot, `supabase/migrations/${migration}`), 'utf8'), `retention-forward-${migration}`))
+export async function waitForRuntimeHealth({ probe, sleep = delay, now = Date.now, timeoutMs, intervalMs }) {
+  const startedAt = now()
+  let attempts = 0
+  let detail = 'not-probed'
+  while (true) {
+    attempts += 1
+    try {
+      const result = await probe()
+      detail = result.detail
+      if (result.healthy) return { attempts, detail }
+    } catch (error) {
+      detail = error instanceof Error ? error.message : 'probe-error'
+    }
+    const elapsed = now() - startedAt
+    if (elapsed >= timeoutMs) throw new Error(`runtime health deadline exceeded after ${attempts} attempt(s): ${detail}`)
+    await sleep(Math.min(intervalMs, timeoutMs - elapsed))
   }
-  records.push(dockerPsql(container, String.raw`
+}
+
+export async function runWithForwardRecovery({ execute, restore, verify }) {
+  try {
+    return await execute()
+  } catch (operationError) {
+    try {
+      await restore()
+      await verify()
+    } catch (recoveryError) {
+      throw new AggregateError([operationError, recoveryError], 'retention operation and forward recovery both failed')
+    }
+    throw operationError
+  }
+}
+
+const FORWARD_SECURITY_SQL = String.raw`
 do $$
 begin
   if to_regprocedure('public.preview_evidence_retention(jsonb,timestamp with time zone)') is null
@@ -294,10 +278,77 @@ begin
 end;
 $$;
 select true as forward_restored, true as rls_enforced, true as backend_only;
-`, 'retention-forward-security'))
-  const finalStatus = run('supabase', ['status', '-o', 'json'], { id: 'supabase-final-status', emit: false })
-  if (!JSON.parse(finalStatus.stdout).DB_URL) throw new Error('supabase forward final-state health check failed')
-  records.push(finalStatus)
+`
+
+async function waitForSupabaseRuntimeHealth(container, label) {
+  return waitForRuntimeHealth({
+    timeoutMs: 30_000,
+    intervalMs: 1_000,
+    probe: async () => {
+      const status = run('supabase', ['status', '-o', 'json'], { id: `${label}-status`, emit: false, allowFailure: true })
+      if (status.status !== 0) return { healthy: false, detail: 'supabase-status-unavailable' }
+      let document
+      try {
+        document = JSON.parse(status.stdout)
+      } catch {
+        return { healthy: false, detail: 'supabase-status-invalid' }
+      }
+      if (!document.DB_URL || !document.API_URL) return { healthy: false, detail: 'supabase-endpoints-missing' }
+      const database = dockerPsql(container, 'select 1 as database_healthy;\n', `${label}-database`, { emit: false, allowFailure: true })
+      if (database.status !== 0) return { healthy: false, detail: 'database-unhealthy' }
+      try {
+        const response = await fetch(`${document.API_URL}/auth/v1/health`, { signal: AbortSignal.timeout(2_000) })
+        if (!response.ok) return { healthy: false, detail: `api-http-${response.status}` }
+      } catch {
+        return { healthy: false, detail: 'api-unreachable' }
+      }
+      return { healthy: true, detail: 'database-and-api-healthy' }
+    },
+  })
+}
+
+export async function runRetentionRoundTrip() {
+  const config = readFileSync(resolve(appRoot, 'supabase/config.toml'), 'utf8')
+  const projectId = config.match(/^project_id\s*=\s*"([a-z0-9-]+)"/m)?.[1]
+  if (!projectId) throw new Error('retention-round-trip failed: project_id unavailable')
+  const container = `supabase_db_${projectId}`
+  const startedAt = performance.now()
+  const records = []
+
+  const resetAndVerifyForward = async (id) => {
+    const reset = run('supabase', ['db', 'reset', '--local', '--yes'], { id, allowFailure: true })
+    records.push(reset)
+    if (reset.status !== 0 && !reset.output.includes('20260715064215_evidence_retention_qg2_hardening.sql')) {
+      throw new Error(`${id} failed before migration head was applied`)
+    }
+    await waitForSupabaseRuntimeHealth(container, id)
+    records.push(dockerPsql(container, FORWARD_SECURITY_SQL, `${id}-forward-security`, { emit: false }))
+  }
+
+  records.push(run('supabase', ['stop', '--no-backup', '--yes'], { id: 'supabase-clean-stop' }))
+  records.push(run('supabase', ['start', '--yes'], { id: 'supabase-clean-start', emit: false, allowFailure: true }))
+  await waitForSupabaseRuntimeHealth(container, 'supabase-clean-start')
+
+  await runWithForwardRecovery({
+    execute: async () => {
+      await resetAndVerifyForward('retention-forward-reset')
+      records.push(dockerPsql(container, readFileSync(resolve(appRoot, 'supabase/rollbacks/20260715053147_evidence_retention.down.sql'), 'utf8'), 'retention-down'))
+      for (const migration of [
+        '20260715053147_evidence_retention_policy.sql',
+        '20260715060237_evidence_retention_qg_hardening.sql',
+        '20260715064215_evidence_retention_qg2_hardening.sql',
+      ]) {
+        records.push(dockerPsql(container, readFileSync(resolve(appRoot, `supabase/migrations/${migration}`), 'utf8'), `retention-forward-${migration}`))
+      }
+      records.push(dockerPsql(container, FORWARD_SECURITY_SQL, 'retention-forward-security'))
+      await waitForSupabaseRuntimeHealth(container, 'retention-forward-final')
+    },
+    restore: async () => resetAndVerifyForward('retention-forward-recovery-reset'),
+    verify: async () => {
+      records.push(dockerPsql(container, FORWARD_SECURITY_SQL, 'retention-forward-recovery-security', { emit: false }))
+      await waitForSupabaseRuntimeHealth(container, 'retention-forward-recovery-final')
+    },
+  })
 
   return {
     durationMs: Math.round(performance.now() - startedAt),
@@ -364,31 +415,39 @@ function sha256(parts) {
   return hash.digest('hex')
 }
 
-export function assertDiffAddedLinesPrivate(added) {
-  const privateKeyHeaderPattern = new RegExp([
-    '-----BEGIN ',
-    '.*PRIVATE KEY-----',
-  ].join(''))
-  const credentialPrefixes = ['s' + 'k-', 'sb_' + 'secret_', 'gh' + 'p_', 'AK' + 'IA']
-  const credentialPattern = new RegExp(`(?:${credentialPrefixes.join('|')})[A-Za-z0-9_-]{12,}`)
-  const unsafe = added.filter((line) => privateKeyHeaderPattern.test(line) || credentialPattern.test(line))
-  if (unsafe.length) throw new Error(`diff privacy gate rejected ${unsafe.length} added line(s)`)
+export async function assertDiffAddedLinesPrivate(added) {
+  try {
+    await assertGateArtifactPrivacy(added)
+  } catch {
+    throw new Error('diff privacy gate rejected added content using central policy')
+  }
 }
 
-function scanCommittedDiff() {
+function committedAddedLines() {
   const diff = run('git', ['diff', '--no-ext-diff', '--unified=0', `${functionalBase}..HEAD`], { cwd: repoRoot, emit: false, id: 'diff-privacy' })
-  const added = diff.output.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'))
-  assertDiffAddedLinesPrivate(added)
-  return { result: 'PASS', scannedAddedLines: added.length }
+  return diff.output.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'))
 }
 
-async function scanArtifactPackage(directory) {
+export async function scanArtifactPackage(directory) {
   const files = readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
     .map((entry) => resolve(directory, entry.name))
   if (!files.length) throw new Error('artifact package privacy gate found no JSON evidence')
   for (const file of files) await assertGateArtifactPrivacy(JSON.parse(readFileSync(file, 'utf8')))
   return files.length
+}
+
+export async function runPrivacyGates({ artifact, addedLines, packageDirectory, writeEvidence, writeArtifact }) {
+  await assertGateArtifactPrivacy(artifact)
+  await assertDiffAddedLinesPrivate(addedLines)
+  if (writeEvidence) await writeArtifact()
+  let packageFiles
+  try {
+    packageFiles = await scanArtifactPackage(packageDirectory)
+  } catch {
+    throw new Error('package privacy gate rejected evidence using central policy')
+  }
+  return { packageFiles, scannedAddedLines: addedLines.length }
 }
 
 async function main() {
@@ -407,7 +466,7 @@ async function main() {
   const commands = []
   for (const definition of REQUIRED_GATE_COMMANDS.filter(({ profiles }) => profiles.includes(profile))) {
     const raw = definition.internal === 'retention-round-trip'
-      ? runRetentionRoundTrip()
+      ? await runRetentionRoundTrip()
       : run(definition.command, definition.args, { id: definition.id })
     const derived = definition.internal ? {} : deriveCommandMetrics(definition.id, raw)
     const metrics = { durationMs: raw.durationMs, outputBytes: raw.outputBytes, ...derived, resultCount: raw.resultCount ?? derived.resultCount, workUnits: raw.workUnits ?? derived.workUnits }
@@ -424,7 +483,8 @@ async function main() {
     JSON.stringify(REQUIRED_GATE_COMMANDS.map(({ id, command, args, internal, profiles }) => ({ id, command, args, internal, profiles }))),
     JSON.stringify(governance.boundaries),
   ])
-  const diffPrivacy = scanCommittedDiff()
+  const addedLines = committedAddedLines()
+  const diffPrivacy = { result: 'PASS', scannedAddedLines: addedLines.length }
   const artifact = {
     schemaVersion: 2,
     storyId: '18.W3.1',
@@ -451,15 +511,17 @@ async function main() {
     deploymentPerformed: false,
     realDataUsed: false,
   }
-  await assertGateArtifactPrivacy(artifact)
-
-  if (process.env.RUNTIME_GATE_WRITE_EVIDENCE !== '0') {
-    const output = resolve(appRoot, evidencePath)
-    mkdirSync(dirname(output), { recursive: true })
-    writeFileSync(output, `${JSON.stringify(artifact, null, 2)}\n`)
-    await scanArtifactPackage(dirname(output))
-    run('npm', ['run', 'evidence:privacy', '--', evidencePath], { id: 'final-evidence-privacy' })
-  }
+  const output = resolve(appRoot, evidencePath)
+  await runPrivacyGates({
+    artifact,
+    addedLines,
+    packageDirectory: dirname(output),
+    writeEvidence: process.env.RUNTIME_GATE_WRITE_EVIDENCE !== '0',
+    writeArtifact: () => {
+      mkdirSync(dirname(output), { recursive: true })
+      writeFileSync(output, `${JSON.stringify(artifact, null, 2)}\n`)
+    },
+  })
   process.stdout.write(`Runtime gate PASS (${profile}): ${totalDurationMs}ms, ${commands.length} command(s).\n`)
 }
 

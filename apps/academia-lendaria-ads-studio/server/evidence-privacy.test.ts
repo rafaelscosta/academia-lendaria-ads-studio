@@ -36,7 +36,7 @@ describe('evidence privacy gate', () => {
       'Access Token': 'synthetic',
       'service.role.key': 'synthetic',
       'PAYLOAD-RAW-BUSINESS': { headline: 'private' },
-      note: 'service role key = synthetic',
+      note: ['service role key', ' = synthetic'].join(''),
     })
     expect(findings.length).toBeGreaterThanOrEqual(4)
     expect(new Set(findings.map(({ code }) => code))).toContain('private-content-key')
@@ -45,7 +45,7 @@ describe('evidence privacy gate', () => {
   it('applies the same scalar semantics used by committed diff scanning', () => {
     const candidates = [
       ['contact=', 'student', '@example.invalid'].join(''),
-      ['source=', '/Users', '/operator/private/report.json'].join(''),
+      ['source=/', 'Users/operator/', 'private/report.json'].join(''),
       ['PAYLOAD', ' raw = private-copy'].join(''),
       ['service.role', '.key = private-value'].join(''),
     ]

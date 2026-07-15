@@ -47,7 +47,7 @@ function normalizeSensitiveKey(value: string): string {
 }
 
 const PRIVATE_CONTENT_KEYS = new Set([
-  'rawcontent', 'privatecontent', 'rawpayload', 'businesspayload', 'rawbusinesspayload',
+  'rawcontent', 'privatecontent', 'rawpayload', 'payloadraw', 'businesspayload', 'rawbusinesspayload',
   'payloadrawbusiness', 'businesspayloadraw',
 ])
 const CREDENTIAL_KEYS = new Set([
@@ -58,12 +58,18 @@ const CREDENTIAL_KEY_SOURCE = [
   'access[\\s._-]*token', 'api[\\s._-]*key', 'authorization', 'client[\\s._-]*secret', 'credentials?', 'password', 'passphrase',
   'private[\\s._-]*key', 'secret', 'service[\\s._-]*role[\\s._-]*key', 'token',
 ].join('|')
+const PRIVATE_CONTENT_KEY_SOURCE = [
+  'raw[\\s._-]*content', 'private[\\s._-]*content', 'raw[\\s._-]*payload',
+  'payload[\\s._-]*raw(?:[\\s._-]*business)?', 'business[\\s._-]*payload(?:[\\s._-]*raw)?',
+  'raw[\\s._-]*business[\\s._-]*payload',
+].join('|')
 const NORMALIZED_CREDENTIAL_KEYS = new Set([...CREDENTIAL_KEYS].map(normalizeSensitiveKey))
 const PRIVATE_KEY_PATTERN = /-----BEGIN (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----[\s\S]*?-----END (?:(?:RSA|EC|OPENSSH|DSA|PGP|ENCRYPTED) )?PRIVATE KEY-----/gi
 const CREDENTIAL_URL_PATTERN = /https?:\/\/[^\s"'<>]+/gi
 const KNOWN_SECRET_PATTERN = /(?:apify_api_|sk-|sb_(?:secret|publishable)_|ghp_|(?:EAAB|EAAJ|EAAG)|AKIA)[A-Za-z0-9_-]{8,}/gi
 const SECRET_NAME_PATTERN = /\b(?:OPENAI_API_KEY|CODEX_API_KEY|APIFY_API_TOKEN|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|LOCAL_SKILL_RUNNER_TOKEN|META_ACCESS_TOKEN|META_SYSTEM_USER_TOKEN)\b/gi
 const CREDENTIAL_PAIR_PATTERN = new RegExp(`\\b(${CREDENTIAL_KEY_SOURCE})\\s*([:=])\\s*("[^"]*"|'[^']*'|[^\\s,;]+)`, 'gi')
+const PRIVATE_CONTENT_PAIR_PATTERN = new RegExp(`\\b(${PRIVATE_CONTENT_KEY_SOURCE})\\s*([:=])\\s*("[^"]*"|'[^']*'|[^\\s,;]+)`, 'gi')
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi
 const PHONE_PATTERN = /(?<![A-Za-z0-9])(?:\+\d{1,3}[ .-]?)?(?:\(?\d{3}\)?[ .-]?)\d{3}[ .-]\d{4}(?![A-Za-z0-9])/g
 const POSIX_ABSOLUTE_PATH_PATTERN = /\/(?:Users|home|private|var|tmp|opt|etc|root)\/[^\s"'<>]+/g
@@ -113,6 +119,11 @@ function redactScalar(value: string, counts: Partial<Record<EvidencePrivacyFindi
     if (candidate.includes('[REDACTED:credential]')) return match
     increment(counts, 'credential')
     return `${key}${separator}[REDACTED:credential]`
+  })
+  redacted = redacted.replace(PRIVATE_CONTENT_PAIR_PATTERN, (match, key: string, separator: string, candidate: string) => {
+    if (candidate.includes('[REDACTED:private-content-key]')) return match
+    increment(counts, 'private-content-key')
+    return `${key}${separator}[REDACTED:private-content-key]`
   })
   redacted = redacted.replace(EMAIL_PATTERN, () => {
     increment(counts, 'email')
@@ -269,6 +280,9 @@ export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
     addMatches(candidate, new RegExp(SECRET_NAME_PATTERN.source, 'gi'), 'secret', location)
     for (const match of candidate.matchAll(new RegExp(CREDENTIAL_PAIR_PATTERN.source, 'gi'))) {
       if (!match[0].includes('[REDACTED:')) findings.push({ code: 'credential', location })
+    }
+    for (const match of candidate.matchAll(new RegExp(PRIVATE_CONTENT_PAIR_PATTERN.source, 'gi'))) {
+      if (!match[0].includes('[REDACTED:')) findings.push({ code: 'private-content-key', location })
     }
     addMatches(candidate, new RegExp(EMAIL_PATTERN.source, 'gi'), 'email', location)
     addMatches(candidate, new RegExp(PHONE_PATTERN.source, 'g'), 'phone', location)

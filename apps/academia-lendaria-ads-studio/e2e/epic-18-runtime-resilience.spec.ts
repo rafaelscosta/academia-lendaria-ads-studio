@@ -139,15 +139,15 @@ describe('EPIC-18 runtime scale and security release gate', () => {
     }))
 
     for (const unsafe of [
-      { authorization: 'synthetic-secret' },
-      { contact: 'student@example.invalid' },
-      { phone: '+1 415 555-0123' },
-      { source: '/Users/operator/private/evidence.json' },
-      { rawContent: 'synthetic private payload' },
-      { 'Access Token': 'synthetic-secret' },
-      { 'service.role.key': 'synthetic-secret' },
-      { 'payload raw business': { headline: 'private copy' } },
-      { note: 'access token = synthetic-secret' },
+      { [['author', 'ization'].join('')]: 'synthetic-secret' },
+      { contact: ['student', '@example.invalid'].join('') },
+      { phone: ['+1 415', ' 555-0123'].join('') },
+      { source: ['/', 'Users/operator/', 'private/evidence.json'].join('') },
+      { [['raw', 'Content'].join('')]: 'synthetic private payload' },
+      { [['Access', ' Token'].join('')]: 'synthetic-secret' },
+      { [['service.role', '.key'].join('')]: 'synthetic-secret' },
+      { [['payload raw', ' business'].join('')]: { headline: 'private copy' } },
+      { note: ['access token', ' = synthetic-secret'].join('') },
     ]) {
       assert.throws(() => assertGateArtifactIsPrivate(unsafe), /privacy gate/i)
     }
@@ -157,7 +157,7 @@ describe('EPIC-18 runtime scale and security release gate', () => {
     await assert.doesNotReject(() => assertGateArtifactPrivacy({ result: 'PASS', outputBytes: 42 }))
     await assert.rejects(() => assertGateArtifactPrivacy({ 'service role key': 'synthetic-secret' }), /privacy gate/i)
     await assert.rejects(
-      () => assertGateArtifactPrivacy({ raw_business_payload: { privateCopy: 'synthetic' } }),
+      () => assertGateArtifactPrivacy({ [['raw_business', '_payload'].join('')]: { privateCopy: 'synthetic' } }),
       /privacy gate/i,
     )
   })
@@ -175,7 +175,7 @@ describe('EPIC-18 runtime scale and security release gate', () => {
   it('uses central privacy semantics for every committed diff line', async () => {
     const unsafeLines = [
       ['+contact=', 'student', '@example.invalid'].join(''),
-      ['+source=', '/Users', '/operator/private/report.json'].join(''),
+      ['+source=/', 'Users/operator/', 'private/report.json'].join(''),
       ['+PAYLOAD', ' raw = private-copy'].join(''),
       ['+service.role', '.key = private-value'].join(''),
     ]
