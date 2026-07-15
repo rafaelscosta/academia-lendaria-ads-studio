@@ -1,149 +1,209 @@
 import { createHash } from 'node:crypto'
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
-import { relative, resolve, sep } from 'node:path'
+import { lstat, readFile, realpath } from 'node:fs/promises'
+import { relative, resolve } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { parseBookDoFunilState } from '../document-pack/book-reconciler.js'
-import { evaluateProjectStatus, type ProjectStatusArtifact, type ProjectStatusSnapshot } from './status.js'
+import {
+  PUBLIC_PROJECT_JOURNEY_CONTRACT,
+  createProjectJourneySnapshot,
+  type ProjectJourneySnapshot,
+  type PublicArtifactIndex,
+  type PublicProjectBrief,
+  type PublicSkillCatalog,
+  type PublicSkillUnlockRules,
+  matchesArtifactGlob,
+} from './status.js'
+
+export interface ProjectStatusArtifact {
+  artifactType: string
+  path: string
+  verification: string
+}
 
 export interface ProjectStatusProject {
   id: string
   slug: string
+  activeBriefRevisionId: string | null
 }
 
 export interface ProjectStatusStore {
   getProject(projectId: string): Promise<ProjectStatusProject | undefined>
+  getProjectBrief(projectId: string, activeBriefRevisionId: string | null): Promise<PublicProjectBrief | undefined>
   listArtifacts(projectId: string): Promise<ProjectStatusArtifact[]>
 }
 
-export interface ProjectStatusResult extends ProjectStatusSnapshot {
-  sourceHashes: {
-    filesystem: string
-    database: string
-    book: string | null
-    pendings: string | null
-  }
-  readOnly: true
-  sourceIssues: Array<'book-state-invalid'>
+export interface ProjectStatusResult extends ProjectJourneySnapshot {
+  sourceHashes: { projectBrief: string; artifactIndex: string; catalog: string; rules: string }
 }
 
-export interface ProjectStatusService {
-  read(projectId: string): Promise<ProjectStatusResult>
-}
+export interface ProjectStatusService { read(projectId: string): Promise<ProjectStatusResult> }
 
 export class ProjectStatusError extends Error {
-  readonly code: 'project-not-found' | 'invalid-project-slug' | 'symlink-rejected'
+  readonly code: 'project-not-found' | 'project-brief-not-found' | 'invalid-project-slug' | 'symlink-rejected' | 'public-contract-mismatch' | 'invalid-artifact-index'
 
-  constructor(code: 'project-not-found' | 'invalid-project-slug' | 'symlink-rejected', message: string) {
+  constructor(code: ProjectStatusError['code'], message: string) {
     super(message)
     this.name = 'ProjectStatusError'
     this.code = code
   }
 }
 
-function hash(value: string | Buffer): string {
-  return createHash('sha256').update(value).digest('hex')
-}
-
-function posixPath(value: string): string {
-  return value.split(sep).join('/')
-}
+function hash(value: string | Buffer): string { return createHash('sha256').update(value).digest('hex') }
 
 function assertSafeSlug(slug: string): void {
-  if (!slug || slug === '.' || slug === '..' || slug.includes('/') || slug.includes('\\') || slug.includes('..')) {
-    throw new ProjectStatusError('invalid-project-slug', `Slug de projeto inválido: ${JSON.stringify(slug)}.`)
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    throw new ProjectStatusError('invalid-project-slug', 'O slug do projeto não é portátil ou confinado.')
   }
 }
 
-async function scanProject(root: string): Promise<Array<{ path: string; hash: string }>> {
-  const rootStats = await lstat(root).catch(() => null)
-  if (!rootStats) return []
-  if (rootStats.isSymbolicLink()) throw new ProjectStatusError('symlink-rejected', 'A raiz do projeto não pode ser um symlink.')
-  const rootReal = await realpath(root)
-  const output: Array<{ path: string; hash: string }> = []
+async function loadPublicContracts(repoRoot: string): Promise<{ catalog: PublicSkillCatalog; rules: PublicSkillUnlockRules }> {
+  const [catalogSource, rulesSource] = await Promise.all([
+    readFile(resolve(repoRoot, 'data/contracts/public-skill-catalog.1.0.0.json')),
+    readFile(resolve(repoRoot, 'data/contracts/public-skill-unlock-rules.0.1.0.json')),
+  ])
+  if (hash(catalogSource) !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256
+    || hash(rulesSource) !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256) {
+    throw new ProjectStatusError('public-contract-mismatch', 'Catálogo ou regras divergem da release pública pinada.')
+  }
+  const catalog = JSON.parse(catalogSource.toString('utf8')) as PublicSkillCatalog
+  const rules = JSON.parse(rulesSource.toString('utf8')) as PublicSkillUnlockRules
+  if (catalog.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogVersion
+    || rules.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesVersion) {
+    throw new ProjectStatusError('public-contract-mismatch', 'Versão pública desconhecida; readiness bloqueado.')
+  }
+  return { catalog, rules }
+}
 
-  async function walk(directory: string): Promise<void> {
-    const entries = await readdir(directory, { withFileTypes: true })
-    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-      if (entry.name === '.git' || entry.name === 'node_modules') continue
-      const absolute = resolve(directory, entry.name)
-      if (entry.isSymbolicLink()) throw new ProjectStatusError('symlink-rejected', `Symlink não permitido no status: ${entry.name}.`)
-      if (entry.isDirectory()) {
-        await walk(absolute)
-        continue
-      }
-      if (!entry.isFile()) continue
-      const escaped = relative(rootReal, await realpath(absolute))
-      if (escaped.startsWith(`..${sep}`) || escaped === '..') {
-        throw new ProjectStatusError('invalid-project-slug', 'Arquivo fora da raiz confinada do projeto.')
-      }
-      output.push({ path: posixPath(relative(rootReal, absolute)), hash: hash(await readFile(absolute)) })
+async function artifactIndexFor(input: {
+  projectSlug: string
+  projectRoot: string
+  artifacts: ProjectStatusArtifact[]
+  rules: PublicSkillUnlockRules
+}): Promise<PublicArtifactIndex> {
+  const canonicalRoot = await realpath(input.projectRoot).catch(() => null)
+  if (!canonicalRoot) throw new ProjectStatusError('invalid-artifact-index', 'A raiz dos artefatos não existe ou não pode ser resolvida.')
+  const byPath = new Map<string, PublicArtifactIndex['entries'][number]>()
+  for (const artifact of input.artifacts) {
+    if (!artifact.artifactType || !artifact.path) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não possui tipo ou path público.')
     }
+    const declaredPatterns = input.rules.artifactGlobs[artifact.artifactType]
+    const patterns = declaredPatterns?.filter((pattern) => matchesArtifactGlob(artifact.path, pattern)) ?? []
+    if (patterns.length === 0) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não corresponde aos globs da release pública.')
+    }
+    const candidate = resolve(canonicalRoot, artifact.path)
+    const canonicalFile = await realpath(candidate).catch(() => null)
+    const confined = canonicalFile ? relative(canonicalRoot, canonicalFile) : '..'
+    if (!canonicalFile || confined === '..' || confined.startsWith('../') || resolve(canonicalRoot, confined) !== canonicalFile) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
+    }
+    const info = await lstat(canonicalFile)
+    if (!info.isFile()) throw new ProjectStatusError('invalid-artifact-index', 'Uma entrada do ArtifactIndex não é arquivo regular.')
+    const bytes = await readFile(canonicalFile)
+    const confirmationStatus = artifact.verification === 'confirmed' ? 'confirmed' as const : 'pending_confirmation' as const
+    const entry: PublicArtifactIndex['entries'][number] = {
+      artifactType: artifact.artifactType,
+      path: artifact.path,
+      sha256: hash(bytes),
+      sizeBytes: bytes.byteLength,
+      origin: { kind: 'declared_glob', rule: `artifactGlobs.${artifact.artifactType}`, patterns: [...patterns].sort() },
+      confirmationStatus,
+      satisfiesCriticalRequirement: confirmationStatus === 'confirmed',
+    }
+    const previous = byPath.get(artifact.path)
+    if (previous && previous.artifactType !== artifact.artifactType) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um path corresponde a mais de um tipo de artefato.')
+    }
+    if (!previous || confirmationStatus === 'confirmed') byPath.set(artifact.path, entry)
   }
-
-  await walk(rootReal)
-  return output.sort((left, right) => left.path.localeCompare(right.path))
+  const entries = [...byPath.values()].sort((left, right) => left.path.localeCompare(right.path) || left.artifactType.localeCompare(right.artifactType))
+  const confirmed = entries.filter((entry) => entry.confirmationStatus === 'confirmed').length
+  return {
+    schemaVersion: 'artifact-index-v1',
+    project: { slug: input.projectSlug },
+    rules: {
+      schemaVersion: '0.1.0',
+      confirmationRequiredByDefault: input.rules.artifactIndex.confirmationRequiredByDefault,
+    },
+    entries,
+    summary: { total: entries.length, confirmed, pendingConfirmation: entries.length - confirmed },
+  }
 }
 
-export function createProjectStatusService(input: { store: ProjectStatusStore; projectsRoot: string }): ProjectStatusService {
+export function createProjectStatusService(input: { store: ProjectStatusStore; projectsRoot: string; repoRoot?: string }): ProjectStatusService {
   return {
     async read(projectId) {
       const project = await input.store.getProject(projectId)
-      if (!project) throw new ProjectStatusError('project-not-found', `Projeto ${projectId} não encontrado.`)
+      if (!project) throw new ProjectStatusError('project-not-found', 'Projeto não encontrado.')
       assertSafeSlug(project.slug)
       const projectRoot = resolve(input.projectsRoot, project.slug)
-      const files = await scanProject(projectRoot)
-      const fileMap = new Map(files.map((file) => [file.path, file.hash]))
-      const bookContent = await readFile(resolve(projectRoot, 'book-do-funil.json'), 'utf8').catch(() => null)
-      const pendingMarkdown = await readFile(resolve(projectRoot, 'pendencias.md'), 'utf8').catch(() => null)
-      const profileMarkdown = await readFile(resolve(projectRoot, 'offerbook.md'), 'utf8').catch(() => null)
-      const funnelMarkdown = await readFile(resolve(projectRoot, 'funil.md'), 'utf8').catch(() => null)
-      const artifacts = await input.store.listArtifacts(project.id)
-      const sourceIssues: ProjectStatusResult['sourceIssues'] = []
-      let book = null
-      try {
-        book = parseBookDoFunilState(bookContent, project.slug)
-      } catch {
-        sourceIssues.push('book-state-invalid')
-      }
-      const status = evaluateProjectStatus({
+      const rootStats = await lstat(projectRoot).catch(() => null)
+      if (rootStats?.isSymbolicLink()) throw new ProjectStatusError('symlink-rejected', 'A raiz do projeto não pode ser um symlink.')
+      const [contracts, projectBrief, artifacts] = await Promise.all([
+        loadPublicContracts(input.repoRoot ?? resolve(input.projectsRoot, '..')),
+        input.store.getProjectBrief(project.id, project.activeBriefRevisionId),
+        input.store.listArtifacts(project.id),
+      ])
+      if (!projectBrief) throw new ProjectStatusError('project-brief-not-found', 'O projeto não possui ProjectBrief ativo no contrato v1.')
+      const artifactIndex = await artifactIndexFor({
         projectSlug: project.slug,
-        filesystemPaths: files.map((file) => file.path),
+        projectRoot,
         artifacts,
-        book,
-        pendingMarkdown,
-        profileMarkdown,
-        funnelMarkdown,
+        rules: contracts.rules,
+      })
+      const snapshot = createProjectJourneySnapshot({
+        projectSlug: project.slug,
+        catalog: contracts.catalog,
+        rules: contracts.rules,
+        projectBrief,
+        artifactIndex,
+        contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
       })
       return {
-        ...status,
+        ...snapshot,
         sourceHashes: {
-          filesystem: hash(JSON.stringify(files)),
-          database: hash(JSON.stringify([...artifacts].sort((left, right) => left.path.localeCompare(right.path)))),
-          book: fileMap.get('book-do-funil.json') ?? null,
-          pendings: fileMap.get('pendencias.md') ?? null,
+          projectBrief: hash(JSON.stringify(projectBrief)), artifactIndex: hash(JSON.stringify(artifactIndex)),
+          catalog: PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256, rules: PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256,
         },
-        readOnly: true,
-        sourceIssues,
       }
     },
   }
 }
 
+/**
+ * Backend-only adapter. O cliente recebido aqui é criado com service_role pelo
+ * BFF local e nunca é exportado para o browser; não há mudança de RLS/grants.
+ */
 export function createSupabaseProjectStatusStore(client: SupabaseClient): ProjectStatusStore {
   return {
     async getProject(projectId) {
-      const { data, error } = await client.from('marketing_projects').select('id, slug').eq('id', projectId).maybeSingle()
+      const { data, error } = await client.from('marketing_projects')
+        .select('id, slug, active_brief_revision_id').eq('id', projectId).maybeSingle()
       if (error) throw new Error(`Falha ao consultar o projeto para status: ${error.message}`)
-      return data ? { id: String(data.id), slug: String(data.slug) } : undefined
+      return data ? {
+        id: String(data.id), slug: String(data.slug),
+        activeBriefRevisionId: data.active_brief_revision_id == null ? null : String(data.active_brief_revision_id),
+      } : undefined
+    },
+    async getProjectBrief(projectId, activeBriefRevisionId) {
+      let query = client.from('project_brief_revisions')
+        .select('schema_version, status, data').eq('project_id', projectId)
+      query = activeBriefRevisionId ? query.eq('id', activeBriefRevisionId) : query.eq('status', 'active').order('revision', { ascending: false }).limit(1)
+      const { data, error } = await query.maybeSingle()
+      if (error) throw new Error(`Falha ao consultar o ProjectBrief para status: ${error.message}`)
+      if (!data) return undefined
+      return {
+        schemaVersion: String(data.schema_version),
+        status: String(data.status) as PublicProjectBrief['status'],
+        data: data.data as Record<string, unknown>,
+      }
     },
     async listArtifacts(projectId) {
       const { data, error } = await client.from('project_artifacts')
         .select('artifact_type, path, verification').eq('project_id', projectId)
       if (error) throw new Error(`Falha ao listar artefatos para status: ${error.message}`)
       return (data ?? []).map((row) => ({
-        artifactType: String(row.artifact_type),
-        path: String(row.path ?? ''),
-        verification: String(row.verification ?? ''),
+        artifactType: String(row.artifact_type), path: String(row.path ?? ''), verification: String(row.verification ?? ''),
       }))
     },
   }

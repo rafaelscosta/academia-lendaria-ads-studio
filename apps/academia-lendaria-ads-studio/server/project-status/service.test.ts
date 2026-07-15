@@ -1,100 +1,116 @@
-import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../app.js'
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js'
 import { createProjectStatusService, ProjectStatusError } from './service.js'
 
-function digest(value: Buffer | string): string {
-  return createHash('sha256').update(value).digest('hex')
+const repoRoot = resolve(import.meta.dirname, '../../../..')
+
+function activeBrief() {
+  return {
+    schemaVersion: '1.0.0' as const,
+    status: 'active' as const,
+    data: { schemaVersion: '0.1.0', project: { slug: 'cliente-x' } },
+  }
 }
 
 describe('project status read-only service', () => {
   const roots: string[] = []
   afterEach(async () => Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))))
 
-  it('reconcilia filesystem, banco e Book sem alterar a árvore', async () => {
+  it('usa somente ProjectBrief, catálogo, rules e ArtifactIndex e não muta fontes', async () => {
     const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-'))
     roots.push(projectsRoot)
     const root = join(projectsRoot, 'cliente-x')
     await mkdir(root)
-    await writeFile(join(root, 'avatar.md'), '# Avatar\n')
-    await writeFile(join(root, 'pendencias.md'), '- [ ] Pixel <!-- key: pixel-id -->\n')
-    await writeFile(join(root, 'book-do-funil.json'), JSON.stringify({
-      schemaVersion: '1.0.0', projectSlug: 'cliente-x',
-      cards: [{ id: 'avatar-funil', title: 'Avatar', phase: 'Pesquisa', status: 'feito', link: 'avatar.html', versions: [] }],
-      current: { completedSkillId: 'avatar-funil', nextCommand: '/offerbook' },
-    }))
-    const before = await Promise.all(['avatar.md', 'pendencias.md', 'book-do-funil.json'].map(async (path) => digest(await readFile(join(root, path)))))
+    await writeFile(join(root, 'avatar.md'), '# Avatar externo\n')
+    const before = await readFile(join(root, 'avatar.md'))
     const service = createProjectStatusService({
-      projectsRoot,
+      repoRoot, projectsRoot,
       store: {
-        async getProject() { return { id: 'p1', slug: 'cliente-x' } },
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
         async listArtifacts() { return [{ artifactType: 'avatar', path: 'avatar.md', verification: 'confirmed' }] },
       },
     })
 
     const result = await service.read('p1')
-    const after = await Promise.all(['avatar.md', 'pendencias.md', 'book-do-funil.json'].map(async (path) => digest(await readFile(join(root, path)))))
     expect(result.readOnly).toBe(true)
-    expect(result.nextCommand).toBe('/offerbook')
-    expect(result.pending.open).toBe(1)
-    expect(result.pieces[0]?.converged).toBe(true)
-    expect(after).toEqual(before)
+    expect(result.schemaVersion).toBe('project-journey-v1')
+    expect(result.decision.schemaVersion).toBe('skill-readiness-decision-v1')
+    expect(result.contractRefs.publicRelease).toBe('cohort-de-marketing@ff1e014')
+    expect(await readFile(join(root, 'avatar.md'))).toEqual(before)
   })
 
-  it('reports an invalid Book as drift instead of failing the read-only status', async () => {
-    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-book-'))
+  it('reflete artefato confirmado fora do painel após refresh sem executar skill nem escrever', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-refresh-'))
     roots.push(projectsRoot)
-    const root = join(projectsRoot, 'cliente-x')
-    await mkdir(root)
-    await writeFile(join(root, 'book-do-funil.json'), '{invalid')
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    let artifacts: Array<{ artifactType: string; path: string; verification: string }> = []
     const service = createProjectStatusService({
-      projectsRoot,
-      store: { async getProject() { return { id: 'p1', slug: 'cliente-x' } }, async listArtifacts() { return [] } },
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() { return artifacts },
+      },
     })
-    await expect(service.read('p1')).resolves.toMatchObject({ sourceIssues: ['book-state-invalid'], readOnly: true })
+    const first = await service.read('p1')
+    await writeFile(join(projectsRoot, 'cliente-x', 'avatar.md'), '# Avatar externo\n')
+    artifacts = [{ artifactType: 'avatar', path: 'avatar.md', verification: 'confirmed' }]
+    const refreshed = await service.read('p1')
+    expect(first.skills.find((skill) => skill.skillId === 'avatar-funil')?.state).not.toBe('done')
+    expect(refreshed.skills.find((skill) => skill.skillId === 'avatar-funil')?.state).toBe('done')
   })
 
   it('rejeita slug que tenta escapar da raiz', async () => {
     const service = createProjectStatusService({
-      projectsRoot: '/tmp/projects',
-      store: { async getProject() { return { id: 'p1', slug: '../private' } }, async listArtifacts() { return [] } },
+      repoRoot, projectsRoot: '/tmp/projects',
+      store: {
+        async getProject() { return { id: 'p1', slug: '../private', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() }, async listArtifacts() { return [] },
+      },
     })
     await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-project-slug' } satisfies Partial<ProjectStatusError>)
+  })
+
+  it('rejeita artefato arbitrário fora dos globs públicos mesmo quando marcado confirmed', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-arbitrary-'))
+    roots.push(projectsRoot)
+    const root = join(projectsRoot, 'cliente-x')
+    await mkdir(root)
+    await writeFile(join(root, 'notes.md'), 'não é um artefato público')
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() { return [{ artifactType: 'avatar', path: 'notes.md', verification: 'confirmed' }] },
+      },
+    })
+    await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-artifact-index' })
   })
 })
 
 describe('project status HTTP boundary', () => {
-  it('expõe o mesmo snapshot somente para loopback autenticado', async () => {
+  it('expõe o snapshot read-only somente para loopback autenticado', async () => {
     const status = {
-      schemaVersion: '1.0.0' as const, projectSlug: 'cliente-x', pieces: [], alternatives: [],
-      pending: { open: 0, resolved: 0, decisions: [] }, completed: 0, total: 11,
-      nextCommand: '/avatar-funil', divergences: [],
-      profile: { offerType: null, destination: null, voice: null, affiliate: false }, guidance: null,
-      sourceIssues: [],
-      sourceHashes: { filesystem: 'a', database: 'b', book: null, pendings: null }, readOnly: true as const,
+      schemaVersion: 'project-journey-v1' as const, readOnly: true as const, contractRefs: {},
+      decision: { schemaVersion: 'skill-readiness-decision-v1' }, skills: [], sourceHashes: {},
     }
     const app = await buildApp({
-      projectStatusService: { async read() { return status } },
+      projectStatusService: { async read() { return status as never } },
       localRunnerToken: 'status-token', skillRunner: null, campaignRepo: null, recoverOnBoot: false,
     })
     try {
-      const unauthorized = await app.inject({ method: 'GET', url: '/api/local/projects/p1/status' })
-      expect(unauthorized.statusCode).toBe(401)
-      const allowed = await app.inject({
-        method: 'GET', url: '/api/local/projects/p1/status',
-        headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'status-token' },
-      })
+      expect((await app.inject({ method: 'GET', url: '/api/local/projects/p1/status' })).statusCode).toBe(401)
+      const allowed = await app.inject({ method: 'GET', url: '/api/local/projects/p1/status', headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'status-token' } })
       expect(allowed.statusCode).toBe(200)
+      expect(allowed.headers['cache-control']).toBe('no-store')
       expect(allowed.json()).toEqual(status)
-      const remote = await app.inject({
-        method: 'GET', url: '/api/local/projects/p1/status', remoteAddress: '192.168.0.2',
-        headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'status-token' },
-      })
-      expect(remote.statusCode).toBe(403)
+      expect((await app.inject({ method: 'GET', url: '/api/local/projects/p1/status', remoteAddress: '192.168.0.2', headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'status-token' } })).statusCode).toBe(403)
     } finally {
       await app.close()
     }
