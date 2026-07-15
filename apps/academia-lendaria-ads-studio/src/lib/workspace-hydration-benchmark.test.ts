@@ -20,8 +20,8 @@ describe('workspace hydration executable benchmark', () => {
       expect(result.before.requests).toBe(projectionPages + (5 * result.projects));
       expect(result.afterOverview.logicalQueries).toBe(6);
       expect(result.afterOverview.requests).toBe(6 * projectionPages);
-      expect(result.onDemandDetail.logicalQueries).toBe(2);
-      expect(result.onDemandDetail.requests).toBe(2);
+      expect(result.onDemandDetail.logicalQueries).toBe(3);
+      expect(result.onDemandDetail.requests).toBe(3);
       expect(result.afterOverview.bytes).toBeLessThan(result.before.bytes);
       expect(result.before.durationMs).toBeGreaterThanOrEqual(0);
       expect(result.afterOverview.durationMs).toBeGreaterThanOrEqual(0);
@@ -31,7 +31,7 @@ describe('workspace hydration executable benchmark', () => {
     expect(abovePostgrestLimit).toMatchObject({
       before: { logicalQueries: 5_026, requests: 5_027 },
       afterOverview: { logicalQueries: 6, requests: 12 },
-      onDemandDetail: { logicalQueries: 2, requests: 2 },
+      onDemandDetail: { logicalQueries: 3, requests: 3 },
     });
 
     process.stdout.write(`${JSON.stringify({ fixture: 'synthetic-v1', results }, null, 2)}\n`);

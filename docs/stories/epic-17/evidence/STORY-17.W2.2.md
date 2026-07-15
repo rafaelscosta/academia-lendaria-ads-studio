@@ -63,3 +63,63 @@
   este executor e pode republicar terminal em corrida cross-worker.
 - Segundo ciclo RED -> GREEN obrigatório antes de novo QG independente.
 - Fan-in, fechamento, push e deploy permanecem fora desta branch.
+
+## Remediação QG3 — rodada 1
+
+### RED -> GREEN
+
+- RED `160f39c`: 7 falhas direcionadas, 79 passes; reproduziu
+  `needs_review -> done/cancelled`, `failed -> running`, replay cross-worker de
+  cancelamento e ausência do discriminante CAS nos adapters.
+- GREEN `37f1848`: o detalhe projeta proveniência RLS-aware do journal, a
+  reconciliação aplica matriz explícita e preserva proposta/artefatos/job/attempt;
+  o cancelamento devolve `{ record, transitioned }` em memória e Supabase.
+- Focused final: 4 arquivos, 114/114 testes aprovados.
+
+### Gates finais da remediação
+
+| Gate | Resultado |
+|---|---|
+| Focused Vitest | PASS; 4 arquivos, 114/114 |
+| Integração/benchmark adjacentes | PASS; 3 arquivos, 30/30 |
+| Full suite | PASS; 89 arquivos aprovados, 2 ignorados; 795 testes aprovados, 5 ignorados |
+| Typecheck | PASS |
+| Lint | PASS; 1 warning preexistente, 0 erros |
+| Client build | PASS |
+| Server build | PASS |
+| pgTAP local | PASS; 10 arquivos, 195 testes |
+| Supabase DB lint | PASS; schemas `public,private`, 0 erros |
+| Chromium real | PASS; 6 assertions, 0 erros de runtime |
+| `git diff --check` | PASS; EOF corrigido |
+
+- A primeira full suite expôs duas expectativas adjacentes ainda fixadas em
+  duas queries de detalhe. A fixture, a integração e o benchmark foram
+  atualizados para as três projeções reais (`project_artifacts`, `skill_runs`,
+  `skill_run_jobs`) e então a suíte completa passou.
+- A prova Chromium aceita `EPIC_17_RECOVERY_PORT` para não colidir com outras
+  worktrees e foi executada em Chromium headless real com a porta `5219`.
+
+### Provas dos blockers
+
+| Blocker da rodada 1 | Prova GREEN |
+|---|---|
+| decisão humana autoritativa rejeitada | `needs_review -> done/cancelled` aceita somente com job `succeeded`, mesma tentativa e proposta preservada |
+| retry autoritativo confundido com ressurreição | `failed -> running` exige tentativa N+1, prefixo auditável terminado em `failed` e nova tentativa `running` |
+| replay cross-worker republica terminal | replay já `cancelled` devolve `transitioned=false`; worker publica zero terminais novos |
+| adapter não distingue vencedor do CAS | stores in-memory e Supabase cobertos pelo mesmo contrato e testes direcionados |
+
+### Segurança Supabase
+
+- Nenhuma migration, policy ou grant foi alterado.
+- A leitura adicional usa filtros `workspace_id` + `project_id` e a policy SELECT
+  tenant-scoped já existente em `skill_run_jobs`; mutações permanecem no adapter
+  backend e nenhum `service_role` foi introduzido no cliente.
+- A projeção transporta somente `id`, `status`, `attempt`, `attempts` e
+  `updated_at`; o reconciliador verifica o `jobId` contra o pointer do run antes
+  de usá-la.
+
+### Handoff para rodada 2
+
+- Story permanece `InReview`.
+- QG3 rodada 2 deve ser executado por QA independente; esta evidência não declara PASS.
+- Sem fan-in, push, deploy ou alteração de epic state.

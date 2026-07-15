@@ -5,7 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const origin = 'http://127.0.0.1:5199';
+const port = Number(process.env.EPIC_17_RECOVERY_PORT ?? '5199');
+if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
+  throw new Error('EPIC_17_RECOVERY_PORT deve ser uma porta TCP válida.');
+}
+const origin = `http://127.0.0.1:${port}`;
 const runtimeModule = `/@fs/${resolve(appRoot, 'src/lib/skill-runtime.ts')}`;
 const workspaceModule = `/@fs/${resolve(appRoot, 'src/hooks/use-project-workspace.ts')}`;
 
@@ -24,7 +28,7 @@ async function waitForServer(): Promise<void> {
 const vite = spawn(process.execPath, [
   resolve(appRoot, 'node_modules/vite/bin/vite.js'),
   '--config', resolve(appRoot, 'e2e/fixtures/story-17-w2/vite.config.mjs'),
-  '--host', '127.0.0.1', '--port', '5199',
+  '--host', '127.0.0.1', '--port', String(port), '--strictPort',
 ], { cwd: appRoot, stdio: ['ignore', 'pipe', 'pipe'] });
 
 let output = '';

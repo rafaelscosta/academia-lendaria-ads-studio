@@ -7,7 +7,7 @@ import { createControlledWorkspaceClient } from '../../scripts/workspace-hydrati
 const WORKSPACE_ID = '00000000-0000-0000-0000-000000000018';
 
 describe('workspace hydration — controlled repository integration smoke', () => {
-  it('executa seis projeções leves e duas pesadas somente ao abrir o detalhe', async () => {
+  it('executa seis projeções leves e três detalhadas somente ao abrir o projeto', async () => {
     const fixture = createControlledWorkspaceClient(10);
     const repository = createSupabaseProjectRepository(fixture.client);
 
@@ -27,9 +27,12 @@ describe('workspace hydration — controlled repository integration smoke', () =
     fixture.resetExecutions();
     const detail = await repository.getProjectDetail(WORKSPACE_ID, 'project-000001');
 
-    expect(fixture.executions).toHaveLength(2);
-    expect(fixture.executions.map((execution) => execution.table)).toEqual(['project_artifacts', 'skill_runs']);
+    expect(fixture.executions).toHaveLength(3);
+    expect(fixture.executions.map((execution) => execution.table)).toEqual([
+      'project_artifacts', 'skill_runs', 'skill_run_jobs',
+    ]);
     expect(detail.artifacts[0]?.content).toHaveLength(4_096);
     expect(detail.skillRuns[0]?.proposal).toMatchObject({ content: expect.any(String) });
+    expect(detail.skillRuns[0]?.recovery).toMatchObject({ jobId: 'job-000001', status: 'succeeded', attempt: 1 });
   });
 });

@@ -364,6 +364,21 @@ describe('use-project-workspace — hidratação e criação', () => {
       });
       expect(reconciled.skillRuns).toEqual([incoming]);
       expect(reconciled.artifacts).toEqual([artifact]);
+      if (status === 'done') {
+        const approvedArtifact: ProjectArtifact = {
+          ...artifact,
+          id: 'artifact-approved-during-decision',
+          title: 'Offerbook aprovado',
+          path: 'offerbook-approved.md',
+        };
+        expect(reconcileProjectRecoveryDetail({
+          workspaceId: WORKSPACE_ID,
+          projectId: 'project-1',
+          currentArtifacts: [artifact],
+          currentRuns: [current],
+          detail: { artifacts: [artifact, approvedArtifact], skillRuns: [incoming] },
+        }).artifacts).toEqual([artifact, approvedArtifact]);
+      }
     },
   );
 

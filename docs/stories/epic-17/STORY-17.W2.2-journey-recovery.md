@@ -37,6 +37,9 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
+  - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
@@ -56,6 +59,9 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts"
+  - "apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
@@ -103,6 +109,9 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/lib/project-domain.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-repository.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts`
+- `apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
@@ -155,12 +164,33 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Gates: typecheck, lint, client build e server build em PASS; lint mantém 1 warning preexistente.
 - Evidência: `docs/stories/epic-17/evidence/STORY-17.W2.2.md`.
 
+### Remediação QG3 — rodada 1
+
+- RED de remediação: `160f39c`; 7 falhas direcionadas e 79 testes preexistentes aprovados.
+- GREEN de remediação: `37f1848`; matriz explícita com proveniência de tentativa e cancelamento CAS com `transitioned`.
+- Focused final da remediação: 4 arquivos, 114/114 testes aprovados.
+- `npm run typecheck`: PASS após a expansão do contrato/modelo.
+- Integração/benchmark adjacentes: 3 arquivos, 30/30 testes aprovados.
+- Full suite: 89 arquivos aprovados, 2 ignorados; 795 testes aprovados, 5 ignorados.
+- pgTAP local: 10 arquivos, 195 testes; DB lint: 0 erros.
+- Lint: PASS com 1 warning preexistente; client/server builds: PASS.
+- Chromium real: PASS; 6 assertions e 0 erros de runtime.
+
 ### File List real da story
 
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-domain.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.integration.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/workspace-hydration-benchmark.test.ts`
+- `apps/academia-lendaria-ads-studio/scripts/workspace-hydration-benchmark.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
@@ -197,9 +227,21 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   efetivamente fechou o terminal.
 - Status permanece `InReview`; nenhum fan-in, push ou deploy autorizado.
 
+### Handoff da remediação para QG3 — rodada 2
+
+- Os dois blockers da rodada 1 foram endereçados em RED -> GREEN.
+- A projeção de detalhe liga `skill_runs.input_snapshot.jobId` ao journal
+  RLS-aware e valida sequência, status e relógio das tentativas antes de aceitar
+  a matriz pós-execução.
+- O cancelamento in-memory e Supabase distingue vencedor do CAS de replay; os
+  três caminhos do worker só publicam quando `transitioned=true`.
+- Status permanece `InReview` aguardando validação independente; este registro
+  não declara QG3 PASS e não autoriza fan-in, push, deploy ou mudança do epic.
+
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; recovery, fault injection e dependências tornados explícitos.
 - 2026-07-15: preflight confirmou dependências e ausência de PR equivalente; RED congelou cinco falhas de recovery.
 - 2026-07-15: recovery fail-closed implementado e validado em focused, typecheck, lint, builds e Chromium; entregue em `InReview` para QG independente.
 - 2026-07-15: QG3 independente rodada 1 falhou por rejeitar transições autoritativas válidas e por não provar idempotência cross-worker do cancelamento; story devolvida para remediação.
+- 2026-07-15: remediação QG3 rodada 1 introduziu proveniência/matriz explícita e CAS `transitioned`; story devolvida em `InReview` para rodada 2 independente.
