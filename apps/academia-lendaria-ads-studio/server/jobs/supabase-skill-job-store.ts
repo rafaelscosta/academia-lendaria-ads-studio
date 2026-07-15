@@ -37,6 +37,8 @@ import {
 export const SKILL_RUN_JOBS_TABLE = 'skill_run_jobs'
 export const SKILL_RUN_JOB_JOURNAL_TABLE = 'skill_run_job_journal'
 export const SKILL_RUN_JOB_JOURNAL_RPC = 'append_skill_run_job_journal'
+export const SKILL_RUN_JOB_JOURNAL_PAGE_SIZE = 500
+export const SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES = 256 * 1024
 
 /** The persisted row shape (snake_case) of `public.skill_run_jobs`. */
 interface SkillRunJobRow {
@@ -57,6 +59,7 @@ interface SkillRunJobRow {
   lease_owner: string | null
   lease_expires_at: string | null
   journal_sequence?: number
+  journal_cutover_sequence?: number
   created_at: string
   updated_at: string
 }
@@ -69,7 +72,7 @@ interface SkillRunJobJournalRow {
 }
 
 const SELECT_COLUMNS =
-  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, journal_sequence, created_at, updated_at'
+  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, journal_sequence, journal_cutover_sequence, created_at, updated_at'
 
 function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
   return {
@@ -141,14 +144,32 @@ export function createSupabaseSkillRunJobStore(
     // sequence means there is no append journal to project yet.
     if (!row.journal_sequence) return record
 
-    const { data, error } = await client
-      .from(SKILL_RUN_JOB_JOURNAL_TABLE)
-      .select('sequence, attempt, kind, entry')
-      .eq('job_id', row.id)
-      .order('sequence', { ascending: true })
-    if (error) throw new Error(`[skill-run-jobs] journal read failed: ${error.message}`)
+    const snapshotSequence = Number(row.journal_sequence)
+    if (!Number.isSafeInteger(snapshotSequence) || snapshotSequence < 0) {
+      throw new Error(`[skill-run-jobs] invalid journal sequence for ${row.id}`)
+    }
+    const entries: SkillRunJobJournalRow[] = []
+    for (let from = 0; from < snapshotSequence; from += SKILL_RUN_JOB_JOURNAL_PAGE_SIZE) {
+      const to = Math.min(from + SKILL_RUN_JOB_JOURNAL_PAGE_SIZE - 1, snapshotSequence - 1)
+      const { data, error } = await client
+        .from(SKILL_RUN_JOB_JOURNAL_TABLE)
+        .select('sequence, attempt, kind, entry')
+        .eq('job_id', row.id)
+        .lte('sequence', snapshotSequence)
+        .order('sequence', { ascending: true })
+        .range(from, to)
+      if (error) throw new Error(`[skill-run-jobs] journal read failed: ${error.message}`)
+      entries.push(...(((data as SkillRunJobJournalRow[] | null) ?? [])))
+    }
 
-    const entries = (data as SkillRunJobJournalRow[] | null) ?? []
+    if (
+      entries.length !== snapshotSequence ||
+      entries.some((entry, index) => Number(entry.sequence) !== index + 1)
+    ) {
+      throw new Error(
+        `[skill-run-jobs] journal gap for ${row.id}: expected 1..${snapshotSequence}, received ${entries.length} ordered entries`,
+      )
+    }
     const steps = new Map<string, SkillRunStep>()
     const logs: SkillRunLogLine[] = []
     for (const journalEntry of entries) {
@@ -169,15 +190,26 @@ export function createSupabaseSkillRunJobStore(
 
   async function appendJournal(
     jobId: string,
+    owner: string,
+    expectedAttempt: number,
     kind: 'step' | 'log',
     entry: SkillRunStep | SkillRunLogLine,
-  ): Promise<void> {
-    const { error } = await client.rpc(SKILL_RUN_JOB_JOURNAL_RPC, {
+  ): Promise<boolean> {
+    const entryBytes = new TextEncoder().encode(JSON.stringify(entry)).byteLength
+    if (entryBytes > SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES) {
+      throw new Error(
+        `[skill-run-jobs] journal payload exceeds ${SKILL_RUN_JOB_JOURNAL_MAX_ENTRY_BYTES} bytes`,
+      )
+    }
+    const { data, error } = await client.rpc(SKILL_RUN_JOB_JOURNAL_RPC, {
       p_job_id: jobId,
+      p_owner: owner,
+      p_expected_attempt: expectedAttempt,
       p_kind: kind,
       p_entry: entry,
     })
     if (error) throw new Error(`[skill-run-jobs] ${kind} append failed: ${error.message}`)
+    return data !== null
   }
 
   /**
@@ -265,12 +297,12 @@ export function createSupabaseSkillRunJobStore(
       if (error) throw new Error(`[skill-run-jobs] lease renew failed: ${error.message}`)
     },
 
-    async recordStep(jobId, step: SkillRunStep) {
-      await appendJournal(jobId, 'step', step)
+    async recordStep(jobId, owner, expectedAttempt, step: SkillRunStep) {
+      return appendJournal(jobId, owner, expectedAttempt, 'step', step)
     },
 
-    async recordLog(jobId, line: SkillRunLogLine) {
-      await appendJournal(jobId, 'log', line)
+    async recordLog(jobId, owner, expectedAttempt, line: SkillRunLogLine) {
+      return appendJournal(jobId, owner, expectedAttempt, 'log', line)
     },
 
     async complete(jobId, owner, completion: SkillRunCompletion) {

@@ -95,6 +95,49 @@ describe('skill-run worker', () => {
     expect(events.some((event) => event.type === 'done')).toBe(true)
   })
 
+  it('does not publish progress or renew a lease when the fenced journal rejects a stale callback', async () => {
+    const durableStore = createInMemorySkillRunJobStore()
+    let renewals = 0
+    const fencedStore: SkillRunJobStore = {
+      ...durableStore,
+      async recordStep() {
+        return false
+      },
+      async recordLog() {
+        return false
+      },
+      async renewLease(...args) {
+        renewals += 1
+        return durableStore.renewLease(...args)
+      },
+    }
+    const bus = createSkillRunEventBus()
+    const events: SkillRunEvent[] = []
+    const job = await fencedStore.create({
+      workspaceId: 'ws-1',
+      projectId: 'project-1',
+      skillId: 'offerbook',
+      input: INPUT,
+    })
+    bus.subscribe(job.jobId, (event) => events.push(event))
+    const worker = createSkillRunWorker({
+      store: fencedStore,
+      runner: successRunner(),
+      bus,
+      ownerId: 'worker-a',
+      leaseMs: 30_000,
+    })
+
+    await worker.run(job.jobId)
+
+    const journalProgress = events.filter(
+      (event) => event.type === 'progress' && ('step' in event.payload || 'log' in event.payload),
+    )
+    expect(journalProgress).toEqual([])
+    expect(renewals).toBe(0)
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(1)
+  })
+
   it('cancels an in-flight run, aborting the child and recording terminal (AC4)', async () => {
     const store = createInMemorySkillRunJobStore()
     const bus = createSkillRunEventBus()

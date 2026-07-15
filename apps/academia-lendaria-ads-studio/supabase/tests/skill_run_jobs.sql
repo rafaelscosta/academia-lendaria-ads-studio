@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(33);
 
 select ok(
   has_table_privilege('service_role', 'public.skill_run_jobs', 'SELECT')
@@ -121,14 +121,14 @@ select has_column(
 select has_function(
   'public',
   'append_skill_run_job_journal',
-  array['uuid', 'text', 'jsonb'],
+  array['uuid', 'text', 'integer', 'text', 'jsonb'],
   'atomic append RPC is present'
 );
 
 select ok(
   has_function_privilege(
     'service_role',
-    'public.append_skill_run_job_journal(uuid,text,jsonb)',
+    'public.append_skill_run_job_journal(uuid,text,integer,text,jsonb)',
     'EXECUTE'
   ),
   'service_role can append to the backend-only journal'
@@ -137,7 +137,7 @@ select ok(
 select ok(
   not has_function_privilege(
     'authenticated',
-    'public.append_skill_run_job_journal(uuid,text,jsonb)',
+    'public.append_skill_run_job_journal(uuid,text,integer,text,jsonb)',
     'EXECUTE'
   ),
   'authenticated users cannot execute the journal RPC'
@@ -164,11 +164,15 @@ select lives_ok(
   $$
     select public.append_skill_run_job_journal(
       '40000000-0000-0000-0000-000000000004'::uuid,
+      'worker-a',
+      1,
       'step',
       '{"id":"codex","label":"Codex","status":"running"}'::jsonb
     );
     select public.append_skill_run_job_journal(
       '40000000-0000-0000-0000-000000000004'::uuid,
+      'worker-a',
+      1,
       'log',
       '{"level":"info","message":"novo","timestamp":"2026-07-15T00:00:01.000Z"}'::jsonb
     );
@@ -226,6 +230,162 @@ select results_eq(
   $$,
   $$ values (2::integer, 'log'::text, 'retry: nova tentativa #2'::text) $$,
   'terminal-to-queued retry appends its audit entry in the CAS transaction'
+);
+
+select has_column(
+  'public',
+  'skill_run_jobs',
+  'journal_cutover_sequence',
+  'rolling rollout has an explicit backfill cutover watermark'
+);
+
+insert into public.skill_run_jobs (
+  id, workspace_id, project_id, skill_id, status, attempt,
+  lease_owner, lease_expires_at
+)
+values (
+  '40000000-0000-0000-0000-000000000005',
+  '20000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000001',
+  'copy-funil',
+  'running',
+  2,
+  'worker-live',
+  now() + interval '5 minutes'
+);
+
+select lives_ok(
+  $$
+    update public.skill_run_jobs
+    set logs = logs || '[{"level":"info","message":"legacy-after-cutover","timestamp":"2026-07-15T00:00:02.000Z"}]'::jsonb,
+        steps = '[{"id":"legacy-step","label":"Legacy","status":"running","timestamp":"2026-07-15T00:00:02.000Z"}]'::jsonb
+    where id = '40000000-0000-0000-0000-000000000005';
+    select public.append_skill_run_job_journal(
+      '40000000-0000-0000-0000-000000000005'::uuid,
+      'worker-live',
+      2,
+      'log',
+      '{"level":"info","message":"rpc-only","timestamp":"2026-07-15T00:00:03.000Z"}'::jsonb
+    );
+  $$,
+  'legacy writer after cutover and fenced RPC both append safely'
+);
+
+select results_eq(
+  $$
+    select sequence, kind, entry ->> 'message', entry ->> 'id'
+    from public.skill_run_job_journal
+    where job_id = '40000000-0000-0000-0000-000000000005'
+    order by sequence
+  $$,
+  $$ values
+    (1::bigint, 'log'::text, 'legacy-after-cutover'::text, null::text),
+    (2::bigint, 'step'::text, null::text, 'legacy-step'::text),
+    (3::bigint, 'log'::text, 'rpc-only'::text, null::text)
+  $$,
+  'rolling compatibility captures old-writer deltas after the cutover marker'
+);
+
+select ok(
+  not (
+    select logs @> '[{"message":"rpc-only"}]'::jsonb
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000005'
+  ),
+  'journal-only write does not grow the legacy parent before downgrade projection'
+);
+
+select lives_ok(
+  $$ select private.project_skill_run_journal_to_legacy() $$,
+  'downgrade projection executes before journal objects are dropped'
+);
+
+select ok(
+  (
+    select logs @> '[{"message":"legacy-after-cutover"},{"message":"rpc-only"}]'::jsonb
+       and steps @> '[{"id":"legacy-step"}]'::jsonb
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000005'
+  ),
+  'downgrade projection preserves post-cutover legacy and journal-only writes'
+);
+
+select results_eq(
+  $$ select public.append_skill_run_job_journal(
+    '40000000-0000-0000-0000-000000000005'::uuid,
+    'worker-stale', 2, 'log', '{"level":"warn","message":"stale-owner","timestamp":"2026-07-15T00:00:04.000Z"}'::jsonb
+  ) $$,
+  $$ values (null::bigint) $$,
+  'stale owner is fenced from the journal'
+);
+
+select results_eq(
+  $$ select public.append_skill_run_job_journal(
+    '40000000-0000-0000-0000-000000000005'::uuid,
+    'worker-live', 1, 'log', '{"level":"warn","message":"old-attempt","timestamp":"2026-07-15T00:00:04.000Z"}'::jsonb
+  ) $$,
+  $$ values (null::bigint) $$,
+  'old attempt is fenced from the journal'
+);
+
+update public.skill_run_jobs
+set lease_expires_at = now() - interval '1 second'
+where id = '40000000-0000-0000-0000-000000000005';
+
+select results_eq(
+  $$ select public.append_skill_run_job_journal(
+    '40000000-0000-0000-0000-000000000005'::uuid,
+    'worker-live', 2, 'log', '{"level":"warn","message":"expired","timestamp":"2026-07-15T00:00:04.000Z"}'::jsonb
+  ) $$,
+  $$ values (null::bigint) $$,
+  'expired lease is fenced from the journal'
+);
+
+update public.skill_run_jobs
+set status = 'cancelled', lease_owner = null, lease_expires_at = null
+where id = '40000000-0000-0000-0000-000000000005';
+
+select results_eq(
+  $$ select public.append_skill_run_job_journal(
+    '40000000-0000-0000-0000-000000000005'::uuid,
+    'worker-live', 2, 'log', '{"level":"warn","message":"terminal","timestamp":"2026-07-15T00:00:04.000Z"}'::jsonb
+  ) $$,
+  $$ values (null::bigint) $$,
+  'terminal job is fenced from the journal'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.capture_skill_run_legacy_journal()', 'EXECUTE'),
+  'authenticated cannot execute the legacy-capture trigger function'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.append_skill_run_retry_journal()', 'EXECUTE'),
+  'authenticated cannot execute the retry trigger function'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.project_skill_run_journal_to_legacy()', 'EXECUTE'),
+  'authenticated cannot execute the downgrade projection helper'
+);
+
+select throws_ok(
+  $$ select public.append_skill_run_job_journal(
+    '40000000-0000-0000-0000-000000000005'::uuid,
+    'worker-live', 2, 'log', jsonb_build_object('message', repeat('x', 300000))
+  ) $$,
+  '22023',
+  'skill-run journal entry violates the 256 KiB object contract',
+  'oversized journal payload is rejected before fencing or persistence'
+);
+
+delete from public.skill_run_jobs
+where id = '40000000-0000-0000-0000-000000000005';
+
+select results_eq(
+  $$ select count(*) from public.skill_run_job_journal where job_id = '40000000-0000-0000-0000-000000000005' $$,
+  $$ values (0::bigint) $$,
+  'journal retention ends only with parent deletion via cascade'
 );
 
 select * from finish();

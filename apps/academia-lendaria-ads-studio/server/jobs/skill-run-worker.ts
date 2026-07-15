@@ -166,21 +166,26 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           status: step.status,
           timestamp: now(),
         }
-        writes = writes
-          .then(() => store.recordStep(jobId, full))
-          .then(() => store.renewLease(jobId, ownerId, leaseMs))
-        bus.publish(jobId, {
-          type: 'progress',
-          payload: { jobId, status: 'running', attempt: claimed.attempt, step: full, timestamp: full.timestamp },
+        writes = writes.then(async () => {
+          const appended = await store.recordStep(jobId, ownerId, claimed.attempt, full)
+          if (!appended) return
+          await store.renewLease(jobId, ownerId, leaseMs)
+          bus.publish(jobId, {
+            type: 'progress',
+            payload: { jobId, status: 'running', attempt: claimed.attempt, step: full, timestamp: full.timestamp },
+          })
         })
       }
 
       const onLog = (line: { level: 'info' | 'warn' | 'error'; message: string }) => {
         const full = { level: line.level, message: line.message, timestamp: now() }
-        writes = writes.then(() => store.recordLog(jobId, full))
-        bus.publish(jobId, {
-          type: 'progress',
-          payload: { jobId, status: 'running', attempt: claimed.attempt, log: full, timestamp: full.timestamp },
+        writes = writes.then(async () => {
+          const appended = await store.recordLog(jobId, ownerId, claimed.attempt, full)
+          if (!appended) return
+          bus.publish(jobId, {
+            type: 'progress',
+            payload: { jobId, status: 'running', attempt: claimed.attempt, log: full, timestamp: full.timestamp },
+          })
         })
       }
 

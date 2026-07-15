@@ -168,8 +168,12 @@ export interface SkillRunJobStore {
   claim(jobId: string, owner: string, leaseMs: number): Promise<SkillRunJobRecord | undefined>
   /** Extend the lease while running (heartbeat). No-op if not owned by `owner`. */
   renewLease(jobId: string, owner: string, leaseMs: number): Promise<void>
-  recordStep(jobId: string, step: SkillRunStep): Promise<void>
-  recordLog(jobId: string, line: SkillRunLogLine): Promise<void>
+  /**
+   * Append progress only while `owner` holds the live lease for exactly the
+   * claimed attempt. Returns false after cancel, recovery or lease expiry.
+   */
+  recordStep(jobId: string, owner: string, expectedAttempt: number, step: SkillRunStep): Promise<boolean>
+  recordLog(jobId: string, owner: string, expectedAttempt: number, line: SkillRunLogLine): Promise<boolean>
   /**
    * Terminal success — persists proposal + closes the open attempt + clears lease.
    *
@@ -420,20 +424,36 @@ export function createInMemorySkillRunJobStore(
       record.updatedAt = ts
     },
 
-    async recordStep(jobId, step) {
+    async recordStep(jobId, owner, expectedAttempt, step) {
       const record = jobs.get(jobId)
-      if (!record) return
+      const ts = now()
+      if (
+        !record ||
+        record.status !== 'running' ||
+        record.leaseOwner !== owner ||
+        record.attempt !== expectedAttempt ||
+        !leaseIsActive(record, ts)
+      ) return false
       const idx = record.steps.findIndex((candidate) => candidate.id === step.id)
       if (idx >= 0) record.steps[idx] = step
       else record.steps.push(step)
-      record.updatedAt = now()
+      record.updatedAt = ts
+      return true
     },
 
-    async recordLog(jobId, line) {
+    async recordLog(jobId, owner, expectedAttempt, line) {
       const record = jobs.get(jobId)
-      if (!record) return
+      const ts = now()
+      if (
+        !record ||
+        record.status !== 'running' ||
+        record.leaseOwner !== owner ||
+        record.attempt !== expectedAttempt ||
+        !leaseIsActive(record, ts)
+      ) return false
       record.logs.push(line)
-      record.updatedAt = now()
+      record.updatedAt = ts
+      return true
     },
 
     async complete(jobId, owner, completion) {
