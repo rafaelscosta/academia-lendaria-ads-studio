@@ -169,6 +169,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
   const pendingPanels = new Map<string, WeeklyPanel>();
   const planPipelines = new Map<string, Promise<void>>();
   const panelPipelines = new Map<string, Promise<void>>();
+  const detailRequestGenerations = new Map<string, number>();
   let destroyed = false;
 
   async function loadWorkspaceSnapshot() {
@@ -205,11 +206,13 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
 
   async function loadProjectDetail(projectId: string): Promise<void> {
     if (demoEnabled || destroyed) return;
+    const generation = (detailRequestGenerations.get(projectId) ?? 0) + 1;
+    detailRequestGenerations.set(projectId, generation);
     try {
       // Sem memoização intencional: o repository é a fonte autoritativa e cada
       // abertura/retry deve revalidar o detalhe, não confiar no Zustand.
       const detail = await repository.getProjectDetail(workspaceId, projectId);
-      if (destroyed) return;
+      if (destroyed || detailRequestGenerations.get(projectId) !== generation) return;
       const state = store.getState();
       state.replaceAll({
         projects: state.projects,
@@ -227,7 +230,10 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
         activeProjectId: state.activeProjectId,
       });
     } catch (error) {
-      if (!destroyed) store.getState().setHydrationError(messageFor(error));
+      if (destroyed || detailRequestGenerations.get(projectId) !== generation) return;
+      // Uma falha de detalhe não invalida o overview já hidratado. Offline é
+      // mantido como estado global porque impede qualquer nova revalidação.
+      if (isNetworkError(error)) store.getState().setHydrationOffline();
       throw error;
     }
   }
@@ -582,6 +588,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     panelTimers.clear();
     pendingPlans.clear();
     pendingPanels.clear();
+    detailRequestGenerations.clear();
     if (!demoEnabled) store.getState().bindPersistence(null);
   }
 

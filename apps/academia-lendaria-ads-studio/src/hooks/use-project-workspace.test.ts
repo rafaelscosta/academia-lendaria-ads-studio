@@ -3,7 +3,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RevisionConflictError, type ProjectRepository } from '@/lib/project-repository';
+import {
+  RevisionConflictError,
+  type ProjectDetailProjection,
+  type ProjectRepository,
+} from '@/lib/project-repository';
 import {
   PROJECT_BRIEF_SCHEMA_VERSION,
   getPath,
@@ -381,6 +385,42 @@ describe('use-project-workspace — hidratação e criação', () => {
     expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 2 });
     expect(store.getState().artifacts.some((artifact) => artifact.id === staleArtifact.id)).toBe(false);
     expect(store.getState().skillRuns.some((run) => run.id === staleRun.id)).toBe(false);
+    controller.destroy();
+  });
+
+  it('descarta resposta de detalhe obsoleta e mantém falha localizada fora do status global', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'race', name: 'Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-race' });
+    let resolveFirst!: (detail: ProjectDetailProjection) => void;
+    const first = new Promise<ProjectDetailProjection>((resolvePromise) => {
+      resolveFirst = resolvePromise;
+    });
+    const newerArtifact: ProjectArtifact = {
+      id: 'artifact-new', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Novo', path: 'novo.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'novo', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ artifacts: [newerArtifact], skillRuns: [] });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.loadProjectDetail(project.id);
+    resolveFirst({ artifacts: [{ ...newerArtifact, id: 'artifact-old', content: 'antigo' }], skillRuns: [] });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-new']);
+    getProjectDetail.mockRejectedValueOnce(new Error('detalhe indisponível'));
+    await expect(controller.loadProjectDetail(project.id)).rejects.toThrow('detalhe indisponível');
+    expect(store.getState().hydration.status).toBe('ready');
     controller.destroy();
   });
 
