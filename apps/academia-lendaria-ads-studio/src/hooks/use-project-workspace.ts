@@ -5,6 +5,7 @@ import {
   RevisionConflictError,
   createSupabaseProjectRepository,
   type ProjectRepository,
+  type ProjectDetailProjection,
   type UpsertArtifactInput,
   type UpdateSkillRunInput,
 } from '@/lib/project-repository';
@@ -125,6 +126,71 @@ export interface ProjectWorkspaceController {
   destroy: () => void;
 }
 
+const PROJECT_RUN_TERMINALS = new Set<SkillRun['status']>(['needs_review', 'done', 'failed', 'cancelled']);
+
+function recoveryJobId(run: SkillRun): string | undefined {
+  const candidate = run.inputSnapshot.jobId;
+  return typeof candidate === 'string' && candidate.length > 0 ? candidate : undefined;
+}
+
+export interface ProjectRecoveryDetailInput {
+  workspaceId: string;
+  projectId: string;
+  currentArtifacts: ProjectArtifact[];
+  currentRuns: SkillRun[];
+  detail: ProjectDetailProjection;
+}
+
+/**
+ * Reconciles one authoritative project-detail read without accepting tenant
+ * drift, duplicate job pointers, older snapshots or terminal regressions.
+ */
+export function reconcileProjectRecoveryDetail(input: ProjectRecoveryDetailInput): {
+  artifacts: ProjectArtifact[];
+  skillRuns: SkillRun[];
+} {
+  const { workspaceId, projectId, detail } = input;
+  for (const entity of [...detail.artifacts, ...detail.skillRuns]) {
+    if (entity.workspaceId !== workspaceId || entity.projectId !== projectId) {
+      throw new Error('Recovery recusado: vínculo de workspace/projeto divergente.');
+    }
+  }
+  const artifactIds = new Set<string>();
+  for (const artifact of detail.artifacts) {
+    if (artifactIds.has(artifact.id)) throw new Error('Recovery recusado: artefato duplicado.');
+    artifactIds.add(artifact.id);
+  }
+  const runIds = new Set<string>();
+  const jobIds = new Set<string>();
+  for (const run of detail.skillRuns) {
+    if (runIds.has(run.id)) throw new Error('Recovery recusado: run duplicado.');
+    runIds.add(run.id);
+    const jobId = recoveryJobId(run);
+    if (jobId && jobIds.has(jobId)) throw new Error('Recovery recusado: jobId duplicado.');
+    if (jobId) jobIds.add(jobId);
+    const current = input.currentRuns.find((candidate) => candidate.id === run.id);
+    if (!current) continue;
+    const currentTime = Date.parse(current.updatedAt);
+    const incomingTime = Date.parse(run.updatedAt);
+    if (!Number.isFinite(incomingTime) || !Number.isFinite(currentTime) || incomingTime < currentTime) {
+      throw new Error('Recovery recusado: snapshot autoritativo mais antigo que o cache observado.');
+    }
+    if (PROJECT_RUN_TERMINALS.has(current.status) && current.status !== run.status) {
+      throw new Error('Recovery recusado: uma transição terminal não pode ser reaberta ou substituída.');
+    }
+  }
+  return {
+    artifacts: [
+      ...input.currentArtifacts.filter((artifact) => artifact.projectId !== projectId),
+      ...detail.artifacts,
+    ],
+    skillRuns: [
+      ...input.currentRuns.filter((run) => run.projectId !== projectId),
+      ...detail.skillRuns,
+    ],
+  };
+}
+
 function isNetworkError(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
   return error instanceof TypeError;
@@ -227,17 +293,18 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
       const detail = await repository.getProjectDetail(workspaceId, projectId);
       if (destroyed || detailRequestGenerations.get(projectId) !== generation) return;
       const state = store.getState();
+      const reconciled = reconcileProjectRecoveryDetail({
+        workspaceId,
+        projectId,
+        currentArtifacts: state.artifacts,
+        currentRuns: state.skillRuns,
+        detail,
+      });
       state.replaceAll({
         projects: state.projects,
         briefRevisions: state.briefRevisions,
-        artifacts: [
-          ...state.artifacts.filter((artifact) => artifact.projectId !== projectId),
-          ...detail.artifacts,
-        ],
-        skillRuns: [
-          ...state.skillRuns.filter((run) => run.projectId !== projectId),
-          ...detail.skillRuns,
-        ],
+        artifacts: reconciled.artifacts,
+        skillRuns: reconciled.skillRuns,
         campaignPlans: state.campaignPlans,
         weeklyPanels: state.weeklyPanels,
         activeProjectId: state.activeProjectId,

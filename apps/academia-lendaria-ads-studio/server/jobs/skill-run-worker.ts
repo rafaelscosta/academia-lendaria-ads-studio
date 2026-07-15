@@ -261,16 +261,8 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
         if (isLocalSkillRunAbortError(error)) {
           // Aborted by something other than `cancel()` (the runner raised it on its
           // own): nobody has persisted a terminal yet, so close it here — once.
-          await store.cancel(jobId, CANCEL_REASON)
-          bus.publish(jobId, {
-            type: 'error',
-            payload: {
-              jobId,
-              status: 'cancelled',
-              error: { reason: CANCEL_REASON, capabilityUnavailable: false },
-              timestamp: now(),
-            },
-          })
+          const cancelled = await store.cancel(jobId, CANCEL_REASON)
+          if (cancelled?.status === 'cancelled') publishCancelled(jobId)
           return
         }
         // Sanitize ONCE before either durable persistence or event export. The

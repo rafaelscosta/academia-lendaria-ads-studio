@@ -161,7 +161,13 @@ describe('skill-runtime client', () => {
 
     source.emit('snapshot', view({
       status: 'cancelled',
-      attempts: [{ attempt: 1, status: 'cancelled', reason: 'cancelado no teste', startedAt: 't', endedAt: 't' }],
+      attempts: [{
+        attempt: 1,
+        status: 'cancelled',
+        reason: 'cancelado no teste',
+        startedAt: '2026-07-09T12:00:00.000Z',
+        endedAt: '2026-07-09T12:00:01.000Z',
+      }],
     }));
 
     expect(onError).toHaveBeenCalledWith(

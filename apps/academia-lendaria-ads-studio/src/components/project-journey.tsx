@@ -36,6 +36,7 @@ import {
 } from '@/lib/artifact-approval';
 import {
   cancelSkillRun,
+  getSkillRunView,
   isSkillProposal,
   observeSkillRun,
   retrySkillRun,
@@ -220,7 +221,14 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
       observedRef.current.delete(jobId);
     };
     const unsubscribe = observeSkillRun(jobId, {
-      onSnapshot: (view) => setRunViews((prev) => ({ ...prev, [jobId]: view })),
+      onSnapshot: (view) => {
+        setRunViews((prev) => ({ ...prev, [jobId]: view }));
+        // Terminal snapshots are reconciled exactly once by settleTerminal via
+        // onDone/onError below. Only a recovered non-terminal needs this mirror.
+        if (view.status === 'queued' || view.status === 'running') {
+          persistRunUpdate(runId, { status: 'running', error: null });
+        }
+      },
       onProgress: (payload) => setRunViews((prev) => {
         const current = prev[jobId];
         if (!current) return prev;
@@ -248,6 +256,10 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
       },
       onError: (error, status) => {
         persistRunUpdate(runId, { status: status === 'cancelled' ? 'cancelled' : 'failed', error: error.reason });
+        release();
+      },
+      onRecoveryError: (error) => {
+        setRuntimeError(error.message);
         release();
       },
     });
@@ -625,7 +637,19 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
     if (!jobId) return;
     setRuntimeError(null);
     try {
+      if (workspaceActions) {
+        const before = await getSkillRunView(jobId);
+        if (before.status === 'succeeded' || before.status === 'failed' || before.status === 'cancelled') {
+          throw new Error(`A execução já está em estado terminal (${before.status}). Atualize a jornada antes de agir.`);
+        }
+      }
       await cancelSkillRun(jobId);
+      if (workspaceActions) {
+        const confirmed = await getSkillRunView(jobId);
+        if (confirmed.status !== 'cancelled') {
+          throw new Error('O journal não confirmou o cancelamento. A jornada foi mantida sem alteração.');
+        }
+      }
       persistRunUpdate(run.id, { status: 'cancelled', error: null });
       unsubsRef.current.get(jobId)?.();
       unsubsRef.current.delete(jobId);
@@ -646,7 +670,14 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
     setRetryingJobId(jobId);
     setRuntimeError(null);
     try {
-      await retrySkillRun(jobId);
+      const before = workspaceActions ? await getSkillRunView(jobId) : null;
+      if (before && !['succeeded', 'failed', 'cancelled'].includes(before.status)) {
+        throw new Error(`Retry recusado: o journal está em ${before.status}. Atualize a jornada.`);
+      }
+      const retry = await retrySkillRun(jobId);
+      if (before && retry.attempt <= before.attempt) {
+        throw new Error('Retry recusado: a nova tentativa não avançou o histórico autoritativo.');
+      }
       persistRunUpdate(run.id, { status: 'running', error: null });
       observedRef.current.delete(jobId);
       unsubsRef.current.get(jobId)?.();
