@@ -225,11 +225,20 @@ export function createSupabaseSkillRunJobStore(
       | { status: 'succeeded'; completion: SkillRunCompletion }
       | { status: 'failed'; error: SkillRunJobError },
   ): Promise<SkillRunJobRecord | undefined> {
+    // Validate the exact retained snapshot BEFORE any terminal mutation. The
+    // captured counter is then part of the DB CAS, so an append between this read
+    // and the RPC makes the terminal lose instead of hiding unvalidated entries.
+    const snapshotRow = await readRow(jobId)
+    if (!snapshotRow) return undefined
+    const validatedSnapshot = await hydrateJournal(snapshotRow)
+    const expectedJournalSequence = Number(snapshotRow.journal_sequence ?? 0)
+
     const succeeded = terminal.status === 'succeeded'
     const { data, error } = await client.rpc(SKILL_RUN_JOB_TERMINAL_RPC, {
       p_job_id: jobId,
       p_owner: owner,
       p_expected_attempt: expectedAttempt,
+      p_expected_journal_sequence: expectedJournalSequence,
       p_terminal_status: terminal.status,
       p_proposal: succeeded ? terminal.completion.proposal : null,
       p_skill_hash: succeeded ? terminal.completion.skillHash : null,
@@ -238,7 +247,16 @@ export function createSupabaseSkillRunJobStore(
     })
     if (error) throw new Error(`[skill-run-jobs] ${terminal.status} failed: ${error.message}`)
     const row = Array.isArray(data) ? data[0] : data
-    return row ? hydrateJournal(row as SkillRunJobRow) : undefined
+    if (!row) return undefined
+
+    // The watermark fence proves this is still the snapshot validated above.
+    // Never re-read after commit: a post-commit validation exception would hide
+    // a terminal transition that the database already made durable.
+    return {
+      ...rowToRecord(row as SkillRunJobRow),
+      steps: validatedSnapshot.steps,
+      logs: validatedSnapshot.logs,
+    }
   }
 
   return {

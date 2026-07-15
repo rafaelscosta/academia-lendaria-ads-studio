@@ -8,6 +8,7 @@ create or replace function public.finalize_skill_run_job(
   p_job_id uuid,
   p_owner text,
   p_expected_attempt integer,
+  p_expected_journal_sequence bigint,
   p_terminal_status text,
   p_proposal jsonb,
   p_skill_hash text,
@@ -22,8 +23,11 @@ as $$
 declare
   v_now timestamptz := now();
 begin
-  if p_owner is null or btrim(p_owner) = '' or p_expected_attempt <= 0 then
-    raise exception 'skill-run terminal owner and expected attempt are required'
+  if p_owner is null
+     or btrim(p_owner) = ''
+     or p_expected_attempt <= 0
+     or p_expected_journal_sequence < 0 then
+    raise exception 'skill-run terminal owner, attempt and journal watermark are required'
       using errcode = '22023';
   end if;
 
@@ -105,20 +109,21 @@ begin
      and job.status = 'running'
      and job.lease_owner = p_owner
      and job.attempt = p_expected_attempt
+     and job.journal_sequence = p_expected_journal_sequence
      and job.lease_expires_at > now()
   returning job.*;
 end;
 $$;
 
 revoke all on function public.finalize_skill_run_job(
-  uuid, text, integer, text, jsonb, text, text, jsonb
+  uuid, text, integer, bigint, text, jsonb, text, text, jsonb
 ) from public, anon, authenticated;
 
 grant execute on function public.finalize_skill_run_job(
-  uuid, text, integer, text, jsonb, text, text, jsonb
+  uuid, text, integer, bigint, text, jsonb, text, text, jsonb
 ) to service_role;
 
 -- Reversible rollback:
 --   drop function if exists public.finalize_skill_run_job(
---     uuid, text, integer, text, jsonb, text, text, jsonb
+--     uuid, text, integer, bigint, text, jsonb, text, text, jsonb
 --   );
