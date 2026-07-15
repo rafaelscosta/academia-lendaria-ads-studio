@@ -45,16 +45,19 @@ const SUCCEEDED = view({
 
 /** Fake EventSource that lets the test emit named frames. */
 class FakeEventSource implements EventSourceLike {
-  readonly listeners = new Map<string, (event: { data?: string }) => void>();
+  readonly listeners = new Map<string, (event: { data?: string; lastEventId?: string }) => void>();
   closed = false;
-  addEventListener(type: string, listener: (event: { data?: string }) => void): void {
+  addEventListener(type: string, listener: (event: { data?: string; lastEventId?: string }) => void): void {
     this.listeners.set(type, listener);
   }
   close(): void {
     this.closed = true;
   }
-  emit(type: string, payload?: unknown): void {
-    this.listeners.get(type)?.({ data: payload === undefined ? undefined : JSON.stringify({ type, payload }) });
+  emit(type: string, payload?: unknown, lastEventId?: string): void {
+    this.listeners.get(type)?.({
+      data: payload === undefined ? undefined : JSON.stringify({ type, payload }),
+      lastEventId,
+    });
   }
 }
 
@@ -130,29 +133,106 @@ describe('skill-runtime client', () => {
     expect(source.closed).toBe(true);
   });
 
-  it('observeSkillRun reconciles a terminal projection immediately when SSE emits no snapshot', async () => {
+  it('keeps SSE primary while heartbeat remains healthy and never starts polling', async () => {
+    vi.useFakeTimers();
     const source = new FakeEventSource();
     const onSnapshot = vi.fn();
-    const onDone = vi.fn();
-    fetchMock.mockResolvedValueOnce(jsonResponse(SUCCEEDED));
+    const onTransportChange = vi.fn();
 
-    observeSkillRun('job-1', { onSnapshot, onDone }, { eventSourceFactory: () => source });
+    const stop = observeSkillRun(
+      'job-1',
+      { onSnapshot, onTransportChange },
+      {
+        eventSourceFactory: () => source,
+        transport: { heartbeatTimeoutMs: 1_000, pollIntervalMs: 50, reconnectBaseDelayMs: 25, reconnectMaxDelayMs: 100 },
+      },
+    );
+    source.emit('open');
+    source.emit('snapshot', view());
+    await vi.advanceTimersByTimeAsync(900);
+    source.emit('heartbeat', { timestamp: '2026-07-14T00:00:00.000Z' });
+    await vi.advanceTimersByTimeAsync(900);
 
-    await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'job-1' })));
-    expect(onSnapshot).toHaveBeenCalledWith(SUCCEEDED);
-    expect(source.closed).toBe(true);
+    expect(onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ status: 'running' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onTransportChange).toHaveBeenCalledWith('streaming', 'stream-open');
+    stop();
+    vi.useRealTimers();
   });
 
-  it('observeSkillRun keeps reconciling while SSE stays open but drops the terminal frame', async () => {
-    const source = new FakeEventSource();
+  it('degrades on heartbeat loss, polls, reconnects by cursor and stops polling after stream recovery', async () => {
+    vi.useFakeTimers();
+    const sources = [new FakeEventSource(), new FakeEventSource()];
+    const urls: string[] = [];
+    const onProgress = vi.fn();
+    const onTransportChange = vi.fn();
+    fetchMock.mockResolvedValue(jsonResponse(view({ status: 'running' })));
+
+    const stop = observeSkillRun(
+      'job-1',
+      { onProgress, onTransportChange },
+      {
+        eventSourceFactory: (url) => {
+          urls.push(url);
+          return sources[urls.length - 1]!;
+        },
+        transport: { heartbeatTimeoutMs: 100, pollIntervalMs: 20, reconnectBaseDelayMs: 40, reconnectMaxDelayMs: 80 },
+      },
+    );
+    sources[0].emit('open');
+    sources[0].emit('progress', { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 't' }, '7');
+    await vi.advanceTimersByTimeAsync(101);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onTransportChange).toHaveBeenCalledWith('degraded', 'heartbeat-timeout');
+
+    await vi.advanceTimersByTimeAsync(40);
+    expect(urls[1]).toContain('cursor=7');
+    sources[1].emit('open');
+    const pollsAtRecovery = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60);
+
+    expect(fetchMock).toHaveBeenCalledTimes(pollsAtRecovery);
+    expect(onTransportChange).toHaveBeenCalledWith('streaming', 'stream-open');
+    stop();
+    vi.useRealTimers();
+  });
+
+  it('deduplicates cursor events across reconnect and emits a terminal result exactly once across channels', async () => {
+    vi.useFakeTimers();
+    const sources = [new FakeEventSource(), new FakeEventSource()];
+    let sourceIndex = 0;
+    const onProgress = vi.fn();
     const onDone = vi.fn();
-    fetchMock.mockResolvedValueOnce(jsonResponse(view({ status: 'running' })));
     fetchMock.mockResolvedValueOnce(jsonResponse(SUCCEEDED));
 
-    observeSkillRun('job-1', { onDone }, { eventSourceFactory: () => source, pollIntervalMs: 1 });
+    observeSkillRun(
+      'job-1',
+      { onProgress, onDone },
+      {
+        eventSourceFactory: () => sources[sourceIndex++]!,
+        transport: { heartbeatTimeoutMs: 100, pollIntervalMs: 10, reconnectBaseDelayMs: 20, reconnectMaxDelayMs: 40 },
+      },
+    );
+    sources[0].emit('open');
+    const progress = { jobId: 'job-1', status: 'running', attempt: 1, timestamp: 't' };
+    sources[0].emit('progress', progress, '9');
+    sources[0].emit('error');
+    await vi.advanceTimersByTimeAsync(20);
+    sources[1].emit('open');
+    sources[1].emit('progress', progress, '9');
+    sources[1].emit('done', { jobId: 'job-1', proposal: SUCCEEDED.proposal, skillHash: 'hash-1', model: 'test-model' }, '10');
+    await vi.runAllTimersAsync();
 
-    await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-    expect(source.closed).toBe(true);
+    expect(onProgress).toHaveBeenCalledOnce();
+    expect(onDone).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it('rejects invalid transport configuration instead of silently using scattered literals', () => {
+    expect(() => observeSkillRun('job-1', {}, {
+      eventSourceFactory: null,
+      transport: { heartbeatTimeoutMs: 0 },
+    })).toThrow(/heartbeatTimeoutMs/);
   });
 
   it('observeSkillRun falls back to polling when EventSource is unavailable (AC3)', async () => {
