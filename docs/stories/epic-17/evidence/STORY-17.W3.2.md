@@ -8,7 +8,7 @@ gate e terminou como `not-completed` por blocker no passo 2.
 
 Isso não é `PASS`, `Done` nem autorização de release. A observação usa apenas
 referências opacas e não armazena nome, contato, gravação, screenshot ou conteúdo
-privado. A decisão humana do PO continua `pending` e fail-closed.
+privado. A decisão humana do PO foi registrada como `no-go` com follow-ups.
 
 ## Baseline e cobertura
 
@@ -22,7 +22,7 @@ privado. A decisão humana do PO continua `pending` e fail-closed.
 
 - Schemas Draft 2020-12: observação do operador e decisão PO.
 - JSON da sessão: `completed` como observação, outcome `not-completed`; decisão
-  PO permanece `pending`.
+  PO `no-go`.
 - Materiais: README, runbook, checklist do observador e script de consentimento.
 - Manifesto: dez materiais e uma âncora W3.1, todos com SHA-256.
 - Validador Node puro: schemas, invariantes cruzadas, links, contenção de path,
@@ -58,7 +58,7 @@ permanecem aceitos para evitar falsos positivos.
 
 | Comando/prova | Resultado |
 |---|---|
-| `node validate-operator-pilot.mjs` | `AWAITING_HUMAN_PO_DECISION`; sessão true, PO false |
+| `node validate-operator-pilot.mjs` | `HUMAN_DECISION_RECORDED`; sessão true, PO true |
 | `node --test validate-operator-pilot.test.mjs` | PASS; 35/35 |
 | `npm run test:e2e` | PASS; legado e W3.1 integrado desktop/mobile/recovery |
 | W2.1 human review | PASS; desktop/mobile, zero runtime errors |
@@ -79,8 +79,8 @@ permanecem aceitos para evitar falsos positivos.
 - Diagnóstico somente leitura: `400 invalid-artifact-index`, raiz física de
   artefatos ausente para o projeto recém-criado.
 - Mobile e passos posteriores não executados após o blocker.
-- Ainda é necessária, sem inferência automática, a decisão do PO humano com
-  racional, horário e follow-ups quando aplicável.
+- O PO humano registrou `no-go`: corrigir a criação da raiz física, cobrir
+  ArtifactIndex vazio e repetir o piloto completo em desktop/mobile.
 
 ## File List
 
@@ -101,7 +101,7 @@ permanecem aceitos para evitar falsos positivos.
 
 ## Handoff
 
-- Status: `InReview`, aguardando decisão PO.
+- Status: `Done` como story de validação humana; a epic permanece reprovada.
 - QG1 preservado: `FAIL 85/100`, confiança `0.99`.
 - QG2 preservado: `FAIL 87/100`, confiança `0.99`.
 - QG3 preservado: `FAIL 89/100`, confiança `0.99`.
@@ -111,7 +111,7 @@ permanecem aceitos para evitar falsos positivos.
   comentários visíveis, regex mascaradas e tokens independentes delimitados.
 - Readiness: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `COMPLETED`; outcome `not-completed`.
-- Decisão PO: `NOT_RUN`.
+- Decisão PO: `NO_GO`.
 - QG4 readiness: `PASS 99/100`, confiança `0.99`, zero findings no HEAD `ca34fb5cbbee81435ce7c3fee33ec76adb1d307c`.
 - O PASS de readiness não converte a sessão bloqueada em sucesso e não equivale
   a decisão PO, `Done`, go-live ou release.

@@ -1,10 +1,10 @@
 ---
-status: InReview
+status: Done
 pilot_readiness: READY_FOR_HUMAN_PILOT
 pilot_readiness_gate: PASS
 human_session: COMPLETED
 pilot_outcome: NOT_COMPLETED
-po_decision: NOT_RUN
+po_decision: NO_GO
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -31,8 +31,8 @@ entity_input:
   status_expected: "integrated-e2e-done"
 entity_output:
   entity_type: "OperatorPilotPackage"
-  description: "Sessão consentida e sanitizada concluída como not-completed após blocker; decisão humana do PO pendente."
-  status_expected: "awaiting-human-po-decision"
+  description: "Sessão consentida concluída como not-completed e decisão humana no-go registrada com follow-ups."
+  status_expected: "human-decision-recorded-no-go"
 artifact_contract:
   schema_version: "operator-pilot-package-v1"
   primary_artifact: "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/operator-pilot/operator-pilot.json"
@@ -116,7 +116,7 @@ desenvolvimento em evidência humana.
 - [x] Rodar pacote, privacidade, W3.1/W2 e gates completos.
 - [x] Registrar evidência, File List real e handoff `READY_FOR_HUMAN_PILOT`.
 - [x] Observar sessão humana consentida; tentativa encerrada sem intervenção após blocker.
-- [ ] Registrar decisão do PO. **HUMAN-ONLY / não executar nesta wave.**
+- [x] Registrar decisão humana `no-go` do PO com racional e follow-ups.
 
 ## File List
 
@@ -205,7 +205,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 - Preparação automatizável: `READY_FOR_HUMAN_PILOT`.
 - Sessão humana: `COMPLETED`; outcome `not-completed`.
-- Decisão PO: `NOT_RUN`.
+- Decisão PO: `NO_GO`.
 
 ### Sessão humana consentida - blocker observado
 
@@ -216,6 +216,15 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Resposta autenticada do status: `400 invalid-artifact-index`; a raiz física de artefatos exigida pelo contrato não existia para o projeto recém-criado.
 - Mobile e as etapas restantes não foram executados após o blocker.
 - Resultado canônico: `not-completed`; nunca `PASS`.
+
+### Decisão humana do PO
+
+- Decisão: `no-go`.
+- Racional: projeto recém-criado não possui a raiz física exigida pela Jornada;
+  o core flow fica bloqueado no passo 2.
+- Follow-ups: criação atômica da raiz confinada, cobertura de integração para
+  ArtifactIndex vazio e repetição integral do piloto em desktop/mobile.
+- A conclusão da story registra a decisão; não aprova epic, go-live ou release.
 
 ### QG1 - FAIL
 
@@ -345,15 +354,15 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 | privacy gate nos JSONs/manifesto | PASS; 3 arquivos, zero findings |
 | privacy gate no diff integral | PASS; zero findings |
 
-### Input humano ainda necessário
+### Inputs humanos ainda necessários
 
-1. Decisão do PO humano (`go`, `conditional-go` ou `no-go`), racional, horário e
-   follow-ups obrigatórios para `conditional-go` ou `no-go`.
+Nenhum para encerrar esta tentativa. Um novo consentimento e uma nova sessão
+serão necessários somente depois da remediação.
 
 ### Stop point
 
-A sessão e sua observação sanitizada foram concluídas. Não houve decisão PO,
-fan-in, push, PR, deploy ou correção funcional nesta wave.
+A sessão, sua observação sanitizada e a decisão `no-go` do PO foram concluídas.
+Não houve fan-in, push, PR, deploy ou correção funcional nesta wave.
 
 ## Change Log
 
@@ -378,3 +387,5 @@ fan-in, push, PR, deploy ou correção funcional nesta wave.
   gates humanos reais.
 - 2026-07-15: sessão consentida observada sem intervenção; blocker de raiz física
   ausente encerrou o core flow no passo 2. Outcome `not-completed`; PO pendente.
+- 2026-07-15: PO registrou `no-go` com três follow-ups; story concluída como
+  evidência humana, sem aprovar a epic ou autorizar release.

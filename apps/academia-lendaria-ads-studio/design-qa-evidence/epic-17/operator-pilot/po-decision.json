@@ -1,11 +1,15 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "OperatorPilotPoDecision",
-  "status": "pending",
-  "sessionRef": null,
-  "decidedByRole": null,
-  "decision": null,
-  "rationale": null,
-  "followUps": null,
-  "decidedAt": null
+  "status": "decided",
+  "sessionRef": "session-01",
+  "decidedByRole": "human-product-owner",
+  "decision": "no-go",
+  "rationale": "O core flow foi bloqueado no passo 2 porque um projeto recém-criado não possuía a raiz física de artefatos exigida pela Jornada. O fluxo não pode avançar para produção nem ser considerado independente antes da correção e de um novo piloto completo.",
+  "followUps": [
+    "Criar a raiz física confinada do projeto como parte atômica do fluxo de criação persistente.",
+    "Adicionar cobertura de integração para projeto recém-criado com ArtifactIndex vazio e Jornada disponível.",
+    "Repetir o piloto independente completo em desktop e mobile após a remediação e os gates automáticos."
+  ],
+  "decidedAt": "2026-07-15T17:23:19Z"
 }
