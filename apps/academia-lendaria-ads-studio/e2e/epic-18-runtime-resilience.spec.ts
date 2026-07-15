@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import {
   REQUIRED_GATE_COMMANDS,
   assertCleanPaths,
+  assertDiffAddedLinesPrivate,
   assertGateArtifactPrivacy,
   assertGateArtifactIsPrivate,
   createSyntheticWorkload,
@@ -138,5 +139,11 @@ describe('EPIC-18 runtime scale and security release gate', () => {
     ]))
     assert.throws(() => assertCleanPaths(['untracked-release-notes.txt']), /clean checkout/i)
     assert.throws(() => assertCleanPaths(['apps/academia-lendaria-ads-studio/private-output.json']), /clean checkout/i)
+  })
+
+  it('rejects a committed secret without scanner-source exemptions', () => {
+    const credential = ['gh', 'p_', 'not-a-real-credential-value'].join('')
+    assert.throws(() => assertDiffAddedLinesPrivate([`+token=${credential}`]), /diff privacy gate/i)
+    assert.doesNotThrow(() => assertDiffAddedLinesPrivate(['+const credentialPrefixes = assembledAtRuntime']))
   })
 })

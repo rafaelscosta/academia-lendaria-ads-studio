@@ -233,6 +233,8 @@ function run(command, args, options = {}) {
   return {
     durationMs,
     outputBytes: Buffer.byteLength(stdout) + Buffer.byteLength(stderr),
+    stdout,
+    stderr,
     output: `${stdout}\n${stderr}`,
   }
 }
@@ -252,7 +254,7 @@ function runRetentionRoundTrip() {
   records.push(run('supabase', ['stop', '--no-backup', '--yes'], { id: 'supabase-clean-stop' }))
   records.push(run('supabase', ['start', '--yes'], { id: 'supabase-clean-start', emit: false }))
   const startedStatus = run('supabase', ['status', '-o', 'json'], { id: 'supabase-start-status', emit: false })
-  const statusDocument = JSON.parse(startedStatus.output)
+  const statusDocument = JSON.parse(startedStatus.stdout)
   if (!statusDocument.DB_URL || !statusDocument.API_URL) throw new Error('supabase restart health check failed')
   records.push(startedStatus)
   records.push(run('supabase', ['db', 'reset', '--local', '--yes'], { id: 'retention-forward-reset' }))
@@ -294,7 +296,7 @@ $$;
 select true as forward_restored, true as rls_enforced, true as backend_only;
 `, 'retention-forward-security'))
   const finalStatus = run('supabase', ['status', '-o', 'json'], { id: 'supabase-final-status', emit: false })
-  if (!JSON.parse(finalStatus.output).DB_URL) throw new Error('supabase forward final-state health check failed')
+  if (!JSON.parse(finalStatus.stdout).DB_URL) throw new Error('supabase forward final-state health check failed')
   records.push(finalStatus)
 
   return {
@@ -362,14 +364,18 @@ function sha256(parts) {
   return hash.digest('hex')
 }
 
+export function assertDiffAddedLinesPrivate(added) {
+  const privateKeyHeaderPattern = new RegExp(['-----BEGIN ', '.*PRIVATE KEY-----'].join(''))
+  const credentialPrefixes = ['s' + 'k-', 'sb_' + 'secret_', 'gh' + 'p_', 'AK' + 'IA']
+  const credentialPattern = new RegExp(`(?:${credentialPrefixes.join('|')})[A-Za-z0-9_-]{12,}`)
+  const unsafe = added.filter((line) => privateKeyHeaderPattern.test(line) || credentialPattern.test(line))
+  if (unsafe.length) throw new Error(`diff privacy gate rejected ${unsafe.length} added line(s)`)
+}
+
 function scanCommittedDiff() {
   const diff = run('git', ['diff', '--no-ext-diff', '--unified=0', `${functionalBase}..HEAD`], { cwd: repoRoot, emit: false, id: 'diff-privacy' })
   const added = diff.output.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'))
-  const unsafe = added.filter((line) => {
-    if (/synthetic|\[REDACTED|forbiddenPattern|KNOWN_SECRET_PATTERN/i.test(line)) return false
-    return /-----BEGIN .*PRIVATE KEY-----|(?:sk-|sb_secret_|ghp_|AKIA)[A-Za-z0-9_-]{12,}/.test(line)
-  })
-  if (unsafe.length) throw new Error(`diff privacy gate rejected ${unsafe.length} added line(s)`)
+  assertDiffAddedLinesPrivate(added)
   return { result: 'PASS', scannedAddedLines: added.length }
 }
 
