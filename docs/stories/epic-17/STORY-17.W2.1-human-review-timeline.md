@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: InReview
 story_id: "17.W2.1"
 title: "Timeline de revisão e decisões humanas"
 epic: 17
@@ -8,7 +8,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: executing
+hill_phase: in_review
 confidence_level: know-how
 involves_ui: true
 task_mode: EXECUTAR
@@ -94,10 +94,10 @@ affected_paths:
 
 - [x] Confirmar baseline, dependências e cobertura de PR aberta.
 - [x] Congelar fixtures adversariais e testes RED de ordenação, idempotência, tenant isolation, redaction e fail-closed.
-- [ ] Implementar projeção/endpoint backend e cliente dentro da File List aprovada.
-- [ ] Integrar a timeline ao snapshot determinístico da jornada sem criar segunda fonte de readiness.
-- [ ] Rodar unitários, integração HTTP, full suite, lint, typecheck, builds e browser smoke desktop/mobile.
-- [ ] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
+- [x] Implementar projeção/endpoint backend e cliente dentro da File List aprovada.
+- [x] Integrar a timeline ao snapshot determinístico da jornada sem criar segunda fonte de readiness.
+- [x] Rodar unitários, integração HTTP, full suite, lint, typecheck, builds e browser smoke desktop/mobile.
+- [x] Registrar evidência sanitizada e File List real; manter epic state reservado ao fan-in.
 
 ## File List proposta
 
@@ -156,13 +156,39 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 ## Dev Agent Record
 
-Preencher durante `sinkra-develop`.
+- Branch: `wave/17-w2/story-17.W2.1`
+- Baseline: `298583f76519b346c9b3291936378b91bca3b276`
+- RED: `39fb226`
+- GREEN: `37d0881`
+- Browser proof: `5cf29ae`
+- Testes: focused 11/11; integrações adjacentes 56/56; full suite 754 pass, 5 skipped.
+- Gates: lint, typecheck, client build, server build, DB lint e browser desktop/mobile em PASS.
+- Evidência: `docs/stories/epic-17/evidence/STORY-17.W2.1.md`.
+
+### File List real da story
+
+- `apps/academia-lendaria-ads-studio/server/app.ts`
+- `apps/academia-lendaria-ads-studio/server/human-review-timeline.ts`
+- `apps/academia-lendaria-ads-studio/server/human-review-timeline.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts`
+- `apps/academia-lendaria-ads-studio/src/components/project-activity.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-activity.test.tsx`
+- `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w2-human-review-timeline.mjs`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/index.html`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/main.tsx`
+- `apps/academia-lendaria-ads-studio/e2e/fixtures/story-17-w2/vite.config.mjs`
+- `docs/architecture/human-review-timeline.md`
+- `docs/stories/epic-17/STORY-17.W2.1-human-review-timeline.md`
+- `docs/stories/epic-17/evidence/STORY-17.W2.1.md`
 
 ## QA Results
 
-Preencher pelo quality gate independente.
+Pendente de quality gate independente. O executor não autocertificou a story e não marcou `Done`.
 
 ## Change Log
 
 - 2026-07-15: contrato materializado para APP-17 W2; dependências, projeção, privacidade, acesso e fail-closed tornados explícitos.
 - 2026-07-15: preflight confirmou W1 concluída e PR #6 sem cobertura funcional equivalente; fixtures adversariais congeladas em RED.
+- 2026-07-15: projeção backend, endpoint, parser cliente e UI concluídos em GREEN; browser desktop/mobile, gates de código e provas locais de RLS/grants aprovados; story entregue em `InReview`.
