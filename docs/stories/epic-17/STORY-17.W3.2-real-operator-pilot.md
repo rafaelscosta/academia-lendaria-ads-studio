@@ -1,6 +1,6 @@
 ---
-status: InReview
-pilot_readiness: READY_FOR_HUMAN_PILOT
+status: InProgress
+pilot_readiness: REMEDIATING_QG1
 story_id: "17.W3.2"
 title: "Piloto com operador real sem assistência"
 epic: 17
@@ -9,7 +9,7 @@ parent_epic: "docs/stories/epic-17/EPIC-17-STUDENT-OPERATIONAL-JOURNEY.md"
 effort: 8h
 deploy_type: none
 appetite: 1d
-hill_phase: reviewing
+hill_phase: building
 confidence_level: high-risk
 involves_ui: true
 task_mode: VALIDAR
@@ -203,6 +203,20 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
 
+### QG1 - FAIL
+
+- Gate independente: `FAIL 85/100`, confiança `0.99`.
+- Finding bloqueante: `scanTextPrivacy` reconhece somente alguns prefixos POSIX
+  privados e não rejeita paths absolutos genéricos como `/etc` e `/tmp`, nem
+  cobre de forma completa Windows drive e UNC.
+- Risco: material sanitizado poderia carregar um path absoluto não enumerado e
+  ainda receber `READY_FOR_HUMAN_PILOT`.
+- Remediação autorizada: generalizar a detecção fail-closed dentro da allowlist,
+  congelando REDs para POSIX, drive e UNC, com controles que preservam URLs
+  válidas e textos comuns sem falso positivo.
+- Estado durante a remediação: `InProgress`; sessão humana e PO continuam
+  `NOT_RUN`.
+
 ### TDD e pacote
 
 - Materialização: `54b72cc`, antes de qualquer artefato do pacote.
@@ -256,3 +270,5 @@ observação, preenchimento humano, decisão PO, fan-in, state, push, PR ou depl
   com allowlist exata de 14 paths, gates fail-closed e fronteira humana explícita.
 - 2026-07-15: preparação automatizável concluída `InProgress -> InReview` como
   `READY_FOR_HUMAN_PILOT`; sessão e decisão PO permanecem `NOT_RUN`.
+- 2026-07-15: QG1 registrou `FAIL 85/100`, confiança `0.99`; story retornou a
+  `InProgress` antes do RED para generalizar o privacy gate de paths absolutos.

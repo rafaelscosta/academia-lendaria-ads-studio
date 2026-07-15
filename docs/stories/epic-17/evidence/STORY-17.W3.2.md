@@ -2,7 +2,9 @@
 
 ## Resultado
 
-`READY_FOR_HUMAN_PILOT` para a preparação automatizável.
+QG1 independente: `FAIL 85/100`, confiança `0.99`; remediação automatizável em
+andamento. O último pacote validado permanece sem dados humanos, mas não retorna
+ao handoff até ampliar a detecção de paths absolutos.
 
 Isso não é `PASS`, `Done` nem autorização de release. Não houve operador,
 consentimento, sessão, horários, tempos, achados ou decisão PO. Os dois registros
@@ -84,9 +86,12 @@ Ainda são necessários, sem inferência automática:
 
 ## Handoff
 
-- Status: `InReview`.
-- Readiness: `READY_FOR_HUMAN_PILOT`.
+- Status: `InProgress` após QG1.
+- QG1: `FAIL 85/100`, confiança `0.99`.
+- Finding: privacy gate incompleto para POSIX genérico, Windows drive e UNC.
+- Remediação: REDs de paths absolutos e controles negativos antes do código;
+  depois focal, privacy central, diff, File List, W3.1 e gates proporcionais.
+- Readiness durante a remediação: `REMEDIATING_QG1`.
 - Sessão humana: `NOT_RUN`.
 - Decisão PO: `NOT_RUN`.
-- Próxima ação: responsável humano agenda sessão consentida e preserva o stop
-  point; somente depois o PO avalia o gate.
+- QG2: pendente da matriz verde e novo handoff.
