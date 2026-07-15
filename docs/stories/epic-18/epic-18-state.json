@@ -111,7 +111,7 @@
         {
           "story_id": "18.W2.2",
           "title": "Redação central de evidências e intake",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
