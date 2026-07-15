@@ -1,4 +1,4 @@
-import { stat, writeFile } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
@@ -626,8 +626,8 @@ describe('local skill runner endpoint', () => {
   // --- AC4: sanitização do ambiente do subprocesso Codex (hardening W1.2) ---
 
   it('executes the authenticated Codex CLI with a read-only sandbox and structured output', async () => {
-    const execute = vi.fn(async ({ args, outputPath, env }: { args: string[]; outputPath: string; env: NodeJS.ProcessEnv }) => {
-      await writeFile(outputPath, JSON.stringify({
+    const execute = vi.fn(async ({ args, env }: { args: string[]; env: NodeJS.ProcessEnv }) => {
+      const output = JSON.stringify({
         summary: 'Proposta local',
         resultMarkdown: '# Resultado',
         artifacts: [{
@@ -652,7 +652,7 @@ describe('local skill runner endpoint', () => {
         fields: [],
         questions: [],
         warnings: [],
-      }));
+      });
       expect(args).toEqual(expect.arrayContaining([
         'exec',
         '--ephemeral',
@@ -661,11 +661,12 @@ describe('local skill runner endpoint', () => {
         '--config',
         'model_reasoning_effort="medium"',
         '--output-schema',
-        '--output-last-message',
       ]));
+      expect(args).not.toContain('--output-last-message');
       // AC4: as chaves OpenAI/Codex não podem chegar ao processo filho.
       expect(env.OPENAI_API_KEY).toBeUndefined();
       expect(env.CODEX_API_KEY).toBeUndefined();
+      return output;
     });
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
@@ -690,8 +691,7 @@ describe('local skill runner endpoint', () => {
   });
 
   it('accepts a question-only checkpoint when a skill needs human elicitation before its artifacts', async () => {
-    const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
-      await writeFile(outputPath, JSON.stringify({
+    const execute = vi.fn(async () => JSON.stringify({
         summary: 'Faltam dados para materializar o Offerbook.',
         resultMarkdown: 'Preencha os campos pendentes.',
         artifacts: [],
@@ -699,7 +699,6 @@ describe('local skill runner endpoint', () => {
         questions: ['Qual é a oferta?'],
         warnings: [],
       } satisfies SkillProposal));
-    });
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
       execute,
@@ -712,13 +711,13 @@ describe('local skill runner endpoint', () => {
   it('redacts the direct Codex prompt export and the parsed proposal before returning', async () => {
     const rawCredential = 'SYNTHETIC_CREDENTIAL_TEST_ONLY';
     let capturedPrompt = '';
-    const execute = vi.fn(async ({ outputPath, prompt }: { outputPath: string; prompt: string }) => {
+    const execute = vi.fn(async ({ prompt }: { prompt: string }) => {
       capturedPrompt = prompt;
-      await writeFile(outputPath, JSON.stringify({
+      return JSON.stringify({
         summary: 'Falar com person@example.invalid.',
         resultMarkdown: 'Preencha a decisão pendente.',
         artifacts: [], fields: [], questions: ['Qual é a oferta?'], warnings: [],
-      } satisfies SkillProposal));
+      } satisfies SkillProposal);
     });
     const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
 
@@ -752,6 +751,20 @@ describe('local skill runner endpoint', () => {
     expect(capturedExecution?.args).not.toContain('--output-last-message');
   });
 
+  it('captures real child stdout in memory', async () => {
+    const execute = defaultCodexExecutor(process.execPath);
+    const output = await execute({
+      args: ['-e', 'process.stdout.write(JSON.stringify({ok:true}))'],
+      prompt: '',
+      cwd: process.cwd(),
+      timeoutMs: 2_000,
+      killGraceMs: 20,
+      env: process.env,
+    });
+
+    expect(JSON.parse(output)).toEqual({ ok: true });
+  });
+
   it('leaves no raw proposal path or crash residue when the executor fails', async () => {
     let capturedExecution: Record<string, unknown> | undefined;
     let schemaPath = '';
@@ -770,8 +783,7 @@ describe('local skill runner endpoint', () => {
   });
 
   it('normalizes blank and duplicate elicitation questions before exposing the checkpoint', async () => {
-    const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
-      await writeFile(outputPath, JSON.stringify({
+    const execute = vi.fn(async () => JSON.stringify({
         summary: 'Falta uma decisão.',
         resultMarkdown: 'Preencha a decisão pendente.',
         artifacts: [],
@@ -779,7 +791,6 @@ describe('local skill runner endpoint', () => {
         questions: [' Qual é a oferta? ', '', 'qual é a oferta?'],
         warnings: [],
       } satisfies SkillProposal));
-    });
     const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
 
     await expect(runner.run('offerbook', { projectId: 'project-1', brief: {} }))
@@ -788,9 +799,9 @@ describe('local skill runner endpoint', () => {
 
   it('injects only the bounded terminal cause on a corrective retry', async () => {
     let capturedPrompt = '';
-    const execute = vi.fn(async ({ outputPath, prompt }: { outputPath: string; prompt: string }) => {
+    const execute = vi.fn(async ({ prompt }: { prompt: string }) => {
       capturedPrompt = prompt;
-      await writeFile(outputPath, JSON.stringify({
+      return JSON.stringify({
         summary: 'Offerbook corrigido.',
         resultMarkdown: '# Offerbook',
         artifacts: [
@@ -801,7 +812,7 @@ describe('local skill runner endpoint', () => {
         fields: [],
         questions: [],
         warnings: [],
-      } satisfies SkillProposal));
+      } satisfies SkillProposal);
     });
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
@@ -820,8 +831,7 @@ describe('local skill runner endpoint', () => {
   });
 
   it('still rejects a missing required artifact when no elicitation question explains the checkpoint', async () => {
-    const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
-      await writeFile(outputPath, JSON.stringify({
+    const execute = vi.fn(async () => JSON.stringify({
         summary: 'Saída incompleta.',
         resultMarkdown: 'Não materializado.',
         artifacts: [],
@@ -829,7 +839,6 @@ describe('local skill runner endpoint', () => {
         questions: [],
         warnings: [],
       } satisfies SkillProposal));
-    });
     const runner = new CodexCliLocalSkillRunner({ repoRoot: new URL('../../../../', import.meta.url).pathname, execute });
     await expect(runner.run('offerbook', { projectId: 'project-1', brief: {} }))
       .rejects.toThrow('não produziu o artefato obrigatório');
@@ -852,16 +861,16 @@ describe('local skill runner endpoint', () => {
       }],
     };
     let capturedPrompt = '';
-    const execute = vi.fn(async ({ outputPath, prompt }: { outputPath: string; prompt: string }) => {
+    const execute = vi.fn(async ({ prompt }: { prompt: string }) => {
       capturedPrompt = prompt;
-      await writeFile(outputPath, JSON.stringify({
+      return JSON.stringify({
         summary: 'Diagnóstico',
         resultMarkdown: 'CTR aproximado de 0,8% foi derivado apesar de o valor literal não ter sido fornecido.',
         artifacts: [],
         fields: [],
         questions: [],
         warnings: [],
-      } satisfies SkillProposal));
+      } satisfies SkillProposal);
     });
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
@@ -898,9 +907,7 @@ describe('local skill runner endpoint', () => {
       questions: [],
       warnings: ['Não diagnosticar frequência.'],
     };
-    const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
-      await writeFile(outputPath, JSON.stringify(proposal));
-    });
+    const execute = vi.fn(async () => JSON.stringify(proposal));
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
       execute,
@@ -979,7 +986,6 @@ describe('local skill runner endpoint', () => {
       args: ['-e', 'process.stdin.resume(); setTimeout(() => {}, 10000)'],
       prompt: 'x'.repeat(4 * 1024 * 1024),
       cwd: process.cwd(),
-      outputPath: '/tmp/codex-cancelled-output.json',
       timeoutMs: 10_000,
       killGraceMs: 20,
       env: process.env,

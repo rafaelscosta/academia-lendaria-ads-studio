@@ -117,7 +117,6 @@ interface CodexExecution {
   args: string[];
   prompt: string;
   cwd: string;
-  outputPath: string;
   timeoutMs: number;
   /** Janela entre SIGTERM e SIGKILL no kill escalonado (AC5). */
   killGraceMs: number;
@@ -127,7 +126,7 @@ interface CodexExecution {
   signal?: AbortSignal;
 }
 
-type CodexExecutor = (execution: CodexExecution) => Promise<void>;
+type CodexExecutor = (execution: CodexExecution) => Promise<string>;
 
 interface TrafficMetricSignal {
   metrica?: unknown;
@@ -355,9 +354,10 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     const child = spawn(codexPath, args, {
       cwd,
       env,
-      stdio: ['pipe', 'ignore', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stderr = '';
+    let stdout = '';
     let killTimer: ReturnType<typeof setTimeout> | undefined;
     let aborted = false;
     // Kill escalonado (AC5): SIGTERM na expiração, SIGKILL após a janela de graça.
@@ -385,6 +385,9 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     child.stderr.on('data', (chunk: Buffer) => {
       if (stderr.length < 64_000) stderr += chunk.toString();
     });
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (stdout.length < 16 * 1024 * 1024) stdout += chunk.toString();
+    });
     child.stdin.on('error', (error: NodeJS.ErrnoException) => {
       // A cancellation can close the child while a large prompt is still being
       // flushed. Without this listener, EPIPE is an uncaught stream error and
@@ -401,7 +404,7 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     child.on('close', (code, closeSignal) => {
       clearTimers();
       if (aborted) return;
-      if (code === 0) resolvePromise();
+      if (code === 0) resolvePromise(stdout.trim());
       else reject(new Error(`Codex CLI falhou (${closeSignal ?? `exit ${code}`}): ${boundedTerminalDiagnostic(stderr, 4_000) || 'sem detalhes'}`));
     });
     child.stdin.end(prompt);
@@ -571,7 +574,6 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
     ensureLive();
     const temporaryDirectory = await mkdtemp(resolve(tmpdir(), 'cohort-codex-skill-'));
     const schemaPath = resolve(temporaryDirectory, 'proposal.schema.json');
-    const outputPath = resolve(temporaryDirectory, 'proposal.json');
 
     try {
       await writeFile(schemaPath, JSON.stringify(skillProposalSchema, null, 2), 'utf8');
@@ -584,8 +586,6 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
         this.repoRoot,
         '--output-schema',
         schemaPath,
-        '--output-last-message',
-        outputPath,
       ];
       if (this.model) args.push('--model', this.model);
       if (this.reasoningEffort) args.push('--config', `model_reasoning_effort="${this.reasoningEffort}"`);
@@ -624,11 +624,10 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
 
       onStep?.({ id: 'codex', label: 'Executar Codex CLI', status: 'running' });
       onLog?.({ level: 'info', message: `Executando skill "${skillId}" no sandbox read-only.` });
-      await this.execute({
+      const proposalOutput = await this.execute({
         args,
         prompt,
         cwd: this.repoRoot,
-        outputPath,
         timeoutMs: this.timeoutMs,
         killGraceMs: this.killGraceMs,
         env: sanitizeCodexEnv(process.env),
@@ -636,7 +635,7 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
       });
       onStep?.({ id: 'codex', label: 'Executar Codex CLI', status: 'done' });
       onStep?.({ id: 'parse', label: 'Validar proposta estruturada', status: 'running' });
-      const proposal = JSON.parse(await readFile(outputPath, 'utf8')) as SkillProposal;
+      const proposal = JSON.parse(proposalOutput) as SkillProposal;
       if (externalResearch && proposal.artifacts.some((artifact) => artifact.artifactType === 'researchSnapshot')) {
         throw new Error('A proposta tentou substituir o snapshot externo autoritativo.');
       }
