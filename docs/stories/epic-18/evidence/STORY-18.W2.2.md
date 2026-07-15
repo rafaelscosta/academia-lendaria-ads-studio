@@ -26,6 +26,19 @@ falhas reproduzíveis antes das correções:
 6. O materializador mantém o path real somente dentro do worker confinado e
    exporta `[REDACTED:absolute-path]`.
 
+## Remediação QG2 — Round 3
+
+O QG2 retornou `FAIL` (`82/100`) por um único blocker: o store redigia o erro,
+mas `skill-run-worker` publicava o objeto bruto diretamente no bus/SSE.
+
+- `2aed531` congelou o subscriber RED: persistência sem o token sintético e
+  export SSE ainda contendo o token.
+- `e487964` cria um único failure envelope sanitizado antes dos dois boundaries,
+  preserva `code` e `capabilityUnavailable` e publica exatamente `failed.error`
+  devolvido pelo store.
+- O probe GREEN compara o envelope persistido com o exportado e confirma zero
+  divergência/valor bruto.
+
 ## Preflight
 
 - Baseline: `ec2123a8f6a7e3764f1afa96a24394c83c4293bb`.
@@ -55,7 +68,8 @@ falhas reproduzíveis antes das correções:
 - Integração ampliada policy/intake/job/materializer/retention: 157/157 PASS.
 - Round 2 RED: 9 falhas esperadas e 152 testes existentes PASS.
 - Round 2 targeted GREEN: 162/162 PASS.
-- Full Vitest: 81 arquivos PASS, 2 skipped; 726 testes PASS, 5 skipped.
+- Round 3 worker + privacy GREEN: 38/38 PASS.
+- Full Vitest: 81 arquivos PASS, 2 skipped; 727 testes PASS, 5 skipped.
 - `npm run typecheck`: PASS.
 - `npm run lint`: PASS.
 - `npm run build`: PASS; 31 skills, 41 edges e mirror canônico validados.
@@ -88,6 +102,9 @@ falhas reproduzíveis antes das correções:
 - `d41cb0f` — Buffer, stores, read defense e export sem path bruto.
 - `2db1871` — proposta capturada em memória, sem resíduo bruto em disco.
 - `41ea5c4`, `0d93287`, `4e6134b` — compatibilidade, tipos e lint final.
+- `ca1a464`, `d33ade6` — allow-list de worker e failure envelope.
+- `2aed531` — subscriber RED para o leak SSE residual.
+- `e487964` — sanitização única antes de store/bus e envelope compartilhado.
 - Executor: `@dev`.
 - Quality gate solicitado: `@qa`.
 - Deploy: skipped (`deploy_type: none`).

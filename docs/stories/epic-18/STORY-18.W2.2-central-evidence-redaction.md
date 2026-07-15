@@ -173,6 +173,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - O scanner passou a ser independente do redactor; ambos percorrem grafos de
   20 mil nós e ciclos sem recursão de stack, preservando determinismo e
   idempotência.
+- Round 3 eliminou o blocker residual do QG2: failure de runner é redigida antes
+  de store e bus, e o SSE publica exatamente o envelope retornado pelo store,
+  preservando `code` e `capabilityUnavailable` sem divergência com polling.
 
 ### File List real
 
@@ -203,7 +206,9 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 
 - Round 2 RED: 9 falhas esperadas e 152 testes existentes verdes; GREEN focado:
   162/162 PASS.
-- Full Vitest: 726 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
+- Round 3 RED: 1 falha esperada no subscriber SSE; worker + privacy GREEN:
+  38/38 PASS.
+- Full Vitest: 727 PASS, 5 skipped; lint, typecheck, frontend e server builds: PASS.
 - Supabase local: 195 pgTAP PASS, `db lint` sem erros e RLS ativa confirmada.
 - Privacy CLI: output sintético sanitizado aprovado.
 - Executor: `@dev`; quality gate independente requerido: `@qa`.
@@ -219,3 +224,5 @@ Preencher pelo quality gate independente.
 - 2026-07-15: policy central e todos os boundaries da File List implementados em TDD; story movida para `InReview` e entregue ao `@qa`.
 - 2026-07-15: seis blockers do QG1 remediados em Round 2 com nove probes RED;
   story permanece `InReview` para QG2 independente.
+- 2026-07-15: blocker residual do QG2 remediado em Round 3; polling e SSE agora
+  compartilham o mesmo failure envelope sanitizado; story entregue ao QG3.
