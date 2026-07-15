@@ -17,8 +17,8 @@ describe('workspace hydration — controlled repository integration smoke', () =
     expect(overview.projects).toHaveLength(10);
     expect(overview.artifacts).toHaveLength(10);
     expect(overview.skillRuns).toHaveLength(10);
-    expect(overview.artifacts.every((artifact) => artifact.content === undefined)).toBe(true);
-    expect(overview.skillRuns.every((run) => run.proposal === undefined)).toBe(true);
+    expect(overview.artifacts.every((artifact) => !('content' in artifact))).toBe(true);
+    expect(overview.skillRuns.every((run) => !('proposal' in run))).toBe(true);
     const overviewArtifact = fixture.executions.find((execution) => execution.table === 'project_artifacts');
     const overviewRun = fixture.executions.find((execution) => execution.table === 'skill_runs');
     expect(overviewArtifact?.selectedColumns).not.toContain('content');

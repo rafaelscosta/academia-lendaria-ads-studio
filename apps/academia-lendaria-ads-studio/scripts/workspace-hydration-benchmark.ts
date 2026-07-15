@@ -13,7 +13,8 @@ export interface ControlledQueryExecution {
   table: string;
   selectedColumns: string[];
   filters: Array<[string, unknown]>;
-  range: [number, number];
+  cursor?: string;
+  limit: number;
 }
 
 export interface ControlledWorkspaceClient {
@@ -74,7 +75,8 @@ export function createControlledWorkspaceClient(projectCount: number): Controlle
   const executions: ControlledQueryExecution[] = [];
   const from = (table: string) => {
     let selectedColumns = ['*'];
-    let requestedRange: [number, number] = [0, 999];
+    let cursor: string | undefined;
+    let requestedLimit = 1_000;
     const filters: Array<[string, unknown]> = [];
     const orders: Array<{ column: string; ascending: boolean }> = [];
     const builder: Record<string, unknown> = {};
@@ -91,8 +93,12 @@ export function createControlledWorkspaceClient(projectCount: number): Controlle
       orders.push({ column, ascending: options?.ascending ?? true });
       return builder;
     };
-    builder.range = (fromIndex: number, toIndex: number) => {
-      requestedRange = [fromIndex, toIndex];
+    builder.gt = (column: string, value: string) => {
+      if (column === 'id') cursor = value;
+      return builder;
+    };
+    builder.limit = (count: number) => {
+      requestedLimit = count;
       return builder;
     };
     builder.then = (
@@ -101,6 +107,7 @@ export function createControlledWorkspaceClient(projectCount: number): Controlle
     ) => {
       let rows = (tables[table] ?? []).filter((row) =>
         filters.every(([column, value]) => row[column] === value));
+      rows = rows.filter((row) => cursor === undefined || String(row.id) > cursor);
       rows = [...rows].sort((left, right) => {
         for (const order of orders) {
           const result = compare(left[order.column], right[order.column]);
@@ -108,12 +115,17 @@ export function createControlledWorkspaceClient(projectCount: number): Controlle
         }
         return 0;
       });
-      const [fromIndex, toIndex] = requestedRange;
-      const page = rows.slice(fromIndex, toIndex + 1).map((row) =>
+      const page = rows.slice(0, requestedLimit).map((row) =>
         selectedColumns[0] === '*'
           ? { ...row }
           : Object.fromEntries(selectedColumns.map((column) => [column, row[column]])));
-      executions.push({ table, selectedColumns: [...selectedColumns], filters: [...filters], range: requestedRange });
+      executions.push({
+        table,
+        selectedColumns: [...selectedColumns],
+        filters: [...filters],
+        ...(cursor ? { cursor } : {}),
+        limit: requestedLimit,
+      });
       return Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
     };
     return builder;

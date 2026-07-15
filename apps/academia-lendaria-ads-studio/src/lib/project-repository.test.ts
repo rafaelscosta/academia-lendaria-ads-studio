@@ -35,7 +35,7 @@ function makeClient(result: FakeResult) {
   const builder: Record<string, unknown> = {};
   const chain = () => builder;
 
-  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit', 'range']) {
+  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit', 'gt']) {
     builder[method] = vi.fn(chain);
   }
   builder.eq = vi.fn((column: string, value: unknown) => {
@@ -55,7 +55,8 @@ function makeClient(result: FakeResult) {
 interface PaginatedExecution {
   table: string;
   selectedColumns: string;
-  range: [number, number];
+  cursor?: string;
+  limit: number;
   orders: Array<{ column: string; ascending: boolean }>;
 }
 
@@ -63,7 +64,8 @@ function makePaginatedClient(rowsByTable: Record<string, Array<Record<string, un
   const executions: PaginatedExecution[] = [];
   const from = vi.fn((table: string) => {
     let selectedColumns = '*';
-    let requestedRange: [number, number] = [0, 999];
+    let cursor: string | undefined;
+    let requestedLimit = 1_000;
     const filters: Array<[string, unknown]> = [];
     const orders: Array<{ column: string; ascending: boolean }> = [];
     const builder: Record<string, unknown> = {};
@@ -80,24 +82,30 @@ function makePaginatedClient(rowsByTable: Record<string, Array<Record<string, un
       orders.push({ column, ascending: options?.ascending ?? true });
       return builder;
     });
-    builder.range = vi.fn((fromIndex: number, toIndex: number) => {
-      requestedRange = [fromIndex, toIndex];
+    builder.gt = vi.fn((column: string, value: string) => {
+      if (column === 'id') cursor = value;
+      return builder;
+    });
+    builder.limit = vi.fn((count: number) => {
+      requestedLimit = count;
       return builder;
     });
     builder.then = (
       onFulfilled: (result: FakeResult) => unknown,
       onRejected?: (reason: unknown) => unknown,
     ) => {
-      const filtered = (rowsByTable[table] ?? []).filter((row) =>
-        filters.every(([column, value]) => row[column] === value));
-      const [fromIndex, toIndex] = requestedRange;
+      const filtered = (rowsByTable[table] ?? [])
+        .filter((row) => filters.every(([column, value]) => row[column] === value))
+        .filter((row) => cursor === undefined || String(row.id) > cursor)
+        .sort((left, right) => String(left.id).localeCompare(String(right.id)));
       executions.push({
         table,
         selectedColumns,
-        range: requestedRange,
+        ...(cursor ? { cursor } : {}),
+        limit: requestedLimit,
         orders: [...orders],
       });
-      return Promise.resolve({ data: filtered.slice(fromIndex, toIndex + 1), error: null })
+      return Promise.resolve({ data: filtered.slice(0, requestedLimit), error: null })
         .then(onFulfilled, onRejected);
     };
 
@@ -429,13 +437,15 @@ describe('adapter Supabase', () => {
     expect(client.from).toHaveBeenNthCalledWith(6, 'ads_weekly_panels');
 
     const select = builder.select as ReturnType<typeof vi.fn>;
-    const selectedColumns = select.mock.calls.map(([columns]) => String(columns));
-    expect(selectedColumns[2]).not.toContain('content,');
-    expect(selectedColumns[3]).not.toContain('proposal,');
+    const selectedColumns = select.mock.calls.map(([columns]) =>
+      String(columns).split(',').map((column) => column.trim()));
+    expect(selectedColumns[2]).not.toContain('content');
+    expect(selectedColumns[3]).not.toContain('proposal');
   });
 
-  it('pagina as seis projeções com ordem total e não perde linhas acima do limite PostgREST', async () => {
-    const { client, executions, from } = makePaginatedClient(workspaceRows(1_005));
+  it('pagina as seis projeções por cursor imutável e não perde linhas acima do limite PostgREST', async () => {
+    const rows = workspaceRows(1_005);
+    const { client, executions, from } = makePaginatedClient(rows);
     const repo = createSupabaseProjectRepository(client);
 
     const overview = await repo.getWorkspaceOverview('ws1');
@@ -446,12 +456,21 @@ describe('adapter Supabase', () => {
     expect(overview.skillRuns).toHaveLength(1_005);
     expect(overview.campaignPlans).toHaveLength(1_005);
     expect(overview.weeklyPanels).toHaveLength(1_005);
+    expect(new Set(overview.projects.map((project) => project.id)).size).toBe(1_005);
+    expect(new Set(overview.briefRevisions.map((brief) => brief.id)).size).toBe(1_005);
+    expect(new Set(overview.artifacts.map((artifact) => artifact.id)).size).toBe(1_005);
+    expect(new Set(overview.skillRuns.map((run) => run.id)).size).toBe(1_005);
+    expect(new Set(overview.campaignPlans.map((plan) => plan.id)).size).toBe(1_005);
+    expect(new Set(overview.weeklyPanels.map((panel) => panel.id)).size).toBe(1_005);
     expect(from).toHaveBeenCalledTimes(12);
-    for (const table of Object.keys(workspaceRows(0))) {
+    for (const table of Object.keys(rows)) {
       const tableExecutions = executions.filter((execution) => execution.table === table);
-      expect(tableExecutions.map((execution) => execution.range)).toEqual([[0, 999], [1000, 1999]]);
+      expect(tableExecutions).toHaveLength(2);
+      expect(tableExecutions[0]).not.toHaveProperty('cursor');
+      expect(tableExecutions[1].cursor).toBe(rows[table][999].id);
+      expect(tableExecutions.every((execution) => execution.limit === 1_000)).toBe(true);
       expect(tableExecutions.every((execution) =>
-        execution.orders.some((order) => order.column === 'id'))).toBe(true);
+        execution.orders.length === 1 && execution.orders[0].column === 'id')).toBe(true);
     }
   });
 
@@ -467,7 +486,8 @@ describe('adapter Supabase', () => {
     expect(client.from).toHaveBeenNthCalledWith(1, 'project_artifacts');
     expect(client.from).toHaveBeenNthCalledWith(2, 'skill_runs');
     const select = builder.select as ReturnType<typeof vi.fn>;
-    const selectedColumns = select.mock.calls.map(([columns]) => String(columns));
+    const selectedColumns = select.mock.calls.map(([columns]) =>
+      String(columns).split(',').map((column) => column.trim()));
     expect(selectedColumns[0]).toContain('content');
     expect(selectedColumns[1]).toContain('proposal');
   });
