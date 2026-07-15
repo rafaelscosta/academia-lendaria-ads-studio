@@ -35,6 +35,8 @@ import {
 } from './store.js'
 
 export const SKILL_RUN_JOBS_TABLE = 'skill_run_jobs'
+export const SKILL_RUN_JOB_JOURNAL_TABLE = 'skill_run_job_journal'
+export const SKILL_RUN_JOB_JOURNAL_RPC = 'append_skill_run_job_journal'
 
 /** The persisted row shape (snake_case) of `public.skill_run_jobs`. */
 interface SkillRunJobRow {
@@ -54,12 +56,20 @@ interface SkillRunJobRow {
   error: SkillRunJobError | null
   lease_owner: string | null
   lease_expires_at: string | null
+  journal_sequence?: number
   created_at: string
   updated_at: string
 }
 
+interface SkillRunJobJournalRow {
+  sequence: number
+  attempt: number
+  kind: 'step' | 'log'
+  entry: SkillRunStep | SkillRunLogLine
+}
+
 const SELECT_COLUMNS =
-  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, created_at, updated_at'
+  'id, workspace_id, project_id, skill_id, skill_hash, status, attempt, attempts, steps, logs, input, proposal, model, error, lease_owner, lease_expires_at, journal_sequence, created_at, updated_at'
 
 function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
   return {
@@ -84,15 +94,17 @@ function rowToRecord(row: SkillRunJobRow): SkillRunJobRecord {
   }
 }
 
-/** Columns that a state transition may change — everything except identity/createdAt. */
+/**
+ * Columns changed by state transitions. Steps/logs intentionally do not belong
+ * here: they live in the append-only journal, so claim/terminal/retry CAS writes
+ * stay constant-size instead of copying an ever-growing JSON array.
+ */
 function mutableColumns(record: SkillRunJobRecord): Partial<SkillRunJobRow> {
   return {
     skill_hash: record.skillHash,
     status: record.status,
     attempt: record.attempt,
     attempts: record.attempts,
-    steps: record.steps,
-    logs: record.logs,
     proposal: record.proposal,
     model: record.model,
     error: record.error,
@@ -121,6 +133,51 @@ export function createSupabaseSkillRunJobStore(
     const { data, error } = await table().select(SELECT_COLUMNS).eq('id', jobId).maybeSingle()
     if (error) throw new Error(`[skill-run-jobs] read failed: ${error.message}`)
     return (data as SkillRunJobRow | null) ?? undefined
+  }
+
+  async function hydrateJournal(row: SkillRunJobRow): Promise<SkillRunJobRecord> {
+    const record = rowToRecord(row)
+    // Rows created before the journal migration keep their legacy arrays. A zero
+    // sequence means there is no append journal to project yet.
+    if (!row.journal_sequence) return record
+
+    const { data, error } = await client
+      .from(SKILL_RUN_JOB_JOURNAL_TABLE)
+      .select('sequence, attempt, kind, entry')
+      .eq('job_id', row.id)
+      .order('sequence', { ascending: true })
+    if (error) throw new Error(`[skill-run-jobs] journal read failed: ${error.message}`)
+
+    const entries = (data as SkillRunJobJournalRow[] | null) ?? []
+    const steps = new Map<string, SkillRunStep>()
+    const logs: SkillRunLogLine[] = []
+    for (const journalEntry of entries) {
+      if (journalEntry.kind === 'log') {
+        logs.push(journalEntry.entry as SkillRunLogLine)
+      } else if (journalEntry.attempt === record.attempt) {
+        const step = journalEntry.entry as SkillRunStep
+        steps.set(step.id, step)
+      }
+    }
+    return { ...record, steps: [...steps.values()], logs }
+  }
+
+  async function readRecord(jobId: string): Promise<SkillRunJobRecord | undefined> {
+    const row = await readRow(jobId)
+    return row ? hydrateJournal(row) : undefined
+  }
+
+  async function appendJournal(
+    jobId: string,
+    kind: 'step' | 'log',
+    entry: SkillRunStep | SkillRunLogLine,
+  ): Promise<void> {
+    const { error } = await client.rpc(SKILL_RUN_JOB_JOURNAL_RPC, {
+      p_job_id: jobId,
+      p_kind: kind,
+      p_entry: entry,
+    })
+    if (error) throw new Error(`[skill-run-jobs] ${kind} append failed: ${error.message}`)
   }
 
   /**
@@ -172,20 +229,19 @@ export function createSupabaseSkillRunJobStore(
     },
 
     async get(jobId) {
-      const row = await readRow(jobId)
-      return row ? rowToRecord(row) : undefined
+      return readRecord(jobId)
     },
 
     async view(jobId) {
-      const row = await readRow(jobId)
-      return row ? projectSkillRun(rowToRecord(row)) : undefined
+      const record = await readRecord(jobId)
+      return record ? projectSkillRun(record) : undefined
     },
 
     async claim(jobId, owner, leaseMs) {
       const row = await readRow(jobId)
       if (!row) return undefined
       const ts = now()
-      const next = computeSkillRunClaim(rowToRecord(row), owner, addMs(ts, leaseMs), ts)
+      const next = computeSkillRunClaim(await hydrateJournal(row), owner, addMs(ts, leaseMs), ts)
       if (!next) return undefined
       // Atomic guard: only win if still non-terminal AND lease free/expired/self.
       // A concurrent winner makes this UPDATE match zero rows → claim fails (AC5).
@@ -210,27 +266,11 @@ export function createSupabaseSkillRunJobStore(
     },
 
     async recordStep(jobId, step: SkillRunStep) {
-      const row = await readRow(jobId)
-      if (!row) return
-      const record = rowToRecord(row)
-      const steps = [...record.steps]
-      const idx = steps.findIndex((candidate) => candidate.id === step.id)
-      if (idx >= 0) steps[idx] = step
-      else steps.push(step)
-      const { error } = await table()
-        .update({ steps, updated_at: now() })
-        .eq('id', jobId)
-      if (error) throw new Error(`[skill-run-jobs] step write failed: ${error.message}`)
+      await appendJournal(jobId, 'step', step)
     },
 
     async recordLog(jobId, line: SkillRunLogLine) {
-      const row = await readRow(jobId)
-      if (!row) return
-      const logs = [...(row.logs ?? []), line]
-      const { error } = await table()
-        .update({ logs, updated_at: now() })
-        .eq('id', jobId)
-      if (error) throw new Error(`[skill-run-jobs] log write failed: ${error.message}`)
+      await appendJournal(jobId, 'log', line)
     },
 
     async complete(jobId, owner, completion: SkillRunCompletion) {
@@ -238,7 +278,7 @@ export function createSupabaseSkillRunJobStore(
       // that actually decides the winner lives in the UPDATE below.
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunComplete(rowToRecord(row), owner, completion, now())
+      const next = computeSkillRunComplete(await hydrateJournal(row), owner, completion, now())
       if (!next) return undefined
       return persistTerminal(next, owner, 'complete')
     },
@@ -246,7 +286,7 @@ export function createSupabaseSkillRunJobStore(
     async fail(jobId, owner, error: SkillRunJobError) {
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunFail(rowToRecord(row), owner, error, now())
+      const next = computeSkillRunFail(await hydrateJournal(row), owner, error, now())
       if (!next) return undefined
       return persistTerminal(next, owner, 'fail')
     },
@@ -254,7 +294,7 @@ export function createSupabaseSkillRunJobStore(
     async cancel(jobId, reason) {
       const row = await readRow(jobId)
       if (!row) return undefined
-      const record = rowToRecord(row)
+      const record = await hydrateJournal(row)
       const next = computeSkillRunCancel(record, reason, now())
       // Already terminal at read time: hand back the REAL record (idempotent) —
       // never resurrect or relabel it. The caller decides by inspecting `status`.
@@ -276,7 +316,7 @@ export function createSupabaseSkillRunJobStore(
     async startRetry(jobId) {
       const row = await readRow(jobId)
       if (!row) return undefined
-      const next = computeSkillRunRetry(rowToRecord(row), now())
+      const next = computeSkillRunRetry(await hydrateJournal(row), now())
       if (!next) return undefined
       // Atomic terminal-state compare-and-swap (QA-W2B1-01): only the retry that
       // observes the job STILL terminal flips it → queued. A concurrent second
@@ -302,7 +342,7 @@ export function createSupabaseSkillRunJobStore(
         .in('status', ['queued', 'running'])
         .or(`lease_owner.is.null,lease_expires_at.lt.${ts}`)
       if (error) throw new Error(`[skill-run-jobs] recovery scan failed: ${error.message}`)
-      return ((data as SkillRunJobRow[] | null) ?? []).map(rowToRecord)
+      return Promise.all(((data as SkillRunJobRow[] | null) ?? []).map(hydrateJournal))
     },
   }
 }

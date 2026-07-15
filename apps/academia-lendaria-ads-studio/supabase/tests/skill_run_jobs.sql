@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(18);
 
 select ok(
   has_table_privilege('service_role', 'public.skill_run_jobs', 'SELECT')
@@ -103,6 +103,129 @@ select results_eq(
   $$ select status, skill_hash, proposal ->> 'summary' from public.skill_runs where id = '50000000-0000-0000-0000-000000000002' $$,
   $$ values ('needs_review'::text, 'hash-real'::text, 'pronto'::text) $$,
   'a run created after terminal success hydrates from the authoritative job'
+);
+
+select has_table(
+  'public',
+  'skill_run_job_journal',
+  'append-only skill-run journal table is present'
+);
+
+select has_column(
+  'public',
+  'skill_run_jobs',
+  'journal_sequence',
+  'parent job carries a constant-size monotonic sequence counter'
+);
+
+select has_function(
+  'public',
+  'append_skill_run_job_journal',
+  array['uuid', 'text', 'jsonb'],
+  'atomic append RPC is present'
+);
+
+select ok(
+  has_function_privilege(
+    'service_role',
+    'public.append_skill_run_job_journal(uuid,text,jsonb)',
+    'EXECUTE'
+  ),
+  'service_role can append to the backend-only journal'
+);
+
+select ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.append_skill_run_job_journal(uuid,text,jsonb)',
+    'EXECUTE'
+  ),
+  'authenticated users cannot execute the journal RPC'
+);
+
+insert into public.skill_run_jobs (
+  id, workspace_id, project_id, skill_id, status, attempt, steps, logs,
+  lease_owner, lease_expires_at
+)
+values (
+  '40000000-0000-0000-0000-000000000004',
+  '20000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000001',
+  'offerbook',
+  'running',
+  1,
+  '[{"id":"legacy","label":"Legacy","status":"done"}]'::jsonb,
+  '[{"level":"info","message":"legacy","timestamp":"2026-07-15T00:00:00.000Z"}]'::jsonb,
+  'worker-a',
+  now() + interval '5 minutes'
+);
+
+select lives_ok(
+  $$
+    select public.append_skill_run_job_journal(
+      '40000000-0000-0000-0000-000000000004'::uuid,
+      'step',
+      '{"id":"codex","label":"Codex","status":"running"}'::jsonb
+    );
+    select public.append_skill_run_job_journal(
+      '40000000-0000-0000-0000-000000000004'::uuid,
+      'log',
+      '{"level":"info","message":"novo","timestamp":"2026-07-15T00:00:01.000Z"}'::jsonb
+    );
+  $$,
+  'an in-flight job accepts append-only step and log writes'
+);
+
+select ok(
+  (
+    select steps = '[{"id":"legacy","label":"Legacy","status":"done"}]'::jsonb
+       and logs = '[{"level":"info","message":"legacy","timestamp":"2026-07-15T00:00:00.000Z"}]'::jsonb
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000004'
+  ),
+  'append writes preserve reversible legacy arrays without read-modify-write'
+);
+
+select results_eq(
+  $$
+    select sequence, kind
+    from public.skill_run_job_journal
+    where job_id = '40000000-0000-0000-0000-000000000004'
+    order by sequence
+  $$,
+  $$ values (1::bigint, 'step'::text), (2::bigint, 'log'::text) $$,
+  'journal sequences are monotonic and retain append order'
+);
+
+select results_eq(
+  $$
+    select status, lease_owner, journal_sequence
+    from public.skill_run_jobs
+    where id = '40000000-0000-0000-0000-000000000004'
+  $$,
+  $$ values ('running'::text, 'worker-a'::text, 2::bigint) $$,
+  'append does not weaken the running owner lease or terminal CAS boundary'
+);
+
+update public.skill_run_jobs
+set status = 'failed', lease_owner = null, lease_expires_at = null
+where id = '40000000-0000-0000-0000-000000000004';
+
+update public.skill_run_jobs
+set status = 'queued', attempt = 2
+where id = '40000000-0000-0000-0000-000000000004'
+  and status = 'failed';
+
+select results_eq(
+  $$
+    select attempt, kind, entry ->> 'message'
+    from public.skill_run_job_journal
+    where job_id = '40000000-0000-0000-0000-000000000004'
+    order by sequence desc
+    limit 1
+  $$,
+  $$ values (2::integer, 'log'::text, 'retry: nova tentativa #2'::text) $$,
+  'terminal-to-queued retry appends its audit entry in the CAS transaction'
 );
 
 select * from finish();
