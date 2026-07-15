@@ -3,8 +3,8 @@
   "epic_id": "18",
   "namespace": "APP",
   "title": "Confianca, privacidade e escala do runtime",
-  "status": "in_progress",
-  "verification_verdict": "NOT_RUN",
+  "status": "completed",
+  "verification_verdict": "PASS",
   "created": "2026-07-14",
   "autonomy_level": "AL2",
   "baseline_ref": "dceb9cba14720b95fa0fe4d45ce144a90678aaa8",
@@ -155,7 +155,9 @@
     {
       "wave_id": "W3",
       "name": "Gate integrado",
-      "status": "planned",
+      "status": "completed",
+      "baseline_ref": "39e2eeb2cdf92dccc60067f7c01bf0394baf185c",
+      "dispatch_policy": "single-release-gate",
       "parallel_groups": [
         [
           "18.W3.1"
@@ -165,11 +167,23 @@
         {
           "story_id": "18.W3.1",
           "title": "Gate de escala, recovery e segurança",
-          "status": "Draft",
+          "status": "Done",
           "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
           "executor": "@qa",
           "quality_gate": "@architect",
+          "model": "sonnet",
           "depends_on": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W1.3",
+            "18.W2.1",
+            "18.W2.2",
+            "18.W2.3"
+          ],
+          "consumes_artifacts_of": [
             "18.W1.1",
             "18.W1.2",
             "18.W1.3",

@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 2,
+  "storyId": "18.W3.1",
+  "result": "PASS",
+  "profile": "local",
+  "functionalHead": "d77cad2636d3e74d699bc68ac526f963781650e5",
+  "functionalTree": "038c2737c161b6b8a4172a8f79983477e6d3640b",
+  "governanceHash": "cee659ee8600e602065c74f048b69a6f94a4b1635fab18a8d241395d0c563766",
+  "commandManifestHash": "9f8ad2fd02eb2b15e26e0868eeb2e2b111c1875e97255e5c870fa15e073ca9eb",
+  "branch": "wave/18-w3/story-18.W3.1",
+  "governance": {
+    "canonicalRef": {
+      "config": "runtime-scale-gate.yaml",
+      "schema": "runtime-scale-gate.schema.json"
+    },
+    "volumes": {
+      "projects": 1005,
+      "campaigns": 1005,
+      "artifacts": 2010,
+      "jobs": 1005,
+      "events": 10050
+    },
+    "budgets": {
+      "syntheticWorkloadMs": 250,
+      "gateTotalMs": 180000
+    },
+    "security": {
+      "requireLocalSupabase": true,
+      "requireRetentionRoundTrip": true
+    },
+    "boundaries": {
+      "hydration-1005": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 500,
+        "minResultCount": 1,
+        "minWorkUnits": 1005
+      },
+      "stream-fallback": {
+        "maxDurationMs": 15000,
+        "minOutputBytes": 500,
+        "minResultCount": 74,
+        "minWorkUnits": 2
+      },
+      "journal-recovery": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 51,
+        "minWorkUnits": 2
+      },
+      "retention-redaction": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 31,
+        "minWorkUnits": 3
+      },
+      "composition-lifecycle-observability": {
+        "maxDurationMs": 10000,
+        "minOutputBytes": 300,
+        "minResultCount": 18,
+        "minWorkUnits": 4
+      },
+      "retention-down-forward": {
+        "maxDurationMs": 120000,
+        "minOutputBytes": 1000,
+        "minResultCount": 3,
+        "minWorkUnits": 6
+      },
+      "supabase-db-tests": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 500,
+        "minResultCount": 195,
+        "minWorkUnits": 10
+      },
+      "supabase-db-lint": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 50,
+        "minResultCount": 2,
+        "minWorkUnits": 2
+      },
+      "quality-suite": {
+        "maxDurationMs": 60000,
+        "minOutputBytes": 1000,
+        "minResultCount": 763,
+        "minWorkUnits": 86
+      },
+      "typecheck": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 100,
+        "minResultCount": 31,
+        "minWorkUnits": 41
+      },
+      "lint": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 50,
+        "minResultCount": 1,
+        "minWorkUnits": 1
+      },
+      "server-build": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 100,
+        "minResultCount": 1,
+        "minWorkUnits": 1
+      },
+      "client-build": {
+        "maxDurationMs": 30000,
+        "minOutputBytes": 500,
+        "minResultCount": 433,
+        "minWorkUnits": 433
+      }
+    }
+  },
+  "synthetic": {
+    "counts": {
+      "projects": 1005,
+      "campaigns": 1005,
+      "artifacts": 2010,
+      "jobs": 1005,
+      "events": 10050
+    },
+    "uniqueTerminalJobs": 1005,
+    "replayedEvents": 10050,
+    "duplicateTerminalEffects": 0,
+    "orphanArtifacts": 0,
+    "durationMs": 3
+  },
+  "commands": [
+    {
+      "id": "hydration-1005",
+      "status": "PASS",
+      "durationMs": 2685,
+      "outputBytes": 1391,
+      "resultCount": 1,
+      "workUnits": 1005
+    },
+    {
+      "id": "stream-fallback",
+      "status": "PASS",
+      "durationMs": 3177,
+      "outputBytes": 17187,
+      "resultCount": 74,
+      "workUnits": 2
+    },
+    {
+      "id": "journal-recovery",
+      "status": "PASS",
+      "durationMs": 1448,
+      "outputBytes": 445,
+      "resultCount": 51,
+      "workUnits": 2
+    },
+    {
+      "id": "retention-redaction",
+      "status": "PASS",
+      "durationMs": 816,
+      "outputBytes": 466,
+      "resultCount": 32,
+      "workUnits": 3
+    },
+    {
+      "id": "composition-lifecycle-observability",
+      "status": "PASS",
+      "durationMs": 2718,
+      "outputBytes": 1894,
+      "resultCount": 18,
+      "workUnits": 4
+    },
+    {
+      "id": "retention-down-forward",
+      "status": "PASS",
+      "durationMs": 71316,
+      "outputBytes": 21721,
+      "resultCount": 3,
+      "workUnits": 6
+    },
+    {
+      "id": "supabase-db-tests",
+      "status": "PASS",
+      "durationMs": 1240,
+      "outputBytes": 3651,
+      "resultCount": 195,
+      "workUnits": 10
+    },
+    {
+      "id": "supabase-db-lint",
+      "status": "PASS",
+      "durationMs": 91,
+      "outputBytes": 329,
+      "resultCount": 2,
+      "workUnits": 2
+    },
+    {
+      "id": "quality-suite",
+      "status": "PASS",
+      "durationMs": 19212,
+      "outputBytes": 43942,
+      "resultCount": 765,
+      "workUnits": 86
+    },
+    {
+      "id": "typecheck",
+      "status": "PASS",
+      "durationMs": 7519,
+      "outputBytes": 801,
+      "resultCount": 31,
+      "workUnits": 41
+    },
+    {
+      "id": "lint",
+      "status": "PASS",
+      "durationMs": 6705,
+      "outputBytes": 55,
+      "resultCount": 1,
+      "workUnits": 1
+    },
+    {
+      "id": "server-build",
+      "status": "PASS",
+      "durationMs": 3013,
+      "outputBytes": 121,
+      "resultCount": 1,
+      "workUnits": 1
+    },
+    {
+      "id": "client-build",
+      "status": "PASS",
+      "durationMs": 4513,
+      "outputBytes": 3721,
+      "resultCount": 433,
+      "workUnits": 433
+    }
+  ],
+  "totalDurationMs": 124461,
+  "diffPrivacy": {
+    "result": "PASS",
+    "scannedAddedLines": 1583
+  },
+  "evidence": "design-qa-evidence/epic-18/runtime-scale-security-gate.json",
+  "payloadsRecorded": false,
+  "deploymentPerformed": false,
+  "realDataUsed": false
+}

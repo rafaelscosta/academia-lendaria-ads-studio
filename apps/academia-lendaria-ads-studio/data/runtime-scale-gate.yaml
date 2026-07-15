@@ -1,0 +1,27 @@
+schemaVersion: 1
+volumes:
+  projects: 1005
+  campaigns: 1005
+  artifacts: 2010
+  jobs: 1005
+  events: 10050
+budgets:
+  syntheticWorkloadMs: 250
+  gateTotalMs: 180000
+security:
+  requireLocalSupabase: true
+  requireRetentionRoundTrip: true
+boundaries:
+  hydration-1005: { maxDurationMs: 10000, minOutputBytes: 500, minResultCount: 1, minWorkUnits: 1005 }
+  stream-fallback: { maxDurationMs: 15000, minOutputBytes: 500, minResultCount: 74, minWorkUnits: 2 }
+  journal-recovery: { maxDurationMs: 10000, minOutputBytes: 300, minResultCount: 51, minWorkUnits: 2 }
+  retention-redaction: { maxDurationMs: 10000, minOutputBytes: 300, minResultCount: 31, minWorkUnits: 3 }
+  composition-lifecycle-observability: { maxDurationMs: 10000, minOutputBytes: 300, minResultCount: 18, minWorkUnits: 4 }
+  retention-down-forward: { maxDurationMs: 120000, minOutputBytes: 1000, minResultCount: 3, minWorkUnits: 6 }
+  supabase-db-tests: { maxDurationMs: 30000, minOutputBytes: 500, minResultCount: 195, minWorkUnits: 10 }
+  supabase-db-lint: { maxDurationMs: 30000, minOutputBytes: 50, minResultCount: 2, minWorkUnits: 2 }
+  quality-suite: { maxDurationMs: 60000, minOutputBytes: 1000, minResultCount: 763, minWorkUnits: 86 }
+  typecheck: { maxDurationMs: 30000, minOutputBytes: 100, minResultCount: 31, minWorkUnits: 41 }
+  lint: { maxDurationMs: 30000, minOutputBytes: 50, minResultCount: 1, minWorkUnits: 1 }
+  server-build: { maxDurationMs: 30000, minOutputBytes: 100, minResultCount: 1, minWorkUnits: 1 }
+  client-build: { maxDurationMs: 30000, minOutputBytes: 500, minResultCount: 433, minWorkUnits: 433 }

@@ -31,6 +31,27 @@ describe('evidence privacy gate', () => {
     expect(new Set(findings.map((finding) => finding.code))).toEqual(new Set(['private-content-key', 'email', 'absolute-path', 'secret']))
   })
 
+  it('normalizes case, dots, spaces and separators and rejects raw business payload keys', () => {
+    const findings = scanEvidencePrivacy({
+      'Access Token': 'synthetic',
+      'service.role.key': 'synthetic',
+      'PAYLOAD-RAW-BUSINESS': { headline: 'private' },
+      note: ['service role key', ' = synthetic'].join(''),
+    })
+    expect(findings.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(findings.map(({ code }) => code))).toContain('private-content-key')
+  })
+
+  it('applies the same scalar semantics used by committed diff scanning', () => {
+    const candidates = [
+      ['contact=', 'student', '@example.invalid'].join(''),
+      ['source=/', 'Users/operator/', 'private/report.json'].join(''),
+      ['PAYLOAD', ' raw = private-copy'].join(''),
+      ['service.role', '.key = private-value'].join(''),
+    ]
+    for (const candidate of candidates) expect(scanEvidencePrivacy(candidate)).not.toEqual([])
+  })
+
   it('freezes a wholly synthetic corpus with explicit TP/TN/accepted-FP/FN-regression classes', () => {
     expect(corpus.syntheticOnly).toBe(true)
     expect(corpus.policyVersion).toBe(EVIDENCE_PRIVACY_POLICY_VERSION)

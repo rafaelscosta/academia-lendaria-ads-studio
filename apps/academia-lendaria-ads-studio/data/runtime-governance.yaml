@@ -1,4 +1,7 @@
 schemaVersion: 1
+scaleGate:
+  config: runtime-scale-gate.yaml
+  schema: runtime-scale-gate.schema.json
 observability:
   thresholds:
     querySlowMs: 1000
