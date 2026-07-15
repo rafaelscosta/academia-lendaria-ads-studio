@@ -34,6 +34,12 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
@@ -47,6 +53,12 @@ affected_paths:
   - "apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts"
   - "apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-domain.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts"
+  - "apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts"
   - "apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx"
@@ -88,6 +100,12 @@ affected_paths:
 - `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.ts`
 - `apps/academia-lendaria-ads-studio/src/lib/skill-runtime.test.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-domain.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.ts`
+- `apps/academia-lendaria-ads-studio/src/lib/project-repository.test.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.ts`
+- `apps/academia-lendaria-ads-studio/server/jobs/supabase-skill-job-store.test.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/jobs/skill-run-worker.test.ts`
 - `apps/academia-lendaria-ads-studio/src/components/project-hydration-boundary.tsx`
