@@ -158,11 +158,14 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 - `05f004e` - contrato de testes congelado; 6 falhas esperadas e 31 testes de
   baseline aprovados antes da implementação.
 - `9876b38` - consumo do contrato canônico, validação/migração e intake v1.
+- `b4cf7a2` - handoff inicial com evidência sanitizada.
+- `deefbb8` - testes adversariais de referências de proveniência.
+- `b41e5f0` - enforcement POSIX alinhado ao contrato público.
 
 ### Evidências
 
 - Evidência sanitizada: `docs/stories/epic-17/evidence/STORY-17.W1.1.md`.
-- Full suite: 634 testes passaram e 5 foram ignorados; 78 arquivos passaram e
+- Full suite: 640 testes passaram e 5 foram ignorados; 78 arquivos passaram e
   2 foram ignorados.
 - Lint, typecheck, build do cliente, build do servidor, catalog validation e
   `git diff --check`: PASS.
@@ -203,3 +206,4 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 |---|---|---|
 | 2026-07-14 | @po | Contrato enriquecido e validado para dispatch na APP-17 W1. |
 | 2026-07-15 | @dev | Implementação teste-first concluída e encaminhada ao Quality Gate independente. |
+| 2026-07-15 | @dev | Self-review endureceu referências POSIX e revalidou a suíte integral. |

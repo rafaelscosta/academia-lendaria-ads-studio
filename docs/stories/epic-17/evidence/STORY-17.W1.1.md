@@ -28,7 +28,7 @@ pelas APIs ainda ausentes ou pela rejeição do envelope v1.
 |---|---|
 | Schemas privados vs artefatos públicos congelados | PASS, byte a byte |
 | Testes focados de domínio/controller/UI | PASS, 38/38 |
-| Full Vitest | PASS, 634 pass / 5 skip; 78 files pass / 2 skip |
+| Full Vitest | PASS, 640 pass / 5 skip; 78 files pass / 2 skip |
 | `catalog:generate` + `catalog:validate` | PASS, 31 skills / 41 edges / 31 parity |
 | Lint | PASS |
 | Typecheck | PASS |
@@ -49,6 +49,11 @@ O ambiente local executou Node `25.9.0`, enquanto o projeto declara Node
 4. Retry de transporte sem duplicação de projeto, revisão ou artefato.
 5. Conflito tipado e reconciliação pela revisão autoritativa.
 6. Reidratação por nova sessão, troca de store e cache não autoritativo.
+
+O self-review adicionou negativos para path absoluto, backslash, espaço,
+traversal e tokens sensíveis; todos falham antes de persistir. IDs legados
+`fact:` e `gap:` são aceitos somente na entrada 0.1.0 e materializados uma vez
+como referências POSIX válidas.
 
 ## Handoff
 
