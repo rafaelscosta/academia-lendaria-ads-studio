@@ -1,0 +1,30 @@
+{
+  "name": "marketing-studio",
+  "version": "0.1.0-alpha.1",
+  "description": "CLI de instalação e operação do Marketing Studio",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "marketing-studio": "./bin/marketing-studio.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "runtime",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.mjs"
+  },
+  "keywords": [
+    "marketing",
+    "studio",
+    "cli",
+    "cohort"
+  ],
+  "license": "UNLICENSED"
+}

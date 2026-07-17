@@ -1,0 +1,15 @@
+{
+  "epic_id": 21,
+  "status": "in_progress",
+  "current_wave": "W2",
+  "stories": {
+    "21.W1.1": "done",
+    "21.W2.1": "planned",
+    "21.W2.2": "planned",
+    "21.W3.1": "planned",
+    "21.W3.2": "planned",
+    "21.W4.1": "planned",
+    "21.W5.1": "planned"
+  },
+  "accountable": "Pedro Valério"
+}

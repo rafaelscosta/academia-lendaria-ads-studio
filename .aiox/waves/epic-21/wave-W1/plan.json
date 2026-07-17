@@ -1,0 +1,19 @@
+{
+  "epic": 21,
+  "wave": "W1",
+  "status": "complete",
+  "batches": [["21.W1.1"]],
+  "stories": [{"id":"21.W1.1","executor":"@dev","quality_gate":"@architect","status":"Done"}],
+  "gate": "npm test --prefix packages/marketing-studio; npm pack --dry-run; clean-install smoke test",
+  "completed_at": "2026-07-17",
+  "summary": {
+    "verdict": "PASS",
+    "evidence": [
+      "npm test: 5/5 passed",
+      "npm pack --dry-run from package directory: passed",
+      "offline clean-install smoke: passed",
+      "doctor exit 1 with expected Node/runtime blockers"
+    ],
+    "residual": "Portable runtime bundle and start lifecycle remain in W2."
+  }
+}
