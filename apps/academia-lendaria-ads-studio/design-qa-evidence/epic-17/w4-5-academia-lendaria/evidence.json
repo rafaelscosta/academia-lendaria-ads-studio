@@ -1,0 +1,438 @@
+{
+  "story": "17.W4.5",
+  "result": "PASS",
+  "source": {
+    "label": "external/academia-lendaria",
+    "originalSlug": "academia-lendaria",
+    "sourceReadOnly": true,
+    "sourceFileCount": 63,
+    "sourceHashes": [
+      {
+        "path": "DESIGN.md",
+        "hash": "e2540cd2a63f9f53d611cc5f925eb59b94698fe792fad871245b7ed8438bf36e",
+        "sizeBytes": 46652
+      },
+      {
+        "path": "PAINEL-DA-SEMANA.yaml",
+        "hash": "a6a24fd10e52a0d015cf9f3370cc86d0dc284283564400709142054fe9bd872c",
+        "sizeBytes": 15534
+      },
+      {
+        "path": "brand-pack/assets/DESIGN.md",
+        "hash": "e2540cd2a63f9f53d611cc5f925eb59b94698fe792fad871245b7ed8438bf36e",
+        "sizeBytes": 46652
+      },
+      {
+        "path": "brand-pack/build-report.json",
+        "hash": "5337dfe502d4f9227b176cfbe6eb1bb528a02129243ae00df87e5ff8d3da5bbb",
+        "sizeBytes": 1325
+      },
+      {
+        "path": "brand-pack/pack.json",
+        "hash": "bec71de8001f1010de4dac8bedcdfc942ba67b282613f7ee653617dd3782cd64",
+        "sizeBytes": 3032
+      },
+      {
+        "path": "brand-pack/preview.html",
+        "hash": "426074961e2c61f3f55e99d170c907ab67168c9bddfc24c0f96252af0d36665c",
+        "sizeBytes": 2103
+      },
+      {
+        "path": "briefing-offerbook.md",
+        "hash": "a486c5c6194e7e02a6c684d57fa9252411735d2c7ba9ca9b41e78a2ad6ceeffc",
+        "sizeBytes": 3088
+      },
+      {
+        "path": "campanha.json",
+        "hash": "bb6d0353b087c7db16c59ad043ecbaf49c5bc41296f5405635a2df073e91177b",
+        "sizeBytes": 1471
+      },
+      {
+        "path": "copy.html",
+        "hash": "f32511f0f5e9053eda84a2772f1dc57ed91c6f1df425dbf428afeb3d606a474a",
+        "sizeBytes": 12520
+      },
+      {
+        "path": "copy.md",
+        "hash": "28d97e386ca05cac049275c40edb82707818e2ba6fd0f8cda9c00adc6f660ea7",
+        "sizeBytes": 13232
+      },
+      {
+        "path": "copy.pdf",
+        "hash": "ed711d934db4f8d5224ff5c1029d278b99be44390fc47c273c31c0a26a753251",
+        "sizeBytes": 410369
+      },
+      {
+        "path": "creative-factory/campaign-novos-hooks-feed.yaml",
+        "hash": "1778a42bf412c86d2431b4d3d576ea2a576f23d646b27de0333024bad4203e14",
+        "sizeBytes": 2064
+      },
+      {
+        "path": "creative-factory/campaign-novos-hooks-story.yaml",
+        "hash": "4f8b202af8eb43cbb389b7b8188c4f2b986a106091e5714732290cb7c286d8e3",
+        "sizeBytes": 2028
+      },
+      {
+        "path": "creative-factory/campaign-retry-movimento-sozinho.yaml",
+        "hash": "43f100815ff4436362e418f1febf04d11f23b8e392d14618b35a45d107527a80",
+        "sizeBytes": 560
+      },
+      {
+        "path": "criativos/factory/_saturation/novos-hooks-story.json",
+        "hash": "cb94a0f4514715c01208acf5fb8a8fe05c7a0a74689ad07e04ae911bc049d750",
+        "sizeBytes": 239
+      },
+      {
+        "path": "criativos/factory/_saturation/retry-movimento-sozinho.json",
+        "hash": "db0fa57d5bf52dbf2990921294a1b67c5a2128e52c9e6900777e701a0876ae8a",
+        "sizeBytes": 70
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/legendas.md",
+        "hash": "a5d94f841f39a437361a79e9b925b49749c44825a10a2ee741aa895ff391c3ac",
+        "sizeBytes": 725
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/manifest.json",
+        "hash": "e0d38e90ed8f9e3ff91b109d40c1d0c2b282385fe93310d5f2fd02c16c33ba1f",
+        "sizeBytes": 14969
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/story/hook-garantia-arriscar-ugc_native-0.png",
+        "hash": "b95889cb598d1b5e0db741db5d8d6f13661840719aaf041376ac841cc6624312",
+        "sizeBytes": 2502484
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/story/hook-historias-militar-mockup_product-0.png",
+        "hash": "04526dcfef23363bd7bf23b2873793a020a34432b24ef3f2870f162c527207ae",
+        "sizeBytes": 2870702
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/story/hook-historias-tres-person_authority-0.png",
+        "hash": "cd11ff7bb1309520dfa9287139602861031c8d2a6b804779d1d86a76e5457078",
+        "sizeBytes": 3070481
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/final/story/hook-puxadinho-ferramenta-dark_editorial-0.png",
+        "hash": "2bd4f4e35453f780f8d7a7ba5c912ccc4a80aa7bf6a2f79c12da30e236eb6d3c",
+        "sizeBytes": 3162730
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-garantia-arriscar-ugc_native-0__photo.png",
+        "hash": "c616bb8d0b05ffe3a522a4f71e4f73ecc93f5e258ddfd794fd1db5097425d2c7",
+        "sizeBytes": 2185506
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-garantia-arriscar-ugc_native-0__story.png",
+        "hash": "b95889cb598d1b5e0db741db5d8d6f13661840719aaf041376ac841cc6624312",
+        "sizeBytes": 2502484
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-militar-mockup_product-0__bg.png",
+        "hash": "54b606c199b0985764227ff9e934710c8ec36bca453e09ad8263cf485db9dbc2",
+        "sizeBytes": 1344386
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-militar-mockup_product-0__story.png",
+        "hash": "04526dcfef23363bd7bf23b2873793a020a34432b24ef3f2870f162c527207ae",
+        "sizeBytes": 2870702
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-militar-mockup_product-0__story__bg.png",
+        "hash": "8a9708c836d6121da3ca05ed64d0e1f344088275e23f7572d2200e0241c40453",
+        "sizeBytes": 1639532
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-militar-mockup_product-0__story__logo.png",
+        "hash": "ab026aa9e103952ab68d1aa1f0d53261d9ddd23ad9cf65d70718bcb48b5b511f",
+        "sizeBytes": 1693757
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-militar-mockup_product-0__story__ts.png",
+        "hash": "ab026aa9e103952ab68d1aa1f0d53261d9ddd23ad9cf65d70718bcb48b5b511f",
+        "sizeBytes": 1693757
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-tres-person_authority-0__bg.png",
+        "hash": "d7873c6ac7368317a1ea715c73603aaab5d41d4781df5426328f1577f2f08812",
+        "sizeBytes": 1653802
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-tres-person_authority-0__story.png",
+        "hash": "cd11ff7bb1309520dfa9287139602861031c8d2a6b804779d1d86a76e5457078",
+        "sizeBytes": 3070481
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-tres-person_authority-0__story__bg.png",
+        "hash": "6b4dcca1e6493d6eed24ddf5f8068e3e0362f08443fc997012da10d284212a3f",
+        "sizeBytes": 2042048
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-tres-person_authority-0__story__logo.png",
+        "hash": "d0a2caef2d9cb2f2fb00589e94e5e0bab6f49569c261e94208132987cc9666e9",
+        "sizeBytes": 2082546
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-historias-tres-person_authority-0__story__ts.png",
+        "hash": "d0a2caef2d9cb2f2fb00589e94e5e0bab6f49569c261e94208132987cc9666e9",
+        "sizeBytes": 2082546
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-movimento-sozinho-light_clean-0__bg.png",
+        "hash": "1a378d86b249c740cb4faebb13c5a4a3b1f3a289779b1a4d36f2bab0f160ae44",
+        "sizeBytes": 1631269
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-movimento-sozinho-light_clean-0__story.png",
+        "hash": "9c869ad9c034b5f1527862ae06c0852d9efc331742d708418f6bd7fd0b56b6ec",
+        "sizeBytes": 2837904
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-movimento-sozinho-light_clean-0__story__bg.png",
+        "hash": "7bcab4acaee36b2cdf1d560964c49324c6358de4425aee8d522e161e8aa9ed90",
+        "sizeBytes": 2031583
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-movimento-sozinho-light_clean-0__story__logo.png",
+        "hash": "f7327ed7af8824c365b803709e9ff5a7363af2405241030a488b4651c7a7b2bf",
+        "sizeBytes": 1985411
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-movimento-sozinho-light_clean-0__story__ts.png",
+        "hash": "f7327ed7af8824c365b803709e9ff5a7363af2405241030a488b4651c7a7b2bf",
+        "sizeBytes": 1985411
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-puxadinho-ferramenta-dark_editorial-0__bg.png",
+        "hash": "9adf47108fd6d5c3bd3aa87297b7e466056374559d7890d175ee5dc57b3bb905",
+        "sizeBytes": 1785013
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-puxadinho-ferramenta-dark_editorial-0__story.png",
+        "hash": "2bd4f4e35453f780f8d7a7ba5c912ccc4a80aa7bf6a2f79c12da30e236eb6d3c",
+        "sizeBytes": 3162730
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-puxadinho-ferramenta-dark_editorial-0__story__bg.png",
+        "hash": "6bd29068465329c83c7ccd3b498638feac1ef1c5b00a76311b0d411f56ab1d8f",
+        "sizeBytes": 2209226
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-puxadinho-ferramenta-dark_editorial-0__story__logo.png",
+        "hash": "1020120ccef488dd9de1f053f8e752cecc12991b0d8420a7f5992323ddd97688",
+        "sizeBytes": 2245584
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/hook-puxadinho-ferramenta-dark_editorial-0__story__ts.png",
+        "hash": "1020120ccef488dd9de1f053f8e752cecc12991b0d8420a7f5992323ddd97688",
+        "sizeBytes": 2245584
+      },
+      {
+        "path": "criativos/factory/novos-hooks-story/manifest.json",
+        "hash": "e0d38e90ed8f9e3ff91b109d40c1d0c2b282385fe93310d5f2fd02c16c33ba1f",
+        "sizeBytes": 14969
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/final/legendas.md",
+        "hash": "0a83fc23122334a874370067b160879a8d3ae022c8d6a72b481455579a4607bc",
+        "sizeBytes": 39
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/final/manifest.json",
+        "hash": "aaffe6475d08d1df9463d0da47a034fce9ab4a04af6cde81a0db7b99071eee5c",
+        "sizeBytes": 3494
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/hook-movimento-sozinho-light_clean-0__bg.png",
+        "hash": "17d5a71430541123806c27a754b7b86f6298070396d20f7fb0795d8ec8dc5c14",
+        "sizeBytes": 1635973
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/hook-movimento-sozinho-light_clean-0__story.png",
+        "hash": "98bfe9bc75710c50dfb66be2173e1adb68c2534819a24423b86cc8ce64ece5cf",
+        "sizeBytes": 2875403
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/hook-movimento-sozinho-light_clean-0__story__bg.png",
+        "hash": "e0fa80a0d7a4543bc4ce705f63a966ee36bfc2b8e39826c04fba9f011fd97bdd",
+        "sizeBytes": 2023895
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/hook-movimento-sozinho-light_clean-0__story__logo.png",
+        "hash": "85d0a91287a86f805d74c8d2c4de3dc7fa62196323d2e0cea3cae50e0555637d",
+        "sizeBytes": 1993306
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/hook-movimento-sozinho-light_clean-0__story__ts.png",
+        "hash": "85d0a91287a86f805d74c8d2c4de3dc7fa62196323d2e0cea3cae50e0555637d",
+        "sizeBytes": 1993306
+      },
+      {
+        "path": "criativos/factory/retry-movimento-sozinho/manifest.json",
+        "hash": "aaffe6475d08d1df9463d0da47a034fce9ab4a04af6cde81a0db7b99071eee5c",
+        "sizeBytes": 3494
+      },
+      {
+        "path": "criativos/h1-puxadinho-reels.png",
+        "hash": "81aa1e451db9b7b3b8b2a938343a7d58da047467839f5d874a3caa0bc7930886",
+        "sizeBytes": 1189281
+      },
+      {
+        "path": "criativos/h2-movimento-reels.png",
+        "hash": "8376ad5b14b1798e766e23b4cd36c02370b4f5f78f0fd3e3b5f314bdac314afa",
+        "sizeBytes": 679469
+      },
+      {
+        "path": "criativos/h3-garantia-feed.png",
+        "hash": "f35dd2a5ee0e4b94d41136d0c46738b182dca36df64b8af904722cd75e93a66f",
+        "sizeBytes": 1260936
+      },
+      {
+        "path": "funil.html",
+        "hash": "1556540eebdcab1d6a03a60a1c4f6cd7802df65aaf553d267baa7c5472d31e0e",
+        "sizeBytes": 8354
+      },
+      {
+        "path": "funil.md",
+        "hash": "9e8c139b8c8f0fa070b714ea0d0e8ff66a6d827b353199a4aa262517582245a9",
+        "sizeBytes": 5259
+      },
+      {
+        "path": "funil.pdf",
+        "hash": "00bc35b60044d9e512bdeed7466175915a6ec6fcd58778d3e20c228c3cfbfb95",
+        "sizeBytes": 250986
+      },
+      {
+        "path": "offerbook-comunidade-lendaria.html",
+        "hash": "5e1770e50057faba3f35f5241c34e5add8e3347037ddccff9a5abf2e9f35ed74",
+        "sizeBytes": 30272
+      },
+      {
+        "path": "offerbook-comunidade-lendaria.md",
+        "hash": "79565e3cd40c44a34e38d7bbe1f04f2db54f3d33373769db38cc544004b1b4ec",
+        "sizeBytes": 14396
+      },
+      {
+        "path": "offerbook.html",
+        "hash": "5e1770e50057faba3f35f5241c34e5add8e3347037ddccff9a5abf2e9f35ed74",
+        "sizeBytes": 30272
+      },
+      {
+        "path": "offerbook.md",
+        "hash": "79565e3cd40c44a34e38d7bbe1f04f2db54f3d33373769db38cc544004b1b4ec",
+        "sizeBytes": 14396
+      }
+    ]
+  },
+  "project": {
+    "importedId": "787f6ca1-e4ff-408c-91b0-9066f9c836a2",
+    "temporarySlug": "e2e-academia-lendaria-2efe7934",
+    "name": "Comunidade Lendár[IA] E2E 2efe7934"
+  },
+  "operator": {
+    "displayName": "Pedro Valério",
+    "realOperatorData": false
+  },
+  "runtime": {
+    "webPort": 5204,
+    "bffPort": 3324,
+    "headless": false,
+    "slowMo": 20,
+    "isolated": true
+  },
+  "stages": [
+    "Fonte somente leitura validada: 63 arquivos permitidos.",
+    "Cópia descartável criada em projetos/e2e-source-academia-lendaria-2efe7934; a raiz do projeto será provisionada pela UI.",
+    "Supabase, BFF e Vite iniciados em portas isoladas.",
+    "Pedro Valério criou o primeiro acesso somente pela UI.",
+    "Briefing derivado da fonte importado pela UI e ativado.",
+    "Intake pela UI reconciliou 63 arquivos por hash.",
+    "Campanha criada pela UI e mantida em draft.",
+    "desktop: Jornada 200, readOnly e próxima skill presentes.",
+    "Requisito pendente abriu editor inline sem trocar de rota.",
+    "logout-login: Jornada 200, readOnly e próxima skill presentes.",
+    "Requisito pendente abriu editor inline sem trocar de rota.",
+    "mobile: Jornada 200, readOnly e próxima skill presentes.",
+    "Requisito pendente abriu editor inline sem trocar de rota."
+  ],
+  "reloads": [
+    "desktop",
+    "logout-login",
+    "mobile"
+  ],
+  "visual": {
+    "desktop": "w4-5-academia-lendaria/desktop.png",
+    "mobile": "w4-5-academia-lendaria/mobile.png",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkFailures": [],
+    "badResponses": [],
+    "metaRequests": [],
+    "overflows": [],
+    "overlaps": []
+  },
+  "intake": {
+    "expected": 63,
+    "observed": 63,
+    "hashes": [
+      "e2540cd2a63f9f53d611cc5f925eb59b94698fe792fad871245b7ed8438bf36e",
+      "5337dfe502d4f9227b176cfbe6eb1bb528a02129243ae00df87e5ff8d3da5bbb",
+      "bec71de8001f1010de4dac8bedcdfc942ba67b282613f7ee653617dd3782cd64",
+      "426074961e2c61f3f55e99d170c907ab67168c9bddfc24c0f96252af0d36665c",
+      "a486c5c6194e7e02a6c684d57fa9252411735d2c7ba9ca9b41e78a2ad6ceeffc",
+      "bb6d0353b087c7db16c59ad043ecbaf49c5bc41296f5405635a2df073e91177b",
+      "f32511f0f5e9053eda84a2772f1dc57ed91c6f1df425dbf428afeb3d606a474a",
+      "28d97e386ca05cac049275c40edb82707818e2ba6fd0f8cda9c00adc6f660ea7",
+      "ed711d934db4f8d5224ff5c1029d278b99be44390fc47c273c31c0a26a753251",
+      "1778a42bf412c86d2431b4d3d576ea2a576f23d646b27de0333024bad4203e14",
+      "4f8b202af8eb43cbb389b7b8188c4f2b986a106091e5714732290cb7c286d8e3",
+      "43f100815ff4436362e418f1febf04d11f23b8e392d14618b35a45d107527a80",
+      "cb94a0f4514715c01208acf5fb8a8fe05c7a0a74689ad07e04ae911bc049d750",
+      "db0fa57d5bf52dbf2990921294a1b67c5a2128e52c9e6900777e701a0876ae8a",
+      "a5d94f841f39a437361a79e9b925b49749c44825a10a2ee741aa895ff391c3ac",
+      "e0d38e90ed8f9e3ff91b109d40c1d0c2b282385fe93310d5f2fd02c16c33ba1f",
+      "b95889cb598d1b5e0db741db5d8d6f13661840719aaf041376ac841cc6624312",
+      "04526dcfef23363bd7bf23b2873793a020a34432b24ef3f2870f162c527207ae",
+      "cd11ff7bb1309520dfa9287139602861031c8d2a6b804779d1d86a76e5457078",
+      "2bd4f4e35453f780f8d7a7ba5c912ccc4a80aa7bf6a2f79c12da30e236eb6d3c",
+      "c616bb8d0b05ffe3a522a4f71e4f73ecc93f5e258ddfd794fd1db5097425d2c7",
+      "54b606c199b0985764227ff9e934710c8ec36bca453e09ad8263cf485db9dbc2",
+      "8a9708c836d6121da3ca05ed64d0e1f344088275e23f7572d2200e0241c40453",
+      "ab026aa9e103952ab68d1aa1f0d53261d9ddd23ad9cf65d70718bcb48b5b511f",
+      "d7873c6ac7368317a1ea715c73603aaab5d41d4781df5426328f1577f2f08812",
+      "6b4dcca1e6493d6eed24ddf5f8068e3e0362f08443fc997012da10d284212a3f",
+      "d0a2caef2d9cb2f2fb00589e94e5e0bab6f49569c261e94208132987cc9666e9",
+      "1a378d86b249c740cb4faebb13c5a4a3b1f3a289779b1a4d36f2bab0f160ae44",
+      "7bcab4acaee36b2cdf1d560964c49324c6358de4425aee8d522e161e8aa9ed90",
+      "f7327ed7af8824c365b803709e9ff5a7363af2405241030a488b4651c7a7b2bf",
+      "9c869ad9c034b5f1527862ae06c0852d9efc331742d708418f6bd7fd0b56b6ec",
+      "9adf47108fd6d5c3bd3aa87297b7e466056374559d7890d175ee5dc57b3bb905",
+      "6bd29068465329c83c7ccd3b498638feac1ef1c5b00a76311b0d411f56ab1d8f",
+      "1020120ccef488dd9de1f053f8e752cecc12991b0d8420a7f5992323ddd97688",
+      "0a83fc23122334a874370067b160879a8d3ae022c8d6a72b481455579a4607bc",
+      "aaffe6475d08d1df9463d0da47a034fce9ab4a04af6cde81a0db7b99071eee5c",
+      "17d5a71430541123806c27a754b7b86f6298070396d20f7fb0795d8ec8dc5c14",
+      "e0fa80a0d7a4543bc4ce705f63a966ee36bfc2b8e39826c04fba9f011fd97bdd",
+      "85d0a91287a86f805d74c8d2c4de3dc7fa62196323d2e0cea3cae50e0555637d",
+      "98bfe9bc75710c50dfb66be2173e1adb68c2534819a24423b86cc8ce64ece5cf",
+      "81aa1e451db9b7b3b8b2a938343a7d58da047467839f5d874a3caa0bc7930886",
+      "8376ad5b14b1798e766e23b4cd36c02370b4f5f78f0fd3e3b5f314bdac314afa",
+      "f35dd2a5ee0e4b94d41136d0c46738b182dca36df64b8af904722cd75e93a66f",
+      "1556540eebdcab1d6a03a60a1c4f6cd7802df65aaf553d267baa7c5472d31e0e",
+      "9e8c139b8c8f0fa070b714ea0d0e8ff66a6d827b353199a4aa262517582245a9",
+      "00bc35b60044d9e512bdeed7466175915a6ec6fcd58778d3e20c228c3cfbfb95",
+      "5e1770e50057faba3f35f5241c34e5add8e3347037ddccff9a5abf2e9f35ed74",
+      "79565e3cd40c44a34e38d7bbe1f04f2db54f3d33373769db38cc544004b1b4ec",
+      "a6a24fd10e52a0d015cf9f3370cc86d0dc284283564400709142054fe9bd872c"
+    ]
+  },
+  "campaign": {
+    "id": "af12b7be-624f-4eed-8d62-c498ef77591e",
+    "status": "draft"
+  },
+  "journey": {
+    "status": 200,
+    "code": "",
+    "message": ""
+  }
+}

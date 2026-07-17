@@ -1956,6 +1956,8 @@ select optgroup {
   text-align: left;
   background: transparent;
   font: inherit;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 .cms-requirement-group li > a:hover,
@@ -2065,12 +2067,19 @@ select optgroup {
 
 .cms-elicitation {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 16px;
   padding: 13px;
   border: 1px solid hsl(var(--primary-hsl) / 0.4);
   border-radius: var(--radius-sm);
   background: hsl(var(--primary-hsl) / 0.035);
+}
+
+.cms-elicitation > *,
+.cms-elicitation label {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cms-elicitation > div strong,
@@ -2091,13 +2100,18 @@ select optgroup {
   color: var(--muted-foreground);
   font-size: 9px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .cms-elicitation textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 64px;
   margin-top: 6px;
   padding: 9px;
+  box-sizing: border-box;
   resize: vertical;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
@@ -2105,6 +2119,14 @@ select optgroup {
   background: var(--background);
   font: inherit;
   font-size: 10px;
+}
+
+.cms-elicitation > .al-btn {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .cms-run-status > span,

@@ -107,6 +107,94 @@ describe('project status read-only service', () => {
     })
     await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-artifact-index' })
   })
+
+  it('ignora material local do intake fora do contrato público sem quebrar a Jornada', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-filesystem-intake-'))
+    roots.push(projectsRoot)
+    const root = join(projectsRoot, 'cliente-x')
+    await mkdir(root)
+    await writeFile(join(root, 'notes.md'), 'material de apoio local')
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() {
+          return [{ artifactType: 'notes', path: 'notes.md', verification: 'confirmed', source: 'filesystem' }]
+        },
+      },
+    })
+
+    const result = await service.read('p1')
+    expect(result.decision.evidence.artifactIndex).toEqual({
+      present: true, contract: 'artifact-index-v1', total: 0, confirmed: 0, pendingConfirmation: 0,
+    })
+  })
+
+  it('ignora metadata de skill run sem arquivo público materializado', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-skill-run-metadata-'))
+    roots.push(projectsRoot)
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() {
+          return [{
+            artifactType: 'trafficTrackingAudit',
+            path: 'generated/squad-trafego/campaign-1/tracking-audit.json',
+            verification: 'confirmed',
+            source: 'skill_run',
+          }]
+        },
+      },
+    })
+
+    const result = await service.read('p1')
+    expect(result.decision.evidence.artifactIndex).toEqual({
+      present: true, contract: 'artifact-index-v1', total: 0, confirmed: 0, pendingConfirmation: 0,
+    })
+  })
+
+  it('ignora declaração de importação sem path público sem quebrar a Jornada', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-migration-metadata-'))
+    roots.push(projectsRoot)
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() {
+          return [{ artifactType: 'offerbook', path: '', verification: 'pending', source: 'migration' }]
+        },
+      },
+    })
+
+    const result = await service.read('p1')
+    expect(result.decision.evidence.artifactIndex).toEqual({
+      present: true, contract: 'artifact-index-v1', total: 0, confirmed: 0, pendingConfirmation: 0,
+    })
+  })
+
+  it('continua rejeitando metadata skill run que tenta escapar da raiz', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-skill-run-escape-'))
+    roots.push(projectsRoot)
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() {
+          return [{ artifactType: 'trafficTrackingAudit', path: '../outside.json', verification: 'confirmed', source: 'skill_run' }]
+        },
+      },
+    })
+
+    await expect(service.read('p1')).rejects.toMatchObject({ code: 'invalid-artifact-index' } satisfies Partial<ProjectStatusError>)
+  })
 })
 
 describe('project status HTTP boundary', () => {
