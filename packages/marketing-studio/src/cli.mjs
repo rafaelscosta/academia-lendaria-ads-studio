@@ -324,7 +324,9 @@ async function startProject(options) {
   if (!manifest) throw new CliError('RUNTIME_NOT_INSTALLED', 'O bundle portátil não está disponível neste pacote.')
   await mkdir(resolve(options.projectRoot, CONFIG_DIR, 'logs'), { recursive: true })
   const log = await import('node:fs').then(({ createWriteStream }) => createWriteStream(logPath(options.projectRoot), { flags: 'a', mode: 0o600 }))
-  const env = { ...process.env, MARKETING_STUDIO_RUNTIME_ROOT: runtimeRoot, MARKETING_STUDIO_PROJECT_ROOT: options.projectRoot, COHORT_REPO_ROOT: runtimeRoot, PORT: String(bffPort), HOST: '127.0.0.1', MARKETING_STUDIO_PUBLIC_CONFIG_PATH: resolve(options.projectRoot, CONFIG_DIR, 'public-config.json') }
+  const inherited = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'NODE_OPTIONS'].flatMap((key) => process.env[key] ? [[key, process.env[key]]] : []))
+  const publicEnv = Object.fromEntries(['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_BFF_URL'].flatMap((key) => process.env[key] ? [[key, process.env[key]]] : []))
+  const env = { ...inherited, ...publicEnv, MARKETING_STUDIO_RUNTIME_ROOT: runtimeRoot, MARKETING_STUDIO_PROJECT_ROOT: options.projectRoot, COHORT_REPO_ROOT: runtimeRoot, PORT: String(bffPort), HOST: '127.0.0.1', MARKETING_STUDIO_PUBLIC_CONFIG_PATH: resolve(options.projectRoot, CONFIG_DIR, 'public-config.json') }
   const bff = spawn(process.execPath, [resolve(runtimeRoot, manifest.bff.entry)], { cwd: options.projectRoot, env, stdio: ['ignore', log, log], detached: false })
   const web = spawn(process.execPath, [resolve(runtimeRoot, 'frontend-server.mjs'), String(webPort)], { cwd: options.projectRoot, env: { ...env, MARKETING_STUDIO_FRONTEND_ROOT: resolve(runtimeRoot, 'frontend') }, stdio: ['ignore', log, log], detached: false })
   const state = { schemaVersion: 1, state: 'running', startedAt: new Date().toISOString(), ports: { web: webPort, bff: bffPort }, processes: { bff: { pid: bff.pid }, web: { pid: web.pid } } }
