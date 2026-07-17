@@ -42,7 +42,7 @@ Acceptance criteria:
 - `doctor --json` retornou exit 1 por Node 25.9.0 no primeiro executor; a mesma instalação foi revalidada com Node 22.16.0 e portas livres.
 - O smoke Node 22 retornou frontend HTTP 200, BFF `/healthz` HTTP 200, estado running e stop dos dois PIDs.
 - O pacote foi instalado fora do monorepo e o prepack/pack scan já comprovou ausência de dados privados.
-- O piloto humano de Pedro e a validação real em Node 22 permanecem pendentes; não há evidência para fechá-los automaticamente.
+- O piloto humano de Pedro permanece pendente; a validação técnica em Node 22 foi concluída, mas não substitui a evidência de onboarding humano.
 
 ## QG Report
 
@@ -76,4 +76,4 @@ Depois, Pedro deve registrar a evidência do onboarding e liberar o gate W5.
 
 | Data | Agente | Mudança |
 |---|---|---|
-| 2026-07-17 | Codex — executor do gate W5 | Executado clean install E2E do tarball e gates de segurança; story marcada Blocked somente pelos pré-requisitos Node 22 e validação humana de Pedro. |
+| 2026-07-17 | Codex — executor do gate W5 | Executado clean install E2E do tarball e smoke técnico em Node 22; story permanece Blocked somente pela validação humana de Pedro. |
