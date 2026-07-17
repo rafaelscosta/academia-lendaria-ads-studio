@@ -4,6 +4,7 @@ import { createSkillRunEventBus, type SkillRunEvent } from './events.js'
 import { createSkillRunWorker } from './skill-run-worker.js'
 import {
   LocalSkillRunAbortError,
+  LocalSkillRunTimeoutError,
   type LocalSkillRunInput,
   type LocalSkillRunner,
   type LocalSkillRunResult,
@@ -740,6 +741,32 @@ describe('skill-run worker', () => {
     expect(retryReasons).toEqual([undefined, 'primeira tentativa falhou'])
     // Attempt audit: attempt #1 failed, attempt #2 succeeded.
     expect(record?.attempts.map((a) => a.status)).toEqual(['failed', 'succeeded'])
+  })
+
+  it('classifica timeout do Codex separadamente de falha genérica', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const timeoutRunner: LocalSkillRunner = {
+      async run() { throw new LocalSkillRunTimeoutError('Codex CLI excedeu o limite.') },
+    }
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'briefista', input: INPUT })
+    const worker = createSkillRunWorker({ store, runner: timeoutRunner, bus: createSkillRunEventBus(), ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    expect((await store.get(job.jobId))?.error).toMatchObject({ kind: 'timeout', reason: 'Codex CLI excedeu o limite.' })
+  })
+
+  it('classifica falha do runner como runner_error', async () => {
+    const store = createInMemorySkillRunJobStore()
+    const failingRunner: LocalSkillRunner = {
+      async run() { throw new Error('backend indisponível') },
+    }
+    const job = await store.create({ workspaceId: 'ws-1', projectId: 'project-1', skillId: 'briefista', input: INPUT })
+    const worker = createSkillRunWorker({ store, runner: failingRunner, bus: createSkillRunEventBus(), ownerId: 'worker-a', leaseMs: 30_000 })
+
+    await worker.run(job.jobId)
+
+    expect((await store.get(job.jobId))?.error).toMatchObject({ kind: 'runner_error', reason: 'backend indisponível' })
   })
 
   it('não publica cancelamento quando um abort autônomo perde o CAS terminal', async () => {

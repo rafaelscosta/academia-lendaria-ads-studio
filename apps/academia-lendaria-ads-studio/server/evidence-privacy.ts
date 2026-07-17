@@ -23,6 +23,7 @@ export type EvidencePrivacyFindingCode =
   | 'absolute-path'
   | 'private-key'
   | 'private-content-key'
+  | 'meta-mutation'
 
 export interface EvidencePrivacyFinding {
   code: EvidencePrivacyFindingCode
@@ -318,6 +319,9 @@ export function scanEvidencePrivacy(value: unknown): EvidencePrivacyFinding[] {
     for (const [key, entry] of Object.entries(candidate)) {
       const child = Array.isArray(candidate) ? `${location}[${key}]` : `${location}.${key}`
       const compactKey = normalizeSensitiveKey(key)
+      if (key === 'meta-mutation-requests' && Array.isArray(entry) && entry.length > 0) {
+        findings.push({ code: 'meta-mutation', location: child })
+      }
       const keyCarriesPrivatePayload = typeof entry === 'string' || Boolean(entry && typeof entry === 'object')
       if (keyCarriesPrivatePayload && !(typeof entry === 'string' && REDACTION_MARKER.test(entry))) {
         if (NORMALIZED_CREDENTIAL_KEYS.has(compactKey) || PRIVATE_CONTENT_KEYS.has(compactKey)) {

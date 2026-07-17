@@ -17,7 +17,7 @@
  * `app.ts` — the worker executes exactly one job per `run()` call.
  */
 import type { LocalSkillRunner, LocalSkillRunStep } from '../local-skill-runner.js'
-import { isLocalSkillRunAbortError } from '../local-skill-runner.js'
+import { isLocalSkillRunAbortError, isLocalSkillRunTimeoutError } from '../local-skill-runner.js'
 import { redactEvidence } from '../evidence-privacy.js'
 import type { SkillRunJobStore } from './store.js'
 import type { SkillRunEventBus } from './events.js'
@@ -68,6 +68,7 @@ function sanitizeRunnerFailure(error: unknown): SkillRunJobError {
     reason: error instanceof Error ? error.message : 'Falha inesperada no runner local.',
     capabilityUnavailable: source?.capabilityUnavailable === true,
     ...(typeof source?.code === 'string' ? { code: source.code } : {}),
+    kind: isLocalSkillRunTimeoutError(error) ? 'timeout' : 'runner_error',
   }
   return redactEvidence(raw, { category: 'failure' }).value
 }
@@ -246,6 +247,7 @@ export function createSkillRunWorker(deps: SkillRunWorkerDeps): SkillRunWorker {
           payload: {
             jobId,
             status: 'succeeded',
+            attempt: claimed.attempt,
             proposal: result.proposal,
             skillHash: result.skillHash,
             model: result.model,

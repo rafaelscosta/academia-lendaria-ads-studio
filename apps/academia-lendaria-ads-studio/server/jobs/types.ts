@@ -149,11 +149,15 @@ export interface SkillRunAttempt {
 }
 
 /** Treatable error envelope (never a mute error). */
+export type SkillRunErrorKind = 'timeout' | 'runner_error'
+
 export interface SkillRunJobError {
   reason: string
   capabilityUnavailable: boolean
   /** Stable machine-readable runner/capability code when the source provides one. */
   code?: string
+  /** Distinguishes an execution budget timeout from an ordinary runner failure. */
+  kind?: SkillRunErrorKind
 }
 
 /** The persisted durable skill-run job record (row of `skill_run_jobs`). */

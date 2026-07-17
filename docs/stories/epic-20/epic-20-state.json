@@ -1,0 +1,30 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "20",
+  "namespace": "APP",
+  "title": "Campanhas confiáveis: readiness, preflight e recuperação",
+  "status": "Done",
+  "created": "2026-07-17",
+  "closed": "2026-07-17",
+  "baseline_ref": "wave/gate-0/private-baseline",
+  "accountable": "Pedro Valério",
+  "source_port": "upstream-campaign-readiness-package",
+  "waves": [
+    { "wave_id": "W1", "status": "done", "stories": [{ "story_id": "20.W1.1", "status": "Done", "depends_on": [] }] },
+    { "wave_id": "W2", "status": "done", "stories": [{ "story_id": "20.W2.1", "status": "Done", "depends_on": ["20.W1.1"] }] },
+    { "wave_id": "W3", "status": "done", "stories": [{ "story_id": "20.W3.1", "status": "Done", "depends_on": ["20.W1.1", "20.W2.1"] }] },
+    { "wave_id": "W4", "status": "done", "stories": [
+      { "story_id": "20.W4.2", "status": "Done", "depends_on": ["20.W1.1", "20.W3.1"] },
+      { "story_id": "20.W4.1", "status": "Done", "depends_on": ["20.W3.1", "20.W4.2"] }
+    ] },
+    { "wave_id": "W5", "status": "done", "stories": [{ "story_id": "20.W5.1", "status": "Done", "depends_on": ["20.W4.1", "20.W4.2"] }] }
+  ],
+  "references": {
+    "epic_file": "docs/stories/epic-20/EPIC-20-CAMPAIGNS-READINESS-GATE.md",
+    "pilot": "docs/qa/epic-20-campaign-readiness.md",
+    "evidence": "docs/qa/evidence/epic-20-campaign-readiness.json",
+    "release_gate": "docs/qa/epic-20-release-gate.yaml"
+  },
+  "verification_verdict": "PASS",
+  "blockers": []
+}

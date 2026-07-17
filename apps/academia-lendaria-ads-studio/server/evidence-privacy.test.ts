@@ -24,6 +24,11 @@ describe('evidence privacy gate', () => {
     expect(scanEvidencePrivacy({ path: 'screens/panel.png', sha256: 'a'.repeat(64), count: 3 })).toEqual([])
   })
 
+  it('rejects a non-empty Meta mutation request list in campaign evidence', () => {
+    expect(scanEvidencePrivacy({ 'meta-mutation-requests': [{ method: 'POST', url: 'https://graph.facebook.com/v24.0/act_123/campaigns' }] }))
+      .toEqual([{ code: 'meta-mutation', location: '$.meta-mutation-requests' }])
+  })
+
   it('blocks credentials, PII, absolute paths and raw private fields', () => {
     const findings = scanEvidencePrivacy({
       token: 'secret', email: 'person@example.com', path: '/Users/person/project/file.md', env: 'APIFY_API_TOKEN=hidden',

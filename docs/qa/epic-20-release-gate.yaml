@@ -1,0 +1,91 @@
+epic: 20
+title: "Campanhas confiáveis: readiness, preflight e recuperação"
+story: "20.W5.1"
+date: "2026-07-17"
+verdict: PASS
+accountable: "Pedro Valério"
+executor: "@qa"
+quality_gate: "@po"
+
+environment:
+  supabase: local compartilhado (127.0.0.1, migrations sincronizadas via db push --local --include-all)
+  bff: local (127.0.0.1:3303, LOCAL_SKILL_RUNNER_ENABLED=true)
+  vite: local (127.0.0.1:5179, VITE_DEMO_AUTH=false)
+  codex_cli: "real, codex exec --sandbox read-only (execução ao vivo do Briefista)"
+  node: "22.x"
+
+commands:
+  - name: "test"
+    command: "npm --prefix apps/academia-lendaria-ads-studio exec vitest run -- --reporter=dot --pool=forks --maxWorkers=1 --testTimeout=20000 --hookTimeout=20000"
+    result: PASS
+    detail: "942 testes / 103 arquivos; 5 skips; execução serial para eliminar flakiness paralelo"
+  - name: "typecheck"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run typecheck"
+    result: PASS
+  - name: "lint"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run lint"
+    result: PASS
+  - name: "build"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run build"
+    result: PASS
+  - name: "build:server"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run build:server"
+    result: PASS
+  - name: "git diff --check"
+    command: "git diff --check"
+    result: PASS
+    detail: "sem erros de whitespace/conflito"
+  - name: "test:db"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run test:db"
+    result: PASS
+    detail: "13 arquivos / 226 testes pgTAP no Supabase compartilhado após aplicar as 11 migrations pendentes; todas as migrations do branch presentes"
+  - name: "lint:db"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run lint:db"
+    result: PASS
+    detail: "No schema errors found"
+  - name: "playwright (campaign-readiness-gate, desktop+mobile)"
+    command: "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile"
+    result: PASS
+    detail: "8/8 (desktop+mobile)"
+  - name: "playwright (campaign-readiness-pilot, integrado — 20.W5.1)"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run test:e2e:campaign-readiness-pilot"
+    result: PASS
+    detail: "8/8 (36.7s; Supabase compartilhado, BFF real, Codex CLI real, recovery completo, zero mutações Meta)"
+  - name: "evidence:privacy"
+    command: "npm --prefix apps/academia-lendaria-ads-studio run evidence:privacy -- ../../docs/qa/evidence/epic-20-campaign-readiness.json"
+    result: PASS
+    detail: "Privacy gate aprovado: 1 arquivo(s)"
+
+acceptance_criteria:
+  - id: AC1
+    description: "Projeto vazio bloqueia Campanhas (nav), checklist/pendência com ação inline, zero campanha criada"
+    result: PASS
+  - id: AC2
+    description: "Projeto pronto cria draft via RPC transacional; execução ao vivo do Briefista prova fase/progresso/erro/retry/cancelamento/terminal"
+    result: PASS
+  - id: AC3
+    description: "Recovery: snapshot obsoleto (STALE_READINESS), reload, restart do BFF, perda de stream, rota legada"
+    result: PASS
+  - id: AC4
+    description: "Desktop/mobile 390px sem overflow, foco por teclado, sem erro de console inesperado"
+    result: PASS
+  - id: AC5
+    description: "Zero requisição mutativa a domínio da Meta durante toda a suíte (interceptação de rede real)"
+    result: PASS
+
+evidence:
+  raw: "docs/qa/evidence/epic-20-campaign-readiness.json"
+  report: "docs/qa/epic-20-campaign-readiness.md"
+  meta_mutation_requests: []
+  unexpected_console_errors: []
+  unexpected_failed_responses: []
+  known_pre_existing_noise_count: 44
+
+blockers: []
+
+notes: >
+  Todos os gates de código, typecheck, lint, build, privacy, Playwright de UI
+  (desktop/mobile, 8/8), pgTAP (13 arquivos/226 testes) e piloto integrado
+  (8/8, BFF/Codex reais) estão verdes. As 11 migrations pendentes foram
+  aplicadas de forma não destrutiva com db push --local --include-all; o banco
+  compartilhado passou e não houve mutação na Meta. Release gate PASS.
