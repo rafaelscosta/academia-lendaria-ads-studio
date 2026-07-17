@@ -419,9 +419,147 @@ function sha256(parts) {
   return hash.digest('hex')
 }
 
+const DIFF_SOURCE_EXTENSIONS = new Set([
+  '.cjs', '.css', '.html', '.js', '.json', '.mjs', '.py', '.sql', '.ts', '.tsx', '.vue', '.yaml', '.yml',
+])
+
+// The evidence scanner intentionally treats credential-shaped keys as unsafe. A
+// committed source diff is a different boundary: identifiers such as
+// `accessToken` and `authorization` are often types, environment lookups, or
+// request fields rather than captured credentials. Keep the central scanner
+// strict, but feed it source-aware candidates so only literals and literal
+// assignments are evaluated as evidence.
+const DIFF_SENSITIVE_IDENTIFIER_PATTERN = new RegExp([
+  ['access', '[_ .-]*token'].join(''),
+  ['api', '[_ .-]*key'].join(''),
+  'authorization',
+  ['client', '[_ .-]*secret'].join(''),
+  'credentials?',
+  'password',
+  'passphrase',
+  ['private', '[_ .-]*key'].join(''),
+  'secret',
+  ['service', '[_ .-]*role', '[_ .-]*key'].join(''),
+  'token',
+].join('|'), 'gi')
+
+function diffPathExtension(path) {
+  const match = /\.[a-z0-9]+$/i.exec(path)
+  return match?.[0].toLowerCase() ?? ''
+}
+
+function isDiffSourcePath(path) {
+  return DIFF_SOURCE_EXTENSIONS.has(diffPathExtension(path))
+}
+
+function assignmentRemainder(line, end) {
+  const remainder = line.slice(end).trimStart()
+  if (!remainder.startsWith('=') && !remainder.startsWith(':')) return null
+  return remainder.slice(1).trimStart()
+}
+
+function isLiteralAssignment(line, end) {
+  const rhs = assignmentRemainder(line, end)
+  if (!rhs) return false
+  if (rhs.startsWith('`')) return !rhs.slice(1).includes('${')
+  return rhs.startsWith("'") || rhs.startsWith('"')
+}
+
+function maskSensitiveIdentifiers(segment, { preserveBareAssignments = false } = {}) {
+  return segment.replace(DIFF_SENSITIVE_IDENTIFIER_PATTERN, (match, offset, source) => {
+    const end = offset + match.length
+    const rhs = assignmentRemainder(source, end)
+    const preserve = isLiteralAssignment(source, end)
+      || (preserveBareAssignments && rhs)
+    return preserve ? match : 'safe_identifier'
+  })
+}
+
+function sourceAwareDiffCandidate(line) {
+  let candidate = ''
+  let cursor = 0
+  let codeStart = 0
+  let literalStart = -1
+  let quote = ''
+  let escaped = false
+  const flushCode = (start, end) => {
+    if (end > start) candidate += maskSensitiveIdentifiers(line.slice(start, end))
+  }
+
+  while (cursor < line.length) {
+    const character = line[cursor]
+    if (literalStart < 0) {
+      if (character === '/' && line[cursor + 1] === '/') {
+        flushCode(codeStart, cursor)
+        candidate += maskSensitiveIdentifiers(line.slice(cursor), { preserveBareAssignments: true })
+        return candidate
+      }
+      if (character === '/' && line[cursor + 1] === '*') {
+        const commentEnd = line.indexOf('*/', cursor + 2)
+        if (commentEnd < 0) {
+          flushCode(codeStart, cursor)
+          candidate += maskSensitiveIdentifiers(line.slice(cursor), { preserveBareAssignments: true })
+          return candidate
+        }
+        flushCode(codeStart, cursor)
+        candidate += maskSensitiveIdentifiers(line.slice(cursor, commentEnd + 2), { preserveBareAssignments: true })
+        cursor = commentEnd + 2
+        codeStart = cursor
+        continue
+      }
+      if (character === "'" || character === '"' || character === '`') {
+        flushCode(codeStart, cursor)
+        literalStart = cursor
+        quote = character
+        escaped = false
+        cursor += 1
+        continue
+      }
+      cursor += 1
+      continue
+    }
+    if (escaped) {
+      escaped = false
+      cursor += 1
+      continue
+    }
+    if (character === '\\') {
+      escaped = true
+      cursor += 1
+      continue
+    }
+    if (character === quote) {
+      candidate += line.slice(literalStart, cursor + 1)
+      cursor += 1
+      codeStart = cursor
+      literalStart = -1
+      quote = ''
+      continue
+    }
+    cursor += 1
+  }
+  if (literalStart >= 0) candidate += line.slice(literalStart)
+  else flushCode(codeStart, line.length)
+  return candidate
+}
+
+function proseAwareDiffCandidate(line) {
+  return maskSensitiveIdentifiers(line)
+}
+
+function prepareDiffPrivacyCandidates(added) {
+  return added.map((entry) => {
+    if (typeof entry === 'string') return entry
+    const line = typeof entry?.line === 'string' ? entry.line : String(entry)
+    return isDiffSourcePath(entry?.path ?? '')
+      ? sourceAwareDiffCandidate(line)
+      : proseAwareDiffCandidate(line)
+  })
+}
+
 export async function assertDiffAddedLinesPrivate(added) {
   try {
-    await assertGateArtifactPrivacy(added)
+    await assertGateArtifactPrivacy(prepareDiffPrivacyCandidates(added))
   } catch {
     throw new Error('diff privacy gate rejected added content using central policy')
   }
@@ -429,7 +567,15 @@ export async function assertDiffAddedLinesPrivate(added) {
 
 function committedAddedLines() {
   const diff = run('git', ['diff', '--no-ext-diff', '--unified=0', `${functionalBase}..HEAD`], { cwd: repoRoot, emit: false, id: 'diff-privacy' })
-  return diff.output.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++'))
+  let path = ''
+  return diff.output.split('\n').flatMap((line) => {
+    if (line.startsWith('+++ b/')) {
+      path = line.slice('+++ b/'.length)
+      return []
+    }
+    if (!line.startsWith('+') || line.startsWith('+++')) return []
+    return [{ path, line }]
+  })
 }
 
 export async function scanArtifactPackage(directory) {

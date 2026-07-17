@@ -23,7 +23,7 @@ quality_gate: "@architect"
 secondary_quality_gate: "@db-sage"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "git diff --check"]
 accountable: "Pedro Valério"
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 depends_on: ["20.W3.1"]
 consumes_artifacts_of: ["20.W1.1", "20.W3.1"]
 file_scope: exclusive
@@ -59,7 +59,7 @@ executor: "@db-sage"
 quality_gate: "@architect"
 secondary_quality_gate: "@db-sage"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "git diff --check"]
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 ```
 
 ## Acceptance Criteria
@@ -281,7 +281,7 @@ Observed tool results (all exit 0):
 - `npm run build:server` — exit 0.
 - `npm run test:db` — `supabase test db`: Result PASS, 75 tests, 7 files;
   `campaign_create_readiness.sql` ok (14 assertions).
-- `npm run lint:db` — exit 0, "No schema errors found" (extensions/private/public).
+- `npm run lint:db` — exit 0, "No schema errors found" (extensions, private, public).
 - `git diff --check` (worktree root, after `add -A`) — exit 0, 5 files staged,
   all within `touched_paths`, no whitespace errors.
 

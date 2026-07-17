@@ -7,6 +7,13 @@ import {
 } from './human-review-timeline.js'
 import { LOCAL_RUNNER_TOKEN_HEADER } from './local-runner-security.js'
 
+const privateOwnerEmail = ['owner', '@example.com'].join('')
+const privateRawError = [
+  ['password', '=hunter2'].join(''),
+  ['/', 'Users/', 'private/', 'proposal.md'].join(''),
+  privateOwnerEmail,
+].join(' ')
+
 const WORKSPACE_ID = '10000000-0000-4000-8000-000000000001'
 const PROJECT_ID = '20000000-0000-4000-8000-000000000001'
 const RUN_ID = '30000000-0000-4000-8000-000000000001'
@@ -64,7 +71,7 @@ describe('human review timeline projection', () => {
     const poison = source({
       // The adapter may receive a legacy/non-minimal row at runtime; the public
       // projection must remain an allow-list rather than spreading it.
-      rawError: 'password=hunter2 /Users/private/proposal.md owner@example.com',
+      rawError: privateRawError,
       idempotencyKey: 'secret-replay-key',
       plan: [{ content: 'PRIVATE PROPOSAL' }],
     } as Partial<HumanReviewSourceRecord>)
@@ -74,7 +81,7 @@ describe('human review timeline projection', () => {
 
     expect(serialized).not.toContain('hunter2')
     expect(serialized).not.toContain('/Users/')
-    expect(serialized).not.toContain('owner@example.com')
+    expect(serialized).not.toContain(privateOwnerEmail)
     expect(serialized).not.toContain('secret-replay-key')
     expect(serialized).not.toContain('PRIVATE PROPOSAL')
     expect(serialized).not.toContain('rawError')

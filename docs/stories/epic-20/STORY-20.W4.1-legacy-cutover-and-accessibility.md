@@ -22,7 +22,7 @@ executor: "@dev"
 quality_gate: "@architect"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile"]
 accountable: "Pedro Valério"
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 depends_on: ["20.W3.1", "20.W4.2"]
 consumes_artifacts_of: ["20.W1.1", "20.W2.1", "20.W4.2"]
 file_scope: exclusive
@@ -72,7 +72,7 @@ reader.
 executor: "@dev"
 quality_gate: "@architect"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile"]
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 ```
 
 ## Acceptance Criteria
@@ -395,7 +395,7 @@ and the AC claims re-verified against the actual code, not the prose.
 | `npm run build:server` | PASS — `tsc -p tsconfig.server.json` exit 0 (confirms `server/` → `shared/` import compiles under broadened `rootDir`) |
 | `git diff --check` | PASS — no whitespace errors |
 | `npm run test:db` | PASS — `supabase test db`: **7 files / 75 assertions**, Result PASS; `campaign_create_readiness.sql` ok (identical to the 12.W4.2 baseline) |
-| `npm run lint:db` | PASS — "No schema errors found" (extensions/private/public) |
+| `npm run lint:db` | PASS — "No schema errors found" (extensions, private, public) |
 | `npx playwright ... --project=desktop --project=mobile` | PASS — **8/8** (4 tests × 2 projects); **run TWICE** (11.6s, 9.1s), no flake |
 
 ### AC-by-AC independent assessment

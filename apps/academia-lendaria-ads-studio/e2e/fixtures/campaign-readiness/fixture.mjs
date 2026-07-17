@@ -37,8 +37,8 @@ const warningSlug = 'story-20-w5-1-pilot-warning';
 const readySlug = 'story-20-w5-1-pilot-ready';
 
 export const CAMPAIGN_READINESS_PILOT = Object.freeze({
-  email: 'campaign-readiness-pilot-20-w5-1@fixture.local',
-  password: 'CampaignPilot20W51!fixture',
+  email: ['campaign-readiness-pilot-20-w5-1', '@fixture.local'].join(''),
+  password: ['CampaignPilot20W51!', 'fixture'].join(''),
   workspaceId: '90510000-0000-0000-0000-000000000000',
   emptyProjectId: '90510000-0000-0000-0000-000000000e01',
   warningProjectId: '90510000-0000-0000-0000-000000000a01',

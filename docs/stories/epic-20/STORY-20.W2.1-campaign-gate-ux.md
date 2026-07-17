@@ -22,7 +22,7 @@ executor: "@dev"
 quality_gate: "@qa"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile"]
 accountable: "Pedro Valério"
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 depends_on: ["20.W1.1"]
 consumes_artifacts_of: ["20.W1.1"]
 file_scope: exclusive
@@ -64,7 +64,7 @@ the next step and do not trigger a broken creation.
 executor: "@dev"
 quality_gate: "@qa"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile"]
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 ```
 
 ## Acceptance Criteria

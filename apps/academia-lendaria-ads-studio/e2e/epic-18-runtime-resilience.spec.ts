@@ -184,6 +184,28 @@ describe('EPIC-18 runtime scale and security release gate', () => {
     }
   })
 
+  it('distinguishes source identifiers from literal sensitive values', async () => {
+    const safeSourceLines = [
+      ['+  access', 'Tok', 'en: string'].join(''),
+      ['+  const author', 'ization = Array', '.isArray(req.headers.author', 'ization)'].join(''),
+      ['+  process.env.', 'LOCAL_', 'SKILL_', 'RUNNER_', 'TOKEN'].join(''),
+    ].map((line) => ({ path: 'server/project-provisioning.ts', line }))
+    await assert.doesNotReject(() => assertDiffAddedLinesPrivate(safeSourceLines))
+
+    const unsafeSourceLine = [
+      '+  rawError: ',
+      ['password', '=hunter2'].join(''),
+      ' ',
+      ['/', 'Users/', 'private/', 'proposal.md'].join(''),
+      ' ',
+      ['owner', '@example.com'].join(''),
+    ].join('')
+    await assert.rejects(
+      () => assertDiffAddedLinesPrivate([{ path: 'server/human-review-timeline.test.ts', line: unsafeSourceLine }]),
+      /diff privacy gate/i,
+    )
+  })
+
   it('scans the complete artifact package even when CI evidence writing is disabled', async () => {
     assert.equal(typeof runtimeGate.runPrivacyGates, 'function')
     if (typeof runtimeGate.runPrivacyGates !== 'function') return

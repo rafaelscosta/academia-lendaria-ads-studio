@@ -181,7 +181,7 @@ mesmo slug. Esta story não muda o layout público para `workspace/slug`.
 ## Testing
 
 1. Unitários do worker: raiz nova, replay, symlink, traversal e arquivo ocupante.
-2. Serviço: auth, membership, prepare/root/complete, replay e conflito.
+2. Serviço: auth, membership, prepare, root, complete, replay e conflito.
 3. Fault injection em cada fase prova pointer nulo até a conclusão.
 4. Concorrência do mesmo slug não duplica projeto, brief ou raiz.
 5. Status: raiz real + zero artefatos retorna snapshot; raiz ausente continua

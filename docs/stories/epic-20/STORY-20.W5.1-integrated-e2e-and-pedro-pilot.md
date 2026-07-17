@@ -22,7 +22,7 @@ executor: "@qa"
 quality_gate: "@po"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile", "npm --prefix apps/academia-lendaria-ads-studio run evidence:privacy -- ../../docs/qa/evidence/epic-20-campaign-readiness.json"]
 accountable: "Pedro Valério"
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 depends_on: ["20.W4.1", "20.W4.2"]
 consumes_artifacts_of: ["20.W1.1", "20.W2.1", "20.W3.1", "20.W4.1", "20.W4.2"]
 file_scope: exclusive
@@ -76,7 +76,7 @@ real), **so that** o encerramento do épico tenha prova, não afirmação.
 executor: "@qa"
 quality_gate: "@po"
 quality_gate_tools: ["npm --prefix apps/academia-lendaria-ads-studio test", "npm --prefix apps/academia-lendaria-ads-studio run typecheck", "npm --prefix apps/academia-lendaria-ads-studio run lint", "npm --prefix apps/academia-lendaria-ads-studio run build", "npm --prefix apps/academia-lendaria-ads-studio run build:server", "git diff --check", "npm --prefix apps/academia-lendaria-ads-studio run test:db", "npm --prefix apps/academia-lendaria-ads-studio run lint:db", "cd apps/academia-lendaria-ads-studio && npx playwright test e2e/campaign-readiness-gate.spec.ts --config=playwright.config.ts --project=desktop --project=mobile", "npm --prefix apps/academia-lendaria-ads-studio run evidence:privacy -- ../../docs/qa/evidence/epic-20-campaign-readiness.json"]
-repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
+repo_target: "apps/academia-lendaria-ads-studio"
 ```
 
 ## Acceptance Criteria

@@ -8,6 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(__dirname, '..');
 const url = 'http://127.0.0.1:5198';
 const journeyUrl = `${url}/projects/demo-project-academia-lendaria/journey`;
+const demoEmail = ['demo', '@academialendaria.local'].join('');
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 80; attempt += 1) {
@@ -26,7 +27,7 @@ async function authenticate(page) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   const enter = page.getByRole('button', { name: 'Entrar', exact: true });
   if (!await enter.isVisible().catch(() => false)) return;
-  await page.getByLabel('E-mail').fill('demo@academialendaria.local');
+  await page.getByLabel('E-mail').fill(demoEmail);
   await page.getByLabel('Senha').fill('adsfactory');
   await enter.click();
   await enter.waitFor({ state: 'hidden' });

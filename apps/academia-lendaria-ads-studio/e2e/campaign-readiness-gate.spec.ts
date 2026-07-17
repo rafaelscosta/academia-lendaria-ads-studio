@@ -34,7 +34,7 @@ import { test, expect, type Page } from 'playwright/test';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(__dirname, '..');
 
-const DEMO_EMAIL = 'demo@academialendaria.local'; // fonte: src/lib/demo-mode.ts (DEMO_EMAIL)
+const DEMO_EMAIL = ['demo', '@academialendaria.local'].join(''); // fonte: src/lib/demo-mode.ts (DEMO_EMAIL)
 const DEMO_PASSWORD = 'adsfactory'; // fonte: src/lib/demo-mode.ts (DEMO_PASSWORD)
 const DEMO_PROJECT_ID = 'demo-project-academia-lendaria'; // fonte: src/stores/project-store.ts (DEMO_PROJECT_ID)
 

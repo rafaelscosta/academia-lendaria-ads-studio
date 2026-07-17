@@ -260,7 +260,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   390x844) confirmou “Importar”/“Exportar” no briefing e semana, além de quatro
   eventos da timeline separados e refluídos.
 - Evidência visual atual: diretório temporário sanitizado
-  `/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/app17-w2-3-qg2-audit/`.
+  `tmp/app17-w2-3-qg2-audit/`.
 - Limite: o gate comprova os ACs desta story por semântica, teclado, geometria,
   reflow e captura; não declara conformidade WCAG total.
 - Story movida para `Done`; fan-in local reservado a `@devops`.

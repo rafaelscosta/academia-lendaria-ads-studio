@@ -297,3 +297,6 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
   fail-closed, com evidência final pronta para QG3.
 - 2026-07-15: QG3 aprovado em 98/100, confiança alta e zero blockers; story,
   W3 e Epic 18 encerrados como `Done` e entregues ao `@devops` para fan-in.
+- 2026-07-17: follow-up de CI tornou o scan do diff consciente do tipo de
+  arquivo, preservando a política central para literais, PII, paths e payloads
+  enquanto remove falsos positivos de identificadores de implementação.
