@@ -1,6 +1,6 @@
 {
   "epic_id": 21,
-  "status": "in_progress",
+  "status": "blocked",
   "current_wave": "W5",
   "stories": {
     "21.W1.1": "done",
@@ -9,7 +9,7 @@
     "21.W3.1": "done",
     "21.W3.2": "done",
     "21.W4.1": "done",
-    "21.W5.1": "planned"
+    "21.W5.1": "blocked"
   },
   "accountable": "Pedro Valério"
 }
