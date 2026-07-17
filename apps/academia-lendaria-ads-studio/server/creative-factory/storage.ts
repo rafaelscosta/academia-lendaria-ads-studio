@@ -3,11 +3,12 @@ import { constants } from 'node:fs';
 import { open, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { type ConfinedMaterializeResult } from '../artifact-fs-worker-client.js';
 import {
-  materializeConfinedArtifact,
-  materializeConfinedBinaryArtifact,
-  type ConfinedMaterializeResult,
-} from '../artifact-fs-worker-client.js';
+  ARTIFACT_WRITE_SCHEMA_VERSION,
+  materializeArtifactBundle,
+  type ArtifactBundleFile,
+} from '../artifact-materializer.js';
 import { creativeArchetypeSchema, creativeFormatSchema } from './runner.js';
 
 const batchIdSchema = z.string().regex(/^[a-f0-9-]{16,64}$/i);
@@ -119,8 +120,15 @@ export async function promoteCreativeFactoryBatch(input: {
   projectSlug: string;
   batchId: string;
   selectedItemIds: string[];
+  /** Projeto do journal — a única autoridade. Nunca derive do request body nem do manifesto. */
+  authoritativeProjectId: string;
 }): Promise<CreativePromotionResult> {
   const manifest = await readCreativeFactoryManifest(input.runtimeRoot, input.batchId);
+  // Antes de ler assets ou montar o bundle: o manifesto não pode ser materializado
+  // no slug de outro projeto. A mensagem não revela paths nem conteúdo do manifesto.
+  if (manifest.projectId !== input.authoritativeProjectId) {
+    throw new Error('O lote criativo não pertence ao projeto autoritativo do journal.');
+  }
   const selected = new Set(input.selectedItemIds.map((id) => segmentSchema.parse(id)));
   if (selected.size === 0) throw new Error('Selecione ao menos um criativo aprovado.');
   const items = manifest.items.filter((item) => selected.has(item.id));
@@ -137,21 +145,20 @@ export async function promoteCreativeFactoryBatch(input: {
     throw new Error('Raiz de saída do manifesto é insegura.');
   }
   const basePath = `${requestedRoot}/${safePathSegment(manifest.campaignId, 'campaign')}/${manifest.batchId}/final`;
-  const promotedAssets: CreativePromotionResult['promotedAssets'] = [];
+
+  // Todos os assets são lidos e verificados contra o manifesto ANTES de qualquer
+  // escrita: o lote é publicado como um bundle único ou não é publicado.
+  const sources: Array<{ itemId: string; assetId: string; relativePath: string; sha256: string; content: Buffer }> = [];
   for (const item of items) {
     for (const asset of item.assets) {
       const source = await readCreativeFactoryAsset({ runtimeRoot: input.runtimeRoot, batchId: input.batchId, assetId: asset.id });
-      const relativePath = `${basePath}/${asset.format}/${asset.id}.png`;
-      const result = await materializeConfinedBinaryArtifact({
-        projectsRoot: input.projectsRoot,
-        slug: input.projectSlug,
-        relativePath,
+      sources.push({
+        itemId: item.id,
+        assetId: asset.id,
+        relativePath: `${basePath}/${asset.format}/${asset.id}.png`,
+        sha256: asset.sha256,
         content: source.content,
-        hashAfter: asset.sha256,
-        onConflict: 'reject',
       });
-      if (result.outcome === 'conflict') throw new Error(`Conflito ao promover ${asset.id}.`);
-      promotedAssets.push({ itemId: item.id, assetId: asset.id, relativePath, result });
     }
   }
 
@@ -168,34 +175,45 @@ export async function promoteCreativeFactoryBatch(input: {
       ...item,
       assets: item.assets.map((asset) => ({
         ...asset,
-        path: promotedAssets.find((entry) => entry.assetId === asset.id)?.relativePath,
+        path: sources.find((entry) => entry.assetId === asset.id)?.relativePath,
       })),
     })),
   };
   const artifactContent = JSON.stringify(approved, null, 2);
   const artifactHash = sha256(artifactContent);
   const artifactPath = `${basePath}/manifest.json`;
-  const manifestWrite = await materializeConfinedArtifact({
-    projectsRoot: input.projectsRoot,
-    slug: input.projectSlug,
-    relativePath: artifactPath,
-    content: artifactContent,
-    hashAfter: artifactHash,
-    onConflict: 'reject',
-  });
-  if (manifestWrite.outcome === 'conflict') throw new Error('Conflito ao promover o manifesto final.');
-
   const captions = items.map((item) => `## ${item.headline}\n\n${item.caption}\n\n**CTA:** ${item.cta}\n\n**Descrição do link:** ${item.linkDescription}`).join('\n\n---\n\n');
   const captionsPath = `${basePath}/legendas.md`;
-  const captionsWrite = await materializeConfinedArtifact({
-    projectsRoot: input.projectsRoot,
-    slug: input.projectSlug,
-    relativePath: captionsPath,
-    content: captions,
-    hashAfter: sha256(captions),
-    onConflict: 'reject',
-  });
-  if (captionsWrite.outcome === 'conflict') throw new Error('Conflito ao promover as legendas finais.');
+
+  const files: ArtifactBundleFile[] = [
+    ...sources.map((source) => ({ relativePath: source.relativePath, content: source.content, expectedHash: source.sha256 })),
+    { relativePath: artifactPath, content: artifactContent, expectedHash: artifactHash },
+    { relativePath: captionsPath, content: captions, expectedHash: sha256(captions) },
+  ];
+
+  const bundle = await materializeArtifactBundle(
+    { schemaVersion: ARTIFACT_WRITE_SCHEMA_VERSION, projectSlug: input.projectSlug, basePath, files },
+    { projectsRoot: input.projectsRoot },
+  );
+  if (bundle.outcome === 'conflict') {
+    throw new Error(`Conflito ao promover o lote criativo ${manifest.batchId}: o destino final diverge do bundle aprovado.`);
+  }
+
+  // O bundle é atômico: todo asset compartilha o desfecho da publicação.
+  const created = bundle.outcome === 'created';
+  const promotedAssets: CreativePromotionResult['promotedAssets'] = sources.map((source) => ({
+    itemId: source.itemId,
+    assetId: source.assetId,
+    relativePath: source.relativePath,
+    result: {
+      outcome: created ? 'written' : 'unchanged',
+      hashBefore: created ? null : source.sha256,
+      hashAfter: source.sha256,
+      absolutePath: `${bundle.absolutePath}/${source.relativePath.slice(basePath.length + 1)}`,
+      relativePath: source.relativePath,
+      bytesWritten: created ? source.content.length : 0,
+    } satisfies ConfinedMaterializeResult,
+  }));
 
   return { batchId: manifest.batchId, artifactPath, artifactContent, artifactHash, promotedAssets };
 }

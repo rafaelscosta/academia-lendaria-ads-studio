@@ -166,6 +166,39 @@ describe('project store — modo real (cache de hidratação)', () => {
     expect(store.getState().hydration.status).toBe('ready');
   });
 
+  it('applyArchivedProject remove projeções e escolhe outro projeto ativo', () => {
+    const store = realStore();
+    const createdAt = '2026-01-01T00:00:00.000Z';
+    const project = (id: string): MarketingProject => ({
+      id, workspaceId: 'ws1', slug: id, name: `Projeto ${id}`, status: 'active',
+      activeBriefRevisionId: `brief-${id}`, createdAt, updatedAt: createdAt,
+    });
+    const brief = (id: string): ProjectBriefRevision => ({
+      schemaVersion: '1.0.0', id: `brief-${id}`, workspaceId: 'ws1', projectId: id,
+      revision: 1, status: 'active', createdAt, updatedAt: createdAt,
+      data: { schemaVersion: '0.1.0', project: { slug: id, name: id } }, fieldSources: {},
+    });
+    store.getState().replaceAll({
+      projects: [project('p1'), project('p2')],
+      briefRevisions: [brief('p1'), brief('p2')],
+      artifacts: [{
+        id: 'a1', workspaceId: 'ws1', projectId: 'p1', artifactType: 'offerbook', title: 'A1',
+        path: 'a1.md', format: 'markdown', state: 'real', verification: 'confirmed', source: 'filesystem',
+        createdAt, updatedAt: createdAt,
+      }],
+      skillRuns: [],
+      activeProjectId: 'p1',
+    });
+
+    store.getState().applyArchivedProject('p1');
+
+    expect(store.getState().projects.map((item) => item.id)).toEqual(['p2']);
+    expect(store.getState().briefRevisions.map((item) => item.projectId)).toEqual(['p2']);
+    expect(store.getState().artifacts).toEqual([]);
+    expect(store.getState().activeProjectId).toBe('p2');
+    expect(store.getState().hydration.status).toBe('ready');
+  });
+
   it('applyBriefRevision supersede a revisão ativa anterior e atualiza o projeto', () => {
     const store = realStore();
     const baseBrief: ProjectBriefRevision = {

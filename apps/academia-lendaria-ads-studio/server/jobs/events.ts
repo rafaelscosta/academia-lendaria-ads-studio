@@ -139,6 +139,8 @@ export interface SkillRunEventDone {
   payload: {
     jobId: string
     status: 'succeeded'
+    /** Which attempt succeeded — pairs with `jobId` as the retry idempotency key (STORY-12.W3.1 AC4). */
+    attempt: number
     proposal: SkillProposal
     skillHash: string
     model: string
@@ -163,7 +165,39 @@ export type SkillRunEvent =
   | SkillRunEventDone
   | SkillRunEventError
 
-export type SkillRunEventListener = (event: SkillRunEvent) => void
+export type SkillRunEventListener = (event: SkillRunEvent, eventId: string) => void
+
+export const MAX_SKILL_RUN_EVENT_CURSOR = Number.MAX_SAFE_INTEGER
+
+export function parseSkillRunEventCursor(value: string): number {
+  if (!/^(0|[1-9]\d*)$/.test(value)) {
+    throw new Error('Cursor SSE deve ser um inteiro decimal canônico não negativo.')
+  }
+  const cursor = Number(value)
+  if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > MAX_SKILL_RUN_EVENT_CURSOR) {
+    throw new Error('Cursor SSE está fora do intervalo seguro.')
+  }
+  return cursor
+}
+
+export class SkillRunCursorResetRequiredError extends Error {
+  readonly requested: number
+  readonly latest: number
+
+  constructor(requested: number, latest: number) {
+    super(`Cursor SSE ${requested} está à frente do stream ${latest}; reset obrigatório.`)
+    this.name = 'SkillRunCursorResetRequiredError'
+    this.requested = requested
+    this.latest = latest
+  }
+}
+
+export interface SkillRunEventBusOptions {
+  /** Number of sequenced events retained per job for cursor-based reconnect. */
+  replayLimit?: number
+  /** Initial cursor, injectable to exercise exhaustion and process-generation boundaries. */
+  initialSequence?: number
+}
 
 /**
  * In-process pub/sub for skill-run progress. Adequate for the MVP single-process
@@ -172,30 +206,68 @@ export type SkillRunEventListener = (event: SkillRunEvent) => void
  */
 export interface SkillRunEventBus {
   publish(jobId: string, event: SkillRunEvent): void
-  subscribe(jobId: string, listener: SkillRunEventListener): () => void
+  latestEventId(jobId: string): string
+  subscribe(jobId: string, listener: SkillRunEventListener, afterEventId?: string): () => void
 }
 
-export function createSkillRunEventBus(): SkillRunEventBus {
+export function createSkillRunEventBus(options: SkillRunEventBusOptions = {}): SkillRunEventBus {
+  const replayLimit = options.replayLimit ?? 256
+  if (!Number.isSafeInteger(replayLimit) || replayLimit <= 0) {
+    throw new Error('SkillRunEventBus replayLimit deve ser um inteiro maior que zero.')
+  }
+  const initialSequence = options.initialSequence ?? 0
+  if (!Number.isSafeInteger(initialSequence) || initialSequence < 0 || initialSequence > MAX_SKILL_RUN_EVENT_CURSOR) {
+    throw new Error('SkillRunEventBus initialSequence deve ser um cursor seguro não negativo.')
+  }
   const listeners = new Map<string, Set<SkillRunEventListener>>()
+  const sequences = new Map<string, number>()
+  const history = new Map<string, Array<{ id: string; event: SkillRunEvent }>>()
   return {
     publish(jobId, event) {
+      const current = sequences.get(jobId) ?? initialSequence
+      if (current >= MAX_SKILL_RUN_EVENT_CURSOR) {
+        throw new Error('Cursor SSE esgotado; reinicialização controlada do stream é obrigatória.')
+      }
+      const sequence = current + 1
+      sequences.set(jobId, sequence)
+      const record = { id: String(sequence), event }
+      const records = history.get(jobId) ?? []
+      records.push(record)
+      if (records.length > replayLimit) records.splice(0, records.length - replayLimit)
+      history.set(jobId, records)
       const set = listeners.get(jobId)
       if (!set) return
       for (const listener of [...set]) {
         try {
-          listener(event)
+          listener(event, record.id)
         } catch {
           // A failing subscriber must never break the publisher or sibling subscribers.
         }
       }
     },
-    subscribe(jobId, listener) {
+    latestEventId(jobId) {
+      return String(sequences.get(jobId) ?? initialSequence)
+    },
+    subscribe(jobId, listener, afterEventId) {
+      const latest = sequences.get(jobId) ?? initialSequence
+      const cursor = afterEventId === undefined ? latest : parseSkillRunEventCursor(afterEventId)
+      if (cursor > latest) throw new SkillRunCursorResetRequiredError(cursor, latest)
       let set = listeners.get(jobId)
       if (!set) {
         set = new Set()
         listeners.set(jobId, set)
       }
       set.add(listener)
+      if (afterEventId !== undefined) {
+        for (const record of history.get(jobId) ?? []) {
+          if (Number(record.id) <= cursor) continue
+          try {
+            listener(record.event, record.id)
+          } catch {
+            // Replay follows the same subscriber-isolation guarantee as publish.
+          }
+        }
+      }
       return () => {
         const current = listeners.get(jobId)
         if (!current) return

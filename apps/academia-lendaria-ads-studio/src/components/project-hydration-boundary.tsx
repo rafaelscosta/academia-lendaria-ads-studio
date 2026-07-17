@@ -9,12 +9,14 @@ import { useProjectWorkspace, type UseProjectWorkspaceResult } from '@/hooks/use
  *   - `persistSkillRunStart`/`persistSkillRunUpdate`: `ProjectJourney` persiste o
  *     pointer durável do skill run pelo `ProjectRepository` (STORY-8.W2.2 /
  *     QA-W2B1-02), para o run e sua proposta sobreviverem a um reload em modo real.
+ *   - `flush`: drena o autosave do briefing antes de a Jornada reler o snapshot
+ *     público depois de uma edição inline.
  * As demais mutações continuam pela API legada de `useProjectStore`.
  */
 export type ProjectWorkspaceActions = Pick<
   UseProjectWorkspaceResult,
-  'createProject' | 'persistSkillRunStart' | 'persistSkillRunUpdate' | 'supersedeSkillRun'
-> & Partial<Pick<UseProjectWorkspaceResult, 'importProjectBrief'>>;
+  'createProject' | 'archiveProject' | 'persistSkillRunStart' | 'persistSkillRunUpdate' | 'supersedeSkillRun'
+> & Partial<Pick<UseProjectWorkspaceResult, 'importProjectBrief' | 'loadProjectDetail' | 'flush'>>;
 
 const ProjectWorkspaceActionsContext = createContext<ProjectWorkspaceActions | null>(null);
 
@@ -127,6 +129,9 @@ export function ProjectHydrationBoundary({
     <ProjectWorkspaceActionsProvider
       value={{
         createProject: workspace.createProject,
+        archiveProject: workspace.archiveProject,
+        loadProjectDetail: workspace.loadProjectDetail,
+        flush: workspace.flush,
         importProjectBrief: workspace.importProjectBrief,
         persistSkillRunStart: workspace.persistSkillRunStart,
         persistSkillRunUpdate: workspace.persistSkillRunUpdate,

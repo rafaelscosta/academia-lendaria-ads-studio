@@ -15,6 +15,7 @@ import {
   rowToWeeklyPanel,
   skillRunUpdate,
   toRepositoryError,
+  type ProjectRepository,
 } from '@/lib/project-repository';
 import type { CampaignPlanRevision, WeeklyPanel } from '@/lib/project-domain';
 
@@ -34,7 +35,7 @@ function makeClient(result: FakeResult) {
   const builder: Record<string, unknown> = {};
   const chain = () => builder;
 
-  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit']) {
+  for (const method of ['select', 'insert', 'update', 'upsert', 'order', 'limit', 'gt']) {
     builder[method] = vi.fn(chain);
   }
   builder.eq = vi.fn((column: string, value: unknown) => {
@@ -49,6 +50,109 @@ function makeClient(result: FakeResult) {
   const rpc = vi.fn(() => builder);
   const client = { from: vi.fn(() => builder), rpc } as unknown as SupabaseClient;
   return { client, eqCalls, builder, rpc };
+}
+
+interface PaginatedExecution {
+  table: string;
+  selectedColumns: string;
+  cursor?: string;
+  limit: number;
+  orders: Array<{ column: string; ascending: boolean }>;
+}
+
+function makePaginatedClient(rowsByTable: Record<string, Array<Record<string, unknown>>>) {
+  const executions: PaginatedExecution[] = [];
+  const from = vi.fn((table: string) => {
+    let selectedColumns = '*';
+    let cursor: string | undefined;
+    let requestedLimit = 1_000;
+    const filters: Array<[string, unknown]> = [];
+    const orders: Array<{ column: string; ascending: boolean }> = [];
+    const builder: Record<string, unknown> = {};
+
+    builder.select = vi.fn((columns: string) => {
+      selectedColumns = columns;
+      return builder;
+    });
+    builder.eq = vi.fn((column: string, value: unknown) => {
+      filters.push([column, value]);
+      return builder;
+    });
+    builder.order = vi.fn((column: string, options?: { ascending?: boolean }) => {
+      orders.push({ column, ascending: options?.ascending ?? true });
+      return builder;
+    });
+    builder.gt = vi.fn((column: string, value: string) => {
+      if (column === 'id') cursor = value;
+      return builder;
+    });
+    builder.limit = vi.fn((count: number) => {
+      requestedLimit = count;
+      return builder;
+    });
+    builder.then = (
+      onFulfilled: (result: FakeResult) => unknown,
+      onRejected?: (reason: unknown) => unknown,
+    ) => {
+      const filtered = (rowsByTable[table] ?? [])
+        .filter((row) => filters.every(([column, value]) => row[column] === value))
+        .filter((row) => cursor === undefined || String(row.id) > cursor)
+        .sort((left, right) => String(left.id).localeCompare(String(right.id)));
+      executions.push({
+        table,
+        selectedColumns,
+        ...(cursor ? { cursor } : {}),
+        limit: requestedLimit,
+        orders: [...orders],
+      });
+      return Promise.resolve({ data: filtered.slice(0, requestedLimit), error: null })
+        .then(onFulfilled, onRejected);
+    };
+
+    return builder;
+  });
+
+  return {
+    client: { from } as unknown as SupabaseClient,
+    executions,
+    from,
+  };
+}
+
+function workspaceRows(count: number): Record<string, Array<Record<string, unknown>>> {
+  const timestamp = '2026-07-15T00:00:00.000Z';
+  const ids = Array.from({ length: count }, (_, index) => String(index + 1).padStart(6, '0'));
+  return {
+    marketing_projects: ids.map((id) => ({
+      id: `project-${id}`, workspace_id: 'ws1', slug: `project-${id}`, name: `Project ${id}`,
+      status: 'active', active_brief_revision_id: `brief-${id}`, created_at: timestamp, updated_at: timestamp,
+    })),
+    project_brief_revisions: ids.map((id, index) => ({
+      id: `brief-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, revision: index + 1,
+      schema_version: '1.0.0', status: 'active', data: {}, field_sources: {},
+      created_at: timestamp, updated_at: timestamp,
+    })),
+    project_artifacts: ids.map((id) => ({
+      id: `artifact-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, artifact_type: 'offerbook',
+      title: `Artifact ${id}`, path: `artifact-${id}.md`, format: 'markdown', state: 'real',
+      verification: 'confirmed', source: 'skill_run', content_hash: `hash-${id}`, skill_run_id: null,
+      created_at: timestamp, updated_at: timestamp,
+    })),
+    skill_runs: ids.map((id) => ({
+      id: `run-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, skill_id: 'offerbook',
+      skill_hash: `skill-${id}`, status: 'done', input_snapshot: {}, proposal_hash: `proposal-${id}`,
+      proposal_revision: 1, error: null, created_at: timestamp, updated_at: timestamp,
+    })),
+    campaign_plan_revisions: ids.map((id, index) => ({
+      id: `plan-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, campaign_id: `campaign-${id}`,
+      revision: index + 1, schema_version: '1.0.0', data: {}, created_at: timestamp, updated_at: timestamp,
+    })),
+    ads_weekly_panels: ids.map((id, index) => ({
+      id: `panel-${id}`, workspace_id: 'ws1', project_id: `project-${id}`, campaign_id: `campaign-${id}`,
+      week_start: '2026-07-14', revision: index + 1, schema_version: '1.0.0', status: 'draft',
+      data: {}, created_at: timestamp, updated_at: timestamp,
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -316,6 +420,114 @@ describe('mapeamento de erros tipados', () => {
 });
 
 describe('adapter Supabase', () => {
+  it('hidrata o overview do workspace com número constante de consultas e projeções leves', async () => {
+    const { client, builder } = makeClient({ data: [], error: null });
+    const repo = createSupabaseProjectRepository(client) as ProjectRepository & {
+      getWorkspaceOverview(workspaceId: string): Promise<unknown>;
+    };
+
+    await repo.getWorkspaceOverview('ws1');
+
+    expect(client.from).toHaveBeenCalledTimes(6);
+    expect(client.from).toHaveBeenNthCalledWith(1, 'marketing_projects');
+    expect(client.from).toHaveBeenNthCalledWith(2, 'project_brief_revisions');
+    expect(client.from).toHaveBeenNthCalledWith(3, 'project_artifacts');
+    expect(client.from).toHaveBeenNthCalledWith(4, 'skill_runs');
+    expect(client.from).toHaveBeenNthCalledWith(5, 'campaign_plan_revisions');
+    expect(client.from).toHaveBeenNthCalledWith(6, 'ads_weekly_panels');
+
+    const select = builder.select as ReturnType<typeof vi.fn>;
+    const selectedColumns = select.mock.calls.map(([columns]) =>
+      String(columns).split(',').map((column) => column.trim()));
+    expect(selectedColumns[2]).not.toContain('content');
+    expect(selectedColumns[3]).not.toContain('proposal');
+  });
+
+  it('pagina as seis projeções por cursor imutável e não perde linhas acima do limite PostgREST', async () => {
+    const rows = workspaceRows(1_005);
+    const { client, executions, from } = makePaginatedClient(rows);
+    const repo = createSupabaseProjectRepository(client);
+
+    const overview = await repo.getWorkspaceOverview('ws1');
+
+    expect(overview.projects).toHaveLength(1_005);
+    expect(overview.briefRevisions).toHaveLength(1_005);
+    expect(overview.artifacts).toHaveLength(1_005);
+    expect(overview.skillRuns).toHaveLength(1_005);
+    expect(overview.campaignPlans).toHaveLength(1_005);
+    expect(overview.weeklyPanels).toHaveLength(1_005);
+    expect(new Set(overview.projects.map((project) => project.id)).size).toBe(1_005);
+    expect(new Set(overview.briefRevisions.map((brief) => brief.id)).size).toBe(1_005);
+    expect(new Set(overview.artifacts.map((artifact) => artifact.id)).size).toBe(1_005);
+    expect(new Set(overview.skillRuns.map((run) => run.id)).size).toBe(1_005);
+    expect(new Set(overview.campaignPlans.map((plan) => plan.id)).size).toBe(1_005);
+    expect(new Set(overview.weeklyPanels.map((panel) => panel.id)).size).toBe(1_005);
+    expect(from).toHaveBeenCalledTimes(12);
+    for (const table of Object.keys(rows)) {
+      const tableExecutions = executions.filter((execution) => execution.table === table);
+      expect(tableExecutions).toHaveLength(2);
+      expect(tableExecutions[0]).not.toHaveProperty('cursor');
+      expect(tableExecutions[1].cursor).toBe(rows[table][999].id);
+      expect(tableExecutions.every((execution) => execution.limit === 1_000)).toBe(true);
+      expect(tableExecutions.every((execution) =>
+        execution.orders.length === 1 && execution.orders[0].column === 'id')).toBe(true);
+    }
+  });
+
+  it('carrega conteúdo, proposals e proveniência de recovery somente na projeção de detalhe', async () => {
+    const { client, builder } = makeClient({ data: [], error: null });
+    const repo = createSupabaseProjectRepository(client) as ProjectRepository & {
+      getProjectDetail(workspaceId: string, projectId: string): Promise<unknown>;
+    };
+
+    await repo.getProjectDetail('ws1', 'p1');
+
+    expect(client.from).toHaveBeenCalledTimes(3);
+    expect(client.from).toHaveBeenNthCalledWith(1, 'project_artifacts');
+    expect(client.from).toHaveBeenNthCalledWith(2, 'skill_runs');
+    expect(client.from).toHaveBeenNthCalledWith(3, 'skill_run_jobs');
+    const select = builder.select as ReturnType<typeof vi.fn>;
+    const selectedColumns = select.mock.calls.map(([columns]) =>
+      String(columns).split(',').map((column) => column.trim()));
+    expect(selectedColumns[0]).toContain('content');
+    expect(selectedColumns[1]).toContain('proposal');
+    expect(selectedColumns[2]).toEqual(expect.arrayContaining(['attempt', 'attempts']));
+  });
+
+  it('liga o journal backend-only ao skill run pelo jobId sem cruzar workspace/projeto', async () => {
+    const timestamp = '2026-07-15T12:00:00.000Z';
+    const attempts = [{
+      attempt: 1,
+      status: 'failed',
+      reason: 'runner_failed',
+      startedAt: '2026-07-15T11:59:00.000Z',
+      endedAt: timestamp,
+    }];
+    const { client, executions } = makePaginatedClient({
+      project_artifacts: [],
+      skill_runs: [{
+        id: 'run-1', workspace_id: 'ws1', project_id: 'p1', skill_id: 'offerbook',
+        skill_hash: 'hash', status: 'failed', input_snapshot: { jobId: 'job-1' }, proposal: null,
+        proposal_hash: null, proposal_revision: null, error: 'runner_failed',
+        created_at: timestamp, updated_at: timestamp,
+      }],
+      skill_run_jobs: [
+        { id: 'job-1', workspace_id: 'ws1', project_id: 'p1', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+        { id: 'job-foreign', workspace_id: 'ws2', project_id: 'p1', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+        { id: 'job-other-project', workspace_id: 'ws1', project_id: 'p2', status: 'failed', attempt: 1, attempts, updated_at: timestamp },
+      ],
+    });
+    const repo = createSupabaseProjectRepository(client);
+
+    const detail = await repo.getProjectDetail('ws1', 'p1');
+
+    expect(detail.skillRuns).toHaveLength(1);
+    expect(detail.skillRuns[0]?.recovery).toEqual({
+      jobId: 'job-1', status: 'failed', attempt: 1, attempts, updatedAt: timestamp,
+    });
+    expect(executions.filter((execution) => execution.table === 'skill_run_jobs')).toHaveLength(1);
+  });
+
   it('createBriefRevision converte conflito de revisão em RevisionConflictError (AC3)', async () => {
     const { client } = makeClient({ data: null, error: { code: '23505' } });
     const repo = createSupabaseProjectRepository(client);

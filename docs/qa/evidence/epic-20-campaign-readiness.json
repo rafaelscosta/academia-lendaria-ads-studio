@@ -1,0 +1,117 @@
+{
+  "story": "20.W5.1",
+  "startedAt": "2026-07-17T14:38:35.671Z",
+  "fixture": {
+    "workspaceId": "90510000-0000-0000-0000-000000000000",
+    "emptyProjectId": "90510000-0000-0000-0000-000000000e01",
+    "warningProjectId": "90510000-0000-0000-0000-000000000a01",
+    "readyProjectId": "story-20-w5-1-pilot-ready",
+    "demoAuth": false,
+    "seededFromFilesystem": true
+  },
+  "scenarios": [
+    {
+      "ac": "AC1",
+      "project": "empty",
+      "blocked": true,
+      "blockingCode": "PROJECT_NAME_INVALID",
+      "campaignsCreated": 0
+    },
+    {
+      "ac": "checklist",
+      "project": "warning",
+      "overallState": "ready_with_warnings"
+    },
+    {
+      "ac": "AC2/AC3",
+      "project": "ready",
+      "campaignId": "fe5d730e-ed3b-40fd-917b-a15b43df355f",
+      "draftCreated": true,
+      "briefistaTerminalStatus": "succeeded"
+    }
+  ],
+  "recovery": [
+    {
+      "scenario": "legacy-route",
+      "bridged": true
+    },
+    {
+      "scenario": "stale-snapshot-blocks-retry",
+      "blocked": true
+    },
+    {
+      "scenario": "reload-mid-run",
+      "reattached": true
+    },
+    {
+      "scenario": "stream-loss-toggle",
+      "recovered": true
+    },
+    {
+      "scenario": "bff-restart-after-terminal",
+      "serverBackUp": true
+    }
+  ],
+  "visual": {
+    "desktop": "campaign-readiness-desktop.png",
+    "mobile": "campaign-readiness-mobile.png",
+    "overlaps": [],
+    "consoleErrors": [],
+    "unexpectedConsoleErrors": [],
+    "knownPreExistingNoiseCount": 0,
+    "failedResponses": [],
+    "unexpectedFailedResponses": []
+  },
+  "guards": [
+    "Toda a suíte roda contra Supabase LOCAL (127.0.0.1) e um BFF local — nunca contra a Graph API real da Meta.",
+    "Todo request de rede é interceptado; qualquer mutação (POST/PUT/PATCH/DELETE) para um domínio da Meta falha o teste imediatamente.",
+    "Nenhuma publicação, pausa, escala ou kill de campanha foi enviada à Meta."
+  ],
+  "meta-mutation-requests": [],
+  "currentCheckpoint": {
+    "validatedAt": "2026-07-17T14:39:13.022Z",
+    "releaseVerdict": "PASS",
+    "gates": {
+      "vitest": {
+        "status": "PASS",
+        "detail": "942 testes / 103 arquivos; 5 ignorados; execução serial"
+      },
+      "typecheck": {
+        "status": "PASS"
+      },
+      "lint": {
+        "status": "PASS",
+        "detail": "zero avisos"
+      },
+      "build": {
+        "status": "PASS"
+      },
+      "buildServer": {
+        "status": "PASS"
+      },
+      "diffCheck": {
+        "status": "PASS"
+      },
+      "lintDb": {
+        "status": "PASS"
+      },
+      "playwrightCampaignReadiness": {
+        "status": "PASS",
+        "detail": "8/8 desktop + mobile"
+      },
+      "evidencePrivacy": {
+        "status": "PASS"
+      },
+      "testDb": {
+        "status": "PASS",
+        "detail": "14 arquivos / 235 testes pgTAP no Supabase compartilhado após aplicar a migration de ads_unit_economics"
+      },
+      "integratedPilot": {
+        "status": "PASS",
+        "detail": "8/8 em 38,0s; BFF real, Codex CLI real, recovery completo, zero mutações Meta, zero ruído"
+      }
+    },
+    "blockers": []
+  },
+  "finishedAt": "2026-07-17T14:39:13.022Z"
+}

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "privacy-fixtures.v1",
+  "policyVersion": "central-evidence-redaction.v1",
+  "syntheticOnly": true,
+  "cases": [
+    {
+      "id": "tp-known-secret",
+      "classification": "true-positive",
+      "input": "credential=sb_secret_SYNTHETIC_TEST_ONLY_0123456789",
+      "expectedCategories": ["secret", "credential"]
+    },
+    {
+      "id": "tp-credential-url",
+      "classification": "true-positive",
+      "input": "https://synthetic-user:synthetic-password@example.invalid/report?access_token=SYNTHETIC_TEST_ONLY",
+      "expectedCategories": ["credential-url"]
+    },
+    {
+      "id": "tp-configured-email",
+      "classification": "true-positive",
+      "input": "person@example.invalid",
+      "expectedCategories": ["email"]
+    },
+    {
+      "id": "tp-configured-phone",
+      "classification": "true-positive",
+      "input": "+1 202-555-0147",
+      "expectedCategories": ["phone"]
+    },
+    {
+      "id": "tp-absolute-path",
+      "classification": "true-positive",
+      "input": "/Users/synthetic-user/private/report.md",
+      "expectedCategories": ["absolute-path"]
+    },
+    {
+      "id": "tp-private-key",
+      "classification": "true-positive",
+      "input": "-----BEGIN PRIVATE KEY-----\nSYNTHETIC_TEST_ONLY_NOT_A_KEY\n-----END PRIVATE KEY-----",
+      "expectedCategories": ["private-key"]
+    },
+    {
+      "id": "tn-verifiable-metadata",
+      "classification": "true-negative",
+      "input": "screens/panel.png sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa correlation=job-synthetic-1",
+      "expectedCategories": []
+    },
+    {
+      "id": "tn-safe-url",
+      "classification": "true-negative",
+      "input": "https://example.invalid/report?page=2",
+      "expectedCategories": []
+    },
+    {
+      "id": "fp-accepted-keyword",
+      "classification": "accepted-false-positive",
+      "input": "token economics",
+      "expectedCategories": []
+    },
+    {
+      "id": "fn-regression-private-key-field",
+      "classification": "false-negative-regression",
+      "input": "authorization=SYNTHETIC_CREDENTIAL_TEST_ONLY",
+      "expectedCategories": ["credential"]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -80,8 +80,7 @@ describe.each(cases)('external research panel/CLI parity — $skillId', ({ skill
   it('reuses one frozen collection and emits the same authoritative manifest on both surfaces', async () => {
     const executeCollector = vi.fn(async () => ({ sources: [collectedSource(skillId)] }))
     const adapter = new CachedExternalResearchAdapter({ runtimeRoot, executeCollector })
-    const execute = vi.fn(async ({ outputPath }: { outputPath: string }) => {
-      await writeFile(outputPath, JSON.stringify({
+    const execute = vi.fn(async () => JSON.stringify({
         summary: `${skillId} concluída com fonte literal.`,
         resultMarkdown: `# ${skillId}`,
         artifacts: contractArtifacts(skillId, artifactType),
@@ -89,7 +88,6 @@ describe.each(cases)('external research panel/CLI parity — $skillId', ({ skill
         questions: [],
         warnings: [],
       } satisfies SkillProposal))
-    })
     const runner = new CodexCliLocalSkillRunner({
       repoRoot: new URL('../../../../', import.meta.url).pathname,
       execute,

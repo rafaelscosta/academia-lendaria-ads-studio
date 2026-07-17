@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
@@ -9,6 +10,24 @@ export interface ConfinedMaterializeResult {
   hashAfter: string;
   absolutePath: string;
   relativePath: string;
+  bytesWritten: number;
+}
+
+export type ConfinedBundleOutcome = 'created' | 'idempotent' | 'conflict';
+
+export interface ConfinedBundleFile {
+  /** Caminho canônico relativo ao `basePath` do bundle. */
+  path: string;
+  content: Buffer | string;
+  /** SHA-256 hex dos bytes exatos que devem chegar ao destino. */
+  hash: string;
+}
+
+export interface ConfinedBundleResult {
+  outcome: ConfinedBundleOutcome;
+  basePath: string;
+  absolutePath: string;
+  files: Array<{ path: string; hash: string }>;
   bytesWritten: number;
 }
 
@@ -25,7 +44,10 @@ export class ConfinedFilesystemError extends Error {
 interface WorkerResponse {
   id: number;
   ok: boolean;
-  result?: { missing?: boolean; content?: string | null } | ConfinedMaterializeResult;
+  result?:
+    | { missing?: boolean; created?: boolean; content?: string | null }
+    | ConfinedMaterializeResult
+    | (Omit<ConfinedBundleResult, 'outcome'> & { outcome: ConfinedBundleOutcome | 'staged' });
   error?: { code?: string; message?: string };
 }
 
@@ -212,6 +234,43 @@ async function withSession<T>(
   }
 }
 
+/**
+ * Cria e valida a raiz física de um projeto sem materializar arquivo sentinela.
+ * A sessão write do worker é a autoridade única para mkdir + defesa contra
+ * symlink/troca de inode; repetir a operação sobre um diretório real é seguro.
+ */
+export async function inspectConfinedProjectRoot(projectsRoot: string, slug: string): Promise<boolean> {
+  const worker = new ConfinedFilesystemWorker();
+  try {
+    const result = await worker.request({ type: 'init', projectsRoot, slug, forWrite: false }) as {
+      missing?: boolean
+    } | undefined;
+    return result?.missing !== true;
+  } catch (error) {
+    if (error instanceof ConfinedFilesystemError && error.code === 'not-found') return false;
+    throw error;
+  } finally {
+    worker.close();
+  }
+}
+
+export async function provisionConfinedProjectRoot(
+  projectsRoot: string,
+  slug: string,
+): Promise<{ created: boolean }> {
+  const worker = new ConfinedFilesystemWorker();
+  try {
+    const result = await worker.request({ type: 'init', projectsRoot, slug, forWrite: true }) as {
+      missing?: boolean
+      created?: boolean
+    } | undefined;
+    if (result?.missing) throw new ConfinedFilesystemError('write-failed', 'A raiz não foi criada pelo worker.');
+    return { created: result?.created === true };
+  } finally {
+    worker.close();
+  }
+}
+
 export async function readConfinedArtifactFile(
   projectsRoot: string,
   slug: string,
@@ -260,4 +319,52 @@ export async function materializeConfinedBinaryArtifact(input: {
     }),
   );
   return result as ConfinedMaterializeResult;
+}
+
+/**
+ * Publica um conjunto de arquivos como um bundle imutável sob `basePath`: ou o
+ * diretório final aparece completo, ou não aparece.
+ *
+ * O conteúdo é enquadrado arquivo a arquivo porque uma única mensagem com o lote
+ * inteiro estouraria o teto de string do V8 (512 MiB) — cada linha JSON continua
+ * dentro do mesmo envelope de tamanho que o protocolo já suporta. A atomicidade
+ * não depende desse enquadramento: quem publica é o rename único do staging.
+ */
+export async function materializeConfinedBundle(input: {
+  projectsRoot: string;
+  slug: string;
+  basePath: string;
+  files: ConfinedBundleFile[];
+}): Promise<ConfinedBundleResult> {
+  return withSession(input.projectsRoot, input.slug, true, async (worker) => {
+    const bundleId = randomUUID();
+    const begin = (await worker.request({
+      type: 'bundle-begin',
+      bundleId,
+      basePath: input.basePath,
+      files: input.files.map((file) => ({ path: file.path, hash: file.hash })),
+    })) as ConfinedBundleResult | (Omit<ConfinedBundleResult, 'outcome'> & { outcome: 'staged' });
+
+    // Destino já existente é resolvido sem staging: nenhum byte é gravado.
+    if (begin.outcome !== 'staged') return begin as ConfinedBundleResult;
+
+    try {
+      for (const file of input.files) {
+        const binary = Buffer.isBuffer(file.content);
+        await worker.request({
+          type: 'bundle-file',
+          bundleId,
+          path: file.path,
+          content: binary ? file.content.toString('base64') : (file.content as string),
+          encoding: binary ? 'base64' : 'utf8',
+          hash: file.hash,
+        });
+      }
+      return (await worker.request({ type: 'bundle-commit', bundleId })) as ConfinedBundleResult;
+    } finally {
+      // O staging nunca sobrevive à operação. Abortar jamais toca o destino,
+      // que tem outro nome — inclusive quando o commit já o publicou.
+      await worker.request({ type: 'bundle-abort', bundleId }).catch(() => {});
+    }
+  });
 }

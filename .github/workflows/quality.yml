@@ -1,0 +1,80 @@
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-quality:
+    name: app-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/academia-lendaria-ads-studio/package-lock.json
+
+      - name: Install
+        run: npm ci --prefix apps/academia-lendaria-ads-studio
+
+      - name: Catalog validate
+        run: npm --prefix apps/academia-lendaria-ads-studio run catalog:validate
+
+      - name: Typecheck
+        run: npm --prefix apps/academia-lendaria-ads-studio run typecheck
+
+      - name: Lint
+        run: npm --prefix apps/academia-lendaria-ads-studio run lint
+
+      - name: Unit tests
+        run: npm --prefix apps/academia-lendaria-ads-studio test
+
+      - name: Runtime release gate (CI profile)
+        run: npm --prefix apps/academia-lendaria-ads-studio run gate:runtime:ci
+
+      - name: Build frontend
+        run: npm --prefix apps/academia-lendaria-ads-studio run build
+
+      - name: Build server
+        run: npm --prefix apps/academia-lendaria-ads-studio run build:server
+
+      - name: Launcher tests
+        run: npm --prefix apps/academia-lendaria-ads-studio run test:launcher
+
+      - name: Tracked generation is up to date
+        run: git diff --exit-code
+
+  creative-factory-python:
+    name: creative-factory-python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requirements
+        run: python -m pip install -r .claude/skills/ads-creative-factory/requirements.txt
+
+      - name: Creative Factory tests
+        run: python -m unittest discover -s .claude/skills/ads-creative-factory/scripts/__tests__ -p 'test_*.py'

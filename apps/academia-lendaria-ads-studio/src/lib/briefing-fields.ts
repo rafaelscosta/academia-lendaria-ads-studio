@@ -27,6 +27,36 @@ export interface BriefFieldDefinition {
   group?: string;
 }
 
+const PUBLIC_FIELD_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  'project.slug': 'Projeto identificado',
+  'market.niche': 'Nicho',
+  'market.productCategory': 'Categoria do produto',
+  'market.targetAudience': 'Público-alvo',
+  'market.researchMode': 'Modo de pesquisa',
+  'market.userResearchMaterials': 'Materiais de pesquisa',
+  'offer.affiliate.producerProductName': 'Produto do produtor',
+};
+
+function humanizeFieldSegment(segment: string): string {
+  const spaced = segment
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/[-_]/g, ' ')
+    .trim();
+  return spaced ? `${spaced[0]!.toUpperCase()}${spaced.slice(1).toLowerCase()}` : segment;
+}
+
+/** Resolve copy pública sem alterar o path canônico usado pelo contrato. */
+export function briefFieldLabel(root: BriefJsonSchema, path: string): string {
+  const override = PUBLIC_FIELD_LABEL_OVERRIDES[path];
+  if (override) return override;
+  let node: BriefJsonSchema | undefined = root;
+  for (const segment of path.split('.')) {
+    node = node.properties?.[segment];
+    if (!node) break;
+  }
+  return node?.title?.trim() || humanizeFieldSegment(path.split('.').at(-1) ?? path);
+}
+
 export function flattenBriefSection(root: BriefJsonSchema, sectionId: string): BriefFieldDefinition[] {
   const section = root.properties?.[sectionId];
   if (!section?.properties) return [];

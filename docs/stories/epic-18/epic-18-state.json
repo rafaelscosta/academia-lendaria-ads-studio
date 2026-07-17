@@ -1,0 +1,198 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "18",
+  "namespace": "APP",
+  "title": "Confianca, privacidade e escala do runtime",
+  "status": "completed",
+  "verification_verdict": "PASS",
+  "created": "2026-07-14",
+  "autonomy_level": "AL2",
+  "baseline_ref": "dceb9cba14720b95fa0fe4d45ce144a90678aaa8",
+  "depends_on": [
+    "GATE-0"
+  ],
+  "implementation_authorized": true,
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Performance e transporte",
+      "status": "completed",
+      "parallel_groups": [
+        [
+          "18.W1.1",
+          "18.W1.2",
+          "18.W1.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "18.W1.1",
+          "title": "Hidratação por projeções e consultas agregadas",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "GATE-0"
+          ],
+          "consumes_artifacts_of": []
+        },
+        {
+          "story_id": "18.W1.2",
+          "title": "Event stream primário com polling de fallback",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "GATE-0"
+          ],
+          "consumes_artifacts_of": []
+        },
+        {
+          "story_id": "18.W1.3",
+          "title": "Journal de jobs eficiente e recuperável",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@data-engineer",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "GATE-0"
+          ],
+          "consumes_artifacts_of": []
+        }
+      ]
+    },
+    {
+      "wave_id": "W2",
+      "name": "Governanca e observabilidade",
+      "status": "completed",
+      "baseline_ref": "5f15f3ce9f4a94c27f688a5e3165d164824d81dd",
+      "dispatch_policy": "sequential-dependency-gated",
+      "parallel_groups": [
+        [
+          "18.W2.1"
+        ],
+        [
+          "18.W2.2"
+        ],
+        [
+          "18.W2.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "18.W2.1",
+          "title": "Política de retenção de jobs e evidências",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@data-engineer",
+          "quality_gate": "@architect",
+          "model": "sonnet",
+          "depends_on": [
+            "18.W1.3"
+          ],
+          "consumes_artifacts_of": [
+            "18.W1.3"
+          ]
+        },
+        {
+          "story_id": "18.W2.2",
+          "title": "Redação central de evidências e intake",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "model": "sonnet",
+          "depends_on": [
+            "18.W2.1"
+          ],
+          "consumes_artifacts_of": [
+            "18.W2.1"
+          ]
+        },
+        {
+          "story_id": "18.W2.3",
+          "title": "Composition root modular e observável",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "model": "sonnet",
+          "depends_on": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W2.1",
+            "18.W2.2"
+          ],
+          "consumes_artifacts_of": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W2.1",
+            "18.W2.2"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W3",
+      "name": "Gate integrado",
+      "status": "completed",
+      "baseline_ref": "39e2eeb2cdf92dccc60067f7c01bf0394baf185c",
+      "dispatch_policy": "single-release-gate",
+      "parallel_groups": [
+        [
+          "18.W3.1"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "18.W3.1",
+          "title": "Gate de escala, recovery e segurança",
+          "status": "Done",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "model": "sonnet",
+          "depends_on": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W1.3",
+            "18.W2.1",
+            "18.W2.2",
+            "18.W2.3"
+          ],
+          "consumes_artifacts_of": [
+            "18.W1.1",
+            "18.W1.2",
+            "18.W1.3",
+            "18.W2.1",
+            "18.W2.2",
+            "18.W2.3"
+          ]
+        }
+      ]
+    }
+  ]
+}

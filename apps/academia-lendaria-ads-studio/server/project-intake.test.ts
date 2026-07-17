@@ -100,6 +100,7 @@ describe('project intake service', () => {
     const service = createProjectIntakeService({ store, projectsRoot })
     const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
 
+    expect(preview.privacy).toMatchObject({ policyVersion: 'central-evidence-redaction.v1', category: 'input' })
     expect(preview.manifest.sourcePath).toBe('projetos/academia-lendaria')
     expect(preview.manifest.allowlist.length).toBeGreaterThan(0)
     expect(preview.files).toEqual([
@@ -208,6 +209,7 @@ describe('project intake service', () => {
     expect(first.unchanged).toBe(0)
     expect(second.imported).toBe(0)
     expect(second.unchanged).toBe(1)
+    expect(first.privacy).toMatchObject({ policyVersion: 'central-evidence-redaction.v1', category: 'input' })
     expect(saveArtifact).toHaveBeenCalledTimes(1)
     expect(artifacts).toEqual([
       expect.objectContaining({

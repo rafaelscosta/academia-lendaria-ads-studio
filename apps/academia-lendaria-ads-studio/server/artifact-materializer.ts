@@ -18,10 +18,13 @@
 import { createHash } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { redactArtifactContent, redactEvidence, type EvidencePrivacyMetadata } from './evidence-privacy.js';
 import {
   ConfinedFilesystemError,
   materializeConfinedArtifact,
+  materializeConfinedBundle,
   readConfinedArtifactFile,
+  type ConfinedBundleFile,
 } from './artifact-fs-worker-client.js';
 
 export const ARTIFACT_WRITE_SCHEMA_VERSION = '1.0.0';
@@ -70,6 +73,7 @@ export interface ArtifactWriteResult {
   /** Bytes efetivamente gravados (0 quando outcome != 'written'). */
   bytesWritten: number;
   audit: ArtifactAuditEvent;
+  privacy: EvidencePrivacyMetadata;
 }
 
 /** Códigos de falha determinísticos — permitem tratamento treatable pelo caller. */
@@ -77,6 +81,7 @@ export type ArtifactErrorCode =
   | 'invalid-schema-version'
   | 'invalid-slug'
   | 'invalid-relative-path'
+  | 'invalid-bundle'
   | 'path-escape'
   | 'symlink-escape'
   | 'not-a-directory'
@@ -105,8 +110,8 @@ export interface ArtifactMaterializerOptions {
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
 
-function sha256(content: string): string {
-  return createHash('sha256').update(content, 'utf8').digest('hex');
+function sha256(content: Buffer | string): string {
+  return createHash('sha256').update(typeof content === 'string' ? Buffer.from(content, 'utf8') : content).digest('hex');
 }
 
 function assertValidSlug(slug: string): void {
@@ -250,8 +255,11 @@ export async function materializeArtifact(
   assertValidSlug(request.projectSlug);
   const canonicalPath = canonicalizeProjectArtifactPath(request.projectSlug, request.relativePath);
   validateContentFormat(request.format, request.content);
+  const privacy = redactArtifactContent(request.format, request.content);
+  validateContentFormat(request.format, privacy.value);
 
-  const hashAfter = sha256(request.content);
+  const requestHash = sha256(request.content);
+  const hashAfter = sha256(privacy.value);
   if (request.expectedHash !== undefined) {
     if (!SHA256_HEX_PATTERN.test(request.expectedHash)) {
       throw new ArtifactMaterializerError(
@@ -259,10 +267,10 @@ export async function materializeArtifact(
         `expectedHash não é um SHA-256 hex válido: ${JSON.stringify(request.expectedHash)}.`,
       );
     }
-    if (request.expectedHash !== hashAfter) {
+    if (request.expectedHash !== requestHash) {
       throw new ArtifactMaterializerError(
         'hash-mismatch',
-        `Hash do conteúdo (${hashAfter}) diverge do expectedHash (${request.expectedHash}).`,
+        `Hash do conteúdo recebido (${requestHash}) diverge do expectedHash (${request.expectedHash}).`,
       );
     }
   }
@@ -287,13 +295,17 @@ export async function materializeArtifact(
       projectsRoot: options.projectsRoot,
       slug: request.projectSlug,
       relativePath: canonicalPath,
-      content: request.content,
+      content: privacy.value,
       hashAfter,
       onConflict: request.onConflict ?? 'reject',
     });
     return {
       ...result,
+      // O worker confinado precisa do path real internamente, mas ele nunca
+      // atravessa o boundary público/auditável do materializador.
+      absolutePath: '[REDACTED:absolute-path]',
       audit: buildAudit(result.outcome, result.hashBefore, result.bytesWritten),
+      privacy: privacy.metadata,
     };
   } catch (error) {
     if (error instanceof ConfinedFilesystemError) {
@@ -302,6 +314,145 @@ export async function materializeArtifact(
     throw new ArtifactMaterializerError(
       'write-failed',
       `Falha na escrita confinada: ${(error as Error).message}`,
+    );
+  }
+}
+
+/** Um bundle aparece inteiro (`created`), já estava lá (`idempotent`) ou é recusado (`conflict`). */
+export type ArtifactBundleOutcome = 'created' | 'idempotent' | 'conflict';
+
+export interface ArtifactBundleFile {
+  /** Caminho relativo a `projetos/{slug}/`, obrigatoriamente abaixo do `basePath`. */
+  relativePath: string;
+  content: string | Buffer;
+  /** SHA-256 hex dos bytes exatos que devem chegar ao destino. */
+  expectedHash: string;
+}
+
+export interface ArtifactBundleRequest {
+  schemaVersion: typeof ARTIFACT_WRITE_SCHEMA_VERSION;
+  projectSlug: string;
+  /** Diretório final do bundle, relativo a `projetos/{slug}/`. */
+  basePath: string;
+  files: ArtifactBundleFile[];
+}
+
+export interface ArtifactBundleResult {
+  outcome: ArtifactBundleOutcome;
+  /** `basePath` canônico, relativo a `projetos/{slug}/`. */
+  basePath: string;
+  absolutePath: string;
+  files: Array<{ relativePath: string; hash: string }>;
+  /** Bytes efetivamente gravados (0 quando outcome != 'created'). */
+  bytesWritten: number;
+  privacy: EvidencePrivacyMetadata;
+}
+
+/**
+ * Materializa um conjunto de arquivos como um bundle atômico e imutável sob
+ * `basePath`. O diretório final nunca fica parcialmente novo: ele é publicado
+ * por um único rename de um staging irmão.
+ *
+ * Idempotência exige o conjunto e os hashes exatos — um arquivo a mais, a menos
+ * ou divergente devolve `conflict` sem alterar um byte do que já existe.
+ *
+ * @throws {ArtifactMaterializerError} para violações de segurança/integridade.
+ *         `conflict` NÃO lança: é um resultado treatable que exige revisão.
+ */
+export async function materializeArtifactBundle(
+  request: ArtifactBundleRequest,
+  options: ArtifactMaterializerOptions,
+): Promise<ArtifactBundleResult> {
+  if (request.schemaVersion !== ARTIFACT_WRITE_SCHEMA_VERSION) {
+    throw new ArtifactMaterializerError(
+      'invalid-schema-version',
+      `schemaVersion não suportada: ${JSON.stringify(request.schemaVersion)} (esperado ${ARTIFACT_WRITE_SCHEMA_VERSION}).`,
+    );
+  }
+
+  assertValidSlug(request.projectSlug);
+  const basePath = canonicalizeProjectArtifactPath(request.projectSlug, request.basePath);
+  if (!Array.isArray(request.files) || request.files.length === 0) {
+    throw new ArtifactMaterializerError('invalid-bundle', 'Bundle não declara nenhum arquivo.');
+  }
+
+  // Todo o conjunto é validado antes da primeira escrita: caminho canônico,
+  // confinamento sob o basePath, unicidade e integridade dos bytes.
+  const files = new Map<string, ConfinedBundleFile>();
+  const projectPaths = new Map<string, string>();
+  const aggregatePrivacy = redactEvidence('', { category: 'artifact' }).metadata;
+  for (const file of request.files) {
+    const canonicalPath = canonicalizeProjectArtifactPath(request.projectSlug, file.relativePath);
+    if (!canonicalPath.startsWith(`${basePath}/`)) {
+      throw new ArtifactMaterializerError(
+        'path-escape',
+        `Arquivo do bundle fora de ${JSON.stringify(basePath)}: ${JSON.stringify(file.relativePath)}.`,
+      );
+    }
+    const bundlePath = canonicalPath.slice(basePath.length + 1);
+    if (files.has(bundlePath)) {
+      throw new ArtifactMaterializerError('invalid-bundle', `Caminho duplicado no bundle: ${JSON.stringify(bundlePath)}.`);
+    }
+    if (!SHA256_HEX_PATTERN.test(file.expectedHash)) {
+      throw new ArtifactMaterializerError(
+        'hash-mismatch',
+        `expectedHash não é um SHA-256 hex válido: ${JSON.stringify(file.expectedHash)}.`,
+      );
+    }
+    const rawDigest = sha256(file.content);
+    if (rawDigest !== file.expectedHash) {
+      throw new ArtifactMaterializerError(
+        'hash-mismatch',
+        `Hash do conteúdo recebido (${rawDigest}) diverge do expectedHash (${file.expectedHash}) em ${JSON.stringify(bundlePath)}.`,
+      );
+    }
+    const emptyPrivacy = redactEvidence('', { category: 'artifact' }).metadata;
+    let privacy: { value: string | Buffer; metadata: EvidencePrivacyMetadata };
+    if (typeof file.content === 'string') {
+      privacy = redactEvidence(file.content, { category: 'artifact' });
+    } else {
+      const decoded = file.content.toString('utf8');
+      const isUtf8Text = Buffer.from(decoded, 'utf8').equals(file.content) && !decoded.includes('\0');
+      if (isUtf8Text) {
+        const textual = redactEvidence(decoded, { category: 'artifact' });
+        privacy = {
+          value: textual.metadata.total > 0 ? Buffer.from(textual.value, 'utf8') : file.content,
+          metadata: textual.metadata,
+        };
+      } else privacy = { value: file.content, metadata: emptyPrivacy };
+    }
+    aggregatePrivacy.total += privacy.metadata.total;
+    for (const [code, count] of Object.entries(privacy.metadata.counts)) {
+      const key = code as keyof typeof aggregatePrivacy.counts;
+      aggregatePrivacy.counts[key] = (aggregatePrivacy.counts[key] ?? 0) + (count ?? 0);
+    }
+    const digest = sha256(privacy.value);
+    files.set(bundlePath, { path: bundlePath, content: privacy.value, hash: digest });
+    projectPaths.set(bundlePath, canonicalPath);
+  }
+
+  try {
+    const result = await materializeConfinedBundle({
+      projectsRoot: options.projectsRoot,
+      slug: request.projectSlug,
+      basePath,
+      files: [...files.values()],
+    });
+    return {
+      outcome: result.outcome,
+      basePath: result.basePath,
+      absolutePath: '[REDACTED:absolute-path]',
+      files: result.files.map(({ path, hash }) => ({ relativePath: projectPaths.get(path) ?? `${basePath}/${path}`, hash })),
+      bytesWritten: result.bytesWritten,
+      privacy: aggregatePrivacy,
+    };
+  } catch (error) {
+    if (error instanceof ConfinedFilesystemError) {
+      throw new ArtifactMaterializerError(error.code as ArtifactErrorCode, error.message);
+    }
+    throw new ArtifactMaterializerError(
+      'write-failed',
+      `Falha na materialização do bundle: ${(error as Error).message}`,
     );
   }
 }

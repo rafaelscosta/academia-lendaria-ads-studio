@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@/lib/lendaria-ds';
 import { DEMO_AUTH_ENABLED, getDemoCampaign } from '@/lib/demo-mode';
@@ -6,9 +6,24 @@ import { supabase } from '@/lib/supabase';
 import type { AdsCampaign } from '@/lib/types';
 import { canStructureCampaign, createInitialCampaignPlan, TRACKING_CHECKS, updateTrackingCheck } from '@/lib/campaign-plan';
 import { getPath, type CampaignPlanRevision } from '@/lib/project-domain';
-import { executeLocalSkill, type SkillProposal } from '@/lib/skill-runtime';
+import { startSkillRun, type SkillRunDonePayload } from '@/lib/skill-runtime';
+import {
+  buildCampaignReadinessContext,
+  campaignReadinessRouteHint,
+  evaluateCampaignReadiness,
+  type CampaignCapability,
+  type CampaignReadinessSnapshot,
+} from '@/lib/campaign-readiness';
+import {
+  campaignRunIdempotencyKey,
+  classifyReadinessBlocked,
+  classifyStaleReadiness,
+  isCampaignReadinessSnapshotStale,
+  type CampaignRunClassifiedError,
+} from '@/lib/campaign-run-errors';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
 import { TrafficSimulationBanner } from '@/components/traffic-simulation-banner';
+import { CampaignRunStatus } from '@/components/campaign-run-status';
 import { RealCreativeFactory } from '@/components/creative-factory/real-creative-factory';
 import { promotionArtifact, type CreativePromotionResponse } from '@/lib/creative-factory-runtime';
 
@@ -32,6 +47,29 @@ const SUBMISSION_STATUS_LABEL = {
   confirmed_by_human: 'Subida confirmada',
 } as const;
 
+function runStorageKey(campaignId: string, skillId: 'briefista' | 'estruturador'): string {
+  return `cms-campaign-run:${campaignId}:${skillId}`;
+}
+
+function readPersistedJobId(campaignId: string, skillId: 'briefista' | 'estruturador'): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(runStorageKey(campaignId, skillId));
+  } catch {
+    return null;
+  }
+}
+
+function persistJobId(campaignId: string, skillId: 'briefista' | 'estruturador', jobId: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (jobId) window.localStorage.setItem(runStorageKey(campaignId, skillId), jobId);
+    else window.localStorage.removeItem(runStorageKey(campaignId, skillId));
+  } catch {
+    // Storage is a convenience only; the durable job journal remains authoritative.
+  }
+}
+
 function stageAvailable(stage: StageId, plan: CampaignPlanRevision): boolean {
   if (stage === 'foundations') return true;
   if (stage === 'tracking') return plan.budget.daily >= 20;
@@ -48,18 +86,41 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
   const revisions = useProjectStore((state) => state.briefRevisions);
   const brief = activeBriefFor(projectId, revisions);
   const project = useProjectStore((state) => state.projects.find((candidate) => candidate.id === projectId));
+  const projects = useProjectStore((state) => state.projects);
   const plans = useProjectStore((state) => state.campaignPlans);
   const artifacts = useProjectStore((state) => state.artifacts);
+  const skillRuns = useProjectStore((state) => state.skillRuns);
   const projectArtifacts = useMemo(() => artifacts.filter((artifact) => artifact.projectId === projectId), [artifacts, projectId]);
   const upsertPlan = useProjectStore((state) => state.upsertCampaignPlan);
   const addArtifact = useProjectStore((state) => state.addArtifact);
   const [campaign, setCampaign] = useState<AdsCampaign | null>(() => getDemoCampaign(campaignId));
   const plan = plans.find((candidate) => candidate.campaignId === campaignId);
   const currentStage = (STAGES.some((stage) => stage.id === stageId) ? stageId : 'foundations') as StageId;
-  const [proposal, setProposal] = useState<{ skillId: 'briefista' | 'estruturador'; value: SkillProposal; hash: string } | null>(null);
+  const [proposal, setProposal] = useState<{ skillId: 'briefista' | 'estruturador'; value: SkillRunDonePayload['proposal']; hash: string } | null>(null);
   const [running, setRunning] = useState(false);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [draftFinalist, setDraftFinalist] = useState({ hook: '', copy: '', format: 'reels-9x16' as 'feed' | 'reels-9x16' });
+  const [runJobIds, setRunJobIds] = useState<Record<'briefista' | 'estruturador', string | null>>(() => ({
+    briefista: readPersistedJobId(campaignId, 'briefista'),
+    estruturador: readPersistedJobId(campaignId, 'estruturador'),
+  }));
+  const [preflightErrors, setPreflightErrors] = useState<Record<'briefista' | 'estruturador', CampaignRunClassifiedError | null>>({
+    briefista: null,
+    estruturador: null,
+  });
+  const startedSnapshotsRef = useRef<Record<'briefista' | 'estruturador', CampaignReadinessSnapshot | null>>({
+    briefista: null,
+    estruturador: null,
+  });
+  const handledDoneKeysRef = useRef<Set<string>>(new Set());
+
+  function readinessContext() {
+    return buildCampaignReadinessContext(projectId, { projects, briefRevisions: revisions, artifacts, skillRuns });
+  }
+
+  function capabilityFor(skillId: 'briefista' | 'estruturador'): CampaignCapability {
+    return skillId === 'briefista' ? 'campaign.brief' : 'campaign.structure';
+  }
 
   useEffect(() => {
     if (DEMO_AUTH_ENABLED) {
@@ -112,11 +173,25 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     navigate({ to: '/projects/$projectId/campaigns/$campaignId/$stageId', params: { projectId, campaignId, stageId: stage } });
   }
 
+  function clearRun(skillId: 'briefista' | 'estruturador') {
+    setRunJobIds((prevIds) => ({ ...prevIds, [skillId]: null }));
+    persistJobId(campaignId, skillId, null);
+    startedSnapshotsRef.current[skillId] = null;
+  }
+
   async function runSkill(skillId: 'briefista' | 'estruturador') {
     setRuntimeError(null);
+    const capability = capabilityFor(skillId);
+    const snapshot = evaluateCampaignReadiness(capability, readinessContext());
+    if (snapshot.state === 'blocked') {
+      setPreflightErrors((prevErrors) => ({ ...prevErrors, [skillId]: classifyReadinessBlocked(snapshot) }));
+      return;
+    }
+    setPreflightErrors((prevErrors) => ({ ...prevErrors, [skillId]: null }));
+    startedSnapshotsRef.current[skillId] = snapshot;
     setRunning(true);
     try {
-      const result = await executeLocalSkill(skillId, {
+      const result = await startSkillRun(skillId, {
         projectId,
         brief: activeBrief.data as unknown as Record<string, unknown>,
         context: { campaignPlan: activePlan },
@@ -124,12 +199,48 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
           ? 'Gere a bateria para os ângulos do CampaignPlan. Não escolha finalistas.'
           : 'Monte o default sagrado usando somente os finalistas curados. Não publique.',
       });
-      setProposal({ skillId, value: result.proposal, hash: result.skillHash });
+      setRunJobIds((prevIds) => ({ ...prevIds, [skillId]: result.jobId }));
+      persistJobId(campaignId, skillId, result.jobId);
     } catch (error) {
       setRuntimeError(error instanceof Error ? error.message : 'Falha no runner local.');
     } finally {
       setRunning(false);
     }
+  }
+
+  function beforeRetry(skillId: 'briefista' | 'estruturador'): boolean {
+    const started = startedSnapshotsRef.current[skillId];
+    if (!started) return true;
+    const fresh = evaluateCampaignReadiness(capabilityFor(skillId), readinessContext());
+    if (isCampaignReadinessSnapshotStale(started, fresh)) {
+      setPreflightErrors((prevErrors) => ({ ...prevErrors, [skillId]: classifyStaleReadiness(capabilityFor(skillId), fresh) }));
+      clearRun(skillId);
+      return false;
+    }
+    return true;
+  }
+
+  function retryPreflight(skillId: 'briefista' | 'estruturador') {
+    const classified = preflightErrors[skillId];
+    if (!classified) return;
+    if (classified.action.kind === 'inline') {
+      setPreflightErrors((prevErrors) => ({ ...prevErrors, [skillId]: null }));
+      return;
+    }
+    const hint = campaignReadinessRouteHint({
+      kind: classified.action.kind as 'briefing' | 'journey',
+      target: classified.action.target ?? '',
+    });
+    if (hint.kind === 'projects') navigate({ to: '/projects' });
+    else if (hint.kind === 'briefing') navigate({ to: '/projects/$projectId/briefing/$sectionId', params: { projectId, sectionId: hint.sectionId } });
+    else navigate({ to: '/projects/$projectId/journey', params: { projectId } });
+  }
+
+  function handleRunDone(skillId: 'briefista' | 'estruturador', payload: SkillRunDonePayload) {
+    const key = campaignRunIdempotencyKey(payload.jobId, payload.attempt ?? 0);
+    if (handledDoneKeysRef.current.has(key)) return;
+    handledDoneKeysRef.current.add(key);
+    setProposal({ skillId, value: payload.proposal, hash: payload.skillHash });
   }
 
   function approveProposal() {
@@ -151,6 +262,7 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     if (proposal.skillId === 'estruturador') {
       save({ structure: { artifactId, markdown: proposal.value.resultMarkdown }, manualSubmission: { status: 'not_ready' } });
     }
+    clearRun(proposal.skillId);
     setProposal(null);
   }
 
@@ -225,7 +337,15 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     <section className="cms-campaign-stage">
       <div className="cms-stage-intro"><span className="cms-kicker">Geração com revisão</span><h2>Bateria do Briefista</h2><p>Os ângulos vêm do projeto. A skill gera opções; a escolha final continua humana.</p></div>
       <div className="cms-angle-list">{plan.angles.map((angle) => <div key={angle.id}><strong>{angle.name}</strong><span>Consciência {angle.awarenessLevel} · {angle.source}</span></div>)}</div>
-      <Button onClick={() => void runSkill('briefista')} disabled={running}><Icon name="spark" size={13} /> {running ? 'Gerando...' : 'Gerar bateria'}</Button>
+      <Button onClick={() => void runSkill('briefista')} disabled={running || Boolean(runJobIds.briefista)}><Icon name="spark" size={13} /> {running ? 'Gerando...' : 'Gerar bateria'}</Button>
+      <CampaignRunStatus
+        jobId={runJobIds.briefista}
+        skillLabel="Briefista"
+        preflightError={preflightErrors.briefista}
+        onRetryPreflight={() => retryPreflight('briefista')}
+        onDone={(payload) => handleRunDone('briefista', payload)}
+        onBeforeRetry={() => beforeRetry('briefista')}
+      />
     </section>
   ) : currentStage === 'curation' ? (
     <section className="cms-campaign-stage">
@@ -238,7 +358,15 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     <section className="cms-campaign-stage">
       <div className="cms-stage-intro"><span className="cms-kicker">Default sagrado</span><h2>Estrutura da campanha</h2><p>Uma campanha, um conjunto e os finalistas curados. Nenhuma publicação será executada.</p></div>
       <div className="cms-structure-summary"><div><span>Tipo</span><strong>{plan.objective === 'sales' ? 'Vendas' : 'Cadastro'}</strong></div><div><span>Público</span><strong>Amplo/frio + Advantage+</strong></div><div><span>Criativos</span><strong>{plan.finalists.length}</strong></div><div><span>Verba</span><strong>R$ {plan.budget.daily}/dia</strong></div></div>
-      <Button onClick={() => void runSkill('estruturador')} disabled={running || !canStructureCampaign(plan)}><Icon name="network" size={13} /> {running ? 'Estruturando...' : 'Gerar plano campo a campo'}</Button>
+      <Button onClick={() => void runSkill('estruturador')} disabled={running || Boolean(runJobIds.estruturador) || !canStructureCampaign(plan)}><Icon name="network" size={13} /> {running ? 'Estruturando...' : 'Gerar plano campo a campo'}</Button>
+      <CampaignRunStatus
+        jobId={runJobIds.estruturador}
+        skillLabel="Estruturador"
+        preflightError={preflightErrors.estruturador}
+        onRetryPreflight={() => retryPreflight('estruturador')}
+        onDone={(payload) => handleRunDone('estruturador', payload)}
+        onBeforeRetry={() => beforeRetry('estruturador')}
+      />
     </section>
   ) : currentStage === 'creatives' ? (
     <RealCreativeFactory

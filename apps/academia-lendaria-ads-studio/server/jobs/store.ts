@@ -8,6 +8,7 @@
  * change. (AC2/AC8 — skeleton; arch §6.3.)
  */
 import { randomUUID } from 'node:crypto'
+import { formatEvidencePrivacyLog, redactEvidence } from '../evidence-privacy.js'
 import type {
   AdsJobError,
   AdsJobItem,
@@ -96,7 +97,7 @@ export function createInMemoryJobStore(): JobStore {
       const record = jobs.get(jobId)
       if (!record) return
       record.status = status
-      if (error) record.error = error
+      if (error) record.error = redactEvidence(error, { category: 'failure' }).value
       record.updatedAt = nowIso()
     },
 
@@ -110,25 +111,27 @@ export function createInMemoryJobStore(): JobStore {
     upsertStep(jobId, step) {
       const record = jobs.get(jobId)
       if (!record) return
-      const idx = record.steps.findIndex((s) => s.id === step.id)
-      if (idx >= 0) record.steps[idx] = step
-      else record.steps.push(step)
+      const sanitizedStep = redactEvidence(step, { category: 'log' }).value
+      const idx = record.steps.findIndex((s) => s.id === sanitizedStep.id)
+      if (idx >= 0) record.steps[idx] = sanitizedStep
+      else record.steps.push(sanitizedStep)
       record.updatedAt = nowIso()
     },
 
     upsertItem(jobId, item) {
       const record = jobs.get(jobId)
       if (!record) return
-      const idx = record.items.findIndex((i) => i.id === item.id)
-      if (idx >= 0) record.items[idx] = item
-      else record.items.push(item)
+      const sanitizedItem = redactEvidence(item, { category: 'failure' }).value
+      const idx = record.items.findIndex((i) => i.id === sanitizedItem.id)
+      if (idx >= 0) record.items[idx] = sanitizedItem
+      else record.items.push(sanitizedItem)
       record.updatedAt = nowIso()
     },
 
     appendLog(jobId, line) {
       const record = jobs.get(jobId)
       if (!record) return
-      record.log.push(line)
+      record.log.push(redactEvidence(line, { category: 'log' }).value)
       record.updatedAt = nowIso()
     },
   }
@@ -155,6 +158,14 @@ export interface SkillRunCompletion {
   model: string
 }
 
+/** Result of the cancellation compare-and-swap. */
+export interface SkillRunCancelTransition {
+  /** Authoritative record observed after the attempted transition. */
+  record: SkillRunJobRecord
+  /** True only when this exact caller changed queued/running -> cancelled. */
+  transitioned: boolean
+}
+
 export interface SkillRunJobStore {
   create(input: CreateSkillRunJobInput): Promise<SkillRunJobRecord>
   get(jobId: string): Promise<SkillRunJobRecord | undefined>
@@ -168,18 +179,82 @@ export interface SkillRunJobStore {
   claim(jobId: string, owner: string, leaseMs: number): Promise<SkillRunJobRecord | undefined>
   /** Extend the lease while running (heartbeat). No-op if not owned by `owner`. */
   renewLease(jobId: string, owner: string, leaseMs: number): Promise<void>
-  recordStep(jobId: string, step: SkillRunStep): Promise<void>
-  recordLog(jobId: string, line: SkillRunLogLine): Promise<void>
-  /** Terminal success — persists proposal + closes the open attempt + clears lease. */
-  complete(jobId: string, completion: SkillRunCompletion): Promise<void>
-  /** Terminal failure — persists error + closes the open attempt + clears lease. */
-  fail(jobId: string, error: SkillRunJobError): Promise<void>
-  /** Terminal cancel — works from queued OR running; clears lease. */
-  cancel(jobId: string, reason?: string): Promise<SkillRunJobRecord | undefined>
+  /**
+   * Append progress only while `owner` holds the live lease for exactly the
+   * claimed attempt. Returns false after cancel, recovery or lease expiry.
+   */
+  recordStep(jobId: string, owner: string, expectedAttempt: number, step: SkillRunStep): Promise<boolean>
+  recordLog(jobId: string, owner: string, expectedAttempt: number, line: SkillRunLogLine): Promise<boolean>
+  /**
+   * Terminal success — persists proposal + closes the open attempt + clears lease.
+   *
+   * Fenced compare-and-swap: only the executor that STILL holds the live lease for
+   * exactly `expectedAttempt` on a `running` job may close it. Returns the winning
+   * record, or `undefined` when the caller lost the right to close the job
+   * (cancelled, expired/reclaimed lease, obsolete attempt, or already terminal).
+   * An `undefined` return MUST NOT publish a `done` event — the proposal was not
+   * persisted.
+   */
+  complete(
+    jobId: string,
+    owner: string,
+    expectedAttempt: number,
+    completion: SkillRunCompletion,
+  ): Promise<SkillRunJobRecord | undefined>
+  /**
+   * Terminal failure — persists error + closes the open attempt + clears lease.
+   * Same owner-aware CAS (and same `undefined` contract) as {@link complete}.
+   */
+  fail(
+    jobId: string,
+    owner: string,
+    expectedAttempt: number,
+    error: SkillRunJobError,
+  ): Promise<SkillRunJobRecord | undefined>
+  /**
+   * Terminal cancel — works from queued OR running; clears lease.
+   *
+   * Returns the authoritative post-transition record plus `transitioned`, or
+   * `undefined` when the job is gone OR a concurrent terminal transition won the
+   * race. `transitioned` is true only for the caller that performed the CAS.
+   * A replay of an already-cancelled record returns `transitioned: false`, so no
+   * worker may republish the terminal event.
+   */
+  cancel(jobId: string, reason?: string): Promise<SkillRunCancelTransition | undefined>
   /** Retry a terminal job: increments attempt, resets to `queued`, audits the retry. */
   startRetry(jobId: string): Promise<SkillRunJobRecord | undefined>
   /** Recovery: non-terminal jobs whose lease is null/expired (reclaim candidates). */
   findRecoverable(): Promise<SkillRunJobRecord[]>
+}
+
+export interface EvidenceRetentionRunOptions {
+  asOf: string
+  apply?: boolean
+  confirmApply?: boolean
+  overrideReason?: string
+  previewRunId?: string
+  policyHash?: string
+}
+
+export interface EvidenceRetentionAggregate {
+  category: 'input' | 'log' | 'proposal' | 'failure' | 'artifact' | 'decision' | 'approved_evidence'
+  reason: string
+  action: 'redact' | 'compact' | 'delete' | 'retain'
+  candidates: number
+  applied: number
+}
+
+export interface EvidenceRetentionResult {
+  mode: 'dry-run' | 'apply'
+  runId: string
+  policyHash: string
+  asOf: string
+  aggregates: EvidenceRetentionAggregate[]
+  totals: { candidates: number; applied: number }
+}
+
+export interface EvidenceRetentionStore {
+  run(options: EvidenceRetentionRunOptions): Promise<EvidenceRetentionResult>
 }
 
 function cloneSkillRun(record: SkillRunJobRecord): SkillRunJobRecord {
@@ -262,12 +337,35 @@ export function computeSkillRunRetry(record: SkillRunJobRecord, now: string): Sk
   return next
 }
 
-/** Pure terminal-success transition. */
+/**
+ * True only when `owner` still holds the live execution right for the exact
+ * attempt: the job is `running`, the lease belongs to the caller, has not expired,
+ * and the attempt has not been superseded. This is the same fence used by journal
+ * appends, so a stale executor cannot close a run after its first rejected append.
+ */
+function ownsRunningJob(
+  record: SkillRunJobRecord,
+  owner: string,
+  expectedAttempt: number,
+  now: string,
+): boolean {
+  return (
+    record.status === 'running' &&
+    record.leaseOwner === owner &&
+    record.attempt === expectedAttempt &&
+    leaseIsActive(record, now)
+  )
+}
+
+/** Pure terminal-success transition. Returns null when `owner` no longer owns the run. */
 export function computeSkillRunComplete(
   record: SkillRunJobRecord,
+  owner: string,
+  expectedAttempt: number,
   completion: SkillRunCompletion,
   now: string,
-): SkillRunJobRecord {
+): SkillRunJobRecord | null {
+  if (!ownsRunningJob(record, owner, expectedAttempt, now)) return null
   const next = cloneSkillRun(record)
   closeOpenAttempt(next, 'succeeded', undefined, now)
   next.status = 'succeeded'
@@ -281,12 +379,15 @@ export function computeSkillRunComplete(
   return next
 }
 
-/** Pure terminal-failure transition. */
+/** Pure terminal-failure transition. Returns null when `owner` no longer owns the run. */
 export function computeSkillRunFail(
   record: SkillRunJobRecord,
+  owner: string,
+  expectedAttempt: number,
   error: SkillRunJobError,
   now: string,
-): SkillRunJobRecord {
+): SkillRunJobRecord | null {
+  if (!ownsRunningJob(record, owner, expectedAttempt, now)) return null
   const next = cloneSkillRun(record)
   closeOpenAttempt(next, 'failed', error.reason, now)
   next.status = 'failed'
@@ -332,6 +433,7 @@ export function createInMemorySkillRunJobStore(
   return {
     async create(input) {
       const ts = now()
+      const privacy = redactEvidence(input.input, { category: 'input' })
       const record: SkillRunJobRecord = {
         jobId: randomUUID(),
         workspaceId: input.workspaceId,
@@ -342,8 +444,10 @@ export function createInMemorySkillRunJobStore(
         attempt: 1,
         attempts: [],
         steps: [],
-        logs: [],
-        input: input.input,
+        logs: privacy.metadata.total > 0
+          ? [{ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts }]
+          : [],
+        input: privacy.value,
         proposal: null,
         model: null,
         error: null,
@@ -384,41 +488,84 @@ export function createInMemorySkillRunJobStore(
       record.updatedAt = ts
     },
 
-    async recordStep(jobId, step) {
+    async recordStep(jobId, owner, expectedAttempt, step) {
       const record = jobs.get(jobId)
-      if (!record) return
-      const idx = record.steps.findIndex((candidate) => candidate.id === step.id)
-      if (idx >= 0) record.steps[idx] = step
-      else record.steps.push(step)
-      record.updatedAt = now()
+      const ts = now()
+      if (
+        !record ||
+        record.status !== 'running' ||
+        record.leaseOwner !== owner ||
+        record.attempt !== expectedAttempt ||
+        !leaseIsActive(record, ts)
+      ) return false
+      const sanitizedStep = redactEvidence(step, { category: 'log' }).value
+      const idx = record.steps.findIndex((candidate) => candidate.id === sanitizedStep.id)
+      if (idx >= 0) record.steps[idx] = sanitizedStep
+      else record.steps.push(sanitizedStep)
+      record.updatedAt = ts
+      return true
     },
 
-    async recordLog(jobId, line) {
+    async recordLog(jobId, owner, expectedAttempt, line) {
       const record = jobs.get(jobId)
-      if (!record) return
-      record.logs.push(line)
-      record.updatedAt = now()
+      const ts = now()
+      if (
+        !record ||
+        record.status !== 'running' ||
+        record.leaseOwner !== owner ||
+        record.attempt !== expectedAttempt ||
+        !leaseIsActive(record, ts)
+      ) return false
+      const privacy = redactEvidence(line.message, { category: 'log' })
+      record.logs.push({
+        ...line,
+        message: privacy.metadata.total > 0
+          ? `${privacy.value} | ${formatEvidencePrivacyLog(privacy.metadata)}`
+          : privacy.value,
+      })
+      record.updatedAt = ts
+      return true
     },
 
-    async complete(jobId, completion) {
+    async complete(jobId, owner, expectedAttempt, completion) {
       const record = jobs.get(jobId)
-      if (!record) return
-      jobs.set(jobId, computeSkillRunComplete(record, completion, now()))
+      if (!record) return undefined
+      const ts = now()
+      const privacy = redactEvidence(completion.proposal, { category: 'proposal' })
+      const next = computeSkillRunComplete(record, owner, expectedAttempt, { ...completion, proposal: privacy.value }, ts)
+      if (!next) return undefined
+      if (privacy.metadata.total > 0) {
+        next.logs.push({ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts })
+      }
+      jobs.set(jobId, next)
+      return cloneSkillRun(next)
     },
 
-    async fail(jobId, error) {
+    async fail(jobId, owner, expectedAttempt, error) {
       const record = jobs.get(jobId)
-      if (!record) return
-      jobs.set(jobId, computeSkillRunFail(record, error, now()))
+      if (!record) return undefined
+      const ts = now()
+      const privacy = redactEvidence(error, { category: 'failure' })
+      const next = computeSkillRunFail(record, owner, expectedAttempt, privacy.value, ts)
+      if (!next) return undefined
+      if (privacy.metadata.total > 0) {
+        next.logs.push({ level: 'info', message: formatEvidencePrivacyLog(privacy.metadata), timestamp: ts })
+      }
+      jobs.set(jobId, next)
+      return cloneSkillRun(next)
     },
 
     async cancel(jobId, reason) {
       const record = jobs.get(jobId)
       if (!record) return undefined
-      const next = computeSkillRunCancel(record, reason, now())
-      if (!next) return cloneSkillRun(record)
+      // Single-threaded: read + write are atomic here, so there is no CAS to miss.
+      // An already-terminal job comes back AS IT IS (its real status) — the caller
+      // is what decides, by checking for `cancelled`.
+      const sanitizedReason = reason === undefined ? undefined : redactEvidence(reason, { category: 'failure' }).value
+      const next = computeSkillRunCancel(record, sanitizedReason, now())
+      if (!next) return { record: cloneSkillRun(record), transitioned: false }
       jobs.set(jobId, next)
-      return cloneSkillRun(next)
+      return { record: cloneSkillRun(next), transitioned: true }
     },
 
     async startRetry(jobId) {

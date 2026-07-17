@@ -16,7 +16,8 @@ import { evaluateProjectSkills } from '@/lib/readiness';
 import { DEMO_AUTH_ENABLED } from '@/lib/demo-mode';
 import { useOptionalProjectWorkspaceActions } from '@/components/project-hydration-boundary';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import { validateLegacyBrief, type ProjectBriefData } from '@/lib/project-domain';
+import { validateProjectBriefImport } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 
 const SCHEMA = projectBriefSchema as unknown as BriefJsonSchema & {
   ['x-steps']: ReadonlyArray<{ id: string; title: string; description?: string }>;
@@ -35,12 +36,14 @@ function sourceLabel(source?: string, confirmation?: string) {
   return 'Preenchido por você';
 }
 
-function FieldControl({
+export function FieldControl({
   id,
   labelledBy,
   definition,
   value,
   disabled,
+  describedBy,
+  invalid,
   onChange,
 }: {
   id: string;
@@ -48,6 +51,8 @@ function FieldControl({
   definition: BriefFieldDefinition;
   value: unknown;
   disabled: boolean;
+  describedBy?: string;
+  invalid?: boolean;
   onChange: (value: unknown) => void;
 }) {
   const schema = definition.schema;
@@ -55,7 +60,7 @@ function FieldControl({
   if (schema.type === 'boolean') {
     return (
       <label className="cms-boolean-control">
-        <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+        <input id={id} type="checkbox" checked={value === true} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.checked)} />
         <span>{value === true ? 'Sim' : 'Não'}</span>
       </label>
     );
@@ -63,7 +68,7 @@ function FieldControl({
 
   if (schema.enum) {
     return (
-      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} onChange={(event) => onChange(event.target.value || undefined)}>
+      <select id={id} className="al-input" value={value == null ? '' : String(value)} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value || undefined)}>
         <option value="">Selecione</option>
         {schema.enum.map((option) => <option key={String(option)} value={String(option)}>{enumLabel(option)}</option>)}
       </select>
@@ -83,6 +88,9 @@ function FieldControl({
           max={schema.maximum}
           value={typeof value === 'number' ? value : ''}
           disabled={disabled}
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
           onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
         />
       </div>
@@ -92,7 +100,7 @@ function FieldControl({
   if (schema.type === 'array' && schema.items?.type === 'object') {
     const rows = Array.isArray(value) ? value as Array<Record<string, unknown>> : [];
     return (
-      <div id={id} className="cms-array-object" role="group" aria-labelledby={labelledBy}>
+      <div id={id} className="cms-array-object" role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined}>
         {rows.map((row, index) => (
           <div key={index} className="cms-array-object__row">
             <div className="cms-array-object__fields">
@@ -160,6 +168,9 @@ function FieldControl({
         className="al-input cms-brief-textarea"
         value={text}
         disabled={disabled}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))}
         rows={4}
       />
@@ -169,7 +180,7 @@ function FieldControl({
   const useTextarea = schema['x-control'] === 'textarea' || (schema.maxLength ?? 0) > 180;
   if (useTextarea) {
     return (
-      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} onChange={(event) => onChange(event.target.value)} rows={4} />
+      <textarea id={id} className="al-input cms-brief-textarea" value={String(value ?? '')} disabled={disabled} aria-labelledby={labelledBy} aria-describedby={describedBy} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value)} rows={4} />
     );
   }
 
@@ -180,6 +191,9 @@ function FieldControl({
       type={schema.format === 'uri' ? 'url' : schema.format === 'date' ? 'date' : 'text'}
       value={String(value ?? '')}
       disabled={disabled}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   );
@@ -237,16 +251,20 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
     setImportError(null);
     try {
       const raw: unknown = JSON.parse(await file.text());
-      const issues = validateLegacyBrief(raw);
+      const adapted = adaptPrivateProjectBriefInput(raw);
+      const issues = validateProjectBriefImport(adapted.document);
       if (issues.length) throw new Error(formatBriefValidationIssues(issues));
-      const parsed = raw as ProjectBriefData;
+      const parsed = adapted.document;
       if (workspaceActions?.importProjectBrief) {
-        const importedProjectId = await workspaceActions.importProjectBrief(parsed);
+        const importedProjectId = await workspaceActions.importProjectBrief(raw);
         navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
         return;
       }
       if (!DEMO_AUTH_ENABLED) throw new Error('Importação indisponível fora do workspace persistente.');
-      const importedProjectId = importLegacyBrief(workspaceId, parsed);
+      if (parsed.schemaVersion !== '0.1.0') {
+        throw new Error('Importação ProjectBrief v1 exige um workspace persistente para preservar a proveniência autoritativa.');
+      }
+      const importedProjectId = importLegacyBrief(workspaceId, raw);
       navigate({ to: '/projects/$projectId/overview', params: { projectId: importedProjectId } });
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Arquivo inválido.');
@@ -265,6 +283,8 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
             ref={inputRef}
             className="sr-only"
             type="file"
+            aria-label="Selecionar arquivo de briefing"
+            tabIndex={-1}
             accept="application/json,.json"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -272,17 +292,19 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               event.currentTarget.value = '';
             }}
           />
-          <button className="asx-iconbtn" type="button" onClick={() => inputRef.current?.click()} title="Importar briefing legado" aria-label="Importar briefing legado">
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={() => inputRef.current?.click()} title="Importar ProjectBrief v1 ou legado" aria-label="Importar ProjectBrief v1 ou legado">
             <Icon name="upload" size={15} />
+            <span>Importar</span>
           </button>
-          <button className="asx-iconbtn" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">
+          <button className="asx-iconbtn cms-page-action" type="button" onClick={exportBrief} title="Exportar briefing" aria-label="Exportar briefing">
             <Icon name="download" size={15} />
+            <span>Exportar</span>
           </button>
-          <span className="cms-live-status"><span /> Salvo</span>
+          <span className="cms-live-status" role="status" aria-label="Estado do briefing" aria-atomic="true"><span /> Salvo</span>
         </div>
       </div>
 
-      {importError ? <div className="cms-inline-error">{importError}</div> : null}
+      {importError ? <div className="cms-inline-error" role="alert">{importError}</div> : null}
 
       <div className="cms-brief-layout">
         <nav className="cms-brief-steps" aria-label="Etapas do briefing">
@@ -309,7 +331,15 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               <p>{currentSection.description}</p>
               <span>{currentProgress.filled} de {currentProgress.total} campos preenchidos</span>
             </div>
-            <div className="cms-progress-track" aria-label={`${currentProgress.filled} de ${currentProgress.total}`}>
+            <div
+              className="cms-progress-track"
+              role="progressbar"
+              aria-label="Progresso da etapa"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(1, currentProgress.total)}
+              aria-valuenow={currentProgress.filled}
+              aria-valuetext={`${currentProgress.filled} de ${currentProgress.total} campos preenchidos`}
+            >
               <span style={{ width: `${currentProgress.total ? (currentProgress.filled / currentProgress.total) * 100 : 0}%` }} />
             </div>
           </div>
@@ -323,6 +353,7 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
               const previousGroup = fields[index - 1]?.group;
               const controlId = `field-${definition.path}`;
               const labelId = `${controlId}-label`;
+              const errorId = `${controlId}-error`;
               const isObjectArray = definition.schema.type === 'array' && definition.schema.items?.type === 'object';
               return (
                 <div key={definition.path}>
@@ -345,11 +376,11 @@ export function ProjectBriefing({ projectId, sectionId }: { projectId: string; s
                       ) : null}
                     </div>
                     <div>
-                      <FieldControl id={controlId} labelledBy={labelId} definition={definition} value={value} disabled={notApplicable} onChange={(next) => changeField(definition.path, next)} />
+                      <FieldControl id={controlId} labelledBy={labelId} definition={definition} value={value} disabled={notApplicable} describedBy={error ? errorId : undefined} invalid={Boolean(error)} onChange={(next) => changeField(definition.path, next)} />
                     </div>
                     <div className="cms-field-meta">
                       <span>{sourceLabel(meta?.source, meta?.confirmation)}</span>
-                      {error ? <strong>{error}</strong> : null}
+                      {error ? <strong id={errorId} role="alert">{error}</strong> : null}
                     </div>
                   </div>
                 </div>

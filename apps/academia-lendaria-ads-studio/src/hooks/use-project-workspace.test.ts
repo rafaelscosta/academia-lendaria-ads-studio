@@ -3,7 +3,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RevisionConflictError, type ProjectRepository } from '@/lib/project-repository';
+import {
+  RevisionConflictError,
+  type ProjectDetailProjection,
+  type ProjectRepository,
+} from '@/lib/project-repository';
 import {
   PROJECT_BRIEF_SCHEMA_VERSION,
   getPath,
@@ -12,12 +16,19 @@ import {
   type MarketingProject,
   type ProjectArtifact,
   type ProjectBriefData,
+  type ProjectBriefImport,
   type ProjectBriefRevision,
   type SkillRun,
   type WeeklyPanel,
 } from '@/lib/project-domain';
 import { activeBriefFor, createProjectStore } from '@/stores/project-store';
-import { AUTOSAVE_DEBOUNCE_MS, createProjectWorkspaceController } from '@/hooks/use-project-workspace';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
+import {
+  AUTOSAVE_DEBOUNCE_MS,
+  createProjectWorkspaceController,
+  reconcileProjectRecoveryDetail,
+  type ProjectWorkspaceController,
+} from '@/hooks/use-project-workspace';
 
 /**
  * Repository fake em memória — implementa a interface completa para permitir
@@ -39,6 +50,37 @@ function createFakeRepository(): ProjectRepository {
   return {
     async listProjects(workspaceId) {
       return projects.filter((p) => p.workspaceId === workspaceId);
+    },
+    async listProjectSummaries(workspaceId) {
+      return projects.filter((p) => p.workspaceId === workspaceId);
+    },
+    async getWorkspaceOverview(workspaceId) {
+      const workspaceProjects = projects.filter((project) => project.workspaceId === workspaceId);
+      const projectIds = new Set(workspaceProjects.map((project) => project.id));
+      return {
+        projects: workspaceProjects,
+        briefRevisions: briefRevisions.filter((revision) => projectIds.has(revision.projectId)),
+        artifacts: artifacts.filter((artifact) => projectIds.has(artifact.projectId)).map((artifact) => {
+          const summary = { ...artifact };
+          delete summary.content;
+          return summary;
+        }),
+        skillRuns: skillRuns.filter((run) => projectIds.has(run.projectId)).map((run) => {
+          const summary = { ...run };
+          delete summary.proposal;
+          return summary;
+        }),
+        campaignPlans: campaignPlans.filter((plan) => projectIds.has(plan.projectId)),
+        weeklyPanels: weeklyPanels.filter((panel) => projectIds.has(panel.projectId)),
+      };
+    },
+    async getProjectDetail(workspaceId, projectId) {
+      const belongsToWorkspace = projects.some((project) => project.id === projectId && project.workspaceId === workspaceId);
+      if (!belongsToWorkspace) return { artifacts: [], skillRuns: [] };
+      return {
+        artifacts: artifacts.filter((artifact) => artifact.projectId === projectId),
+        skillRuns: skillRuns.filter((run) => run.projectId === projectId),
+      };
     },
     async getProject(workspaceId, id) {
       return projects.find((p) => p.workspaceId === workspaceId && p.id === id) ?? null;
@@ -255,6 +297,651 @@ function locatePilotBrief(startDirectory = process.cwd()): string {
 const PILOT_BRIEF_PATH = locatePilotBrief();
 
 describe('use-project-workspace — hidratação e criação', () => {
+  it('rejeita snapshot de recovery estrangeiro, duplicado ou capaz de reviver terminal', () => {
+    const terminal: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+      status: 'done', skillHash: 'hash', inputSnapshot: { jobId: 'job-1' },
+      createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:05:00.000Z',
+    };
+    const olderRunning = {
+      ...terminal, status: 'running' as const, updatedAt: '2026-07-09T12:04:00.000Z',
+    };
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [terminal],
+      detail: { artifacts: [], skillRuns: [olderRunning] },
+    })).toThrow(/terminal|antigo/i);
+
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [],
+      detail: { artifacts: [], skillRuns: [{ ...olderRunning, workspaceId: 'ws-foreign' }] },
+    })).toThrow(/workspace|vínculo/i);
+
+    expect(() => reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [],
+      detail: { artifacts: [], skillRuns: [olderRunning, { ...olderRunning, id: 'run-2' }] },
+    })).toThrow(/jobId duplicado/i);
+  });
+
+  it('aceita terminal autoritativo mais novo e remove projeções antigas do mesmo projeto', () => {
+    const running: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+      status: 'running', skillHash: 'pending', inputSnapshot: { jobId: 'job-1' },
+      createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:04:00.000Z',
+    };
+    const terminal = { ...running, status: 'done' as const, skillHash: 'hash', updatedAt: '2026-07-09T12:05:00.000Z' };
+    const reconciled = reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [], currentRuns: [running],
+      detail: { artifacts: [], skillRuns: [terminal] },
+    });
+    expect(reconciled.skillRuns).toEqual([terminal]);
+  });
+
+  it.each(['done', 'cancelled'] as const)(
+    'aceita decisão humana autoritativa needs_review -> %s somente na mesma tentativa e preserva proposta/artefato',
+    (status) => {
+      const runtime = {
+        jobId: 'job-1', status: 'succeeded' as const, attempt: 1,
+        attempts: [{ attempt: 1, status: 'succeeded' as const, startedAt: '2026-07-09T12:00:00.000Z', endedAt: '2026-07-09T12:05:00.000Z' }],
+        updatedAt: '2026-07-09T12:05:00.000Z',
+      };
+      const current = {
+        id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+        status: 'needs_review' as const, skillHash: 'hash', inputSnapshot: { jobId: 'job-1' },
+        proposal: { artifact: 'approved' }, proposalHash: 'proposal-hash', proposalRevision: 2,
+        recovery: runtime,
+        createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:05:00.000Z',
+      } as SkillRun;
+      const incoming = { ...current, status, updatedAt: '2026-07-09T12:06:00.000Z' };
+      const artifact: ProjectArtifact = {
+        id: 'artifact-1', workspaceId: WORKSPACE_ID, projectId: 'project-1',
+        artifactType: 'offerbook', title: 'Offerbook', path: 'offerbook.md', format: 'markdown',
+        state: 'confirmed', verification: 'confirmed', source: 'skill_run', skillRunId: 'run-1',
+        hash: 'artifact-hash', createdAt: '2026-07-09T12:05:00.000Z', updatedAt: '2026-07-09T12:05:00.000Z',
+      };
+      const reconciled = reconcileProjectRecoveryDetail({
+        workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [artifact], currentRuns: [current],
+        detail: { artifacts: [artifact], skillRuns: [incoming] },
+      });
+      expect(reconciled.skillRuns).toEqual([incoming]);
+      expect(reconciled.artifacts).toEqual([artifact]);
+      if (status === 'done') {
+        const approvedArtifact: ProjectArtifact = {
+          ...artifact,
+          id: 'artifact-approved-during-decision',
+          title: 'Offerbook aprovado',
+          path: 'offerbook-approved.md',
+        };
+        expect(reconcileProjectRecoveryDetail({
+          workspaceId: WORKSPACE_ID,
+          projectId: 'project-1',
+          currentArtifacts: [artifact],
+          currentRuns: [current],
+          detail: { artifacts: [artifact, approvedArtifact], skillRuns: [incoming] },
+        }).artifacts).toEqual([artifact, approvedArtifact]);
+      }
+    },
+  );
+
+  it('aceita failed -> running apenas quando o journal prova uma nova tentativa ligada à falha anterior', () => {
+    const artifact: ProjectArtifact = {
+      id: 'artifact-1', workspaceId: WORKSPACE_ID, projectId: 'project-1',
+      artifactType: 'offerbook', title: 'Offerbook', path: 'offerbook.md', format: 'markdown',
+      state: 'proposal', verification: 'pending', source: 'skill_run', skillRunId: 'run-1',
+      hash: 'artifact-hash', createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:00:00.000Z',
+    };
+    const current = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: 'project-1', skillId: 'offerbook',
+      status: 'failed' as const, skillHash: 'hash', inputSnapshot: { jobId: 'job-1' },
+      proposal: { artifact: 'preserved' },
+      recovery: {
+        jobId: 'job-1', status: 'failed' as const, attempt: 1,
+        attempts: [{ attempt: 1, status: 'failed' as const, reason: 'runner_failed', startedAt: '2026-07-09T12:00:00.000Z', endedAt: '2026-07-09T12:01:00.000Z' }],
+        updatedAt: '2026-07-09T12:01:00.000Z',
+      },
+      createdAt: '2026-07-09T12:00:00.000Z', updatedAt: '2026-07-09T12:01:00.000Z',
+    } as SkillRun;
+    const incoming = {
+      ...current, status: 'running' as const, error: undefined,
+      recovery: {
+        jobId: 'job-1', status: 'running' as const, attempt: 2,
+        attempts: [
+          ...current.recovery!.attempts,
+          { attempt: 2, status: 'running' as const, startedAt: '2026-07-09T12:02:00.000Z' },
+        ],
+        updatedAt: '2026-07-09T12:02:00.000Z',
+      },
+      updatedAt: '2026-07-09T12:02:00.000Z',
+    };
+    const reconciled = reconcileProjectRecoveryDetail({
+      workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [artifact], currentRuns: [current],
+      detail: { artifacts: [artifact], skillRuns: [incoming] },
+    });
+    expect(reconciled.skillRuns).toEqual([incoming]);
+
+    for (const forged of [
+      { ...incoming, recovery: { ...incoming.recovery, attempt: 1, attempts: current.recovery!.attempts } },
+      { ...incoming, recovery: { ...incoming.recovery, jobId: 'job-foreign' } },
+      { ...incoming, proposal: { artifact: 'overwritten' } },
+    ]) {
+      expect(() => reconcileProjectRecoveryDetail({
+        workspaceId: WORKSPACE_ID, projectId: 'project-1', currentArtifacts: [artifact], currentRuns: [current],
+        detail: { artifacts: [artifact], skillRuns: [forged] },
+      })).toThrow(/tentativa|proveniência|proposta|recovery/i);
+    }
+  });
+  it.each([1, 10, 50])('hidrata %i projetos por uma projeção agregada, sem fan-out 1+5N', async (projectCount) => {
+    const base = createFakeRepository();
+    const projects = Array.from({ length: projectCount }, (_, index): MarketingProject => ({
+      id: `project-${index + 1}`,
+      workspaceId: WORKSPACE_ID,
+      slug: `project-${index + 1}`,
+      name: `Project ${index + 1}`,
+      status: 'active',
+      activeBriefRevisionId: `brief-${index + 1}`,
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    }));
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects,
+      briefRevisions: [],
+      artifacts: [],
+      skillRuns: [],
+      campaignPlans: [],
+      weeklyPanels: [],
+    });
+    const repository = Object.assign(base, { getWorkspaceOverview });
+    const listProjects = vi.spyOn(repository, 'listProjects');
+    const listBriefRevisions = vi.spyOn(repository, 'listBriefRevisions');
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+
+    await controller.hydrate();
+
+    expect(getWorkspaceOverview).toHaveBeenCalledTimes(1);
+    expect(listProjects).not.toHaveBeenCalled();
+    expect(listBriefRevisions).not.toHaveBeenCalled();
+    expect(store.getState().projects).toHaveLength(projectCount);
+    controller.destroy();
+  });
+
+  it('arquiva por update, limpa o cache e mantém o projeto invisível após nova hidratação', async () => {
+    const repository = createFakeRepository();
+    const project = await repository.createProject({ workspaceId: WORKSPACE_ID, slug: 'antigo', name: 'Antigo' });
+    const brief = await repository.createBriefRevision({
+      workspaceId: WORKSPACE_ID,
+      projectId: project.id,
+      revision: 1,
+      status: 'active',
+      data: { schemaVersion: '0.1.0', project: { slug: 'antigo', name: 'Antigo' } },
+      fieldSources: {},
+    });
+    await repository.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: brief.id });
+    const updateProject = vi.spyOn(repository, 'updateProject');
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+    store.getState().setActiveProject(project.id);
+
+    const pendingPlan = {
+      id: 'pending-plan', projectId: project.id, campaignId: 'campaign-archive', revision: 0,
+      schemaVersion: '1.0.0', sourceBrief: { id: brief.id, revision: 1 }, platform: 'meta',
+      objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+      tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+      manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+    } as unknown as CampaignPlanRevision;
+    const pendingPanel = {
+      id: 'pending-panel', projectId: project.id, campaignId: 'campaign-archive', weekStart: '2026-07-13',
+      revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+      reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+      decision: { status: 'pending' }, events: [],
+    } as unknown as WeeklyPanel;
+    store.getState().upsertCampaignPlan(pendingPlan);
+    store.getState().upsertWeeklyPanel(pendingPanel);
+
+    await controller.archiveProject(project.id);
+
+    expect(updateProject).toHaveBeenCalledWith(WORKSPACE_ID, project.id, { status: 'archived' });
+    expect(store.getState().projects).toEqual([]);
+    expect(store.getState().activeProjectId).toBeNull();
+    expect((await repository.getProject(WORKSPACE_ID, project.id))?.status).toBe('archived');
+    expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, project.id)).toHaveLength(1);
+    expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-archive')).toHaveLength(1);
+
+    const freshStore = createProjectStore({ demoEnabled: false });
+    const freshController = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: freshStore, demoEnabled: false });
+    await freshController.hydrate();
+    expect(freshStore.getState().projects).toEqual([]);
+    freshController.destroy();
+    controller.destroy();
+  });
+
+  it('drena autosave já em voo antes do archive sem ressuscitar projeções no cache', async () => {
+    vi.useFakeTimers();
+    try {
+      const repository = createFakeRepository();
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Race');
+      const originalCreateBriefRevision = repository.createBriefRevision;
+      let mutationStarted!: () => void;
+      let releaseMutation!: () => void;
+      const started = new Promise<void>((resolve) => { mutationStarted = resolve; });
+      const blocked = new Promise<void>((resolve) => { releaseMutation = resolve; });
+      repository.createBriefRevision = vi.fn(async (input) => {
+        if (input.projectId === projectId && input.revision === 2) {
+          mutationStarted();
+          await blocked;
+        }
+        return originalCreateBriefRevision(input);
+      });
+
+      store.getState().updateBriefField(projectId, 'offer.promise', 'Edição imediatamente anterior ao archive');
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 1);
+      await started;
+
+      const archive = controller.archiveProject(projectId);
+      expect(store.getState().projects.some((project) => project.id === projectId)).toBe(true);
+      releaseMutation();
+      await archive;
+
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(await repository.listBriefRevisions(WORKSPACE_ID, projectId)).toHaveLength(2);
+      expect(store.getState().projects.some((project) => project.id === projectId)).toBe(false);
+      expect(store.getState().briefRevisions.some((revision) => revision.projectId === projectId)).toBe(false);
+      expect(store.getState().hydration.status).not.toBe('error');
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('mantém a projeção pendente agendada quando o drain do archive falha', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('plan persistence unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const repository: ProjectRepository = { ...base, createCampaignPlanRevision };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Retry');
+      const plan = {
+        id: 'retry-plan', projectId, campaignId: 'campaign-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision;
+      store.getState().upsertCampaignPlan(plan);
+
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('plan persistence unavailable');
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('active');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(createCampaignPlanRevision).toHaveBeenCalledTimes(2);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('recupera pipelines em voo de plano e painel antes de permitir novo archive', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('plan pipeline unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const createWeeklyPanelRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('panel pipeline unavailable'))
+        .mockImplementation(base.createWeeklyPanelRevision);
+      const repository: ProjectRepository = {
+        ...base,
+        createCampaignPlanRevision,
+        createWeeklyPanelRevision,
+      };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Pipeline Retry');
+      const plan = {
+        id: 'pipeline-retry-plan', projectId, campaignId: 'campaign-pipeline-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-pipeline-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision;
+      const panel = {
+        id: 'pipeline-retry-panel', projectId, campaignId: 'campaign-pipeline-retry', weekStart: '2026-07-13',
+        revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+        reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+        decision: { status: 'pending' }, events: [],
+      } as unknown as WeeklyPanel;
+      store.getState().upsertCampaignPlan(plan);
+      store.getState().upsertWeeklyPanel(panel);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('error');
+
+      await expect(controller.archiveProject(projectId)).rejects.toThrow(/pipeline unavailable/);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('active');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-pipeline-retry')).toHaveLength(1);
+
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(createCampaignPlanRevision).toHaveBeenCalledTimes(2);
+      expect(createWeeklyPanelRevision).toHaveBeenCalledTimes(2);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('não deixa o sucesso do painel mascarar uma falha pendente do plano', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const createCampaignPlanRevision = vi.fn()
+        .mockRejectedValueOnce(new Error('asymmetric plan unavailable'))
+        .mockImplementation(base.createCampaignPlanRevision);
+      const createWeeklyPanelRevision = vi.fn(base.createWeeklyPanelRevision);
+      const repository: ProjectRepository = {
+        ...base,
+        createCampaignPlanRevision,
+        createWeeklyPanelRevision,
+      };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Asymmetric Retry');
+      store.getState().upsertCampaignPlan({
+        id: 'asymmetric-plan', projectId, campaignId: 'campaign-asymmetric', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-asymmetric', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision);
+      store.getState().upsertWeeklyPanel({
+        id: 'asymmetric-panel', projectId, campaignId: 'campaign-asymmetric', weekStart: '2026-07-13',
+        revision: 0, schemaVersion: '1.0.0', status: 'draft', metrics: [],
+        reader: { literalOnly: true, sampleSufficientForCpa: false, note: '' }, diagnosis: null,
+        decision: { status: 'pending' }, events: [],
+      } as unknown as WeeklyPanel);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(createWeeklyPanelRevision).toHaveBeenCalledTimes(1);
+      expect(store.getState().hydration.error).toBe('asymmetric plan unavailable');
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('asymmetric plan unavailable');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listWeeklyPanels(WORKSPACE_ID, 'campaign-asymmetric')).toHaveLength(1);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reagenda artefato falho sem deixar outro sucesso mascarar sua perda', async () => {
+    vi.useFakeTimers();
+    try {
+      const base = createFakeRepository();
+      const upsertArtifact = vi.fn()
+        .mockRejectedValueOnce(new Error('artifact persistence unavailable'))
+        .mockImplementation(base.upsertArtifact);
+      const repository: ProjectRepository = { ...base, upsertArtifact };
+      const store = createProjectStore({ demoEnabled: false });
+      const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+      const projectId = await controller.createProject('Archive Artifact Retry');
+      store.getState().upsertArtifact({
+        id: 'artifact-retry', workspaceId: WORKSPACE_ID, projectId, artifactType: 'offerbook',
+        title: 'Offerbook pendente', path: 'offerbook.md', format: 'markdown', state: 'proposal',
+        verification: 'pending', source: 'skill_run', createdAt: '2026-07-15T12:00:00.000Z',
+        updatedAt: '2026-07-15T12:00:00.000Z',
+      });
+      store.getState().upsertCampaignPlan({
+        id: 'artifact-companion-plan', projectId, campaignId: 'campaign-artifact-retry', revision: 0,
+        schemaVersion: '1.0.0', sourceBrief: { id: 'brief-artifact-retry', revision: 1 }, platform: 'meta',
+        objective: 'sales', budget: { daily: 100, periodDays: 7, currency: 'BRL' }, angles: [], finalists: [],
+        tracking: { status: 'PENDING', criticalItemsConfirmed: false, checks: {} }, structure: null,
+        manualSubmission: { status: 'not_ready' }, overrides: {}, updatedAt: '2026-07-15T12:00:00.000Z',
+      } as unknown as CampaignPlanRevision);
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.error).toBe('artifact persistence unavailable');
+      await expect(controller.archiveProject(projectId)).rejects.toThrow('artifact persistence unavailable');
+
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
+      expect(store.getState().hydration.status).toBe('ready');
+      expect(await repository.listArtifacts(WORKSPACE_ID, projectId)).toHaveLength(1);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      await controller.archiveProject(projectId);
+      expect((await repository.getProject(WORKSPACE_ID, projectId))?.status).toBe('archived');
+      expect(upsertArtifact).toHaveBeenCalledTimes(2);
+      expect(await repository.listCampaignPlanRevisionsForProject(WORKSPACE_ID, projectId)).toHaveLength(1);
+      controller.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('drena versões de artefato aceitas antes do archive mesmo quando ainda aguardam o pipeline', async () => {
+    const base = createFakeRepository();
+    let releaseFirst!: () => void;
+    let firstStarted!: () => void;
+    const blocked = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const started = new Promise<void>((resolve) => { firstStarted = resolve; });
+    let artifactCalls = 0;
+    const durableOrder: string[] = [];
+    const upsertArtifact = vi.fn(async (input: Parameters<ProjectRepository['upsertArtifact']>[0]) => {
+      artifactCalls += 1;
+      if (artifactCalls === 1) {
+        firstStarted();
+        await blocked;
+      }
+      const persisted = await base.upsertArtifact(input);
+      durableOrder.push(`artifact:${input.title}`);
+      return persisted;
+    });
+    const updateProject = vi.fn(async (...args: Parameters<ProjectRepository['updateProject']>) => {
+      const updated = await base.updateProject(...args);
+      if (args[2].status === 'archived') durableOrder.push('project:archived');
+      return updated;
+    });
+    const repository: ProjectRepository = { ...base, upsertArtifact, updateProject };
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    const projectId = await controller.createProject('Archive Artifact Queue');
+    const artifact: ProjectArtifact = {
+      id: 'artifact-queued', workspaceId: WORKSPACE_ID, projectId, artifactType: 'offerbook',
+      title: 'Versão 1', path: 'offerbook.md', format: 'markdown', state: 'proposal',
+      verification: 'pending', source: 'skill_run', createdAt: '2026-07-15T12:00:00.000Z',
+      updatedAt: '2026-07-15T12:00:00.000Z',
+    };
+    store.getState().upsertArtifact(artifact);
+    await started;
+    store.getState().upsertArtifact({ ...artifact, title: 'Versão 2' });
+
+    const archive = controller.archiveProject(projectId);
+    releaseFirst();
+    await archive;
+
+    expect(upsertArtifact).toHaveBeenCalledTimes(2);
+    expect(durableOrder).toEqual(['artifact:Versão 1', 'artifact:Versão 2', 'project:archived']);
+    expect((await repository.listArtifacts(WORKSPACE_ID, projectId))[0]?.title).toBe('Versão 2');
+    controller.destroy();
+  });
+
+  it('mantém conteúdo pesado fora do overview e revalida detalhe no repository a cada carga', async () => {
+    const base = createFakeRepository();
+    const project: MarketingProject = {
+      id: 'project-detail',
+      workspaceId: WORKSPACE_ID,
+      slug: 'project-detail',
+      name: 'Project Detail',
+      status: 'active',
+      activeBriefRevisionId: 'brief-detail',
+      createdAt: '2026-07-09T12:00:00.000Z',
+      updatedAt: '2026-07-09T12:00:00.000Z',
+    };
+    const artifactSummary: ProjectArtifact = {
+      id: 'artifact-1', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Offerbook', path: 'offerbook.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const runSummary: SkillRun = {
+      id: 'run-1', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook', status: 'needs_review',
+      skillHash: 'hash', inputSnapshot: {}, createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
+    const staleArtifact = { ...artifactSummary, id: 'artifact-stale', title: 'Removido depois' };
+    const staleRun = { ...runSummary, id: 'run-stale', skillId: 'removed-skill' };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [project], briefRevisions: [], artifacts: [artifactSummary], skillRuns: [runSummary],
+      campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 1' }, staleArtifact],
+        skillRuns: [{ ...runSummary, proposal: { version: 1 } }, staleRun],
+      })
+      .mockResolvedValueOnce({
+        artifacts: [{ ...artifactSummary, content: 'versão 2' }],
+        skillRuns: [{ ...runSummary, proposal: { version: 2 } }],
+      });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false }) as ProjectWorkspaceController & {
+      loadProjectDetail(projectId: string): Promise<void>;
+    };
+
+    await controller.hydrate();
+    expect(store.getState().artifacts[0]?.content).toBeUndefined();
+    expect(store.getState().skillRuns[0]?.proposal).toBeUndefined();
+
+    await controller.loadProjectDetail(project.id);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 1');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 1 });
+
+    await controller.loadProjectDetail(project.id);
+    expect(getProjectDetail).toHaveBeenCalledTimes(2);
+    expect(store.getState().artifacts[0]?.content).toBe('versão 2');
+    expect(store.getState().skillRuns[0]?.proposal).toEqual({ version: 2 });
+    expect(store.getState().artifacts.some((artifact) => artifact.id === staleArtifact.id)).toBe(false);
+    expect(store.getState().skillRuns.some((run) => run.id === staleRun.id)).toBe(false);
+    controller.destroy();
+  });
+
+  it('descarta resposta de detalhe obsoleta e mantém falha localizada fora do status global', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'race', name: 'Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-race' });
+    let resolveFirst!: (detail: ProjectDetailProjection) => void;
+    const first = new Promise<ProjectDetailProjection>((resolvePromise) => {
+      resolveFirst = resolvePromise;
+    });
+    const newerArtifact: ProjectArtifact = {
+      id: 'artifact-new', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Novo', path: 'novo.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'novo', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const getWorkspaceOverview = vi.fn().mockResolvedValue({
+      projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+    });
+    const getProjectDetail = vi.fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ artifacts: [newerArtifact], skillRuns: [] });
+    const repository = Object.assign(base, { getWorkspaceOverview, getProjectDetail });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.loadProjectDetail(project.id);
+    resolveFirst({ artifacts: [{ ...newerArtifact, id: 'artifact-old', content: 'antigo' }], skillRuns: [] });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-new']);
+    getProjectDetail.mockRejectedValueOnce(new Error('detalhe indisponível'));
+    await expect(controller.loadProjectDetail(project.id)).rejects.toThrow('detalhe indisponível');
+    expect(store.getState().hydration.status).toBe('ready');
+    controller.destroy();
+  });
+
+  it('não deixa resposta de detalhe iniciada antes de persistArtifact apagar a escrita confirmada', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'artifact-race', name: 'Artifact Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-artifact' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedArtifact: ProjectArtifact = {
+      id: 'artifact-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, artifactType: 'offerbook',
+      title: 'Persistido', path: 'persistido.md', format: 'markdown', state: 'real', verification: 'confirmed',
+      source: 'skill_run', content: 'conteúdo confirmado', createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      upsertArtifact: vi.fn().mockResolvedValue(persistedArtifact),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistArtifact(persistedArtifact);
+    resolveDetail({
+      artifacts: [{ ...persistedArtifact, id: 'artifact-stale', content: 'snapshot antigo' }],
+      skillRuns: [],
+    });
+    await staleLoad;
+
+    expect(store.getState().artifacts.map((artifact) => artifact.id)).toEqual(['artifact-persisted']);
+    controller.destroy();
+  });
+
+  it('não deixa resposta de detalhe iniciada antes de persistSkillRunStart apagar o run confirmado', async () => {
+    const base = createFakeRepository();
+    const project = await base.createProject({ workspaceId: WORKSPACE_ID, slug: 'run-race', name: 'Run Race' });
+    const activeProject = await base.updateProject(WORKSPACE_ID, project.id, { activeBriefRevisionId: 'brief-run' });
+    let resolveDetail!: (detail: ProjectDetailProjection) => void;
+    const pendingDetail = new Promise<ProjectDetailProjection>((resolvePromise) => { resolveDetail = resolvePromise; });
+    const persistedRun: SkillRun = {
+      id: 'run-persisted', workspaceId: WORKSPACE_ID, projectId: project.id, skillId: 'offerbook',
+      skillHash: 'pending', status: 'running', inputSnapshot: {},
+      createdAt: activeProject.createdAt, updatedAt: activeProject.updatedAt,
+    };
+    const repository = Object.assign(base, {
+      getWorkspaceOverview: vi.fn().mockResolvedValue({
+        projects: [activeProject], briefRevisions: [], artifacts: [], skillRuns: [], campaignPlans: [], weeklyPanels: [],
+      }),
+      getProjectDetail: vi.fn().mockReturnValue(pendingDetail),
+      createSkillRun: vi.fn().mockResolvedValue(persistedRun),
+    });
+    const store = createProjectStore({ demoEnabled: false });
+    const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
+    await controller.hydrate();
+
+    const staleLoad = controller.loadProjectDetail(project.id);
+    await controller.persistSkillRunStart({ projectId: project.id, skillId: 'offerbook', inputSnapshot: {} });
+    resolveDetail({
+      artifacts: [],
+      skillRuns: [{ ...persistedRun, id: 'run-stale', status: 'done' }],
+    });
+    await staleLoad;
+
+    expect(store.getState().skillRuns.map((run) => run.id)).toEqual(['run-persisted']);
+    controller.destroy();
+  });
+
   it('hidrata um workspace vazio como empty (sem fixture)', async () => {
     const repository = createFakeRepository();
     const store = createProjectStore({ demoEnabled: false });
@@ -281,6 +968,44 @@ describe('use-project-workspace — hidratação e criação', () => {
     const brief = activeBriefFor(projectId, store.getState().briefRevisions);
     expect(brief?.revision).toBe(1);
     expect(await repository.getProject(WORKSPACE_ID, projectId)).toMatchObject({ slug: 'novo-projeto' });
+    controller.destroy();
+  });
+
+  it('createProject só publica no cache depois que o provisionamento distribuído conclui', async () => {
+    const store = createProjectStore({ demoEnabled: false });
+    let complete!: (value: { project: MarketingProject; brief: ProjectBriefRevision; replayed: boolean }) => void;
+    const provisionProject = vi.fn(() => new Promise<{
+      project: MarketingProject; brief: ProjectBriefRevision; replayed: boolean;
+    }>((resolve) => { complete = resolve; }));
+    const controller = createProjectWorkspaceController({
+      workspaceId: WORKSPACE_ID,
+      repository: createFakeRepository(),
+      store,
+      demoEnabled: false,
+      provisionProject,
+    });
+
+    const pending = controller.createProject('Provisionado');
+    expect(store.getState().projects).toEqual([]);
+    const createdAt = '2026-07-15T17:30:00.000Z';
+    const project: MarketingProject = {
+      id: 'project-provisioned', workspaceId: WORKSPACE_ID, slug: 'provisionado', name: 'Provisionado',
+      status: 'active', activeBriefRevisionId: 'brief-provisioned', createdAt, updatedAt: createdAt,
+    };
+    const brief: ProjectBriefRevision = {
+      id: 'brief-provisioned', workspaceId: WORKSPACE_ID, projectId: project.id, revision: 1,
+      schemaVersion: PROJECT_BRIEF_SCHEMA_VERSION, status: 'active', data: {
+        schemaVersion: '0.1.0', project: { slug: project.slug, name: project.name },
+      }, fieldSources: {}, createdAt, updatedAt: createdAt,
+    };
+    complete({ project, brief, replayed: false });
+
+    await expect(pending).resolves.toBe(project.id);
+    expect(provisionProject).toHaveBeenCalledWith(expect.objectContaining({
+      workspaceId: WORKSPACE_ID, slug: 'provisionado', name: 'Provisionado',
+    }));
+    expect(store.getState().projects).toEqual([project]);
+    expect(store.getState().activeProjectId).toBe(project.id);
     controller.destroy();
   });
 
@@ -313,6 +1038,64 @@ describe('use-project-workspace — hidratação e criação', () => {
     expect(nextStore.getState().projects[0]?.id).toBe(projectId);
     expect(nextStore.getState().briefRevisions[0]?.data.data).toEqual(input.data);
     nextController.destroy();
+  });
+
+  it('importa ProjectBrief v1, preserva proveniência e permanece idempotente após nova sessão', async () => {
+    const repository = createFakeRepository();
+    const input: ProjectBriefImport = {
+      schemaVersion: '1.0.0',
+      id: 'public-brief-v1',
+      workspaceId: 'standalone',
+      projectId: 'project-public-v1',
+      revision: 7,
+      status: 'active',
+      createdAt: '2026-07-09T00:00:00.000Z',
+      updatedAt: '2026-07-09T00:00:00.000Z',
+      data: { schemaVersion: '0.1.0', project: { slug: 'import-v1', name: 'Import V1' } },
+      fieldSources: {
+        'project.slug': {
+          source: 'artifact', confirmation: 'confirmed',
+          sourceArtifactId: 'projetos/import-v1/avatar/avatar-funil.md',
+          updatedAt: '2026-07-09T00:00:00.000Z',
+        },
+        'offer.promise': {
+          source: 'user', confirmation: 'pending', updatedAt: '2026-07-09T00:00:00.000Z',
+        },
+      },
+    };
+    const firstStore = createProjectStore({ demoEnabled: false });
+    const first = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: firstStore, demoEnabled: false });
+
+    const projectId = await first.importProjectBrief(input);
+    expect(activeBriefFor(projectId, firstStore.getState().briefRevisions)?.fieldSources).toEqual(input.fieldSources);
+    first.destroy();
+
+    const resumedStore = createProjectStore({ demoEnabled: false });
+    const resumed = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store: resumedStore, demoEnabled: false });
+    await resumed.hydrate();
+    expect(activeBriefFor(projectId, resumedStore.getState().briefRevisions)?.fieldSources).toEqual(input.fieldSources);
+    await expect(resumed.importProjectBrief(input)).resolves.toBe(projectId);
+    expect(await repository.listProjects(WORKSPACE_ID)).toHaveLength(1);
+    expect(await repository.listBriefRevisions(WORKSPACE_ID, projectId)).toHaveLength(1);
+    resumed.destroy();
+  });
+
+  it('rejeita versão desconhecida antes de consultar ou escrever no repository', async () => {
+    const base = createFakeRepository();
+    const getProjectBySlug = vi.fn(base.getProjectBySlug);
+    const createProject = vi.fn(base.createProject);
+    const createBriefRevision = vi.fn(base.createBriefRevision);
+    const repository: ProjectRepository = { ...base, getProjectBySlug, createProject, createBriefRevision };
+    const controller = createProjectWorkspaceController({
+      workspaceId: WORKSPACE_ID, repository, store: createProjectStore({ demoEnabled: false }), demoEnabled: false,
+    });
+
+    await expect(controller.importProjectBrief({ schemaVersion: '2.0.0' } as unknown as ProjectBriefImport))
+      .rejects.toThrow('versão não suportada');
+    expect(getProjectBySlug).not.toHaveBeenCalled();
+    expect(createProject).not.toHaveBeenCalled();
+    expect(createBriefRevision).not.toHaveBeenCalled();
+    controller.destroy();
   });
 
   it('não atualiza cache quando a persistência da primeira revisão falha', async () => {
@@ -415,7 +1198,8 @@ describe('use-project-workspace — hidratação e criação', () => {
     const controller = createProjectWorkspaceController({ workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false });
     const input = JSON.parse(readFileSync(PILOT_BRIEF_PATH, 'utf8')) as ProjectBriefData & { artifacts?: Record<string, boolean> };
 
-    expect(validateLegacyBrief(input)).toEqual([]);
+    expect(validateLegacyBrief(input)).not.toEqual([]);
+    expect(validateLegacyBrief(adaptPrivateProjectBriefInput(input).document)).toEqual([]);
 
     const projectId = await controller.importProjectBrief(input);
     const project = store.getState().projects.find((candidate) => candidate.id === projectId);
@@ -507,7 +1291,7 @@ describe('use-project-workspace — autosave e conflito', () => {
     });
 
     // Nosso flush local também tenta gravar a revisão 2 → colide.
-    await controller.flush(projectId);
+    await expect(controller.flush(projectId)).rejects.toThrow('revision');
 
     expect(store.getState().hydration.status).toBe('conflict');
     expect(store.getState().hydration.conflict?.projectId).toBe(projectId);
@@ -628,7 +1412,10 @@ describe('use-project-workspace — round-trip entre sessões', () => {
     expect(run?.status).toBe('needs_review');
     expect(run?.skillHash).toBe('sha-real-123');
     expect((run?.inputSnapshot as { jobId?: string }).jobId).toBe('job-42');
-    expect(run?.proposal).toMatchObject({ summary: 'ok' });
+    expect(run?.proposal).toBeUndefined();
+
+    await controllerB.loadProjectDetail(projectId);
+    expect(storeB.getState().skillRuns.find((candidate) => candidate.id === started.id)?.proposal).toMatchObject({ summary: 'ok' });
 
     controllerB.destroy();
   });

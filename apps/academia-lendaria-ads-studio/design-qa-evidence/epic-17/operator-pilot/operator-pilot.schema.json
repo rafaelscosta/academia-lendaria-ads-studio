@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://academialendaria.local/schemas/operator-pilot.v1.json",
+  "title": "OperatorPilotObservation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "status",
+    "readiness",
+    "baselineRef",
+    "participantRef",
+    "consent",
+    "session",
+    "steps",
+    "findings",
+    "outcome",
+    "privacy"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "kind": { "const": "OperatorPilotObservation" },
+    "status": { "enum": ["pending", "completed"] },
+    "readiness": { "enum": ["READY_FOR_HUMAN_PILOT", "HUMAN_PILOT_COMPLETED"] },
+    "baselineRef": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+    "participantRef": {
+      "type": ["string", "null"],
+      "pattern": "^participant-[a-z0-9-]+$",
+      "maxLength": 80
+    },
+    "consent": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "consentRef", "recordingAllowed", "withdrawalOffered"],
+          "properties": {
+            "status": { "const": "granted" },
+            "consentRef": { "type": "string", "pattern": "^consent-[a-z0-9-]+$", "maxLength": 80 },
+            "recordingAllowed": { "const": false },
+            "withdrawalOffered": { "const": true }
+          }
+        }
+      ]
+    },
+    "session": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sessionRef", "startedAt", "endedAt", "environments"],
+          "properties": {
+            "sessionRef": { "type": "string", "pattern": "^session-[a-z0-9-]+$", "maxLength": 80 },
+            "startedAt": { "type": "string", "format": "date-time" },
+            "endedAt": { "type": "string", "format": "date-time" },
+            "environments": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "uniqueItems": true,
+              "items": { "enum": ["desktop", "mobile"] },
+              "allOf": [
+                { "contains": { "const": "desktop" } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "steps": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stepId", "durationSeconds", "completed", "assistanceRequests", "literalNotes"],
+            "properties": {
+              "stepId": {
+                "enum": [
+                  "project-brief",
+                  "skill-run",
+                  "human-review",
+                  "campaign",
+                  "weekly-panel",
+                  "diagnosis",
+                  "human-decision"
+                ]
+              },
+              "durationSeconds": { "type": "integer", "minimum": 0, "maximum": 14400 },
+              "completed": { "type": "boolean" },
+              "assistanceRequests": {
+                "type": "array",
+                "maxItems": 20,
+                "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+              },
+              "literalNotes": { "type": "string", "maxLength": 2000 }
+            }
+          }
+        }
+      ]
+    },
+    "findings": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["findingRef", "severity", "literalObservation"],
+            "properties": {
+              "findingRef": { "type": "string", "pattern": "^finding-[a-z0-9-]+$", "maxLength": 80 },
+              "severity": { "enum": ["blocker", "pre-go-live", "backlog"] },
+              "literalObservation": { "type": "string", "minLength": 1, "maxLength": 2000 }
+            }
+          }
+        }
+      ]
+    },
+    "outcome": {
+      "type": ["string", "null"],
+      "enum": [null, "completed-without-assistance", "invalidated-by-assistance", "not-completed"]
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["piiStored", "rawRecordingStored", "privateContentStored", "sanitized"],
+      "properties": {
+        "piiStored": { "const": false },
+        "rawRecordingStored": { "const": false },
+        "privateContentStored": { "const": false },
+        "sanitized": { "const": true }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": { "const": "pending" },
+        "readiness": { "const": "READY_FOR_HUMAN_PILOT" },
+        "participantRef": { "const": null },
+        "consent": { "const": null },
+        "session": { "const": null },
+        "steps": { "const": null },
+        "findings": { "const": null },
+        "outcome": { "const": null }
+      }
+    },
+    {
+      "properties": {
+        "status": { "const": "completed" },
+        "readiness": { "const": "HUMAN_PILOT_COMPLETED" },
+        "participantRef": { "type": "string" },
+        "consent": { "type": "object" },
+        "session": { "type": "object" },
+        "steps": { "type": "array" },
+        "findings": { "type": "array" },
+        "outcome": { "type": "string" }
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, sep } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -178,10 +178,10 @@ describe('external research adapter', () => {
       request: { mode: 'offline', pastedMaterial: 'Frase literal do cliente.', sources: [], maxBillableCalls: 0 },
     })
     let prompt = ''
-    const execute = vi.fn(async (execution: { outputPath: string; prompt: string; env: NodeJS.ProcessEnv }) => {
+    const execute = vi.fn(async (execution: { prompt: string; env: NodeJS.ProcessEnv }) => {
       prompt = execution.prompt
       expect(execution.env.APIFY_API_TOKEN).toBeUndefined()
-      await writeFile(execution.outputPath, JSON.stringify({
+      return JSON.stringify({
         summary: 'Pesquisa concluída.',
         resultMarkdown: '# Avatar',
         artifacts: [
@@ -194,7 +194,7 @@ describe('external research adapter', () => {
         fields: [],
         questions: [],
         warnings: [],
-      } satisfies SkillProposal))
+      } satisfies SkillProposal)
     })
     const externalResearch = { collect: vi.fn(async () => collected) }
     const runner = new CodexCliLocalSkillRunner({

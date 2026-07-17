@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "privacy-flow-output.v1",
+  "policyVersion": "central-evidence-redaction.v1",
+  "correlationId": "job-synthetic-1",
+  "origin": "research/source.json",
+  "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "input": {
+    "authorization": "[REDACTED:credential]"
+  },
+  "logs": [
+    "privacy policy=central-evidence-redaction.v1 category=input redactions=1 counts=credential(1)"
+  ],
+  "proposal": {
+    "contact": "[REDACTED:email]"
+  }
+}

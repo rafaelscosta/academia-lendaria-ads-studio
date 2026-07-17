@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "OperatorPilotEvidenceManifest",
+  "packageStatus": "READY_FOR_HUMAN_PILOT",
+  "baselineRef": "577a9432191773c80c37ea937a648ccc3d95baa2",
+  "w3_1Gate": "PASS_97_CONFIDENCE_0.99",
+  "materials": [
+    {
+      "path": "README.md",
+      "sha256": "97a77793bd885b43fe9537e16e40277825dbee76897f654568339a5b5a91d070"
+    },
+    {
+      "path": "consent-script.md",
+      "sha256": "d427769c3fecc7550d0fbd9bff38a0dbd281c8fd5f38d71458c20271d6f8380e"
+    },
+    {
+      "path": "observer-checklist.md",
+      "sha256": "5cdf23676943ac97b3c55d1e7c5d663fda7b3847ea453e9154424c74cc25ad95"
+    },
+    {
+      "path": "operator-pilot.json",
+      "sha256": "4577b8a04de8f2c968dfd98d87d1f0ee539ffe16d32f8fd9eef8b9a4189e2602"
+    },
+    {
+      "path": "operator-pilot.schema.json",
+      "sha256": "a6db51a96bfa575660795b76c61aa25438926656f7f2496737d3aa89504b939e"
+    },
+    {
+      "path": "po-decision.json",
+      "sha256": "a0a0886e1d798799511105d351190a152dcd825723deba0b23c9f5354df94252"
+    },
+    {
+      "path": "po-decision.schema.json",
+      "sha256": "3d1a6748e9a029ab8e3ec0704013a4f2dff302e9c7791f8376fce7b60fa73ff9"
+    },
+    {
+      "path": "session-runbook.md",
+      "sha256": "1b6be2f1c24d76a767a9b0991457ab41026816178fbb82a58d7796770f5a1b72"
+    },
+    {
+      "path": "validate-operator-pilot.mjs",
+      "sha256": "fb92df8b7fecbeb1ceb5c22c04b7c855dec1270aed3138d85c07b60e32b08f45"
+    },
+    {
+      "path": "validate-operator-pilot.test.mjs",
+      "sha256": "6c447e54c6f10332b848fab3d13a84bb2067411ff8ab73e3b2f4a6eed4c29620"
+    }
+  ],
+  "sourceAnchors": [
+    {
+      "path": "docs/stories/epic-17/evidence/STORY-17.W3.1.md",
+      "sha256": "dfa6b8704d506852ffb202cc21ae4b09f2cd88b7d14eda58ab5e51eddca6ab92"
+    }
+  ]
+}

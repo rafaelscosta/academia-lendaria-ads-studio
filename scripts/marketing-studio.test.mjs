@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   aggregateReadiness,
   codexCliEnvironment,
+  fixedLocalTestLoginEnabled,
   isOwnedCommand,
   loadRepoEnvironment,
   parseCli,
@@ -81,6 +82,14 @@ test('runtime paths are stable per checkout and do not live inside the repo', ()
 test('Codex preflight never inherits API keys and preserves session paths', () => {
   const env = codexCliEnvironment({ PATH: '/bin', HOME: '/tmp/home', OPENAI_API_KEY: 'forbidden', CODEX_API_KEY: 'forbidden' });
   assert.deepEqual(env, { PATH: '/bin', HOME: '/tmp/home' });
+});
+
+test('fixed local test login is explicit and accepts conventional true values', () => {
+  assert.equal(fixedLocalTestLoginEnabled({}), false);
+  assert.equal(fixedLocalTestLoginEnabled({ MARKETING_STUDIO_FIXED_TEST_LOGIN: 'false' }), false);
+  assert.equal(fixedLocalTestLoginEnabled({ MARKETING_STUDIO_FIXED_TEST_LOGIN: 'true' }), true);
+  assert.equal(fixedLocalTestLoginEnabled({ MARKETING_STUDIO_FIXED_TEST_LOGIN: '1' }), true);
+  assert.equal(fixedLocalTestLoginEnabled({ MARKETING_STUDIO_FIXED_TEST_LOGIN: 'ON' }), true);
 });
 
 test('loads optional launcher ports from the repository .env', async () => {

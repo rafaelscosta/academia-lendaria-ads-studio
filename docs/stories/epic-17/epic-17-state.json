@@ -1,0 +1,282 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "17",
+  "namespace": "APP",
+  "title": "Jornada operacional completa do aluno",
+  "status": "in_progress",
+  "verification_verdict": "FAIL",
+  "created": "2026-07-14",
+  "autonomy_level": "AL2",
+  "baseline_ref": "658f848178d7673a348e0d1d632a4f647a6c8e2e",
+  "depends_on": [
+    "GATE-0",
+    "16.W1.1",
+    "16.W2.3"
+  ],
+  "implementation_authorized": true,
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "Contrato e orientação",
+      "status": "completed",
+      "parallel_groups": [
+        [
+          "17.W1.1"
+        ],
+        [
+          "17.W1.2"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "17.W1.1",
+          "title": "Intake e retomada com ProjectBrief v1",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "model": "sonnet",
+          "depends_on": [
+            "GATE-0",
+            "16.W1.1"
+          ],
+          "consumes_artifacts_of": [
+            "16.W1.1"
+          ]
+        },
+        {
+          "story_id": "17.W1.2",
+          "title": "Jornada e próxima skill determinísticas",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "model": "sonnet",
+          "depends_on": [
+            "17.W1.1",
+            "16.W2.3"
+          ],
+          "consumes_artifacts_of": [
+            "16.W2.3"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W2",
+      "name": "Revisão e recovery",
+      "status": "completed",
+      "baseline_ref": "298583f76519b346c9b3291936378b91bca3b276",
+      "dispatch_policy": "sequential-dependency-gated",
+      "parallel_groups": [
+        [
+          "17.W2.1"
+        ],
+        [
+          "17.W2.2"
+        ],
+        [
+          "17.W2.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "17.W2.1",
+          "title": "Timeline de revisão e decisões humanas",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "model": "sonnet",
+          "depends_on": [
+            "17.W1.1",
+            "17.W1.2"
+          ],
+          "consumes_artifacts_of": [
+            "17.W1.2"
+          ]
+        },
+        {
+          "story_id": "17.W2.2",
+          "title": "Recovery da jornada operacional",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "model": "sonnet",
+          "depends_on": [
+            "17.W1.2",
+            "17.W2.1",
+            "APP-18.W1.2"
+          ],
+          "consumes_artifacts_of": [
+            "17.W1.2",
+            "17.W2.1",
+            "APP-18.W1.2"
+          ]
+        },
+        {
+          "story_id": "17.W2.3",
+          "title": "Acessibilidade dos fluxos críticos",
+          "status": "Done",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@ux-design-expert",
+          "quality_gate": "@qa",
+          "model": "sonnet",
+          "depends_on": [
+            "17.W1.2",
+            "17.W2.1"
+          ],
+          "consumes_artifacts_of": [
+            "17.W1.2",
+            "17.W2.1"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W3",
+      "name": "Prova ponta a ponta",
+      "status": "completed",
+      "parallel_groups": [
+        [
+          "17.W3.1"
+        ],
+        [
+          "17.W3.2"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "17.W3.1",
+          "title": "E2E integrado da jornada do aluno",
+          "status": "Done",
+          "task_mode": "VALIDAR",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "17.W2.2",
+            "17.W2.3"
+          ]
+        },
+        {
+          "story_id": "17.W3.2",
+          "title": "Piloto com operador real sem assistência",
+          "status": "Done",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "COMPLETED",
+          "pilot_outcome": "NOT_COMPLETED",
+          "po_decision": "NO_GO",
+          "quality_gate_verdict": "FAIL",
+          "task_mode": "VALIDAR",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "depends_on": [
+            "17.W3.1"
+          ]
+        }
+      ]
+    },
+    {
+      "wave_id": "W4",
+      "name": "Remediação do piloto",
+      "status": "in_progress",
+      "parallel_groups": [
+        [
+          "17.W4.1"
+        ],
+        [
+          "17.W4.2",
+          "17.W4.3"
+        ],
+        [
+          "17.W4.4"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "17.W4.1",
+          "title": "Provisionamento persistente antes da Jornada",
+          "status": "ReadyForHumanPilot",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": "NOT_RUN",
+          "quality_gate_verdict": "PASS",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "17.W3.2"
+          ]
+        },
+        {
+          "story_id": "17.W4.2",
+          "title": "Requisitos públicos compreensíveis na Jornada",
+          "status": "ReadyForHumanPilot",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": "NOT_RUN",
+          "quality_gate_verdict": "PASS",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "17.W4.1"
+          ]
+        },
+        {
+          "story_id": "17.W4.3",
+          "title": "Arquivamento seguro de projetos",
+          "status": "ReadyForHumanPilot",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": "NOT_RUN",
+          "quality_gate_verdict": "PASS",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "17.W4.1"
+          ]
+        },
+        {
+          "story_id": "17.W4.4",
+          "title": "Execução observável e preenchimento inline na Jornada",
+          "status": "InReview",
+          "implementation_authorized": true,
+          "quality_gate_verdict": "FAIL",
+          "task_mode": "EXECUTAR",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "17.W4.2",
+            "17.W4.3"
+          ]
+        }
+      ]
+    }
+  ]
+}

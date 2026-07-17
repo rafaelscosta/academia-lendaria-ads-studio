@@ -15,6 +15,7 @@ import {
   type SkillRun,
   type WeeklyPanel,
 } from '@/lib/project-domain';
+import { adaptPrivateProjectBriefInput } from '@/lib/private-project-brief-adapter';
 
 export const DEMO_PROJECT_ID = 'demo-project-academia-lendaria';
 export const DEMO_WORKSPACE_ID = 'demo-spoke-academia-lendaria';
@@ -28,7 +29,8 @@ const NOW = '2026-07-09T12:00:00.000Z';
  * `demoEnabled` explícito, então este helper só decide o default real/app.
  */
 function defaultDemoEnabled(): boolean {
-  return import.meta.env.MODE !== 'test' && import.meta.env.VITE_DEMO_AUTH === 'true';
+  const viteEnv = import.meta.env as ImportMetaEnv | undefined;
+  return viteEnv?.MODE !== 'test' && viteEnv?.VITE_DEMO_AUTH === 'true';
 }
 
 function id(prefix: string): string {
@@ -246,7 +248,7 @@ export interface ProjectState {
   createProject: (workspaceId: string, name: string) => string;
   updateBriefField: (projectId: string, path: string, value: unknown, source?: FieldSourceMeta['source']) => void;
   markFieldNotApplicable: (projectId: string, path: string) => void;
-  importLegacyBrief: (workspaceId: string, input: ProjectBriefData & { artifacts?: Record<string, boolean> }) => string;
+  importLegacyBrief: (workspaceId: string, input: unknown) => string;
   addArtifact: (artifact: Omit<ProjectArtifact, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateArtifact: (artifactId: string, patch: Partial<ProjectArtifact>) => void;
   startSkillRun: (projectId: string, skillId: string, inputSnapshot?: Record<string, unknown>) => string;
@@ -281,6 +283,8 @@ export interface ProjectState {
   clearConflict: () => void;
   /** Aplica um projeto + sua 1ª revisão recém-criados no repository (controller). */
   applyCreatedProject: (project: MarketingProject, brief: ProjectBriefRevision) => void;
+  /** Remove um projeto arquivado e todas as suas projeções do cache operacional. */
+  applyArchivedProject: (projectId: string) => void;
   /**
    * Instala `revision` como a revisão ativa de `projectId` (supersedendo a
    * anterior) e limpa qualquer conflito pendente. Serve tanto para o autosave
@@ -445,7 +449,11 @@ export function createProjectStore(
         importLegacyBrief: (workspaceId, input) => {
           const now = new Date().toISOString();
           const projectId = id('project');
-          const migrated = migrateLegacyBrief(input, {
+          const adapted = adaptPrivateProjectBriefInput(input);
+          if (adapted.document.schemaVersion !== LEGACY_BRIEF_SCHEMA_VERSION) {
+            throw new Error('O modo demo aceita somente ProjectBrief 0.1.0 na fronteira legada.');
+          }
+          const migrated = migrateLegacyBrief(adapted.document, {
             id: id('brief'),
             workspaceId,
             projectId,
@@ -454,14 +462,14 @@ export function createProjectStore(
           const project: MarketingProject = {
             id: projectId,
             workspaceId,
-            slug: String(input.project.slug),
-            name: String(input.project.name || input.project.slug),
+            slug: String(adapted.document.project.slug),
+            name: String(adapted.document.project.name || adapted.document.project.slug),
             status: 'active',
             activeBriefRevisionId: migrated.document.id,
             createdAt: now,
             updatedAt: now,
           };
-          const declarations: ProjectArtifact[] = migrated.declaredArtifactTypes.map((artifactType) => ({
+          const declarations: ProjectArtifact[] = adapted.declaredArtifactTypes.map((artifactType) => ({
             id: id('artifact'),
             workspaceId,
             projectId,
@@ -570,7 +578,9 @@ export function createProjectStore(
             skillRuns: snapshot.skillRuns,
             ...(snapshot.campaignPlans ? { campaignPlans: latestCampaignPlans(snapshot.campaignPlans) } : {}),
             ...(snapshot.weeklyPanels ? { weeklyPanels: snapshot.weeklyPanels } : {}),
-            activeProjectId: snapshot.activeProjectId ?? get().activeProjectId,
+            activeProjectId: Object.prototype.hasOwnProperty.call(snapshot, 'activeProjectId')
+              ? snapshot.activeProjectId ?? null
+              : get().activeProjectId,
             hydration: { status: snapshot.projects.length ? 'ready' : 'empty', error: null, conflict: null },
           }),
         clearAll: () =>
@@ -593,6 +603,22 @@ export function createProjectStore(
             activeProjectId: project.id,
             hydration: { status: 'ready', error: null, conflict: null },
           })),
+        applyArchivedProject: (projectId) =>
+          set((state) => {
+            const projects = state.projects.filter((project) => project.id !== projectId);
+            return {
+              projects,
+              briefRevisions: state.briefRevisions.filter((revision) => revision.projectId !== projectId),
+              artifacts: state.artifacts.filter((artifact) => artifact.projectId !== projectId),
+              skillRuns: state.skillRuns.filter((run) => run.projectId !== projectId),
+              campaignPlans: state.campaignPlans.filter((plan) => plan.projectId !== projectId),
+              weeklyPanels: state.weeklyPanels.filter((panel) => panel.projectId !== projectId),
+              activeProjectId: state.activeProjectId === projectId
+                ? projects[0]?.id ?? null
+                : state.activeProjectId,
+              hydration: { status: projects.length ? 'ready' : 'empty', error: null, conflict: null },
+            };
+          }),
         applyBriefRevision: (projectId, revision) =>
           set((state) => ({
             briefRevisions: [
