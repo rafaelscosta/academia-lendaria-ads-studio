@@ -17,6 +17,12 @@ export interface ProjectStatusArtifact {
   artifactType: string
   path: string
   verification: string
+  /**
+   * Intake records may describe local source material that is not part of the
+   * pinned public journey contract. Keep those records visible in the panel,
+   * but do not let them poison the public ArtifactIndex.
+   */
+  source?: string
 }
 
 export interface ProjectStatusProject {
@@ -48,6 +54,15 @@ export class ProjectStatusError extends Error {
 }
 
 function hash(value: string | Buffer): string { return createHash('sha256').update(value).digest('hex') }
+
+function isConfinedPath(root: string, candidate: string): boolean {
+  const confined = relative(root, candidate)
+  return confined !== '..' && !confined.startsWith('../') && resolve(root, confined) === candidate
+}
+
+function isNonPublicArtifactMetadata(source?: string): boolean {
+  return source === 'filesystem' || source === 'skill_run' || source === 'migration'
+}
 
 function assertSafeSlug(slug: string): void {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
@@ -84,21 +99,29 @@ async function artifactIndexFor(input: {
   const byPath = new Map<string, PublicArtifactIndex['entries'][number]>()
   for (const artifact of input.artifacts) {
     if (!artifact.artifactType || !artifact.path) {
+      if (isNonPublicArtifactMetadata(artifact.source)) continue
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não possui tipo ou path público.')
     }
     const declaredPatterns = input.rules.artifactGlobs[artifact.artifactType]
     const patterns = declaredPatterns?.filter((pattern) => matchesArtifactGlob(artifact.path, pattern)) ?? []
-    if (patterns.length === 0) {
-      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não corresponde aos globs da release pública.')
-    }
     const candidate = resolve(canonicalRoot, artifact.path)
+    if (!isConfinedPath(canonicalRoot, candidate)) {
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
+    }
     const canonicalFile = await realpath(candidate).catch(() => null)
-    const confined = canonicalFile ? relative(canonicalRoot, canonicalFile) : '..'
-    if (!canonicalFile || confined === '..' || confined.startsWith('../') || resolve(canonicalRoot, confined) !== canonicalFile) {
+    if (!canonicalFile) {
+      if (isNonPublicArtifactMetadata(artifact.source)) continue
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
+    }
+    if (!isConfinedPath(canonicalRoot, canonicalFile)) {
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
     }
     const info = await lstat(canonicalFile)
     if (!info.isFile()) throw new ProjectStatusError('invalid-artifact-index', 'Uma entrada do ArtifactIndex não é arquivo regular.')
+    if (patterns.length === 0) {
+      if (isNonPublicArtifactMetadata(artifact.source)) continue
+      throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não corresponde aos globs da release pública.')
+    }
     const bytes = await readFile(canonicalFile)
     const confirmationStatus = artifact.verification === 'confirmed' ? 'confirmed' as const : 'pending_confirmation' as const
     const entry: PublicArtifactIndex['entries'][number] = {
@@ -204,10 +227,11 @@ export function createSupabaseProjectStatusStore(client: SupabaseClient): Projec
     },
     async listArtifacts(projectId) {
       const { data, error } = await client.from('project_artifacts')
-        .select('artifact_type, path, verification').eq('project_id', projectId)
+        .select('artifact_type, path, verification, source').eq('project_id', projectId)
       if (error) throw new Error(`Falha ao listar artefatos para status: ${error.message}`)
       return (data ?? []).map((row) => ({
         artifactType: String(row.artifact_type), path: String(row.path ?? ''), verification: String(row.verification ?? ''),
+        source: String(row.source ?? ''),
       }))
     },
   }
