@@ -48,6 +48,11 @@ function includeRuntimeFile(name, entry) {
   return !name.endsWith('.map') && !name.endsWith('.test.js') && !name.endsWith('.test.mjs')
 }
 
+function includeSourceModule(name, entry) {
+  if (entry.isDirectory()) return !['node_modules', '__tests__'].includes(name)
+  return name.endsWith('.mjs') && !name.includes('.test.')
+}
+
 async function sha256(path) {
   const hash = createHash('sha256')
   hash.update(await readFile(path))
@@ -95,7 +100,7 @@ async function writeBffEntrypoint() {
   const entry = `#!/usr/bin/env node
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { startServer } from './server/server/start.js'
+import { startServer } from './server/start.js'
 
 const runtimeRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 // The installed runtime is the asset/contract root. A project-owned data root
@@ -130,6 +135,7 @@ await copyTree(resolve(appRoot, 'dist'), resolve(runtimeRoot, 'frontend'), {
   include: (name, entry) => includeRuntimeFile(name, entry) && name !== 'server',
 })
 await copyTree(resolve(appRoot, 'dist/server'), resolve(runtimeRoot, 'server'), { include: includeRuntimeFile })
+await copyTree(resolve(appRoot, 'server'), resolve(runtimeRoot, 'server/server'), { include: includeSourceModule })
 await copySelectedContracts()
 await cp(resolve(packageRoot, 'src/frontend-server.mjs'), resolve(runtimeRoot, 'frontend-server.mjs'))
 await writeBffEntrypoint()

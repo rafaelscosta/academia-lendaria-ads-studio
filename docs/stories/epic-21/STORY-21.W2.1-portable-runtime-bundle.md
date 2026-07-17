@@ -48,8 +48,8 @@ Acceptance criteria:
 ## Dev Agent Record
 
 - O bundle foi construído a partir do app local e materializado em `packages/marketing-studio/runtime` sem referência operacional a `../../apps` no runtime instalado.
-- O prepack produziu 162 arquivos de runtime, incluindo frontend, BFF transpilado, contratos e manifest com hashes.
-- O scanner encontrou 163 arquivos e nenhum caminho/valor privado; secrets de servidor não foram copiados.
+- O prepack produz 166 arquivos de runtime, incluindo frontend, BFF transpilado, módulos `.mjs` auxiliares, contratos e manifest com hashes.
+- O scanner encontra os arquivos de runtime e nenhum caminho/valor privado; secrets de servidor não são copiados.
 - A configuração pública é limitada a `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_BFF_URL`; chaves de serviço e tokens não entram no bundle.
 
 ## QG Report
@@ -59,9 +59,9 @@ Acceptance criteria:
 | Comando | Resultado |
 |---|---|
 | `npm test --prefix packages/marketing-studio` | PASS — 9 testes |
-| `npm run prepack --prefix packages/marketing-studio` | PASS — runtime com 162 arquivos |
-| `npm run pack:scan --prefix packages/marketing-studio` | PASS — 163 arquivos, nenhum dado privado |
-| `cd packages/marketing-studio && npm pack --dry-run` | PASS — tarball alpha.2, 173 arquivos, 1.7 MB |
+| `npm run prepack --prefix packages/marketing-studio` | PASS — runtime com 166 arquivos |
+| `npm run pack:scan --prefix packages/marketing-studio` | PASS — sem caminhos/valores privados |
+| `cd packages/marketing-studio && npm pack --dry-run` | PASS — tarball alpha.2, 178 arquivos, aproximadamente 1.7 MB |
 
 O ciclo `start/stop` continua explicitamente reservado à W2.2; este gate valida apenas a materialização e a segurança do artefato.
 

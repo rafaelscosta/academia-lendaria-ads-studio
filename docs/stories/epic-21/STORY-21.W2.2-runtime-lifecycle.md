@@ -42,7 +42,7 @@ Acceptance criteria:
 
 ## Dev Agent Record
 
-- `start` usa o manifest instalado para iniciar BFF e frontend em loopback, com portas configuráveis e PIDs pertencentes ao projeto corrente.
+- `start` usa o manifest instalado para iniciar BFF e frontend em loopback, com portas configuráveis e PIDs pertencentes ao projeto corrente; os processos são desacoplados do CLI após o spawn.
 - `stop` só envia SIGTERM aos PIDs registrados no estado local e é seguro quando o processo já terminou.
 - O estado e o log são gravados dentro de `.marketing-studio`; o processo filho recebe apenas PATH/runtime e configuração pública permitida, nunca o ambiente completo.
 - A validação de execução real fica limitada pelo executor Node 25, que bloqueia o contrato Node 22 antes do spawn; o caminho foi validado por testes e prepack.
@@ -54,10 +54,12 @@ Acceptance criteria:
 | Comando | Resultado |
 |---|---|
 | `npm test --prefix packages/marketing-studio` | PASS — 9 testes |
-| `npm run prepack --prefix packages/marketing-studio` | PASS — runtime com 163 arquivos, incluindo `frontend-server.mjs` |
+| `npm run prepack --prefix packages/marketing-studio` | PASS — runtime com 166 arquivos, incluindo `frontend-server.mjs` e módulos `.mjs` do BFF |
 | `npm run pack:scan --prefix packages/marketing-studio` | PASS — sem dados privados |
 
 `start` retorna `START_BLOCKED` no Node 25.9.0 local por desenho do contrato `engines.node >=22 <23`; não foi mascarado nem executado com engine incompatível.
+
+Validação posterior com Node 22.16.0 e portas 5188/3003: frontend HTTP 200, BFF `/healthz` HTTP 200, `status` running e `stop` encerrou ambos os PIDs.
 
 ## Change Log
 
@@ -65,3 +67,4 @@ Acceptance criteria:
 |---|---|---|
 | 2026-07-17 | Codex — executor do gate W2.2 | Implementado lifecycle por projeto, servidor frontend local, estado/log seguro e stop idempotente; story promovida para Done. |
 | 2026-07-17 | Codex — hardening do gate W2.2 | Restringido o ambiente herdado dos processos filhos a variáveis não secretas e configuração pública. |
+| 2026-07-17 | Codex — execução Node 22 | Corrigido entrypoint do BFF, cópia de módulos `.mjs` e desacoplamento dos processos; smoke real passou em frontend/BFF/status/stop. |
