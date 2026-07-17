@@ -85,6 +85,10 @@ function defaultConfig(options = {}) {
     package: PACKAGE_NAME,
     runtimeVersion: PACKAGE_VERSION,
     projectRoot: '.',
+    publicConfig: {
+      path: '.marketing-studio/public-config.json',
+      schemaVersion: 1,
+    },
     ports: {
       web: options.webPort ?? 5177,
       bff: options.bffPort ?? 3002,

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "marketing-studio/public-runtime-config.v1.schema.json",
+  "title": "Marketing Studio public runtime configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "supabase"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "supabase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "anonKey"],
+      "properties": {
+        "url": { "type": "string", "format": "uri-reference" },
+        "anonKey": { "type": "string" }
+      }
+    }
+  }
+}

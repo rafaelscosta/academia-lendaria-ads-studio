@@ -17,10 +17,30 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * não existe no monorepo — usamos `@supabase/supabase-js` direto com este wrapper.
  */
 
+/**
+ * Public configuration is loaded at runtime by the portable bundle.  Vite's
+ * compile-time variables remain a development fallback, but are intentionally
+ * not required for a production pack.  The runtime launcher writes this
+ * object from the student's project configuration; it can never contain a
+ * service-role key because the public contract only accepts these two fields.
+ */
+export interface MarketingStudioPublicConfig {
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __MARKETING_STUDIO_PUBLIC_CONFIG__: MarketingStudioPublicConfig | undefined;
+}
+
 const viteEnv = import.meta.env as ImportMetaEnv | undefined;
-const SUPABASE_URL = viteEnv?.VITE_SUPABASE_URL
+const runtimeConfig = globalThis.__MARKETING_STUDIO_PUBLIC_CONFIG__;
+const SUPABASE_URL = runtimeConfig?.supabaseUrl
+  ?? viteEnv?.VITE_SUPABASE_URL
   ?? (typeof process !== 'undefined' ? process.env.VITE_SUPABASE_URL : undefined);
-const SUPABASE_ANON_KEY = viteEnv?.VITE_SUPABASE_ANON_KEY
+const SUPABASE_ANON_KEY = runtimeConfig?.supabaseAnonKey
+  ?? viteEnv?.VITE_SUPABASE_ANON_KEY
   ?? (typeof process !== 'undefined' ? process.env.VITE_SUPABASE_ANON_KEY : undefined);
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
