@@ -1,9 +1,10 @@
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile, readdir, copyFile } from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
+import net from 'node:net'
 
 const execFileAsync = promisify(execFile)
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,7 +18,7 @@ const PACKAGE_VERSION = '0.1.0-alpha.2'
 function parseArgs(argv) {
   const args = [...argv]
   const command = args[0] && !args[0].startsWith('-') ? args.shift() : 'help'
-  const options = { command, projectRoot: process.cwd(), json: false }
+  const options = { command, projectRoot: process.cwd(), json: false, dryRun: false }
   while (args.length) {
     const arg = args.shift()
     if (arg === '--project') {
@@ -26,6 +27,8 @@ function parseArgs(argv) {
       options.projectRoot = resolve(value)
     } else if (arg === '--json') {
       options.json = true
+    } else if (arg === '--dry-run') {
+      options.dryRun = true
     } else if (arg === '--web-port' || arg === '--bff-port') {
       const value = Number(args.shift())
       if (!Number.isInteger(value) || value < 1024 || value > 65535) {
@@ -118,6 +121,17 @@ async function findCommand(command) {
   }
 }
 
+async function portCheck(port, label) {
+  if (!Number.isInteger(port)) return { id: `port-${label}`, label: `Porta ${label}`, status: 'degraded', detail: 'Porta não configurada.' }
+  return await new Promise((resolve) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port })
+    const finish = (result) => { socket.destroy(); resolve(result) }
+    socket.once('connect', () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'blocked', detail: `A porta ${port} já está em uso.`, recovery: `Rode npx marketing-studio stop ou escolha outra porta com --${label === 'web' ? 'web' : 'bff'}-port.` }))
+    socket.once('error', () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'ready', detail: `A porta ${port} está disponível.` }))
+    socket.setTimeout(500, () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'degraded', detail: `Não foi possível verificar a porta ${port} a tempo.` }))
+  })
+}
+
 function nodeCheck(nodeVersion = process.versions.node) {
   const major = Number(String(nodeVersion).split('.')[0])
   if (major === 22) return { id: 'node', label: 'Node.js', status: 'ready', detail: `Node ${nodeVersion} compatível.` }
@@ -147,8 +161,16 @@ export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT,
     ? { id: 'runtime', label: 'Runtime', status: 'ready', detail: `Bundle ${runtimeManifest.version ?? 'desconhecido'} encontrado.` }
     : { id: 'runtime', label: 'Runtime', status: 'blocked', detail: 'O bundle portátil ainda não está instalado neste pacote.', recovery: 'Atualize para uma versão com runtime ou aguarde a story de bundle portátil.' })
 
+  const npmExecutable = await findCommand('npm')
+  checks.push(npmExecutable
+    ? { id: 'npm', label: 'npm', status: 'ready', detail: 'npm encontrado.' }
+    : { id: 'npm', label: 'npm', status: 'blocked', detail: 'npm não foi encontrado no PATH.', recovery: 'Instale Node.js 22 LTS, que inclui npm, e reabra o terminal.' })
+  if (config?.ports) {
+    checks.push(await portCheck(config.ports.web, 'web'))
+    checks.push(await portCheck(config.ports.bff, 'bff'))
+  }
   const optional = []
-  for (const [id, label, command] of [['supabase', 'Supabase CLI', 'supabase'], ['codex', 'Codex CLI', 'codex']]) {
+  for (const [id, label, command] of [['supabase', 'Supabase CLI', 'supabase'], ['codex', 'Codex CLI', 'codex'], ['docker', 'Docker', 'docker']]) {
     const executable = await findCommand(command)
     optional.push(executable
       ? { id, label, status: 'ready', detail: `${label} encontrado.` }
@@ -164,9 +186,11 @@ function hasBlockingCheck(diagnosis) {
 async function initProject(options) {
   const projectRoot = options.projectRoot
   if (!await exists(projectRoot)) throw new CliError('PROJECT_NOT_FOUND', 'A raiz do projeto não existe.')
+  if (options.dryRun) return { initialized: false, dryRun: true, wouldCreate: ['.marketing-studio/config.json', '.marketing-studio/contracts/', '.marketing-studio/logs/', 'projetos/', '.env.example'] }
   await mkdir(resolve(projectRoot, CONFIG_DIR), { recursive: true })
   await mkdir(resolve(projectRoot, 'projetos'), { recursive: true })
   await mkdir(resolve(projectRoot, CONFIG_DIR, 'logs'), { recursive: true })
+  await mkdir(resolve(projectRoot, CONFIG_DIR, 'contracts'), { recursive: true })
   const path = configPath(projectRoot)
   const existing = await readJson(path)
   if (!existing) {
@@ -176,7 +200,21 @@ async function initProject(options) {
   if (!await exists(gitignore)) {
     await writeFile(gitignore, 'state.json\nlogs/\n', { flag: 'wx' })
   }
-  return { initialized: true, created: !existing, configPath: `${CONFIG_DIR}/${CONFIG_FILE}`, projectsPath: 'projetos/' }
+  const envExample = resolve(projectRoot, '.env.example')
+  if (!await exists(envExample)) await writeFile(envExample, '# Valores públicos usados pelo Marketing Studio\nVITE_SUPABASE_URL=\nVITE_SUPABASE_ANON_KEY=\nVITE_BFF_URL=http://127.0.0.1:3002\n', { flag: 'wx' })
+  const contractRoot = resolve(PACKAGE_ROOT, 'runtime/data/contracts')
+  const copied = []
+  if (await exists(contractRoot)) {
+    for (const entry of (await readdir(contractRoot)).sort()) {
+      if (!entry.endsWith('.json')) continue
+      const source = resolve(contractRoot, entry)
+      const destination = resolve(projectRoot, CONFIG_DIR, 'contracts', entry)
+      if (!await exists(destination)) { await copyFile(source, destination); copied.push(entry) }
+    }
+  }
+  const bootstrap = { schemaVersion: 1, package: PACKAGE_NAME, runtimeVersion: PACKAGE_VERSION, contracts: copied, createdAt: new Date().toISOString() }
+  await writeFile(resolve(projectRoot, CONFIG_DIR, 'bootstrap.json'), `${JSON.stringify(bootstrap, null, 2)}\n`, { flag: 'wx' }).catch(() => undefined)
+  return { initialized: true, created: !existing, configPath: `${CONFIG_DIR}/${CONFIG_FILE}`, projectsPath: 'projetos/', envExample: '.env.example', contractsCopied: copied }
 }
 
 async function readStatus(projectRoot) {
@@ -238,7 +276,7 @@ function help() {
     '  start      inicia o runtime quando o bundle estiver disponível',
     '  stop       encerra o runtime pertencente ao projeto',
     '',
-    'Opções: --project <path>  --json  --web-port <port>  --bff-port <port>',
+    'Opções: --project <path>  --json  --dry-run  --web-port <port>  --bff-port <port>',
   ].join('\n')
 }
 

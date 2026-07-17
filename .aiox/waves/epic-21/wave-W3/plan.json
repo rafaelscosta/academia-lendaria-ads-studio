@@ -1,0 +1,13 @@
+{
+  "epic": 21,
+  "wave": "W3",
+  "status": "complete",
+  "batches": [["21.W3.1","21.W3.2"]],
+  "stories": [
+    {"id":"21.W3.1","executor":"@dev","quality_gate":"@qa","depends_on":["21.W2.2"],"status":"Done"},
+    {"id":"21.W3.2","executor":"@dev","quality_gate":"@qa","depends_on":["21.W1.1"],"status":"Done"}
+  ],
+  "gate": "non-destructive project bootstrap and deterministic doctor recovery",
+  "completed_at": "2026-07-17",
+  "summary": {"verdict":"PASS", "evidence":["npm test 9/9","init idempotente","doctor read-only com checks de npm/portas/CLIs"]}
+}
