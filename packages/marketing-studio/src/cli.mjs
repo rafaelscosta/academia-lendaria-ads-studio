@@ -164,15 +164,17 @@ export function nodeCheck(nodeVersion = process.versions.node) {
 
 async function portAvailable(port, host = '127.0.0.1') {
   return await new Promise((resolveAvailability) => {
-    const server = net.createServer()
     let settled = false
     const finish = (available) => {
       if (settled) return
       settled = true
-      try { server.close(() => resolveAvailability(available)) } catch { resolveAvailability(available) }
+      socket.destroy()
+      resolveAvailability(available)
     }
-    server.once('error', () => finish(false))
-    server.listen({ port, host }, () => finish(true))
+    const socket = net.createConnection({ host, port })
+    socket.once('connect', () => finish(false))
+    socket.once('error', (error) => finish(error?.code !== 'ETIMEDOUT'))
+    socket.setTimeout(500, () => finish(false))
   })
 }
 
@@ -207,13 +209,7 @@ async function checkPort({ id, label, port, available }) {
   return blockedCheck({ id, label, detail: `A porta ${port} já está em uso.`, cause: `Outro processo está escutando em 127.0.0.1:${port}.`, recovery: 'Escolha outra porta ou encerre somente o processo que você reconhece.', nextCommand: `npx marketing-studio doctor --web-port ${port === 5177 ? 5178 : 5177} --bff-port ${port === 3002 ? 3003 : 3002}` })
 }
 
-function diagnosisStatus(checks) {
-  if (checks.some((check) => check.status === 'blocked')) return 'blocked'
-  if (checks.some((check) => check.status === 'degraded')) return 'degraded'
-  return 'ready'
-}
-
-export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT, nodeVersion = process.versions.node, dependencies = {} }) {
+export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT, nodeVersion = process.versions.node, ports = {}, dependencies = {} }) {
   const find = dependencies.findCommand ?? findCommand
   const execute = dependencies.runCommand ?? runCommand
   const available = dependencies.isPortAvailable ?? portAvailable
@@ -245,7 +241,8 @@ export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT,
     ? { id: 'runtime', label: 'Runtime', status: 'ready', required: true, detail: `Bundle ${versionLabel(runtimeManifest.version)} encontrado.` }
     : blockedCheck({ id: 'runtime', label: 'Runtime', detail: 'O bundle portátil ainda não está instalado neste pacote.', cause: 'runtime/manifest.json não foi encontrado no pacote instalado.', recovery: 'Atualize para uma versão que inclua o bundle portátil.', nextCommand: 'npm install marketing-studio@latest' }))
 
-  const configuredPorts = config?.ports ?? { web: 5177, bff: 3002 }
+  const configuredPorts = { ...(config?.ports ?? { web: 5177, bff: 3002 }) }
+  for (const key of ['web', 'bff']) if (ports[key] !== undefined) configuredPorts[key] = ports[key]
   if (configuredPorts.web === configuredPorts.bff) {
     checks.push(blockedCheck({ id: 'ports', label: 'Portas', detail: `Frontend e BFF estão configurados na mesma porta (${String(configuredPorts.web)}).`, cause: 'Os dois servidores não podem escutar a mesma porta.', recovery: 'Configure portas distintas para web e BFF.', nextCommand: 'npx marketing-studio init --web-port 5177 --bff-port 3002' }))
   }
@@ -259,7 +256,7 @@ export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT,
   ]) {
     checks.push(await commandCheck({ id, label, command, args, find, execute, missingRecovery, failedRecovery, missingNextCommand: `Instale ${command} quando precisar dessa capacidade.`, failedNextCommand: `Rode ${command} --version e depois npx marketing-studio doctor` }))
   }
-  return { schemaVersion: 1, package: PACKAGE_NAME, projectRoot: '.', status: diagnosisStatus(checks), checks: checks.map(redactCheck) }
+  return { schemaVersion: 1, package: PACKAGE_NAME, projectRoot: '.', checks: checks.map(redactCheck) }
 }
 
 function hasBlockingCheck(diagnosis) {
@@ -312,7 +309,7 @@ async function readStatus(projectRoot) {
 }
 
 async function startProject(options) {
-  const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot })
+  const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot, ports: { web: options.webPort, bff: options.bffPort } })
   if (hasBlockingCheck(diagnosis)) {
     throw new CliError('START_BLOCKED', 'O runtime ainda não pode iniciar; rode doctor para ver os bloqueios.')
   }
@@ -379,7 +376,7 @@ export async function runCli(argv, dependencies = {}) {
     if (options.command === 'help') return { exitCode: 0, output: help() }
     if (options.command === 'init') return { exitCode: 0, output: render(await initProject(options), options.json) }
     if (options.command === 'doctor') {
-      const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot, packageRoot: dependencies.packageRoot ?? PACKAGE_ROOT, nodeVersion: dependencies.nodeVersion, dependencies })
+      const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot, packageRoot: dependencies.packageRoot ?? PACKAGE_ROOT, nodeVersion: dependencies.nodeVersion, ports: { web: options.webPort, bff: options.bffPort }, dependencies })
       return { exitCode: hasBlockingCheck(diagnosis) ? 1 : 0, output: render(diagnosis, options.json), data: diagnosis }
     }
     if (options.command === 'status') return { exitCode: 0, output: render(await readStatus(options.projectRoot), options.json) }
