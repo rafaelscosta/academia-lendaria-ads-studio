@@ -6,5 +6,5 @@
   "stories": [{"id":"21.W5.1","executor":"@qa","quality_gate":"@devops","depends_on":["21.W4.1"],"status":"Blocked"}],
   "gate": "clean-install E2E, upgrade/rollback rehearsal and Pedro pilot",
   "completed_at": "2026-07-17",
-  "summary": {"verdict":"BLOCKED externo", "automated":"PASS", "evidence":["tarball install + init/status/doctor","release:check 11/11","pack scan sem dados privados"],"blockers":["Node 22 LTS não disponível neste executor (Node 25.9.0)","onboarding de Pedro Valério requer execução humana e evidência"]}
+  "summary": {"verdict":"BLOCKED humano", "automated":"PASS", "evidence":["tarball install + init/status/doctor","Node 22 start/status/stop com frontend 200 e BFF /healthz 200","release:check 11/11","pack scan sem dados privados"],"blockers":["onboarding de Pedro Valério requer execução humana e evidência"]}
 }
