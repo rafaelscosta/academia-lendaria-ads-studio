@@ -31,6 +31,13 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/campaign-readiness/vite.config.mjs"
   - "apps/academia-lendaria-ads-studio/e2e/fixtures/campaign-readiness/evidence/"
   - "apps/academia-lendaria-ads-studio/e2e/campaign-readiness-pilot.spec.ts"
+  - "apps/academia-lendaria-ads-studio/src/components/campaign-readiness-panel.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/campaign-readiness-panel.test.tsx"
+  - "apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx"
+  - "apps/academia-lendaria-ads-studio/server/project-provisioning.test.ts"
+  - "apps/academia-lendaria-ads-studio/src/lib/human-review-timeline.test.ts"
+  - "apps/academia-lendaria-ads-studio/supabase/migrations/20260717140000_ads_unit_economics.sql"
+  - "apps/academia-lendaria-ads-studio/supabase/tests/ads_unit_economics.sql"
   - "apps/academia-lendaria-ads-studio/server/evidence-privacy.ts"
   - "apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts"
   - "apps/academia-lendaria-ads-studio/package.json"
@@ -144,7 +151,7 @@ repo_target: "/Users/rafaelcosta/Projects/academia-lendaria-ads-studio"
 - `apps/academia-lendaria-ads-studio/e2e/fixtures/campaign-readiness/evidence/`
   (ADD — `run.json` sanitizado + capturas de tela desktop/mobile).
 - `apps/academia-lendaria-ads-studio/e2e/campaign-readiness-pilot.spec.ts`
-  (ADD — 7 testes: AC1 desktop, AC1 mobile, checklist real "warning", rota
+  (ADD — 8 testes: AC1 desktop, AC1 mobile, checklist real "warning", rota
   legada, o piloto ao vivo AC2/AC3/AC4, AC4 desktop+mobile do journey de
   criação, e a asserção final de zero mutação na Meta).
 - `apps/academia-lendaria-ads-studio/server/evidence-privacy.ts` (ADD —
@@ -291,15 +298,15 @@ worktree `.claude/worktrees/story-12.W5.1`, branch `wave/12-w5/story-12.W5.1`.
 
 - Evidência bruta do piloto (run verde final): `docs/qa/evidence/epic-20-campaign-readiness.json`
   (`meta-mutation-requests: []`, `unexpectedConsoleErrors: []`,
-  `unexpectedFailedResponses: []`, `knownPreExistingNoiseCount: 36`).
+  `unexpectedFailedResponses: []`, `knownPreExistingNoiseCount: 0`).
 - Relatório narrativo: `docs/qa/epic-20-campaign-readiness.md`.
 
 ### Completion Notes — causa-raiz e correções da re-entrada por checkpoint
 
 O verification gate da Phase 2 reprovava porque o teste "AC2/AC3/AC4"
 (`e2e/campaign-readiness-pilot.spec.ts`) não produzia staleness real e asseria
-sinais frágeis. Todas as correções ficaram no `file_scope` (spec + fixture do
-piloto; NENHUM código de app tocado):
+sinais frágeis. As correções originais ficaram no `file_scope` (spec + fixture
+do piloto; nenhum código de app tocado naquela reentrada):
 
 1. **Gatilho de STALE_READINESS real** — a versão anterior mudava só o campo
    `revision` de uma linha no banco, que o preflight de retry (que lê o store
@@ -346,11 +353,11 @@ piloto; NENHUM código de app tocado):
 | build | `vite build` | PASS (built in ~0.4s) |
 | build:server | `tsc -p tsconfig.server.json` | PASS |
 | git diff --check | `git diff --check` | PASS (limpo) |
-| test:db (shared) | `supabase test db` | PASS — 13 arquivos/226 assertions após aplicar as 11 migrations pendentes com `db push --local --include-all` |
+| test:db (shared) | `supabase test db` | PASS — 14 arquivos/235 assertions após aplicar `20260717140000_ads_unit_economics.sql` com `db push --local --include-all` |
 | lint:db | `supabase db lint --local` | PASS — "No schema errors found" |
 | playwright gate | `campaign-readiness-gate.spec.ts --project=desktop --project=mobile` | PASS — 8/8 (desktop+mobile) |
 | evidence:privacy | `evidence:privacy -- docs/qa/evidence/epic-20-campaign-readiness.json` | PASS — "Privacy gate aprovado: 1 arquivo(s)" |
-| E2E piloto | `npm run test:e2e:campaign-readiness-pilot` | PASS — 8/8 (36.7s; Supabase compartilhado, BFF/Codex reais, recovery completo) |
+| E2E piloto | `npm run test:e2e:campaign-readiness-pilot` | PASS — 8/8 (38,0s; Supabase compartilhado, BFF/Codex reais, recovery completo, zero ruído inesperado) |
 
 ### File List (final)
 
@@ -362,15 +369,44 @@ piloto; NENHUM código de app tocado):
 - `docs/stories/epic-20/{EPIC-20-CAMPAIGNS-READINESS-GATE.md, epic-20-state.json, STORY-20.W5.1-*.md}` (ADD/MODIFY).
 - (demais artefatos ADD conforme a File List acima — fixture/vite.config/evidence/evidence-privacy — inalterados nesta re-entrada.)
 
+- Follow-up de 2026-07-17: `campaign-readiness-panel.tsx` e teste associado
+  (chaves únicas), `project-journey.test.tsx` (queries assíncronas), testes de
+  lint (`project-provisioning.test.ts`, `human-review-timeline.test.ts`) e
+  migration/pgTAP de `ads_unit_economics`.
+
+### Follow-up closure — 2026-07-17
+
+Os três follow-ups operacionais foram encerrados neste worktree:
+
+1. **Dívida técnica:** as listas do `campaign-readiness-panel` passaram a
+   gerar chaves únicas e há teste que reprova o warning de chave duplicada;
+   os dois avisos de lint foram eliminados; o teste de jornada passou a
+   esperar o painel pronto, removendo a flutuação observada.
+2. **Contrato de dados:** a migration
+   `20260717140000_ads_unit_economics.sql` materializa a tabela consumida pela
+   rota legada, com RLS, grants e teste pgTAP de 9 assertions; o antigo 404
+   deixou de ser ruído permitido.
+3. **Documentação/evidência:** release gate, manifest, relatório, story e
+   evidência foram sincronizados com a execução final: 14 arquivos/235
+   assertions, piloto 8/8 em 38,0s, `consoleErrors: []`,
+   `failedResponses: []`, `knownPreExistingNoiseCount: 0` e blockers vazios.
+
+O finding histórico F2 do @po (warning de chave duplicada) fica preservado
+para rastreabilidade, mas sua resolução vigente é `FIXED`; não há whitelist de
+erro de aplicação restante. A publicação remota permanece uma ação separada,
+sob autoridade exclusiva de `@devops`.
+
 ## QA Results
 
 ### Checkpoint operacional atual — 2026-07-17
 
 O código e a UI foram revalidados: Vitest serial 942/942, typecheck, lint,
 build, build:server, diff check, lint DB, privacy e Playwright desktop/mobile
-8/8. O pgTAP passou 226/226 tanto na instância isolada quanto no Supabase
-compartilhado após `db push --local --include-all`; o piloto integrado passou
-8/8 com BFF e Codex reais. Não há pendência operacional restante neste gate.
+8/8. O pgTAP passou 235/235 em 14 arquivos tanto na instância isolada quanto
+no Supabase compartilhado após `db push --local --include-all`; o piloto
+integrado passou 8/8 em 38,0s com BFF e Codex reais, sem ruído inesperado.
+Não há pendência operacional restante neste gate; a única próxima ação é a
+publicação remota sob autoridade de `@devops`.
 
 **Quality gate independente — @po (Pax), 2026-07-17 (modo read-only, cético)**
 
@@ -381,7 +417,7 @@ compartilhado após `db push --local --include-all`; o piloto integrado passou
 | id | severidade | descrição | resolução |
 |---|---|---|---|
 | F1 | LOW | Verificação read-only: o @po não re-executou a suíte (run ao vivo do Codex, 56.3s); o PASS repousa em inspeção profunda do mecanismo no código-fonte + consistência cruzada entre `run.json`, `.last-run.json` e `epic-12-release-gate.yaml`. Limite inerente do modo, não defeito da story. | WON'T_FIX (limite de modo; a suíte foi executada ao vivo pelo executor com `.last-run.json` "passed") |
-| F2 | LOW | Warning de chave duplicada React em `campaign-readiness-panel.tsx` é débito técnico pré-existente (STORY-12.W2.1, commit `8bb8f00`), corretamente identificado e whitelisted por texto exato; segue sem story de correção. | WON'T_FIX nesta story (fora do `file_scope`); registrado como débito para rastreamento futuro |
+| F2 | LOW | Warning de chave duplicada React em `campaign-readiness-panel.tsx` era débito técnico pré-existente (STORY-12.W2.1, commit `8bb8f00`) identificado na revisão histórica. | FIXED no follow-up: chaves únicas por item, teste regressivo sem `console.error` e remoção da whitelist |
 
 Nenhum finding CRITICAL/HIGH/MEDIUM sobreviveu à verificação cética.
 
@@ -390,7 +426,7 @@ Nenhum finding CRITICAL/HIGH/MEDIUM sobreviveu à verificação cética.
 - **AC1** — PROVADO. `.asx-step--blocked` + `aria-disabled` + badge `1` + `title` (código pré-existente `unified-shell.tsx`); `PROJECT_NAME_INVALID` em `shared/campaign-readiness.ts`; `campaignsCreated: 0` no evidence.
 - **AC2** — PROVADO. Runner real: `createLocalSkillRunnerFromEnv()` instancia `CodexCliLocalSkillRunner` com `spawn(codex, ...)` real (sem mock); `LOCAL_SKILL_RUNNER_ENABLED: 'true'` no beforeAll; `draftCreated: true`, `briefistaTerminalStatus: succeeded`.
 - **AC3** — PROVADO. 5 cenários de recovery em `recovery[]` (restart pós-terminal documentado honestamente como limite de arquitetura de processo-filho).
-- **AC4** — PROVADO. `unexpectedConsoleErrors: []` e `unexpectedFailedResponses: []`; 36 itens de ruído whitelisted por match EXATO de URL/texto (não regex ampla); ambas as origens de ruído são reais e pré-existentes.
+- **AC4** — PROVADO. `unexpectedConsoleErrors: []`, `unexpectedFailedResponses: []` e `knownPreExistingNoiseCount: 0`; somente os 502 injetados pelo cenário de restart do BFF permanecem esperados por URL exata.
 - **AC5** — PROVADO. `trackMetaMutations` intercepta `page.on('request')` em toda página (incl. mobile); `meta-mutation-requests: []`; `evidence-privacy.ts` reprova mecanicamente array não-vazio.
 
 ### Confirmações explícitas do @po
@@ -443,8 +479,15 @@ Nenhum finding CRITICAL/HIGH/MEDIUM sobreviveu à verificação cética.
   porém `test:db` bloqueado por drift da instância Supabase compartilhada;
   status `Done` não é promovido até o piloto integrado ser reexecutado após o
   reparo do banco.
-- 2026-07-17 — @qa: reparo operacional concluído sem reset (`supabase db push
-  --local --include-all`, 11 migrations pendentes). Supabase compartilhado
-  passou pgTAP 13/226 e o piloto integrado passou 8/8 com BFF/Codex reais,
-  zero mutações Meta e recovery completo. Status Blocked → Done; release gate
-  PASS.
+- 2026-07-17 — @qa: checkpoint histórico de reparo operacional concluído sem
+  reset (`supabase db push --local --include-all`, 11 migrations pendentes).
+  Naquele checkpoint o Supabase compartilhado passou pgTAP 13/226 e o piloto
+  integrado passou 8/8 com BFF/Codex reais, zero mutações Meta e recovery
+  completo. Status Blocked → Done; release gate PASS; os números vigentes
+  estão registrados no follow-up de encerramento abaixo.
+- 2026-07-17 — @qa: follow-ups operacionais encerrados no worktree. Chaves
+  React duplicadas corrigidas com teste regressivo, avisos de lint removidos,
+  `ads_unit_economics` materializada com RLS/grants e pgTAP, e todos os docs e
+  evidências sincronizados com o checkpoint vigente (14/235, piloto 8/8 em
+  38,0s, zero ruído e blockers vazios). Publicação remota delegada ao
+  `@devops`.

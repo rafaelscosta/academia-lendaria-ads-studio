@@ -1,6 +1,6 @@
 {
   "story": "20.W5.1",
-  "startedAt": "2026-07-17T13:35:31.598Z",
+  "startedAt": "2026-07-17T14:38:35.671Z",
   "fixture": {
     "workspaceId": "90510000-0000-0000-0000-000000000000",
     "emptyProjectId": "90510000-0000-0000-0000-000000000e01",
@@ -25,7 +25,7 @@
     {
       "ac": "AC2/AC3",
       "project": "ready",
-      "campaignId": "38f11fc5-5b0c-40e7-91bc-96c735bc7677",
+      "campaignId": "fe5d730e-ed3b-40fd-917b-a15b43df355f",
       "draftCreated": true,
       "briefistaTerminalStatus": "succeeded"
     }
@@ -56,72 +56,10 @@
     "desktop": "campaign-readiness-desktop.png",
     "mobile": "campaign-readiness-mobile.png",
     "overlaps": [],
-    "consoleErrors": [
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. ARTIFACT_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING",
-      "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. RECOMMENDED_MISSING"
-    ],
+    "consoleErrors": [],
     "unexpectedConsoleErrors": [],
-    "knownPreExistingNoiseCount": 44,
-    "failedResponses": [
-      {
-        "status": 404,
-        "url": "http://127.0.0.1:54321/rest/v1/ads_unit_economics?select=campaign_id%2Cworkspace_id%2Cproduct_price_cents%2Cgross_margin_pct%2Cad_spend_monthly_cents%2Ccustomers_monthly%2Crepeat_purchase_rate%2Cavg_customer_lifespan_months%2Corder_bump%2Cupsells%2Ccac_cents%2Cltv_cents%2Cltv_cac%2Cpayback_months%2Cmax_cpa_cents%2Cbreakeven_roas%2Chealth%2Ccomputed_at&campaign_id=eq.90510000-0000-0000-0000-00000000ca01"
-      },
-      {
-        "status": 404,
-        "url": "http://127.0.0.1:54321/rest/v1/ads_unit_economics?select=campaign_id%2Cworkspace_id%2Cproduct_price_cents%2Cgross_margin_pct%2Cad_spend_monthly_cents%2Ccustomers_monthly%2Crepeat_purchase_rate%2Cavg_customer_lifespan_months%2Corder_bump%2Cupsells%2Ccac_cents%2Cltv_cents%2Cltv_cac%2Cpayback_months%2Cmax_cpa_cents%2Cbreakeven_roas%2Chealth%2Ccomputed_at&campaign_id=eq.90510000-0000-0000-0000-00000000ca01"
-      },
-      {
-        "status": 404,
-        "url": "http://127.0.0.1:54321/rest/v1/ads_unit_economics?select=campaign_id%2Cworkspace_id%2Cproduct_price_cents%2Cgross_margin_pct%2Cad_spend_monthly_cents%2Ccustomers_monthly%2Crepeat_purchase_rate%2Cavg_customer_lifespan_months%2Corder_bump%2Cupsells%2Ccac_cents%2Cltv_cents%2Cltv_cac%2Cpayback_months%2Cmax_cpa_cents%2Cbreakeven_roas%2Chealth%2Ccomputed_at&campaign_id=eq.90510000-0000-0000-0000-00000000ca01"
-      },
-      {
-        "status": 404,
-        "url": "http://127.0.0.1:54321/rest/v1/ads_unit_economics?select=campaign_id%2Cworkspace_id%2Cproduct_price_cents%2Cgross_margin_pct%2Cad_spend_monthly_cents%2Ccustomers_monthly%2Crepeat_purchase_rate%2Cavg_customer_lifespan_months%2Corder_bump%2Cupsells%2Ccac_cents%2Cltv_cents%2Cltv_cac%2Cpayback_months%2Cmax_cpa_cents%2Cbreakeven_roas%2Chealth%2Ccomputed_at&campaign_id=eq.90510000-0000-0000-0000-00000000ca01"
-      }
-    ],
+    "knownPreExistingNoiseCount": 0,
+    "failedResponses": [],
     "unexpectedFailedResponses": []
   },
   "guards": [
@@ -130,5 +68,5 @@
     "Nenhuma publicação, pausa, escala ou kill de campanha foi enviada à Meta."
   ],
   "meta-mutation-requests": [],
-  "finishedAt": "2026-07-17T13:36:07.746Z"
+  "finishedAt": "2026-07-17T14:39:13.022Z"
 }

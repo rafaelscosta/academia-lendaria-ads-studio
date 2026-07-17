@@ -78,6 +78,20 @@ function ReadinessActionLink({
   );
 }
 
+/**
+ * Os códigos são categorias (`FIELD_MISSING`, `ARTIFACT_MISSING`,
+ * `RECOMMENDED_MISSING`), não identificadores de item. O mesmo código pode
+ * aparecer várias vezes no snapshot; a identidade visual precisa incluir o
+ * alvo e o índice para não produzir warnings de chave duplicada no React.
+ */
+function readinessItemKey(
+  code: string,
+  identity: string | undefined,
+  index: number,
+): string {
+  return `${code}:${identity ?? 'item'}:${index}`;
+}
+
 export function CampaignReadinessPanel({ projectId }: CampaignReadinessPanelProps) {
   const project = useProjectStore((state) => state.projects.find((candidate) => candidate.id === projectId));
   const projects = useProjectStore((state) => state.projects);
@@ -187,8 +201,11 @@ export function CampaignReadinessPanel({ projectId }: CampaignReadinessPanelProp
 
             {snapshot.blocking.length > 0 ? (
               <ul className="cms-readiness-panel__gaps">
-                {snapshot.blocking.map((entry) => (
-                  <li key={entry.code} className="cms-readiness-panel__gap">
+                {snapshot.blocking.map((entry, index) => (
+                  <li
+                    key={readinessItemKey(entry.code, entry.field ?? entry.artifactType ?? entry.action.target, index)}
+                    className="cms-readiness-panel__gap"
+                  >
                     <span className="cms-readiness-panel__gap-source">{campaignReadinessSourceLabel(entry.source)}</span>
                     <span className="cms-readiness-panel__gap-label">{entry.label}</span>
                     <ReadinessActionLink projectId={projectId} action={entry.action} label="Corrigir" />
@@ -199,8 +216,8 @@ export function CampaignReadinessPanel({ projectId }: CampaignReadinessPanelProp
 
             {snapshot.warnings.length > 0 ? (
               <ul className="cms-readiness-panel__warnings">
-                {snapshot.warnings.map((warning) => (
-                  <li key={warning.code}>{warning.label}</li>
+                {snapshot.warnings.map((warning, index) => (
+                  <li key={readinessItemKey(warning.code, warning.label, index)}>{warning.label}</li>
                 ))}
               </ul>
             ) : null}

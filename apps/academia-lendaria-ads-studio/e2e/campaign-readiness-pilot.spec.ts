@@ -95,29 +95,7 @@ const META_HOST_PATTERN = /(^|\.)(facebook|meta|instagram)\.com$/i;
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Ruído de console/rede PRÉ-EXISTENTE (STORY-20.W5.1 — investigação
- * documentada em Dev Notes), comprovado FORA do `file_scope` desta story
- * (nenhum dos dois arquivos abaixo está em `touched_paths`) — nunca
- * introduzido por esta story, nunca corrigido aqui:
- *
- * 1. `src/components/campaign-readiness-panel.tsx:191,203` usa
- *    `entry.code`/`warning.code` como `key` de lista, mas duas lacunas da
- *    MESMA capability podem compartilhar o mesmo `code` (ex.: dois
- *    artefatos ausentes, ambos `ARTIFACT_MISSING`). Introduzido em
- *    STORY-12.W2.1 (commit `8bb8f00`), confirmado via `git blame`.
- *    Investigação manual isolada (fora da suíte, mesma fixture) provou que,
- *    apesar do warning, todos os itens renderizam com o label/link corretos
- *    — sem duplicação nem omissão visível. Defeito real, benigno neste
- *    ponto de uso (lista somente-leitura); registrado como débito técnico.
- * 2. A rota legada `/campaigns/$id/$step` consulta a tabela
- *    `ads_unit_economics` (`src/lib/unit-economics-db.ts`) via PostgREST.
- *    Nenhuma migration deste app cria essa tabela (`supabase/migrations/`
- *    não a contém); `git log` mostra o código consumidor desde `05d5777`
- *    ("unify marketing studio and materialize epic 8"), muito anterior ao
- *    EPIC-12. PostgREST responde 404 (relation ausente do schema cache) a
- *    cada carga da página — 4x por navegação, reproduzido de forma
- *    determinística.
- * 3. RUÍDO ESPERADO POR INJEÇÃO DE FALHA (não pré-existente — inerente ao
+ * RUÍDO ESPERADO POR INJEÇÃO DE FALHA (não pré-existente — inerente ao
  *    cenário): o cenário de restart do BFF (AC3) DERRUBA o servidor de
  *    propósito. Enquanto o BFF está intencionalmente fora do ar, o poll de
  *    diagnóstico do app (`src/lib/system-readiness.ts#fetchSystemReadiness` →
@@ -133,13 +111,10 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * "zero inesperado" (AC4) — qualquer ruído novo, de qualquer outra origem,
  * continua reprovando o teste.
  */
-const KNOWN_PRE_EXISTING_CONSOLE_NOISE = /^Encountered two children with the same key, `%s`\./;
-const KNOWN_PRE_EXISTING_GENERIC_404_TEXT = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
-const KNOWN_PRE_EXISTING_FAILED_URL = /\/rest\/v1\/ads_unit_economics(\?|$)/;
 // Injeção de falha do restart do BFF (AC3) — 502 esperado no poll de
 // diagnóstico enquanto o servidor está deliberadamente fora do ar. Whitelist
 // PRECISO por URL (rede) + o texto genérico de 502 no console é redundante à
-// checagem de rede por URL (mesmo padrão do 404 acima).
+// checagem de rede por URL.
 const KNOWN_EXPECTED_RESTART_502_URL = /\/api\/local\/(?:readiness|environment-bootstrap)(\?|$)/;
 const KNOWN_EXPECTED_RESTART_502_TEXT = 'Failed to load resource: the server responded with a status of 502 (Bad Gateway)';
 
@@ -563,13 +538,10 @@ test('AC4 — desktop e mobile, 390px, sem overflow no journey de criação (fix
 
 test('AC4 — nenhum erro de console ou falha de rede inesperada durante toda a suíte (ruído pré-existente documentado e excluído)', async () => {
   const unexpectedConsoleErrors = consoleErrors.filter((message) => (
-    !KNOWN_PRE_EXISTING_CONSOLE_NOISE.test(message)
-    && message !== KNOWN_PRE_EXISTING_GENERIC_404_TEXT
-    && message !== KNOWN_EXPECTED_RESTART_502_TEXT
+    message !== KNOWN_EXPECTED_RESTART_502_TEXT
   ));
   const unexpectedFailedResponses = failedResponses.filter((entry) => (
-    !KNOWN_PRE_EXISTING_FAILED_URL.test(entry.url)
-    && !(entry.status === 502 && KNOWN_EXPECTED_RESTART_502_URL.test(entry.url))
+    !(entry.status === 502 && KNOWN_EXPECTED_RESTART_502_URL.test(entry.url))
   ));
 
   evidence.visual.consoleErrors = consoleErrors;
@@ -579,15 +551,12 @@ test('AC4 — nenhum erro de console ou falha de rede inesperada durante toda a 
   evidence.visual.unexpectedFailedResponses = unexpectedFailedResponses;
   await saveEvidence();
 
-  // Rede: whitelist precisa por URL — qualquer 4xx/5xx que não seja o 404 de
-  // `ads_unit_economics` (pré-existente) ou os 502 de `/api/local/readiness`
+  // Rede: whitelist precisa por URL — apenas os 502 de `/api/local/readiness`
   // e `/api/local/environment-bootstrap` durante o restart deliberado do BFF
-  // (AC3) reprova o teste, incluindo qualquer NOVO 404/502 em outra URL.
+  // (AC3) são esperados; qualquer 4xx/5xx novo reprova o teste.
   expect(unexpectedFailedResponses).toEqual([]);
-  // Console: exclui os textos comprovadamente pré-existentes/esperados (chave
-  // duplicada; o 404 genérico e o 502 genérico — ambos já cobertos com
-  // precisão pela asserção de rede por URL acima); qualquer outro texto de
-  // erro reprova o teste.
+  // Console: somente o texto genérico correspondente ao 502 injetado é
+  // esperado; qualquer outro erro de console reprova o teste.
   expect(unexpectedConsoleErrors).toEqual([]);
 });
 

@@ -28,6 +28,14 @@ deliverables:
   - path: "apps/academia-lendaria-ads-studio/server/evidence-privacy.test.ts"
     kind: unit-test
     reality: exists
+  - path: "apps/academia-lendaria-ads-studio/supabase/migrations/20260717140000_ads_unit_economics.sql"
+    kind: migration
+    reality: exists
+    note: "materializa a fonte do Gate #1 com RLS/grants; elimina o 404 legado"
+  - path: "apps/academia-lendaria-ads-studio/supabase/tests/ads_unit_economics.sql"
+    kind: pgTAP
+    reality: exists
+    note: "9 assertions de schema, privilégios, persistência e isolamento"
   - path: "apps/academia-lendaria-ads-studio/package.json"
     kind: scripts
     reality: modified
@@ -66,11 +74,11 @@ quality_gates:
   build: PASS
   build_server: PASS
   git_diff_check: PASS
-  test_db: PASS         # 13 arquivos / 226 testes pgTAP no Supabase compartilhado
+  test_db: PASS         # 14 arquivos / 235 testes pgTAP no Supabase compartilhado
   lint_db: PASS
   playwright_gate: PASS # 8/8 desktop+mobile (campaign-readiness-gate)
   e2e_pilot: PASS       # 8/8 (BFF/Codex reais, recovery completo)
   evidence_privacy: PASS
 
-quality_gate_independent: "@po anterior PASS · score 93/100 · 2 findings LOW; revalidação integrada pendente do DB"
+quality_gate_independent: "@po anterior PASS · score 93/100 · follow-ups F1/F2 reavaliados; DB integrado PASS"
 deploy: none            # deploy_type: none — Phase 4 pulada

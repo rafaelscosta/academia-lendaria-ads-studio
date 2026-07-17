@@ -4,9 +4,10 @@
 > **Data da evidência histórica:** 2026-07-16 · **Veredito histórico:** PASS
 > **Evidência bruta sanitizada:** `docs/qa/evidence/epic-20-campaign-readiness.json`
 
-> **Checkpoint atual (2026-07-17): PASS.** Os gates de código/UI, pgTAP (13
-> arquivos/226 assertions) e o piloto integrado 8/8 foram reexecutados contra
-> o Supabase compartilhado após aplicar as 11 migrations pendentes sem reset.
+> **Checkpoint atual (2026-07-17): PASS.** Os gates de código/UI, pgTAP (14
+> arquivos/235 assertions) e o piloto integrado 8/8 (38,0s) foram reexecutados
+> contra o Supabase compartilhado após aplicar a migration
+> `20260717140000_ads_unit_economics.sql`, sem reset.
 
 Prova E2E única que integra, contra um backend **REAL** (Supabase local +
 BFF real + execução real do Codex CLI — nunca demo mode, nunca a Graph API da
@@ -65,30 +66,25 @@ legado/RPC transacional (W4).
 - **AC4 (acessibilidade/robustez visual):** desktop e mobile (390px) sem
   overflow horizontal, foco por teclado alcançável no CTA "Nova campanha",
   tanto no cenário bloqueado quanto no journey de criação. Zero erro de
-  console/rede inesperado (ver "Ruído conhecido").
+ console/rede inesperado (ver "Ruído e follow-ups — encerramento").
 - **AC5 (segurança — zero mutação na Meta):** toda a suíte intercepta a rede;
   qualquer requisição mutativa (POST/PUT/PATCH/DELETE) a um domínio
   `facebook|meta|instagram.com` falharia o teste imediatamente. Resultado real:
   `meta-mutation-requests: []`. A evidência sanitizada passa o privacy gate
   (`evidence:privacy`).
 
-## Ruído conhecido (documentado, não mascarado)
+## Ruído e follow-ups — encerramento
 
-A suíte registra TODO console error / toda resposta ≥400 na evidência bruta.
-Os filtros de "zero inesperado" (AC4) excluem apenas ruído comprovadamente
-pré-existente ou esperado por injeção de falha:
+A suíte registra todo console error e toda resposta ≥400 na evidência bruta.
+Os dois débitos acompanhados foram corrigidos: as listas do painel agora usam
+chaves únicas por item e a migration
+`20260717140000_ads_unit_economics.sql` materializa a relação consumida pela
+rota legada, com RLS e grants por workspace.
 
-1. **Chave de lista duplicada** (`campaign-readiness-panel.tsx`, STORY-20.W2.1)
-   — warning benigno em lista somente-leitura; débito técnico registrado.
-2. **404 de `ads_unit_economics`** — tabela não materializada por nenhuma
-   migration deste app; consumida pela rota legada desde antes do EPIC-20.
-3. **502 de `/api/local/readiness`** — esperado enquanto o BFF está
-   deliberadamente fora do ar no cenário de restart (AC3); o app degrada
-   graciosamente. Whitelist PRECISO por URL — qualquer outro 4xx/5xx reprova.
-
-Nesta execução: 44 mensagens de console, todas conhecidas
-(`knownPreExistingNoiseCount: 36`); `unexpectedConsoleErrors: []` e
-`unexpectedFailedResponses: []`.
+O único 502 permitido continua sendo o que o próprio cenário de restart do BFF
+injeta em `/api/local/readiness` e `/api/local/environment-bootstrap`; qualquer
+outro erro reprova o teste. Na execução final: `consoleErrors: []`,
+`failedResponses: []`, `knownPreExistingNoiseCount: 0` e nenhum bloqueador.
 
 ## Nota de execução — causa-raiz e correção da re-entrada por checkpoint
 

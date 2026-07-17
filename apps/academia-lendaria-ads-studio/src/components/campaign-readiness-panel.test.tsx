@@ -157,16 +157,22 @@ describe('CampaignReadinessPanel — estados (AC5)', () => {
 
   it('blocked: lista as lacunas com fonte, impacto e ação inline quando o briefing está vazio', () => {
     seedStore({ briefRevisions: [brief({})], artifacts: [] });
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    render(<CampaignReadinessPanel projectId={PROJECT_ID} />);
+    try {
+      render(<CampaignReadinessPanel projectId={PROJECT_ID} />);
 
-    const panel = screen.getByTestId('campaign-readiness-panel');
-    expect(panel).toHaveAttribute('data-panel-state', 'blocked');
-    expect(screen.getByTestId('campaign-readiness-capability-campaign.tracking')).toHaveTextContent('Bloqueada');
-    // Fonte (AC3) — pelo menos uma lacuna de briefing exposta com o rótulo humano da fonte.
-    expect(screen.getAllByText('Briefing').length).toBeGreaterThan(0);
-    // Ação inline/âncora (AC3) — sempre uma CTA "Corrigir" por lacuna.
-    expect(screen.getAllByText('Corrigir').length).toBeGreaterThan(0);
+      const panel = screen.getByTestId('campaign-readiness-panel');
+      expect(panel).toHaveAttribute('data-panel-state', 'blocked');
+      expect(screen.getByTestId('campaign-readiness-capability-campaign.tracking')).toHaveTextContent('Bloqueada');
+      // Fonte (AC3) — pelo menos uma lacuna de briefing exposta com o rótulo humano da fonte.
+      expect(screen.getAllByText('Briefing').length).toBeGreaterThan(0);
+      // Ação inline/âncora (AC3) — sempre uma CTA "Corrigir" por lacuna.
+      expect(screen.getAllByText('Corrigir').length).toBeGreaterThan(0);
+      expect(consoleSpy.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
+    } finally {
+      consoleSpy.mockRestore();
+    }
   });
 
   it('ready: mostra tudo pronto quando as 6 capabilities estão satisfeitas sem ressalvas', () => {

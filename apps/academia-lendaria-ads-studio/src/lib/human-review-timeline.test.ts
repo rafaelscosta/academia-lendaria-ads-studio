@@ -111,7 +111,10 @@ describe('human review timeline client', () => {
   })
 
   it('requests and validates a selected run from the project timeline visible set', async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify(payload()), { status: 200 }))
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      void input
+      return new Response(JSON.stringify(payload()), { status: 200 })
+    })
     vi.stubGlobal('fetch', fetchMock)
     await expect(fetchHumanReviewTimeline(PROJECT_ID, RUN_ID as never)).resolves.toEqual(payload())
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(`run=${RUN_ID}`)

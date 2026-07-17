@@ -38,7 +38,7 @@ commands:
   - name: "test:db"
     command: "npm --prefix apps/academia-lendaria-ads-studio run test:db"
     result: PASS
-    detail: "13 arquivos / 226 testes pgTAP no Supabase compartilhado após aplicar as 11 migrations pendentes; todas as migrations do branch presentes"
+    detail: "14 arquivos / 235 testes pgTAP no Supabase compartilhado após aplicar a migration ads_unit_economics; todas as migrations do branch presentes"
   - name: "lint:db"
     command: "npm --prefix apps/academia-lendaria-ads-studio run lint:db"
     result: PASS
@@ -50,7 +50,7 @@ commands:
   - name: "playwright (campaign-readiness-pilot, integrado — 20.W5.1)"
     command: "npm --prefix apps/academia-lendaria-ads-studio run test:e2e:campaign-readiness-pilot"
     result: PASS
-    detail: "8/8 (36.7s; Supabase compartilhado, BFF real, Codex CLI real, recovery completo, zero mutações Meta)"
+    detail: "8/8 (38.0s; Supabase compartilhado, BFF real, Codex CLI real, recovery completo, zero mutações Meta, zero ruído inesperado)"
   - name: "evidence:privacy"
     command: "npm --prefix apps/academia-lendaria-ads-studio run evidence:privacy -- ../../docs/qa/evidence/epic-20-campaign-readiness.json"
     result: PASS
@@ -79,13 +79,15 @@ evidence:
   meta_mutation_requests: []
   unexpected_console_errors: []
   unexpected_failed_responses: []
-  known_pre_existing_noise_count: 44
+  known_pre_existing_noise_count: 0
 
 blockers: []
 
 notes: >
   Todos os gates de código, typecheck, lint, build, privacy, Playwright de UI
-  (desktop/mobile, 8/8), pgTAP (13 arquivos/226 testes) e piloto integrado
-  (8/8, BFF/Codex reais) estão verdes. As 11 migrations pendentes foram
-  aplicadas de forma não destrutiva com db push --local --include-all; o banco
-  compartilhado passou e não houve mutação na Meta. Release gate PASS.
+  (desktop/mobile, 8/8), pgTAP (14 arquivos/235 testes) e piloto integrado
+  (8/8 em 38,0s, BFF/Codex reais) estão verdes. A migration
+  20260717140000_ads_unit_economics.sql foi aplicada de forma não destrutiva
+  com db push --local --include-all; o banco compartilhado passou, o 404
+  legado foi eliminado, e não houve mutação na Meta nem ruído inesperado.
+  Release gate PASS.

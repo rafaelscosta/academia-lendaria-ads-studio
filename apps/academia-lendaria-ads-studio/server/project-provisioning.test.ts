@@ -233,7 +233,8 @@ describe('project provisioning HTTP boundary', () => {
         method: 'POST', url: '/api/local/projects/provision', remoteAddress: '127.0.0.1',
         headers: { ...headers, [LOCAL_RUNNER_TOKEN_HEADER]: 'wrong' }, payload: httpPayload(),
       })).statusCode).toBe(403)
-      const { 'idempotency-key': _idempotencyKey, ...headersWithoutIdempotency } = headers
+      const { 'idempotency-key': idempotencyKey, ...headersWithoutIdempotency } = headers
+      void idempotencyKey
       expect((await app.inject({
         method: 'POST', url: '/api/local/projects/provision', headers: headersWithoutIdempotency, payload: httpPayload(),
       })).statusCode).toBe(400)

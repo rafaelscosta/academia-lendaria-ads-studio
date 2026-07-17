@@ -89,17 +89,18 @@ de recuperação — nunca um estado travado sem saída.
    overflow horizontal em 390px.
 7. Um piloto E2E integrado, rodando contra backend real (nunca demo mode),
    prova todos os gates acima com interceptação de rede provando zero
-   mutação na Meta — PASS, 8/8.
+   mutação na Meta e zero ruído inesperado — PASS, 8/8.
 8. Testes, lint, typecheck, builds, pgTAP e Playwright passam — PASS, pgTAP
-   13/226 no Supabase compartilhado.
+   14/235 no Supabase compartilhado.
 
 ## Fechamento operacional
 
 As 6 stories do épico estão `Done`. Os gates de código/UI passaram, a cadeia
-completa de migrations passou no Supabase compartilhado (13 arquivos/226
-assertions) após `db push --local --include-all`, e o piloto integrado passou
-8/8 com BFF/Codex reais. Release gate `PASS`, sem blockers e sem mutação na
-Meta.
+completa de migrations passou no Supabase compartilhado (14 arquivos/235
+assertions) após `db push --local --include-all`, incluindo a migration
+`20260717140000_ads_unit_economics.sql`, e o piloto integrado passou 8/8 em
+38,0s com BFF/Codex reais. O piloto encerrou sem erros de console, respostas
+falhas ou mutações na Meta. Release gate `PASS`, sem blockers.
 
 ## Fora de escopo
 

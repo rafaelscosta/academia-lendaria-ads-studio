@@ -614,8 +614,8 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
     );
     await waitForPublicJourney();
     const readsBeforeEdit = statusReads;
-    fireEvent.click(screen.getByRole('button', { name: /Modo de pesquisa.*Falta completar/i }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Modo de pesquisa' }), { target: { value: 'web' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Modo de pesquisa.*Falta completar/i }));
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Modo de pesquisa' }), { target: { value: 'web' } });
 
     expect(await screen.findByText('Salvando...')).toBeInTheDocument();
     expect(await screen.findByText('Falha durável no briefing.')).toBeInTheDocument();
@@ -651,8 +651,8 @@ describe('ProjectJourney — persistência real-mode via ações do workspace (Q
       </ProjectWorkspaceActionsProvider>,
     );
     await waitForPublicJourney();
-    fireEvent.click(screen.getByRole('button', { name: /Modo de pesquisa.*Falta completar/i }));
-    const control = screen.getByRole('combobox', { name: 'Modo de pesquisa' });
+    fireEvent.click(await screen.findByRole('button', { name: /Modo de pesquisa.*Falta completar/i }));
+    const control = await screen.findByRole('combobox', { name: 'Modo de pesquisa' });
     fireEvent.change(control, { target: { value: 'web' } });
     expect(useProjectStore.getState().briefRevisions.find((revision) => revision.projectId === DEMO_PROJECT_ID)?.data.market?.researchMode).toBe('web');
     await waitFor(() => expect(flush).toHaveBeenCalledTimes(1), { timeout: 2_000 });

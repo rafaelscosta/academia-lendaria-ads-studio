@@ -18,6 +18,7 @@ Nenhuma mutação automática é enviada à Meta; a evidência exige
 Os gates de código passaram em execução serial (942 testes, 103 arquivos, 5
 skips), assim como typecheck, lint, builds, privacy e o Playwright de UI
 desktop/mobile (8/8). A cadeia completa de migrations passou no Supabase
-compartilhado (13 arquivos/226 assertions) após um `db push --local
+compartilhado (14 arquivos/235 assertions) após um `db push --local
 --include-all` não destrutivo, e o piloto integrado Codex+BFF passou 8/8
-(36,7s). O release gate está `PASS`, sem mutações na Meta e sem blockers.
+(38,0s), sem ruído inesperado. O release gate está `PASS`, sem mutações na
+Meta e sem blockers.
