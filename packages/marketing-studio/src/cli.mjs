@@ -121,62 +121,145 @@ async function findCommand(command) {
   }
 }
 
-async function portCheck(port, label) {
-  if (!Number.isInteger(port)) return { id: `port-${label}`, label: `Porta ${label}`, status: 'degraded', detail: 'Porta não configurada.' }
-  return await new Promise((resolve) => {
-    const socket = net.createConnection({ host: '127.0.0.1', port })
-    const finish = (result) => { socket.destroy(); resolve(result) }
-    socket.once('connect', () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'blocked', detail: `A porta ${port} já está em uso.`, recovery: `Rode npx marketing-studio stop ou escolha outra porta com --${label === 'web' ? 'web' : 'bff'}-port.` }))
-    socket.once('error', () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'ready', detail: `A porta ${port} está disponível.` }))
-    socket.setTimeout(500, () => finish({ id: `port-${label}`, label: `Porta ${label}`, status: 'degraded', detail: `Não foi possível verificar a porta ${port} a tempo.` }))
-  })
+function versionLabel(value) {
+  const match = String(value ?? '').match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/)
+  return match ? [match[1], match[2] ?? '0', match[3] ?? '0'].join('.') : 'desconhecida'
 }
 
-function nodeCheck(nodeVersion = process.versions.node) {
+function blockedCheck({ id, label, detail, cause = detail, recovery, nextCommand, required = true }) {
+  return { id, label, status: 'blocked', required, detail, cause, recovery, nextCommand }
+}
+
+function optionalCheck({ id, label, detail, recovery, nextCommand }) {
+  return { id, label, status: 'degraded', required: false, detail, recovery, nextCommand }
+}
+
+function redactSecrets(value) {
+  if (typeof value !== 'string') return value
+  return value
+    .replace(/((?:api[_-]?key|token|secret|password|anon[_-]?key)\s*[:=]\s*)([^\s,;]+)/gi, '$1[REDACTED]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, '$1[REDACTED]')
+    .replace(/sk-[A-Za-z0-9_-]+/g, '[REDACTED]')
+}
+
+function redactCheck(check) {
+  return Object.fromEntries(Object.entries(check).map(([key, value]) => [key, redactSecrets(value)]))
+}
+
+export function nodeCheck(nodeVersion = process.versions.node) {
   const major = Number(String(nodeVersion).split('.')[0])
-  if (major === 22) return { id: 'node', label: 'Node.js', status: 'ready', detail: `Node ${nodeVersion} compatível.` }
+  const safeVersion = versionLabel(nodeVersion)
+  if (major === 22) return { id: 'node', label: 'Node.js', status: 'ready', required: true, detail: `Node ${safeVersion} compatível.` }
   return {
     id: 'node',
     label: 'Node.js',
     status: 'blocked',
-    detail: `Node ${nodeVersion}; esta versão do Studio exige Node 22.x.`,
+    required: true,
+    detail: `Node ${safeVersion}; esta versão do Studio exige Node 22.x.`,
+    cause: `O processo está usando Node ${safeVersion}, fora da faixa 22.x.`,
     recovery: 'Instale Node 22 LTS e rode o comando novamente.',
+    nextCommand: 'nvm install 22 && nvm use 22',
   }
 }
 
-export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT, nodeVersion = process.versions.node }) {
+async function portAvailable(port, host = '127.0.0.1') {
+  return await new Promise((resolveAvailability) => {
+    const server = net.createServer()
+    let settled = false
+    const finish = (available) => {
+      if (settled) return
+      settled = true
+      try { server.close(() => resolveAvailability(available)) } catch { resolveAvailability(available) }
+    }
+    server.once('error', () => finish(false))
+    server.listen({ port, host }, () => finish(true))
+  })
+}
+
+async function runCommand(command, args = []) {
+  try {
+    const result = await execFileAsync(command, args, { timeout: 5000, windowsHide: true })
+    return { ok: true, output: String(result.stdout ?? '') }
+  } catch {
+    // Não expor stderr/stdout: o comando pode ecoar tokens ou URLs privadas.
+    return { ok: false, output: '' }
+  }
+}
+
+async function commandCheck({ id, label, command, args = ['--version'], required = false, find, execute, missingRecovery, failedRecovery, missingNextCommand, failedNextCommand }) {
+  const executable = await find(command)
+  if (!executable) {
+    if (required) return blockedCheck({ id, label, detail: `${label} não foi encontrado no PATH.`, cause: `${command} não está instalado ou não está disponível no PATH.`, recovery: missingRecovery, nextCommand: missingNextCommand })
+    return optionalCheck({ id, label, detail: `${label} não encontrado; a capacidade opcional ficará indisponível.`, recovery: missingRecovery, nextCommand: missingNextCommand })
+  }
+  const probe = await execute(executable, args)
+  if (probe?.ok !== false) return { id, label, status: 'ready', required, detail: `${label} encontrado e respondeu ao diagnóstico.` }
+  if (required) return blockedCheck({ id, label, detail: `${label} foi encontrado, mas não respondeu ao diagnóstico.`, cause: `${command} retornou erro ao consultar a versão.`, recovery: failedRecovery, nextCommand: failedNextCommand })
+  return optionalCheck({ id, label, detail: `${label} foi encontrado, mas não está operacional.`, recovery: failedRecovery, nextCommand: failedNextCommand })
+}
+
+async function checkPort({ id, label, port, available }) {
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    return blockedCheck({ id, label, detail: `A porta configurada (${String(port)}) é inválida.`, cause: 'Portas do Studio precisam ser números entre 1024 e 65535.', recovery: 'Escolha portas livres dentro da faixa permitida.', nextCommand: 'npx marketing-studio doctor --web-port 5177 --bff-port 3002' })
+  }
+  const isAvailable = await available(port)
+  if (isAvailable) return { id, label, status: 'ready', required: true, detail: `Porta ${port} disponível em 127.0.0.1.` }
+  return blockedCheck({ id, label, detail: `A porta ${port} já está em uso.`, cause: `Outro processo está escutando em 127.0.0.1:${port}.`, recovery: 'Escolha outra porta ou encerre somente o processo que você reconhece.', nextCommand: `npx marketing-studio doctor --web-port ${port === 5177 ? 5178 : 5177} --bff-port ${port === 3002 ? 3003 : 3002}` })
+}
+
+function diagnosisStatus(checks) {
+  if (checks.some((check) => check.status === 'blocked')) return 'blocked'
+  if (checks.some((check) => check.status === 'degraded')) return 'degraded'
+  return 'ready'
+}
+
+export async function diagnoseProject({ projectRoot, packageRoot = PACKAGE_ROOT, nodeVersion = process.versions.node, dependencies = {} }) {
+  const find = dependencies.findCommand ?? findCommand
+  const execute = dependencies.runCommand ?? runCommand
+  const available = dependencies.isPortAvailable ?? portAvailable
   const checks = [nodeCheck(nodeVersion)]
   const projectExists = await exists(projectRoot)
+  const projectWritable = projectExists ? await canWrite(projectRoot) : false
   checks.push(projectExists
-    ? { id: 'project', label: 'Projeto', status: await canWrite(projectRoot) ? 'ready' : 'blocked', detail: await canWrite(projectRoot) ? 'A raiz do projeto pode receber a configuração.' : 'A raiz do projeto não permite escrita.', recovery: 'Escolha uma pasta com permissão de escrita.' }
-    : { id: 'project', label: 'Projeto', status: 'blocked', detail: 'A raiz do projeto não existe.', recovery: 'Crie a pasta ou use --project com um caminho existente.' })
+    ? projectWritable
+      ? { id: 'project', label: 'Projeto', status: 'ready', required: true, detail: 'A raiz do projeto pode receber a configuração.' }
+      : blockedCheck({ id: 'project', label: 'Projeto', detail: 'A raiz do projeto não permite escrita.', cause: 'O usuário atual não possui permissão de leitura e escrita na raiz do projeto.', recovery: 'Escolha uma pasta com permissão de escrita.', nextCommand: 'npx marketing-studio doctor --project ./meu-projeto' })
+    : blockedCheck({ id: 'project', label: 'Projeto', detail: 'A raiz do projeto não existe.', cause: 'O caminho informado para --project não existe.', recovery: 'Crie a pasta ou use --project com um caminho existente.', nextCommand: 'mkdir -p ./meu-projeto && npx marketing-studio doctor --project ./meu-projeto' }))
+  checks.push(projectExists && projectWritable
+    ? { id: 'permissions', label: 'Permissões', status: 'ready', required: true, detail: 'O processo pode ler e escrever na raiz sem criar arquivos durante o diagnóstico.' }
+    : blockedCheck({ id: 'permissions', label: 'Permissões', detail: 'Não há permissão suficiente para operar o projeto.', cause: projectExists ? 'A raiz do projeto não permite leitura e escrita para o usuário atual.' : 'A raiz do projeto não está disponível para validação.', recovery: 'Escolha uma pasta acessível pelo usuário atual.', nextCommand: 'npx marketing-studio doctor --project ./meu-projeto' }))
+
+  checks.push(await commandCheck({
+    id: 'npm', label: 'npm', command: 'npm', required: true, find, execute,
+    missingRecovery: 'Instale Node 22 LTS, que inclui npm.', failedRecovery: 'Reinstale Node 22 LTS ou corrija o PATH do npm.',
+    missingNextCommand: 'nvm install 22 && nvm use 22', failedNextCommand: 'nvm use 22 && npm --version',
+  }))
 
   const config = await readJson(configPath(projectRoot))
   checks.push(config?.schemaVersion === CONFIG_SCHEMA_VERSION
-    ? { id: 'config', label: 'Configuração', status: 'ready', detail: 'Configuração do projeto válida.' }
-    : { id: 'config', label: 'Configuração', status: 'blocked', detail: 'O projeto ainda não foi inicializado.', recovery: 'Rode npx marketing-studio init.' })
+    ? { id: 'config', label: 'Configuração', status: 'ready', required: true, detail: 'Configuração do projeto válida.' }
+    : blockedCheck({ id: 'config', label: 'Configuração', detail: 'O projeto ainda não foi inicializado.', cause: 'O arquivo .marketing-studio/config.json não existe ou não possui schema válido.', recovery: 'Inicialize o projeto; o comando é idempotente e não sobrescreve arquivos.', nextCommand: 'npx marketing-studio init' }))
 
   const runtimeManifest = await readJson(resolve(packageRoot, 'runtime/manifest.json'))
   checks.push(runtimeManifest
-    ? { id: 'runtime', label: 'Runtime', status: 'ready', detail: `Bundle ${runtimeManifest.version ?? 'desconhecido'} encontrado.` }
-    : { id: 'runtime', label: 'Runtime', status: 'blocked', detail: 'O bundle portátil ainda não está instalado neste pacote.', recovery: 'Atualize para uma versão com runtime ou aguarde a story de bundle portátil.' })
+    ? { id: 'runtime', label: 'Runtime', status: 'ready', required: true, detail: `Bundle ${versionLabel(runtimeManifest.version)} encontrado.` }
+    : blockedCheck({ id: 'runtime', label: 'Runtime', detail: 'O bundle portátil ainda não está instalado neste pacote.', cause: 'runtime/manifest.json não foi encontrado no pacote instalado.', recovery: 'Atualize para uma versão que inclua o bundle portátil.', nextCommand: 'npm install marketing-studio@latest' }))
 
-  const npmExecutable = await findCommand('npm')
-  checks.push(npmExecutable
-    ? { id: 'npm', label: 'npm', status: 'ready', detail: 'npm encontrado.' }
-    : { id: 'npm', label: 'npm', status: 'blocked', detail: 'npm não foi encontrado no PATH.', recovery: 'Instale Node.js 22 LTS, que inclui npm, e reabra o terminal.' })
-  if (config?.ports) {
-    checks.push(await portCheck(config.ports.web, 'web'))
-    checks.push(await portCheck(config.ports.bff, 'bff'))
+  const configuredPorts = config?.ports ?? { web: 5177, bff: 3002 }
+  if (configuredPorts.web === configuredPorts.bff) {
+    checks.push(blockedCheck({ id: 'ports', label: 'Portas', detail: `Frontend e BFF estão configurados na mesma porta (${String(configuredPorts.web)}).`, cause: 'Os dois servidores não podem escutar a mesma porta.', recovery: 'Configure portas distintas para web e BFF.', nextCommand: 'npx marketing-studio init --web-port 5177 --bff-port 3002' }))
   }
-  const optional = []
-  for (const [id, label, command] of [['supabase', 'Supabase CLI', 'supabase'], ['codex', 'Codex CLI', 'codex'], ['docker', 'Docker', 'docker']]) {
-    const executable = await findCommand(command)
-    optional.push(executable
-      ? { id, label, status: 'ready', detail: `${label} encontrado.` }
-      : { id, label, status: 'degraded', detail: `${label} não encontrado; capacidades que dependem dele ficarão indisponíveis.`, recovery: `Instale ${command} quando precisar dessa capacidade.` })
+  checks.push(await checkPort({ id: 'port-web', label: 'Porta frontend', port: configuredPorts.web, available }))
+  checks.push(await checkPort({ id: 'port-bff', label: 'Porta BFF', port: configuredPorts.bff, available }))
+
+  for (const [id, label, command, args, missingRecovery, failedRecovery] of [
+    ['docker', 'Docker', 'docker', ['info'], 'Instale Docker Desktop/Engine quando precisar do runtime local.', 'Inicie o Docker Desktop/Engine e rode o diagnóstico novamente.'],
+    ['supabase', 'Supabase CLI', 'supabase', ['--version'], 'Instale a Supabase CLI quando precisar de migrations ou do banco local.', 'Corrija a instalação da Supabase CLI e rode o diagnóstico novamente.'],
+    ['codex', 'Codex CLI', 'codex', ['--version'], 'Instale o Codex CLI quando precisar de assistência integrada.', 'Corrija a instalação do Codex CLI e rode o diagnóstico novamente.'],
+  ]) {
+    checks.push(await commandCheck({ id, label, command, args, find, execute, missingRecovery, failedRecovery, missingNextCommand: `Instale ${command} quando precisar dessa capacidade.`, failedNextCommand: `Rode ${command} --version e depois npx marketing-studio doctor` }))
   }
-  return { schemaVersion: 1, package: PACKAGE_NAME, projectRoot: '.', checks: [...checks, ...optional] }
+  return { schemaVersion: 1, package: PACKAGE_NAME, projectRoot: '.', status: diagnosisStatus(checks), checks: checks.map(redactCheck) }
 }
 
 function hasBlockingCheck(diagnosis) {
@@ -285,7 +368,7 @@ function render(data, json) {
   if (typeof data === 'string') return data
   if (data.checks) {
     const prefix = { ready: '[OK]', degraded: '[ATENÇÃO]', blocked: '[BLOQUEIO]' }
-    return data.checks.map((check) => `${prefix[check.status]} ${check.label}: ${check.detail}${check.recovery ? ` Recuperação: ${check.recovery}` : ''}`).join('\n')
+    return data.checks.map((check) => `${prefix[check.status]} ${check.label}: ${check.detail}${check.cause ? ` Causa: ${check.cause}` : ''}${check.recovery ? ` Recuperação: ${check.recovery}` : ''}${check.nextCommand ? ` Próximo comando seguro: ${check.nextCommand}` : ''}`).join('\n')
   }
   return JSON.stringify(data, null, 2)
 }
@@ -296,7 +379,7 @@ export async function runCli(argv, dependencies = {}) {
     if (options.command === 'help') return { exitCode: 0, output: help() }
     if (options.command === 'init') return { exitCode: 0, output: render(await initProject(options), options.json) }
     if (options.command === 'doctor') {
-      const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot, packageRoot: dependencies.packageRoot ?? PACKAGE_ROOT, nodeVersion: dependencies.nodeVersion })
+      const diagnosis = await diagnoseProject({ projectRoot: options.projectRoot, packageRoot: dependencies.packageRoot ?? PACKAGE_ROOT, nodeVersion: dependencies.nodeVersion, dependencies })
       return { exitCode: hasBlockingCheck(diagnosis) ? 1 : 0, output: render(diagnosis, options.json), data: diagnosis }
     }
     if (options.command === 'status') return { exitCode: 0, output: render(await readStatus(options.projectRoot), options.json) }

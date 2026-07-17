@@ -48,6 +48,49 @@ test('doctor em JSON aponta runtime ausente e Node incompatível', async () => {
   assert.equal(diagnosis.checks.find((check) => check.id === 'runtime').status, 'blocked')
 })
 
+test('doctor diagnostica portas ocupadas com causa e próximo comando seguro', async () => {
+  const root = await project()
+  await runCli(['init', '--project', root])
+  const configPath = resolve(root, '.marketing-studio/config.json')
+  const before = await readFile(configPath, 'utf8')
+  const result = await runCli(['doctor', '--project', root, '--json'], {
+    nodeVersion: '22.11.0',
+    packageRoot: root,
+    findCommand: async (command) => command,
+    runCommand: async () => ({ ok: true }),
+    isPortAvailable: async (port) => port !== 5177,
+  })
+  assert.equal(result.data.checks.find((check) => check.id === 'port-web').status, 'blocked')
+  const port = result.data.checks.find((check) => check.id === 'port-web')
+  assert.match(port.cause, /127\.0\.0\.1:5177/)
+  assert.match(port.nextCommand, /marketing-studio doctor/)
+  assert.equal(await readFile(configPath, 'utf8'), before)
+})
+
+test('doctor mantém saída humana e JSON redigida e equivalente', async () => {
+  const root = await project()
+  await runCli(['init', '--project', root])
+  const dependencies = {
+    nodeVersion: '20.11.1 token=nao-vazar',
+    packageRoot: root,
+    findCommand: async () => null,
+    runCommand: async () => ({ ok: false, output: 'OPENAI_API_KEY=nao-vazar' }),
+    isPortAvailable: async () => true,
+  }
+  const jsonResult = await runCli(['doctor', '--project', root, '--json'], dependencies)
+  const humanResult = await runCli(['doctor', '--project', root], dependencies)
+  const diagnosis = JSON.parse(jsonResult.output)
+  assert.equal(jsonResult.exitCode, 1)
+  assert.match(humanResult.output, /Causa:/)
+  assert.match(humanResult.output, /Próximo comando seguro:/)
+  assert.doesNotMatch(jsonResult.output, /nao-vazar/)
+  assert.doesNotMatch(humanResult.output, /nao-vazar/)
+  for (const check of diagnosis.checks.filter((entry) => entry.status === 'blocked')) {
+    assert.ok(check.cause)
+    assert.ok(check.nextCommand)
+  }
+})
+
 test('start falha de forma explícita enquanto o runtime não está empacotado', async () => {
   const root = await project()
   await runCli(['init', '--project', root])
