@@ -131,6 +131,7 @@ await copyTree(resolve(appRoot, 'dist'), resolve(runtimeRoot, 'frontend'), {
 })
 await copyTree(resolve(appRoot, 'dist/server'), resolve(runtimeRoot, 'server'), { include: includeRuntimeFile })
 await copySelectedContracts()
+await cp(resolve(packageRoot, 'src/frontend-server.mjs'), resolve(runtimeRoot, 'frontend-server.mjs'))
 await writeBffEntrypoint()
 
 const manifest = {

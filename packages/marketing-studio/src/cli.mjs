@@ -2,7 +2,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constants as fsConstants } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
@@ -12,7 +12,7 @@ const CONFIG_FILE = 'config.json'
 const STATE_FILE = 'state.json'
 const CONFIG_SCHEMA_VERSION = 1
 const PACKAGE_NAME = 'marketing-studio'
-const PACKAGE_VERSION = '0.1.0-alpha.1'
+const PACKAGE_VERSION = '0.1.0-alpha.2'
 
 function parseArgs(argv) {
   const args = [...argv]
@@ -60,6 +60,10 @@ function configPath(projectRoot) {
 
 function statePath(projectRoot) {
   return resolve(projectRoot, CONFIG_DIR, STATE_FILE)
+}
+
+function logPath(projectRoot) {
+  return resolve(projectRoot, CONFIG_DIR, 'logs', 'runtime.log')
 }
 
 async function exists(path) {
@@ -178,7 +182,12 @@ async function initProject(options) {
 async function readStatus(projectRoot) {
   const state = await readJson(statePath(projectRoot))
   if (!state) return { state: 'stopped', running: false, reason: 'Nenhum processo do Studio está registrado.' }
-  return { state: state.state ?? 'unknown', running: state.state === 'running', pid: state.pid, ports: state.ports }
+  const pids = [state.processes?.bff?.pid, state.processes?.web?.pid].filter(Boolean)
+  const alive = pids.some((pid) => { try { process.kill(pid, 0); return true } catch { return false } })
+  if (state.state === 'running' && !alive) {
+    return { state: 'stopped', running: false, reason: 'Os processos registrados não estão mais ativos.', ports: state.ports }
+  }
+  return { state: alive ? 'running' : 'stopped', running: alive, pid: state.pid, processes: state.processes, ports: state.ports }
 }
 
 async function startProject(options) {
@@ -186,12 +195,36 @@ async function startProject(options) {
   if (hasBlockingCheck(diagnosis)) {
     throw new CliError('START_BLOCKED', 'O runtime ainda não pode iniciar; rode doctor para ver os bloqueios.')
   }
-  throw new CliError('RUNTIME_NOT_IMPLEMENTED', 'O ciclo start será habilitado pela story 21.W2.2.')
+  const current = await readStatus(options.projectRoot)
+  if (current.running) return { ...current, started: false, reason: 'O Studio já está em execução.' }
+  const config = await readJson(configPath(options.projectRoot)) ?? defaultConfig(options)
+  const webPort = options.webPort ?? config.ports?.web ?? 5177
+  const bffPort = options.bffPort ?? config.ports?.bff ?? 3002
+  if (webPort === bffPort) throw new CliError('PORT_COLLISION', 'As portas do frontend e do BFF precisam ser diferentes.')
+  const runtimeRoot = resolve(PACKAGE_ROOT, 'runtime')
+  const manifest = await readJson(resolve(runtimeRoot, 'manifest.json'))
+  if (!manifest) throw new CliError('RUNTIME_NOT_INSTALLED', 'O bundle portátil não está disponível neste pacote.')
+  await mkdir(resolve(options.projectRoot, CONFIG_DIR, 'logs'), { recursive: true })
+  const log = await import('node:fs').then(({ createWriteStream }) => createWriteStream(logPath(options.projectRoot), { flags: 'a', mode: 0o600 }))
+  const env = { ...process.env, MARKETING_STUDIO_RUNTIME_ROOT: runtimeRoot, MARKETING_STUDIO_PROJECT_ROOT: options.projectRoot, COHORT_REPO_ROOT: runtimeRoot, PORT: String(bffPort), HOST: '127.0.0.1', MARKETING_STUDIO_PUBLIC_CONFIG_PATH: resolve(options.projectRoot, CONFIG_DIR, 'public-config.json') }
+  const bff = spawn(process.execPath, [resolve(runtimeRoot, manifest.bff.entry)], { cwd: options.projectRoot, env, stdio: ['ignore', log, log], detached: false })
+  const web = spawn(process.execPath, [resolve(runtimeRoot, 'frontend-server.mjs'), String(webPort)], { cwd: options.projectRoot, env: { ...env, MARKETING_STUDIO_FRONTEND_ROOT: resolve(runtimeRoot, 'frontend') }, stdio: ['ignore', log, log], detached: false })
+  const state = { schemaVersion: 1, state: 'running', startedAt: new Date().toISOString(), ports: { web: webPort, bff: bffPort }, processes: { bff: { pid: bff.pid }, web: { pid: web.pid } } }
+  await writeFile(statePath(options.projectRoot), `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 })
+  for (const child of [bff, web]) child.once('error', () => undefined)
+  return { state: 'running', running: true, ports: state.ports, processes: state.processes, started: true }
 }
 
 async function stopProject(options) {
-  const status = await readStatus(options.projectRoot)
-  return { ...status, stopped: !status.running }
+  const state = await readJson(statePath(options.projectRoot))
+  if (!state) return { state: 'stopped', running: false, stopped: true, reason: 'Nenhum processo do Studio está registrado.' }
+  const stopped = []
+  for (const [name, entry] of Object.entries(state.processes ?? {})) {
+    if (!entry?.pid) continue
+    try { process.kill(entry.pid, 'SIGTERM'); stopped.push(name) } catch { /* processo já encerrou */ }
+  }
+  await writeFile(statePath(options.projectRoot), `${JSON.stringify({ ...state, state: 'stopped', stoppedAt: new Date().toISOString(), processes: {} }, null, 2)}\n`, { mode: 0o600 })
+  return { state: 'stopped', running: false, stopped: true, processes: stopped }
 }
 
 function help() {

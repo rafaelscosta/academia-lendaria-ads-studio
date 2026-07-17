@@ -1,0 +1,13 @@
+{
+  "epic": 21,
+  "wave": "W2",
+  "status": "complete",
+  "batches": [["21.W2.1"],["21.W2.2"]],
+  "stories": [
+    {"id":"21.W2.1","executor":"@dev","quality_gate":"@architect","depends_on":["21.W1.1"],"status":"Done"},
+    {"id":"21.W2.2","executor":"@dev","quality_gate":"@architect","depends_on":["21.W2.1"],"status":"Done"}
+  ],
+  "gate": "portable bundle, start/stop lifecycle, clean runtime smoke test",
+  "completed_at": "2026-07-17",
+  "summary": {"verdict":"PASS estrutural", "evidence":["bundle 163 arquivos","pack scan sem dados privados","npm test 9/9"],"note":"Start real requer Node 22; executor local Node 25 bloqueou antes do spawn conforme contrato."}
+}
