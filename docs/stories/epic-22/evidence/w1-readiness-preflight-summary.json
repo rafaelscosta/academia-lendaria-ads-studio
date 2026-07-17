@@ -1,0 +1,31 @@
+{
+  "schema_version": "wave-plan-v1",
+  "epic_id": "22",
+  "wave_id": "W1",
+  "parallel_groups": [
+    [
+      "22.W1.1"
+    ],
+    [
+      "22.W1.2"
+    ]
+  ],
+  "stories": [
+    {
+      "story_id": "22.W1.1",
+      "status": "Ready",
+      "path": "docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md",
+      "executor": null,
+      "quality_gate": null,
+      "depends_on": null
+    },
+    {
+      "story_id": "22.W1.2",
+      "status": "Ready",
+      "path": "docs/stories/epic-22/STORY-22.W1.2-fechar-inventario-epic-17-20-e-21-com-head-e-bloqueios.md",
+      "executor": null,
+      "quality_gate": null,
+      "depends_on": null
+    }
+  ]
+}

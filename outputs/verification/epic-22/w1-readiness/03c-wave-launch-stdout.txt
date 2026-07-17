@@ -1,0 +1,15 @@
+[WAVE-LAUNCH] repo-root override: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness
+[WAVE-LAUNCH] engine: grok
+[WAVE-LAUNCH] prompt-file: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/outputs/verification/epic-22/w1-readiness/dry-run-prompt-epic-22-w1.txt
+[WAVE-LAUNCH] Loading plan...
+[WAVE-LAUNCH] daemon self-verify: (sem .cnvs/daemon.json no preflight)
+
+========================================================================
+  WAVE LAUNCH: 22 - Wave 1
+  2 stories | 2 batches | 2.1h calibrated
+  Mode: --spawn-external rmux (MuxAdapter)
+  engine: grok
+========================================================================
+
+[WAVE-LAUNCH] Initializing MuxAdapter (rmux)...
+[WAVE-LAUNCH] Adapter ready: RmuxAdapter

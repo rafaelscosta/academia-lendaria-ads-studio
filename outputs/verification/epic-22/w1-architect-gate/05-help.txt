@@ -1,0 +1,35 @@
+Usage: node wave-launch.js <epic> <wave> [options]
+
+Opens a Windows Terminal tab per story (legacy) or uses MuxAdapter (--spawn-external).
+
+Options:
+  --dry-run                  Show what would be launched without executing
+  --no-worktree              Skip git worktree creation
+  --poll <ms>                Polling interval in ms (default: 10000)
+  --timeout <ms>             Max wait per batch (default: 14400000 = 4h; TK-WE-006)
+  --repo-root <path>         Portable repo root (abs or rel). Default: script-anchored ROOT
+  --root <path>              Synonym of --repo-root (parity with wave-preflight.js)
+  --engine <name>            Child engine: claude|codex|grok (default: claude)
+                             Default/omitted = Claude byte-compatible baseline
+                             grok: Mode 8 via EngineCommandBuilder; recovery=timeout+handoff
+                             grok FORBIDDEN with --conduct nyx|cnvs (ADR-GROK-EXEC G7)
+  --prompt-file <path>       Prompt file path (required for --engine grok; FAIL FAST if missing)
+  --spawn-external <adapter> Use MuxAdapter instead of Windows Terminal
+                             Adapters: rmux (canonical) | wezterm | nyx | cnvs | auto
+                             psmux: DEPRECATED alias for rmux (Story 115A.S3)
+                             nyx: Wave Conductor via Nyx CDP (Story 132.W4.1, opt-in)
+                             cnvs: Wave Conductor via cnvs-core daemon (Story 184, opt-in)
+  --conduct <adapter>        Alias for --spawn-external (Wave Conductor activation)
+                             --conduct nyx|cnvs: activate Conductor (capability-gated;
+                             cnvs requires allowUnhomologatedConductor in .claude/wave-conductor.json)
+  --effort <level>           Force Claude CLI effort in spawned children (low|medium|high|xhigh|max). xhigh = ultracode tier.
+  --viewer <mode>            Viewer mode after dispatch (default: auto)
+                             auto: activate if isTTY && !CI, use available adapter
+                             rmux-native: force rmux session viewer
+                             wezterm-tabs: force wezterm session viewer
+                             none: skip viewer entirely
+  --viewer-keepalive         Preserve viewer session after Stage 6 teardown
+  --allow-nesting            BYPASS Invariant 2 nesting guard (DANGEROUS — see Story 115A.S7).
+                             Use only when intentionally invoking wave-launch from inside a
+                             pre-provisioned worktree (rare, requires human approval).
+  --help, -h                 Show help

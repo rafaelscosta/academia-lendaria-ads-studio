@@ -1,0 +1,4 @@
+(node:93570) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[sinkra-wave-execute] WARN budget-mode-read-failed: ENOENT: no such file or directory, open '/Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/squads/sinkra-squad/data/token-registry.yaml'; falling back to "warn"
+[WAVE-LAUNCH] --engine grok requires --spawn-external <adapter> (legacy Windows Terminal path is Claude-only).

@@ -1,0 +1,5 @@
+OK  DEFAULT_ROOT factory => /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap/services/mux-adapter/dist/factory.js
+OK  DEFAULT_ROOT interface => /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap/services/mux-adapter/dist/interface.js
+MISS CONSUMER ROOT factory => /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/services/mux-adapter/dist/factory.js
+MISS CONSUMER ROOT interface => /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/services/mux-adapter/dist/interface.js
+OK  __dirname-relative factory => /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap/services/mux-adapter/dist/factory.js

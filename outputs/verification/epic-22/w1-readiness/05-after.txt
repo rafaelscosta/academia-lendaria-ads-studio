@@ -1,0 +1,7 @@
+=== BASELINE AFTER ===
+42dcc1b4568888904cb63a45d19778b9a7ad1a7f
+ M docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md
+ M docs/stories/epic-22/STORY-22.W1.2-fechar-inventario-epic-17-20-e-21-com-head-e-bloqueios.md
+ M docs/stories/epic-22/epic-22-state.json
+?? docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md
+?? outputs/

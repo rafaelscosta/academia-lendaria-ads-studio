@@ -1,0 +1,6 @@
+total 16
+drwxr-xr-x@ 5 rafaelcosta  staff   160 Jul 17 20:45 [34m.[39;49m[0m
+drwxr-xr-x@ 5 rafaelcosta  staff   160 Jul 17 20:45 [34m..[39;49m[0m
+-rw-r--r--@ 1 rafaelcosta  staff  2778 Jul 17 20:45 plan.json
+-rw-r--r--@ 1 rafaelcosta  staff  1347 Jul 17 20:45 plan.yaml
+drwxr-xr-x@ 2 rafaelcosta  staff    64 Jul 17 20:45 [34mstatus[39;49m[0m

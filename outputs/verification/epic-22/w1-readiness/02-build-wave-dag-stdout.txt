@@ -1,0 +1,36 @@
+[BUILD-WAVE-DAG] repo-root override: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness
+[BUILD-WAVE-DAG] Parsing epic-22 wave 1...
+[BUILD-WAVE-DAG] Wave 1: 2 story IDs encontrados no EPIC file
+[BUILD-WAVE-DAG] 2 stories parseadas com sucesso
+
+════════════════════════════════════════════════════════════════════════
+  WAVE EXECUTION PLAN: EPIC-22 — Wave 1
+════════════════════════════════════════════════════════════════════════
+
+  Stories:     2
+  Batches:     2
+  Effort raw:  7h
+  Calibration: 0.3x (default)
+  Effort cal:  2.1h
+
+────────────────────────────────────────────────────────────────────────
+  Batch 0 (1 stories — parallel)
+────────────────────────────────────────────────────────────────────────
+  ID       Status           Effort     Cal.     Executor     QG             Repo
+  ──────── ──────────────── ────────── ──────── ──────────── ────────────── ────────────
+  22.W1.1  Ready            4h         1.2h     @devops      @architect     rafaelscosta/academia-lendaria-ads-studio
+
+────────────────────────────────────────────────────────────────────────
+  Batch 1 (1 stories — parallel)
+────────────────────────────────────────────────────────────────────────
+  ID       Status           Effort     Cal.     Executor     QG             Repo
+  ──────── ──────────────── ────────── ──────── ──────────── ────────────── ────────────
+  22.W1.2  Ready            3h         0.9h     @po          @architect     rafaelscosta/academia-lendaria-ads-studio
+
+────────────────────────────────────────────────────────────────────────
+  DAG Topological Order:
+  22.W1.1 → 22.W1.2
+
+════════════════════════════════════════════════════════════════════════
+[BUILD-WAVE-DAG] --dry-run: nenhum arquivo escrito.
+[BUILD-WAVE-DAG] Concluído com sucesso.

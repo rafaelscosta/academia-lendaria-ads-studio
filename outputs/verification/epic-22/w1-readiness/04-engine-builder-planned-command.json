@@ -1,0 +1,10 @@
+{
+  "command": "grok --prompt-file \"/Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/outputs/verification/epic-22/w1-readiness/dry-run-prompt-epic-22-w1.txt\" -m grok-4.5 --permission-mode dontAsk --no-subagents --disable-web-search --no-memory",
+  "model": "grok-4.5",
+  "permission_mode": "dontAsk",
+  "recovery": "timeout+handoff",
+  "has_prompt_file": true,
+  "has_bypass": false,
+  "has_resume": false,
+  "has_conduct": false
+}

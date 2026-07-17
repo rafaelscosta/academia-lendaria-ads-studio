@@ -1,0 +1,10 @@
+preflight=0
+build_wave_dag=0
+wave_launch_no_spawn_external=1
+wave_launch_spawn_external_auto=1
+wave_launch_spawn_external_rmux=1
+engine_builder=0
+jobs_listed=YES
+engine_logged=grok
+groups=22.W1.1->22.W1.2
+spawn_real=NO

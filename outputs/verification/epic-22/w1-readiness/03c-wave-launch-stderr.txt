@@ -1,0 +1,3 @@
+(node:93726) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WAVE-LAUNCH] Fatal: Cannot find module '/Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/services/mux-adapter/dist/interface.js' imported from /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap/.claude/skills/sinkra-wave-execute/scripts/wave-launch.js

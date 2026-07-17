@@ -1,0 +1,85 @@
+{
+  "schema_version": "wave-plan-v1",
+  "epic_id": "22",
+  "wave_id": "W1",
+  "generated_at": "2026-07-17T23:50:14.997Z",
+  "origin_sync": "diverged",
+  "parallel_groups": [
+    [
+      "22.W1.1"
+    ],
+    [
+      "22.W1.2"
+    ]
+  ],
+  "stories": [
+    {
+      "story_id": "22.W1.1",
+      "path": "docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md",
+      "status": "Ready",
+      "origin_sha": null,
+      "parallel_group": 0,
+      "worktree": {
+        "path": ".claude/worktrees/story-22.W1.1",
+        "branch": "wave/22-w1/story-22.W1.1",
+        "state": "provision"
+      }
+    },
+    {
+      "story_id": "22.W1.2",
+      "path": "docs/stories/epic-22/STORY-22.W1.2-fechar-inventario-epic-17-20-e-21-com-head-e-bloqueios.md",
+      "status": "Ready",
+      "origin_sha": null,
+      "parallel_group": 1,
+      "worktree": {
+        "path": ".claude/worktrees/story-22.W1.2",
+        "branch": "wave/22-w1/story-22.W1.2",
+        "state": "provision"
+      }
+    }
+  ],
+  "orphaned_worktrees": [],
+  "cross_epic_dispatch_check": {
+    "check": "ev_cross_epic_dispatch_check",
+    "status": "skipped",
+    "reason": "graphs-absent",
+    "wave_id": "22.W1",
+    "file_set_size": 1,
+    "logical": {
+      "ok": false,
+      "warn": true,
+      "block": false,
+      "mode": "WARN",
+      "api": "checkLogicalConflict",
+      "reason": "graphs-absent",
+      "hint": "run `node .claude/skills/sinkra-wave-execute/scripts/build-cross-epic-graph.js` first (W2.1)",
+      "wave": "22.W1",
+      "scope": {
+        "epic": "22",
+        "wave": "W1",
+        "scoped": true
+      },
+      "satisfied": null,
+      "unsatisfied": [],
+      "unresolved": []
+    },
+    "physical": {
+      "ok": false,
+      "warn": true,
+      "block": false,
+      "mode": "WARN",
+      "api": "checkPhysicalConflict",
+      "reason": "graphs-absent",
+      "hint": "run `node .claude/skills/sinkra-wave-execute/scripts/build-cross-epic-graph.js` first (W2.1)",
+      "basis": "file_ownership_overlap",
+      "candidates": [
+        "shared"
+      ],
+      "overlaps": [],
+      "domain_overlaps": []
+    },
+    "proposals": [],
+    "impact_notifications": []
+  },
+  "daemon": null
+}

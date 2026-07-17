@@ -1,0 +1,58 @@
+[WAVE-LAUNCH] repo-root override: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness
+[WAVE-LAUNCH] engine: grok
+[WAVE-LAUNCH] prompt-file: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/outputs/verification/epic-22/w1-readiness/dry-run-prompt-epic-22-w1.txt
+[WAVE-LAUNCH] Loading plan...
+[WAVE-LAUNCH] plan.json not found, building DAG...
+[BUILD-WAVE-DAG] repo-root override: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness
+[BUILD-WAVE-DAG] Epic directory resolved to canonical: /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/docs/stories/epic-22
+[BUILD-WAVE-DAG] Parsing 22 wave 1...
+[BUILD-WAVE-DAG] Wave 1: 2 story IDs encontrados no EPIC file
+[BUILD-WAVE-DAG] 2 stories parseadas com sucesso
+
+════════════════════════════════════════════════════════════════════════
+  WAVE EXECUTION PLAN: 22 — Wave 1
+════════════════════════════════════════════════════════════════════════
+
+  Stories:     2
+  Batches:     2
+  Effort raw:  7h
+  Calibration: 0.3x (default)
+  Effort cal:  2.1h
+
+────────────────────────────────────────────────────────────────────────
+  Batch 0 (1 stories — parallel)
+────────────────────────────────────────────────────────────────────────
+  ID       Status           Effort     Cal.     Executor     QG             Repo
+  ──────── ──────────────── ────────── ──────── ──────────── ────────────── ────────────
+  22.W1.1  Ready            4h         1.2h     @devops      @architect     rafaelscosta/academia-lendaria-ads-studio
+
+────────────────────────────────────────────────────────────────────────
+  Batch 1 (1 stories — parallel)
+────────────────────────────────────────────────────────────────────────
+  ID       Status           Effort     Cal.     Executor     QG             Repo
+  ──────── ──────────────── ────────── ──────── ──────────── ────────────── ────────────
+  22.W1.2  Ready            3h         0.9h     @po          @architect     rafaelscosta/academia-lendaria-ads-studio
+
+────────────────────────────────────────────────────────────────────────
+  DAG Topological Order:
+  22.W1.1 → 22.W1.2
+
+════════════════════════════════════════════════════════════════════════
+[BUILD-WAVE-DAG] Plan escrito em: .aiox/waves/22-wave-1/plan.yaml
+[BUILD-WAVE-DAG] Plan JSON escrito em: .aiox/waves/22-wave-1/plan.json
+[BUILD-WAVE-DAG] Concluído com sucesso.
+[WAVE-LAUNCH] daemon self-verify: (sem .cnvs/daemon.json no preflight)
+
+========================================================================
+  WAVE LAUNCH: 22 - Wave 1
+  2 stories | 2 batches | 2.1h calibrated
+  Mode: legacy (Windows Terminal tabs)
+  engine: grok
+========================================================================
+
+[sinkra-wave-execute] Executor budget pre-check (mode=warn, TK-EXEC-BUDGET-MODE)
+  22.W1.1    effort=M model=opus    80000/200000 tokens (headroom 60%) — OK
+------------------------------------------------------------------------
+  BATCH 0 - 1 terminal tabs opening...
+------------------------------------------------------------------------
+    22.W1.1  @devops        -> @architect     # STORY-22.W1.1 — Sincronizar branch da Epic 21 com origin/main

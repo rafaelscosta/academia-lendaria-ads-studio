@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "22.W1.1"
 title: "Sincronizar branch da Epic 21 com origin/main"
 epic: 22
@@ -20,11 +20,18 @@ touched_paths:
   - "docs/stories/epic-22/**"
   - "docs/stories/epic-21/**"
   - ".aiox/waves/epic-22/**"
+validation:
+  validated_at: "2026-07-17"
+  validated_by: "@po (Grok)"
+  checklist: "ATM-WE-002 story-validation-10pt"
+  score: 9.7
+  min_score: 8.0
+  verdict: PASS
 ---
 
 # STORY-22.W1.1 — Sincronizar branch da Epic 21 com origin/main
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 4h
 > **Depends on:** none
 > **Master plan:** MP-01 (P0)
@@ -43,13 +50,14 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 4h |
 | **Executor** | @devops |
 | **Quality Gate** | @architect |
 | **depends_on** | none |
 | **repo_target** | rafaelscosta/academia-lendaria-ads-studio |
 | **Master plan** | MP-01 |
+| **Validation score** | 9.7 / 10 (ATM-WE-002 PASS @po Grok 2026-07-17) |
 
 ## Objetivo
 
@@ -93,6 +101,12 @@ Atualizar a branch que carrega o runtime npm (codex/epic-20-campaign-readiness /
 
 - Abrir PR, mergear em main, publicar npm ou alterar package private/license.
 - Reescrecer implementação do runtime além do necessário para resolver conflitos de merge.
+
+### Rollback
+
+- Antes do sync: registrar `git rev-parse HEAD` da branch e de `origin/main`.
+- Se o merge/rebase corromper o tree: `git reset --hard <SHA-pré-sync>` (somente local; sem force-push).
+- Não publicar nem abrir PR até QG @architect PASS no plano de integração.
 
 ## Human Gate
 
@@ -144,3 +158,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-17 | @po (Grok PM bootstrap) | Story materializada a partir do master plan MP-01; status Draft. |
+| 2026-07-17 | @po (Grok) | Validated for Wave W1 (ATM-WE-002 score 9.7/10). Status Draft → Ready. Escopo material preservado; rollback section + validation metadata. |

@@ -2,7 +2,7 @@
 epic_id: 22
 title: "Marketing Studio — Student Release 2026 (Master Plan)"
 state_file: "docs/stories/epic-22/epic-22-state.json"
-status: Draft
+status: "In Progress"
 owner: cohort-marketing
 accountable: "Pedro Valério"
 created: 2026-07-17
@@ -10,8 +10,16 @@ source: "docs/MASTER-PLAN-2026-STUDENT-RELEASE.md"
 baseline_main: "364f13c039f16e2e509da6525d4c12ca9042f6ed"
 baseline_branch: "fd38a9972e9eba24c0d678b8ce4eb99551e6fa42"
 repo_target: "rafaelscosta/academia-lendaria-ads-studio"
-execution_readiness: "BLOCKED_BY_EXECUTOR"
+execution_readiness: "BLOCKED_BY_ADAPTER_PORTABILITY"
 sinkra_executable: false
+wave_1_status: BLOCKED_BY_ADAPTER_PORTABILITY
+wave_1_stories_status: Ready
+wave_1_story_validation: PASS
+wave_1_dry_run: PARTIAL
+wave_1_real_dispatch: BLOCKED
+unattended_grok_wave: PROHIBITED_BY_ADR
+implementation_authorized: true
+architect_gate: "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md"
 ---
 
 # EPIC-22 — Marketing Studio Student Release 2026
@@ -21,10 +29,15 @@ sinkra_executable: false
 Materializar o master plan de conclusão do Marketing Studio em waves e stories
 story-driven para implementação por agentes, com planos de wave determinísticos.
 
-**Execução via Sinkra Wave Execute está BLOCKED_BY_EXECUTOR** até o builder
-canônico do Sinkra Hub aceitar este repo e IDs `N.Wn.M` com evidência (ver
-`HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`). Planos manuais em `.aiox/waves/epic-22/`
-são fallback de planejamento, não substituto do preflight canônico.
+**Stories W1 (22.W1.1 / 22.W1.2) permanecem Ready** (ATM-WE-002 PASS 9.7/9.5).
+**Wave W1 dispatch** está **BLOCKED_BY_ADAPTER_PORTABILITY** (gate @architect
+2026-07-17): `wave-launch --engine grok` exige `--spawn-external`, e o import de
+`services/mux-adapter/dist/interface.js` resolve sob o **consumer** `--repo-root`
+(módulo ausente). BUG-1/2/3 do executor v3.2 hub-only estão **SUPERSEDED**; este
+é um **novo** blocker de portabilidade do adapter (contrato no handoff — **não**
+story de produto). `wave_1_real_dispatch = BLOCKED`.
+`unattended_grok_wave = PROHIBITED_BY_ADR`. Planos manuais em
+`.aiox/waves/epic-22/` continuam fallback de planejamento.
 
 Objetivo de produto: levar o Marketing Studio do estado de teste local
 integrado a uma versão canária usável por alunos e, depois, a uma release
@@ -61,11 +74,14 @@ estável — sem contornar CI, direitos, credenciais ou pilotos humanos.
 ### Wave 1 — P0 — Reconciliação do baseline
 
 **Fase master plan:** P0
+**Status da wave:** **BLOCKED_BY_ADAPTER_PORTABILITY** (2026-07-17 — @architect gate; stories Ready)
+**Story validation:** PASS (22.W1.1=9.7, 22.W1.2=9.5 — ATM-WE-002 @po; confirmado @architect)
+**Dispatch:** **BLOCKED** — full dry-run Grok+spawn-external exit 1 (mux-adapter sob consumer ROOT)
 **Gate da wave:** git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.
 **Depende de waves:** nenhuma
 
-- `22.W1.1` (MP-01) — Sincronizar branch da Epic 21 com origin/main — executor @devops / QG @architect
-- `22.W1.2` (MP-02) — Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios — executor @po / QG @architect
+- `22.W1.1` (MP-01) — Sincronizar branch da Epic 21 com origin/main — executor @devops / QG @architect — **Ready** (score 9.7; dispatch blocked at wave level)
+- `22.W1.2` (MP-02) — Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios — executor @po / QG @architect — **Ready** (score 9.5; dispatch blocked at wave level)
 
 
 ### Wave 2 — P1 — Recuperar o gate de qualidade
@@ -185,27 +201,49 @@ W5 + W6 + W7 + W8 ──> W9 (P8 stable)
 5. Não iniciar Epic 19 com dados reais antes de P2 + decisão formal de escopo.
 6. Pipeline **nunca** faz push, tag, PR ou merge — somente @devops humano.
 
-## Incompatibilidade Sinkra Wave Execute (registrada no bootstrap)
+## Sinkra Wave Execute — estado reconcilado (2026-07-17)
 
-O script canônico absoluto:
+### Legado bootstrap (SUPERSEDED — histórico)
+
+O script v3.2 hub-only:
 
 `/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js`
 
-foi invocado em preflight e **não é utilizável tal qual neste repo**:
+foi **incompatível** no bootstrap (BUG-1 SyntaxError `aiox`; BUG-2 ROOT hub-only;
+BUG-3 regex `N.M` vs `N.Wn.M`). Isso gerou `BLOCKED_BY_EXECUTOR` e o handoff
+original. **Não apagar esse histórico** — ver seção correspondente em
+`HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 
-1. **SyntaxError** em runtime: `Identifier 'aiox' has already been declared` na
-   função `detectStateDir` (variável duplicada).
-2. **ROOT fixo** resolve para `sinkra-hub/`, não para este checkout — portanto
-   não lê `docs/stories/epic-22`.
-3. **IDs de story** do script esperam `STORY-(\d+\.\d+)` (ex. `68.14`); este
-   repositório usa `22.W1.1` (padrão Epic 17–21).
-4. Este checkout **não instala** a skill em `.claude/skills/wave-execute/`
-   (mesmo padrão documentado em `.aiox/waves/epic-21/README.md`).
+### Executor atual (Epic 224)
 
-**Mitigação (sem editar o script externo):** planos determinísticos em
-`.aiox/waves/epic-22/wave-W*/plan.json`, validação DAG local em
-`.aiox/waves/epic-22/dag-validation.json`, e stories com bloco
-`Executor Assignment` + blockquotes + frontmatter para dual-leitura futura.
+| Campo | Valor |
+|-------|-------|
+| Skill | `sinkra-wave-execute` **v8.7.0** |
+| Worktree | `…/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap` |
+| HEAD | `2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6` |
+| ROOT portável | `--repo-root` / `--root` — comprovado |
+| IDs `22.W1.*` | parse + DAG — comprovado |
+| `--engine grok` | EngineCommandBuilder; modelo `grok-4.5`; CLI `0.2.103` |
+| Epic 224 | Done 3/3; `operational_graduation` constraint permanece |
+
+### Readiness W1 (consumidor) — gate @architect 2026-07-17
+
+| Dimensão | Veredito |
+|----------|----------|
+| ATM-WE-002 stories | **PASS** → 22.W1.1 / 22.W1.2 permanecem **Ready** |
+| Preflight / DAG | exit **0** / **0** |
+| Jobs listados + engine grok | **sim** (insuficiente para autorizar dispatch) |
+| Full dry-run Grok + spawn-external | exit **1** — `interface.js` sob consumer ROOT |
+| Flag adapter root/path/bin | **não existe** |
+| Wave dispatch | **BLOCKED_BY_ADAPTER_PORTABILITY** |
+| `wave_1_real_dispatch` | **BLOCKED** |
+| Unattended Grok | **PROHIBITED_BY_ADR** |
+
+Evidência PO: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
+Evidência architect: `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+
+Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
+Correção mínima: **story bootstrap no executor (hub)**, não story de produto 22.W*.
 
 ## Final gate do epic
 
@@ -217,31 +255,41 @@ foi invocado em preflight e **não é utilizável tal qual neste repo**:
 
 ## Execução
 
-### Sinkra Wave Execute — HALT
+### Sinkra Wave Execute — W1 dispatch BLOCKED (adapter portability)
 
-Wave 1 está **`BLOCKED_BY_EXECUTOR`**. O protocolo canônico exige HALT quando o
-builder não parseia o epic/stories. **Não** invocar `/wave-execute epic-22 1`
-como se o preflight tivesse passado.
+Stories W1 estão **`Ready`** (validação de conteúdo PASS). Wave dispatch está
+**`BLOCKED_BY_ADAPTER_PORTABILITY`**. Dry-run listou jobs `22.W1.1 → 22.W1.2` com
+engine Grok, mas o path completo (`--spawn-external`) falha ao importar
+`mux-adapter` sob o consumer root. **Dispatch real = BLOCKED** (não autorizado).
+Unattended Grok proibido. Correção no **executor hub**, não no produto.
+
+Comandos canônicos v8.7 (cwd = consumidor; scripts do executor Epic 224) —
+preflight/DAG OK; launch full path **ainda exit 1**:
 
 ```bash
-# Preflight (esperado FAIL até o Hub corrigir os 3 bugs do handoff)
-node /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js epic-22 1 --dry-run
+export EXEC_ROOT="/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap"
+export TARGET_ROOT="$(pwd)"  # academia-lendaria-ads-studio checkout
+export SCRIPTS="$EXEC_ROOT/.claude/skills/sinkra-wave-execute/scripts"
+
+node "$SCRIPTS/wave-preflight.js" epic-22 W1 --json --root "$TARGET_ROOT" --out /tmp/wave-plan-22-W1.json
+node "$SCRIPTS/build-wave-dag.js" epic-22 1 --dry-run --json --repo-root "$TARGET_ROOT"
+# full path (today FAIL on consumer — do NOT treat as authorize):
+# node "$SCRIPTS/wave-launch.js" epic-22 W1 --repo-root "$TARGET_ROOT" \
+#   --engine grok --prompt-file <safe> --spawn-external auto \
+#   --dry-run --no-worktree --viewer none
+# NUNCA --conduct com grok; NUNCA copiar services/mux-adapter para o produto
 ```
 
-Contrato de correção externa (Hub, não produto):
+Contrato completo + histórico BUG-1/2/3:
 
 - `docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`
+- `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
 
 ### Fallback manual (planejamento apenas)
 
-Batches documentados em `.aiox/waves/epic-22/wave-W1/plan.json`. Usar só como
-mapa de dependências/QG para trabalho humano ou agentes **fora** do claim
-“Sinkra Wave Execute PASS”. Após evidência de dry-run exit 0 no consumidor,
-atualizar `epic-22-state.json` Wave 1 e só então autorizar:
-
-```text
-/wave-execute epic-22 1
-```
+Batches em `.aiox/waves/epic-22/wave-W1/plan.json` e plan gerado no dry-run
+(`outputs/verification/epic-22/w1-readiness/captured-plan/`). Mapa de
+dependências/QG para trabalho humano. AUTH-1: pipeline nunca faz push/PR/merge.
 
 ## Fora de escopo
 

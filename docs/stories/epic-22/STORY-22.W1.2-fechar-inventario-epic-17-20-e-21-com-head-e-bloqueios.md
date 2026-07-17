@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "22.W1.2"
 title: "Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios"
 epic: 22
@@ -22,11 +22,20 @@ touched_paths:
   - "docs/stories/epic-20/epic-20-state.json"
   - "docs/stories/epic-21/epic-21-state.json"
   - "docs/MASTER-PLAN-2026-STUDENT-RELEASE.md"
+validation:
+  validated_at: "2026-07-17"
+  validated_by: "@po (Grok)"
+  checklist: "ATM-WE-002 story-validation-10pt"
+  score: 9.5
+  min_score: 8.0
+  verdict: PASS
+  notes:
+    - "depends_on 22.W1.1 same-wave; sequenced via parallel_groups [[22.W1.1],[22.W1.2]]"
 ---
 
 # STORY-22.W1.2 — Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 3h
 > **Depends on:** 22.W1.1
 > **Master plan:** MP-02 (P0)
@@ -45,13 +54,14 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 3h |
 | **Executor** | @po |
 | **Quality Gate** | @architect |
 | **depends_on** | 22.W1.1 |
 | **repo_target** | rafaelscosta/academia-lendaria-ads-studio |
 | **Master plan** | MP-02 |
+| **Validation score** | 9.5 / 10 (ATM-WE-002 PASS @po Grok 2026-07-17) |
 
 ## Objetivo
 
@@ -91,6 +101,11 @@ Atualizar estados documentados das Epics 17, 20 e 21 com HEAD, evidências e blo
 ### Fora de escopo
 
 - Fechar piloto humano da Epic 17 ou publicar o pacote.
+
+### Rollback
+
+- Inventário e state JSON são docs-only: reverter com `git checkout --` nos paths tocados se a reconciliação estiver incorreta.
+- Nunca reabrir story Done pré-existente sem evidência de regressão (AC4).
 
 ## Human Gate
 
@@ -144,3 +159,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-17 | @po (Grok PM bootstrap) | Story materializada a partir do master plan MP-02; status Draft. |
+| 2026-07-17 | @po (Grok) | Validated for Wave W1 (ATM-WE-002 score 9.5/10). Status Draft → Ready. depends_on same-wave via parallel_groups; rollback + validation metadata. |

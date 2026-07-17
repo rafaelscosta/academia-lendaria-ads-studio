@@ -1,0 +1,44 @@
+{
+  "epic": "22",
+  "wave": 1,
+  "total_stories": 2,
+  "total_batches": 2,
+  "estimated_effort_raw": "7h",
+  "estimated_effort_calibrated": "2.1h",
+  "dag_order": [
+    "22.W1.1",
+    "22.W1.2"
+  ],
+  "batches": [
+    {
+      "batch": 0,
+      "parallel": true,
+      "stories": [
+        {
+          "id": "22.W1.1",
+          "status": "Ready",
+          "executor": "@devops",
+          "quality_gate": "@architect",
+          "depends_on": [],
+          "file": "docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "parallel": true,
+      "stories": [
+        {
+          "id": "22.W1.2",
+          "status": "Ready",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W1.1"
+          ],
+          "file": "docs/stories/epic-22/STORY-22.W1.2-fechar-inventario-epic-17-20-e-21-com-head-e-bloqueios.md"
+        }
+      ]
+    }
+  ]
+}

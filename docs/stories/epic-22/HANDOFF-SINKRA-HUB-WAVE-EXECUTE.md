@@ -1,162 +1,300 @@
-# Handoff — correção do executor Sinkra Wave Execute (Hub)
+# Handoff — Sinkra Wave Execute (Hub) × Epic 22
 
-**Tipo:** blocker externo de infraestrutura (Sinkra Hub), **não** story de produto
-no repositório `academia-lendaria-ads-studio`.
+**Tipo:** contrato de executor externo (Sinkra Hub) para o repositório consumidor
+`academia-lendaria-ads-studio`.
 
-**Data:** 2026-07-17
+**Atualizado:** 2026-07-17 (@architect Grok independent — W1 readiness gate)
 **Accountable produto (notify):** Pedro Valério
-**Executor esperado:** maintainer Sinkra Hub / `@infra` / donos de
-`sinkra-hub/.agents/skills/wave-execute`
-**Repo alvo da correção:** `AIOX/sinkra-hub` (ou fork canônico da skill)
-**Repo consumidor bloqueado:** `rafaelscosta/academia-lendaria-ads-studio`
-**Epic bloqueado:** Epic 22 Wave 1 (`BLOCKED_BY_EXECUTOR`)
-**Protocolo:** `/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/SKILL.md`
-(v3.2) — ATM-WE-001: *On Failure: Cannot parse epic/stories → HALT*
+**Repo consumidor:** `rafaelscosta/academia-lendaria-ads-studio`
+**Epic:** Epic 22 Wave 1
 
-## Status obrigatório no consumidor
+---
 
-- Epic 22 **não** é declarado executável via Sinkra enquanto este handoff estiver
-  aberto.
-- Planos manuais em `.aiox/waves/epic-22/wave-W*/plan.json` são **fallback de
-  planejamento**, não evidência de compatibilidade do builder.
-- Wave 1 permanece `BLOCKED_BY_EXECUTOR` até os critérios de aceite abaixo.
+## Status atual (2026-07-17 — post architect gate)
 
-## Script canônico com falha
+| Campo | Valor |
+|-------|-------|
+| Executor legado v3.2 (hub-only) | **SUPERSEDED** (histórico preservado abaixo) |
+| Executor canônico atual | `sinkra-wave-execute` **v8.7.0** no worktree Epic 224 |
+| Executor HEAD | `2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6` |
+| Functional commits | `697f3fa0…` (ROOT portável), `308327d0…` (`--engine grok`) |
+| Epic 224 | Done 3/3; `operational_graduation=BLOCKED` (constraint) |
+| Consumer stories 22.W1.1 / 22.W1.2 | **Ready** (ATM-WE-002 PASS 9.7 / 9.5) |
+| Consumer Wave W1 | **BLOCKED_BY_ADAPTER_PORTABILITY** |
+| Story validation gate | **PASS** (separado do dispatch) |
+| `executor_compatibility` | **PARTIAL_ROOT_OK_ADAPTER_BLOCKED** |
+| `wave_1_dry_run` | **PARTIAL** (jobs listados; full path exit 1) |
+| `wave_1_real_dispatch` | **BLOCKED** |
+| `wave_1_dispatch` | **BLOCKED_BY_ADAPTER_PORTABILITY** |
+| `unattended_grok_wave` | **PROHIBITED_BY_ADR** |
+| HB-SINKRA-HUB-EXECUTOR | **RESOLVED_SUPERSEDED** (BUG-1/2/3) |
+| HB-MUX-ADAPTER-PORTABILITY | **OPEN** (novo — architect gate) |
+
+**AUTH-1 intacto:** builder/launcher **nunca** faz push/tag/PR/merge. Sem remotos nesta
+sessão de readiness.
+
+**Questão central (architect):** dispatch real supervisionado de story externa com
+`wave-launch` do executor + `--repo-root` do consumidor **sem copiar** mux-adapter?
+
+**Resposta:** **NÃO** no HEAD `2eb085a`. Ver § Contrato de correção mínimo.
+
+---
+
+## Paths e comandos reproduzíveis (v8.7)
+
+```bash
+export EXEC_ROOT="/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap"
+export TARGET_ROOT="/Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness"
+export SCRIPTS="$EXEC_ROOT/.claude/skills/sinkra-wave-execute/scripts"
+export OUT="$TARGET_ROOT/outputs/verification/epic-22/w1-architect-gate"
+mkdir -p "$OUT"
+
+# Prompt dry-run seguro (sem secrets)
+cat > "$OUT/dry-run-prompt.txt" <<'EOF'
+# dry-run only — do not implement product stories
+EOF
+```
+
+### Help real (capturado — sem flag de adapter root)
+
+```text
+wave-preflight.js <epic> <wave> [--json] [--out <path>] [--root <path>]
+
+build-wave-dag.js <epic> <wave>
+  --dry-run | --json | --repo-root <path> | --root <path> | --help
+
+wave-launch.js <epic> <wave>
+  --dry-run | --no-worktree | --repo-root | --root
+  --engine claude|codex|grok | --prompt-file <path>  # required for grok
+  --spawn-external <rmux|wezterm|nyx|cnvs|auto> | --conduct | --viewer | --help
+  # NÃO existe: --mux-adapter-root | --adapter-path | MUX_ADAPTER_ROOT
+```
+
+### 1) Preflight — exit 0 (PASS)
+
+```bash
+node "$SCRIPTS/wave-preflight.js" epic-22 W1 \
+  --json \
+  --root "$TARGET_ROOT" \
+  --out "$OUT/wave-plan-epic-22-W1.json"
+```
+
+**Medido @po e reconfirmado @architect:** exit `0`; `wave-plan-v1`; groups
+`[["22.W1.1"],["22.W1.2"]]`; statuses Ready.
+
+### 2) build-wave-dag dry-run — exit 0 (PASS)
+
+```bash
+node "$SCRIPTS/build-wave-dag.js" epic-22 1 \
+  --dry-run --json \
+  --repo-root "$TARGET_ROOT"
+```
+
+**Medido:** exit `0`; 2 stories Ready; batches `22.W1.1 → 22.W1.2`.
+
+### 3) wave-launch dry-run (engine grok) — full path FAIL
+
+**CWD:** root do consumidor (fora de `.claude/worktrees/*` — Invariant 2).
+
+#### 3a) sem `--spawn-external` — exit 1 (após schedule)
+
+```bash
+cd "$TARGET_ROOT"
+node "$SCRIPTS/wave-launch.js" epic-22 W1 \
+  --repo-root "$TARGET_ROOT" \
+  --engine grok \
+  --prompt-file "$OUT/dry-run-prompt.txt" \
+  --dry-run \
+  --no-worktree \
+  --viewer none
+```
+
+| Campo | Valor |
+|-------|-------|
+| jobs | 22.W1.1 / 22.W1.2 listados |
+| engine | grok |
+| fail | `--engine grok requires --spawn-external <adapter>` |
+| spawn real | **NENHUM** |
+
+#### 3b) com `--spawn-external auto` — exit 1 (blocker material)
+
+```bash
+cd "$TARGET_ROOT"
+node "$SCRIPTS/wave-launch.js" epic-22 W1 \
+  --repo-root "$TARGET_ROOT" \
+  --engine grok \
+  --prompt-file "$OUT/dry-run-prompt.txt" \
+  --spawn-external auto \
+  --dry-run \
+  --no-worktree \
+  --viewer none
+```
+
+| Campo | Valor |
+|-------|-------|
+| Adapter init | **OK** — `WezTermAdapter` (factory via `__dirname` / executor) |
+| Capability import | **FAIL** — `Cannot find module <TARGET>/services/mux-adapter/dist/interface.js` |
+| spawn real | **NENHUM** |
+
+### Prova de path (architect)
+
+```text
+OK   <EXECUTOR>/services/mux-adapter/dist/interface.js
+MISS <CONSUMER>/services/mux-adapter/dist/interface.js
+OK   factory via __dirname → executor monorepo
+```
+
+### Comando Grok planejado (EngineCommandBuilder — sem spawn)
+
+```text
+grok --prompt-file "<prompt>" -m grok-4.5 --permission-mode dontAsk \
+  --no-subagents --disable-web-search --no-memory
+```
+
+| Check | Resultado |
+|-------|-----------|
+| Grok CLI | 0.2.103 |
+| model | grok-4.5 |
+| dontAsk | YES |
+| bypassPermissions / always-approve | **NO** |
+| --resume | **NO** |
+| --conduct / nyx / cnvs | **NO** (proibido com grok — ADR G7) |
+| recovery | timeout+handoff |
+
+---
+
+## Source analysis (executor HEAD 2eb085a)
+
+| Site | Âncora | Linha (aprox.) | Resultado no consumer |
+|------|--------|----------------|------------------------|
+| `DEFAULT_ROOT` | `__dirname` → monorepo skill | L66 | executor OK |
+| `ROOT` | `--repo-root` override | L68, L149 | consumer |
+| `EngineCommandBuilder` require | `DEFAULT_ROOT` | L82–L87 | OK |
+| `getMuxAdapterInstance` factory | `__dirname` relative | L2528–L2529 | OK (WezTermAdapter) |
+| capability `interface.js` / `capabilities.js` | `path.join(ROOT, 'services/mux-adapter/...')` | **L3215–L3218** | **FAIL** |
+| conductor-loop / conductor-state | `ROOT` + mux path | L3385–L3388 | falharia se chegasse |
+| grok sem spawn-external | FAIL FAST | L3332–L3337 | exit 1 |
+
+**Não inventado:** não há flag/env documentada para informar adapter root/path/bin.
+
+---
+
+## Contrato de correção mínimo (executor bootstrap — NÃO implementar neste handoff)
+
+**Classificação:** story de **bootstrap no Sinkra Hub / `sinkra-wave-execute`**.
+**Proibido** transformar em story de produto `22.W*` ou copiar adapter para ads-studio.
+
+### Título sugerido
+
+`STORY-XXX — Separar EXECUTOR_ROOT (mux-adapter) de CONSUMER_ROOT (--repo-root) no wave-launch`
+
+### Aceite mínimo
+
+1. `CONSUMER_ROOT` = `--repo-root`/`--root` (stories, state, waves, worktrees, outputs de produto).
+2. `MUX_ROOT` / `EXECUTOR_ROOT` = âncora script (`DEFAULT_ROOT`) para **todos** os imports de
+   `services/mux-adapter/**` (factory, interface, capabilities, conductor-*).
+3. Opcional: flag documentada `--mux-adapter-root` **somente se** implementada de verdade
+   (não inventar env).
+4. Default sem `--repo-root` permanece byte-compatible no hub.
+5. Claude legado sem `--spawn-external` inalterado.
+6. Grok + conductor permanece FAIL FAST (ADR-GROK-EXEC G7).
+7. **Prova exit 0:**
+   ```bash
+   cd <CONSUMER>
+   node <EXEC>/…/wave-launch.js epic-22 W1 \
+     --repo-root <CONSUMER> \
+     --engine grok --prompt-file <safe> \
+     --spawn-external auto \
+     --dry-run --no-worktree --viewer none
+   # expect exit 0; zero spawn real; sem services/mux-adapter no consumer
+   ```
+
+### Owner
+
+Sinkra Hub `@dev` / maintainers de `sinkra-wave-execute` · QG `@architect` hub.
+
+### Após o fix
+
+Re-rodar gate @architect no consumer; só então considerar desbloquear
+`wave_1_real_dispatch` sob supervisão humana (unattended continua proibido).
+
+---
+
+## O que NÃO fazer
+
+- Declarar execução real de 22.W1.* ou wave dispatch READY sem full dry-run exit 0.
+- Tratar “jobs listados” como autorização de dispatch.
+- Unattended Grok wave (`PROHIBITED_BY_ADR`).
+- `--conduct nyx|cnvs` com `--engine grok`.
+- `bypassPermissions` / `always-approve` / `--resume` inventados.
+- Copiar/vendorizar `services/mux-adapter` no repositório produto.
+- Inventar story de produto para corrigir portabilidade do adapter.
+- Push / PR / merge / tag / deploy / publish (AUTH-1).
+- Apagar o histórico BUG-1/2/3 deste handoff.
+
+---
+
+## Histórico — BUG-1/2/3 do executor v3.2 (SUPERSEDED, não apagar)
+
+> Registro original do bootstrap Epic 22 (2026-07-17). Mantido para auditoria.
+> **Status:** SUPERSEDED por Epic 224 (sinkra-wave-execute v8.7 + smoke W1.3).
+
+### Script legado com falha (v3.2)
 
 ```text
 /Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js
 ```
 
-Preflight observado (dry-run / parse):
+Preflight observado (época bootstrap):
 
 ```text
 SyntaxError: Identifier 'aiox' has already been declared
   at detectStateDir (build-wave-dag.js:~48)
 ```
 
-`ROOT` derivado de `__dirname` resolve para o Hub (`.../sinkra-hub`), não para o
-checkout do consumidor.
+### BUG-1 — `const aiox` duplicado em `detectStateDir` — SUPERSEDED
 
-## Três bugs obrigatórios (contrato de correção)
+Scripts v8.7 no worktree Epic 224 carregam sem SyntaxError.
 
-### BUG-1 — `const aiox` duplicado em `detectStateDir`
+### BUG-2 — `ROOT` preso ao Hub — SUPERSEDED (parcial)
 
-**Sintoma:** `SyntaxError: Identifier 'aiox' has already been declared` ao
-carregar o script (falha antes de qualquer parse de epic).
+`--repo-root` / `--root` apontam o consumidor para stories/state/DAG — **comprovado**.
+**Residual P0:** capability imports de mux-adapter ainda usam o mesmo `ROOT` consumer
+→ ver `HB-MUX-ADAPTER-PORTABILITY`.
 
-**Causa observada:** na função `detectStateDir`, duas declarações
-`const aiox = path.join(ROOT, '.aiox')` (provável merge corrompido; a segunda
-deveria ser outro diretório de estado, ex. legado, com nome distinto).
+### BUG-3 — Regex de story ID incompatível com `N.Wn.M` — SUPERSEDED
 
-**Correção aceita:**
+IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 
-- Uma única declaração por binding; se dual-detect for necessário, usar nomes
-  distintos (ex. `aioxDir` / `legacyDir`) e lógica de preferência documentada.
-- Script carrega sem SyntaxError em Node 22.
+### Critérios de aceite originais → estado
 
-**Teste objetivo:**
+| Critério | Estado 2026-07-17 |
+|----------|-------------------|
+| `node -c` / load sem SyntaxError | PASS (v8.7) |
+| Dry-run epic-22 1 no cwd consumidor (DAG) | PASS (exit 0 pós-Ready) |
+| Plano com 22.W1.1/22.W1.2 + executor/QG/depends_on | PASS |
+| AUTH-1 intacto | PASS |
+| Full wave-launch Grok+spawn-external dry-run exit 0 | **FAIL** (adapter portability) |
+| Dispatch real | **BLOCKED** |
 
-```bash
-node -c .agents/skills/wave-execute/scripts/build-wave-dag.js
-# exit 0
-```
+---
 
-### BUG-2 — `ROOT` preso ao Hub
-
-**Sintoma:** mesmo com o script sintaticamente válido, a leitura de
-`docs/stories/` e a escrita de `.aiox/waves/` apontam para o repositório Hub,
-não para o repo onde o agente está operando.
-
-**Causa observada:**
-
-```js
-const ROOT = path.resolve(__dirname, '..', '..', '..', '..')
-// sob sinkra-hub/.agents/skills/wave-execute/scripts → sinkra-hub/
-```
-
-**Correção aceita (qualquer uma, com docs):**
-
-1. Preferir `process.cwd()` como ROOT do consumidor quando o script é invocado
-   de um checkout externo; ou
-2. Aceitar flag explícita `--repo-root <path>` / `SINKRA_REPO_ROOT`; ou
-3. Resolver ROOT a partir de um marker do consumidor (ex. presença de
-   `docs/stories/` + `package` do ads-studio) subindo a partir de `cwd`.
-
-Hub-only defaults só quando o cwd **é** o Hub.
-
-**Teste objetivo (a partir do consumidor):**
-
-```bash
-cd /path/to/academia-lendaria-ads-studio
-node /path/to/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js \
-  epic-22 1 --dry-run --json
-# deve ler docs/stories/epic-22 no consumidor, não no Hub
-# deve planejar stories 22.W1.1 e 22.W1.2
-```
-
-### BUG-3 — Regex de story ID incompatível com `N.Wn.M`
-
-**Sintoma:** even after ROOT fix, epics deste monorepo (padrão Epic 17–22) usam
-IDs `22.W1.1`, arquivos `STORY-22.W1.1-*.md`. O builder canônico extrai
-
-```js
-/STORY-(\d+\.\d+)/   // casa 68.14; NÃO casa 22.W1.1
-```
-
-e no epic procura `(${epicNum}\\.\\d+)` — também sem o segmento `W\\d+`.
-
-**Correção aceita:**
-
-- Suportar **ambos** os esquemas:
-  - legado Hub: `68.14`
-  - monorepo ads-studio: `22.W1.1` (`{epic}.W{wave}.{n}`)
-- Filename: `STORY-(\d+\.W\d+\.\d+|\d+\.\d+)`
-- Wave headers já no formato `### Wave N` (Epic 22 usa isso).
-- `depends_on` com IDs `22.W1.1` preservados no DAG.
-
-**Teste objetivo:**
-
-```bash
-# no consumidor, após BUG-1 e BUG-2
-node .../build-wave-dag.js epic-22 1 --dry-run --json
-# exit 0
-# stdout/plan contém id 22.W1.1 e 22.W1.2
-# batches respeitam depends_on: 22.W1.2 → 22.W1.1
-```
-
-## Critérios de aceite (desbloqueio Wave 1)
-
-Todos obrigatórios; evidência versionada no Hub **e** colada no consumidor em
-`docs/stories/epic-22/evidence/` (sanitizada):
-
-1. `node -c build-wave-dag.js` → exit 0 (BUG-1).
-2. Dry-run `epic-22 1` a partir do cwd do consumidor → exit 0 (BUG-2 + BUG-3).
-3. Plano gerado lista exatamente as stories W1 do
-   `docs/stories/epic-22/epic-22-state.json` com `executor`, `quality_gate`
-   (≠ executor), `depends_on`, `effort`.
-4. Nenhuma alteração no repositório de produto é necessária além de re-rodar o
-   builder e atualizar status Wave 1 de `BLOCKED_BY_EXECUTOR` → `planned|Ready`.
-5. Protocolo AUTH-1 intacto: builder **nunca** faz push/tag/PR/merge.
-
-## Fora de escopo deste handoff
-
-- Implementar features do Marketing Studio / Epic 22 stories de produto.
-- “Workaround” que reescreve IDs do consumidor para `22.1` só para agradar o
-  regex sem suporte real a `N.Wn.M`.
-- Declarar PASS de dispatch Sinkra sem os testes objetivos acima.
-
-## Referências no consumidor
+## Evidências no consumidor
 
 | Artefato | Path |
-|---|---|
-| Epic | `docs/stories/epic-22/EPIC-22-STUDENT-RELEASE-2026.md` |
+|----------|------|
+| Readiness validation (@po) | `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md` |
+| Architect gate | `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md` |
+| Architect exits / path proof | `docs/stories/epic-22/evidence/w1-architect-*.txt` |
 | State | `docs/stories/epic-22/epic-22-state.json` |
-| Planos fallback | `.aiox/waves/epic-22/wave-W*/plan.json` |
-| Validação | `.aiox/waves/epic-22/dag-validation.json` |
-| Master plan | `docs/MASTER-PLAN-2026-STUDENT-RELEASE.md` |
+| Outputs dry-run PO | `outputs/verification/epic-22/w1-readiness/` |
+| Outputs dry-run architect | `outputs/verification/epic-22/w1-architect-gate/` |
+| Epic 224 smoke (hub) | `docs/stories/epic-224/evidence/w1.3-smoke-evidence.md` (executor) |
+| Epic 224 architect QG | `docs/stories/epic-224/evidence/w1.3-architect-review.md` (executor) |
 
 ## Contato / autoridade
 
-- Decisões de produto e aceite de desbloqueio Wave 1: **Pedro Valério**
-- Merge da correção no Hub: donos Sinkra Hub / `@devops` do Hub (não o pipeline
-  do ads-studio)
+- Aceite de dispatch real Wave 1: **somente após** fix de adapter portability + full dry-run exit 0 + QG @architect + ack humano (Pedro)
+- Merge de correções no Hub: donos Sinkra Hub / `@devops` do Hub
+- Implementação 22.W1.1: **@devops** · 22.W1.2: **@po** · QG ambos: **@architect**
+- Fallback se urgente: execução **manual** supervisionada fora do wave-launch — **não** conta como wave dispatch READY

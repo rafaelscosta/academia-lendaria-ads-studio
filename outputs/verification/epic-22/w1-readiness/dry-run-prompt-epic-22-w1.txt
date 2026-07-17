@@ -1,0 +1,2 @@
+# dry-run only — Epic 22 W1 readiness validation
+# Do not implement product stories. Do not spawn. Do not push/PR/merge.
