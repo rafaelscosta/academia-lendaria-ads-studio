@@ -1,0 +1,10 @@
+{
+  "epic": 21,
+  "wave": "W4",
+  "status": "complete",
+  "batches": [["21.W4.1"]],
+  "stories": [{"id":"21.W4.1","executor":"@devops","quality_gate":"@qa","depends_on":["21.W3.1","21.W3.2"],"status":"Done"}],
+  "gate": "pack scan, provenance configuration, canary release rehearsal",
+  "completed_at": "2026-07-17",
+  "summary": {"verdict":"PASS de configuração", "evidence":["release:check passou","workflow com clean install","publish condicionado a environment release + provenance"],"note":"Pacote permanece private; nenhum publish real foi executado."}
+}

@@ -1,0 +1,67 @@
+name: marketing-studio-package
+
+on:
+  pull_request:
+    paths:
+      - 'packages/marketing-studio/**'
+      - 'apps/academia-lendaria-ads-studio/**'
+      - '.github/workflows/marketing-studio-package.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publicar após aprovação do environment release'
+        required: true
+        default: false
+        type: boolean
+      dist_tag:
+        description: 'Tag npm (next ou latest)'
+        required: true
+        default: next
+        type: choice
+        options: [next, latest]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  package-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/academia-lendaria-ads-studio/package-lock.json
+      - run: npm ci --prefix apps/academia-lendaria-ads-studio
+      - run: npm test --prefix packages/marketing-studio
+      - run: npm run prepack --prefix packages/marketing-studio
+      - run: npm run pack:scan --prefix packages/marketing-studio
+      - name: Clean install smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          npm pack --prefix packages/marketing-studio --pack-destination "$tmp"
+          mkdir "$tmp/student"
+          npm init --yes --prefix "$tmp/student" >/dev/null
+          npm install --ignore-scripts --offline "$tmp"/marketing-studio-*.tgz --prefix "$tmp/student"
+          npx --no-install --prefix "$tmp/student" marketing-studio init --json
+          npx --no-install --prefix "$tmp/student" marketing-studio doctor --json || test "$?" -eq 1
+
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}
+    needs: package-quality
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm publish --prefix packages/marketing-studio --provenance --access public --tag "${{ inputs.dist_tag }}"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

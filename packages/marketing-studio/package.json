@@ -21,7 +21,8 @@
   "scripts": {
     "test": "node --test src/*.test.mjs",
     "prepack": "node scripts/prepack.mjs",
-    "pack:scan": "node scripts/pack-scan.mjs"
+    "pack:scan": "node scripts/pack-scan.mjs",
+    "release:check": "npm test && npm run prepack && npm run pack:scan && npm pack --dry-run"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
