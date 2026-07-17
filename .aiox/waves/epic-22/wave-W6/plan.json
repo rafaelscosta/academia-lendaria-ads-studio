@@ -1,0 +1,122 @@
+{
+  "epic": 22,
+  "wave": "W6",
+  "wave_number": 6,
+  "name": "P5 — Ambiente de alunos e autenticação",
+  "master_phase": "P5",
+  "status": "planned",
+  "gate": "Aluno novo sai de projeto vazio até o dashboard sem intervenção manual do desenvolvedor; topologia documentada e testada; demo mode não substitui auth real.",
+  "depends_on_waves": [
+    "W5"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W6.1",
+          "title": "Decisão formal de topologia de hospedagem/auth",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "effort": "3h",
+          "effort_calibrated_h": 0.9,
+          "depends_on": [
+            "22.W5.3"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-17"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W6.2",
+          "title": "Provisionamento e tenancy no modelo escolhido",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "effort": "8h",
+          "effort_calibrated_h": 2.4,
+          "depends_on": [
+            "22.W6.1"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-18"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W6.3",
+          "title": "Onboarding e suporte do aluno",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W6.2"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-19"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W6.1",
+      "executor": "@architect",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W5.3"
+      ],
+      "status": "Draft",
+      "effort": "3h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W6.2",
+      "executor": "@dev",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W6.1"
+      ],
+      "status": "Draft",
+      "effort": "8h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W6.3",
+      "executor": "@dev",
+      "quality_gate": "@qa",
+      "depends_on": [
+        "22.W6.2"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": false
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

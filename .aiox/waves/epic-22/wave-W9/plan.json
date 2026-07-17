@@ -1,0 +1,131 @@
+{
+  "epic": 22,
+  "wave": "W9",
+  "wave_number": 9,
+  "name": "P8 — Estabilização e versão estável",
+  "master_phase": "P8",
+  "status": "planned",
+  "gate": "Release estável aprovada pelo PO, com evidência e plano de rollback acessíveis; latest só após P1–P7 aplicáveis.",
+  "depends_on_waves": [
+    "W5",
+    "W6",
+    "W7",
+    "W8"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W9.1",
+          "title": "Hardening final pré-stable",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "effort": "8h",
+          "effort_calibrated_h": 2.4,
+          "depends_on": [
+            "22.W5.3",
+            "22.W6.3",
+            "22.W7.3",
+            "22.W8.4"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-27"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W9.2",
+          "title": "Promover canário next para latest",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W9.1"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-28"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W9.3",
+          "title": "Operação pós-release e revisão da primeira turma",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W9.2"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-29"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W9.1",
+      "executor": "@qa",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W5.3",
+        "22.W6.3",
+        "22.W7.3",
+        "22.W8.4"
+      ],
+      "status": "Draft",
+      "effort": "8h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W9.2",
+      "executor": "@devops",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W9.1"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W9.3",
+      "executor": "@devops",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W9.2"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": true
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

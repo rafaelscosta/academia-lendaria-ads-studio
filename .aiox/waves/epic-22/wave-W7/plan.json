@@ -1,0 +1,122 @@
+{
+  "epic": 22,
+  "wave": "W7",
+  "wave_number": 7,
+  "name": "P6 — Direitos e distribuição Creative Factory",
+  "master_phase": "P6",
+  "status": "planned",
+  "gate": "Notices completos, manifest determinístico e nenhum asset pendente no pacote público; HOLD_RIGHTS só liberado com evidência.",
+  "depends_on_waves": [
+    "W4"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W7.1",
+          "title": "Inventário de direitos de código e assets",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "effort": "6h",
+          "effort_calibrated_h": 1.8,
+          "depends_on": [
+            "22.W4.1"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-20"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W7.2",
+          "title": "Decisão de canal público vs privado para CF",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W7.1"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-21"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W7.3",
+          "title": "Liberar Epic 10/12 somente com evidência",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "effort": "3h",
+          "effort_calibrated_h": 0.9,
+          "depends_on": [
+            "22.W7.2"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-22"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W7.1",
+      "executor": "@architect",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W4.1"
+      ],
+      "status": "Draft",
+      "effort": "6h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W7.2",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W7.1"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W7.3",
+      "executor": "@architect",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W7.2"
+      ],
+      "status": "Draft",
+      "effort": "3h",
+      "human_gate": true
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

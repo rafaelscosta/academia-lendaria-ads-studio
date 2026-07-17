@@ -1,0 +1,122 @@
+{
+  "epic": 22,
+  "wave": "W5",
+  "wave_number": 5,
+  "name": "P4 — Canário para alunos",
+  "master_phase": "P4",
+  "status": "planned",
+  "gate": "Pelo menos dois ambientes limpos e um projeto existente passam o fluxo; nenhum segredo ou dado de aluno no pacote/log; tag next (nunca latest na primeira publicação).",
+  "depends_on_waves": [
+    "W4"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W5.1",
+          "title": "Publicar canário npm com tag next",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W4.4"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-14"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W5.2",
+          "title": "Piloto de instalação com Pedro e grupo reduzido",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "effort": "6h",
+          "effort_calibrated_h": 1.8,
+          "depends_on": [
+            "22.W5.1"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-15"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W5.3",
+          "title": "Triagem P0/P1 e correção do canário",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "effort": "8h",
+          "effort_calibrated_h": 2.4,
+          "depends_on": [
+            "22.W5.2"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-16"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W5.1",
+      "executor": "@devops",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W4.4"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W5.2",
+      "executor": "@qa",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W5.1"
+      ],
+      "status": "Draft",
+      "effort": "6h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W5.3",
+      "executor": "@dev",
+      "quality_gate": "@qa",
+      "depends_on": [
+        "22.W5.2"
+      ],
+      "status": "Draft",
+      "effort": "8h",
+      "human_gate": false
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

@@ -1,0 +1,157 @@
+{
+  "epic": 22,
+  "wave": "W4",
+  "wave_number": 4,
+  "name": "P3 — Integrar e tornar publicável o npm",
+  "master_phase": "P3",
+  "status": "planned",
+  "gate": "npm pack --dry-run, scan de conteúdo, instalação limpa e smoke do runtime PASS em Node 22; manifesto pronto para canário sem material privado.",
+  "depends_on_waves": [
+    "W2",
+    "W3"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W4.1",
+          "title": "Integrar Epic 21 ao main via PR",
+          "executor": "@devops",
+          "quality_gate": "@architect",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W1.1",
+            "22.W2.3",
+            "22.W3.5"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-10"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W4.2",
+          "title": "Ajustar manifesto público e política de distribuição",
+          "executor": "@dev",
+          "quality_gate": "@po",
+          "effort": "3h",
+          "effort_calibrated_h": 0.9,
+          "depends_on": [
+            "22.W4.1"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-11"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W4.3",
+          "title": "Fechar contrato de instalação em projeto vazio",
+          "executor": "@qa",
+          "quality_gate": "@dev",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W4.2"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-12"
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "stories": [
+        {
+          "id": "22.W4.4",
+          "title": "Configurar pipeline de publicação com credencial externa",
+          "executor": "@devops",
+          "quality_gate": "@qa",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W4.3"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-13"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W4.1",
+      "executor": "@devops",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W1.1",
+        "22.W2.3",
+        "22.W3.5"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W4.2",
+      "executor": "@dev",
+      "quality_gate": "@po",
+      "depends_on": [
+        "22.W4.1"
+      ],
+      "status": "Draft",
+      "effort": "3h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W4.3",
+      "executor": "@qa",
+      "quality_gate": "@dev",
+      "depends_on": [
+        "22.W4.2"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W4.4",
+      "executor": "@devops",
+      "quality_gate": "@qa",
+      "depends_on": [
+        "22.W4.3"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": true
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

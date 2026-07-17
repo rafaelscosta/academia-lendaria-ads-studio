@@ -1,0 +1,155 @@
+{
+  "epic": 22,
+  "wave": "W8",
+  "wave_number": 8,
+  "name": "P7 — Cockpit de dados (Epic 19)",
+  "master_phase": "P7",
+  "status": "planned",
+  "gate": "Métrica, decisão, experimento e resultado rastreáveis sem expor dados privados; @architect PASS; ou Epic 19 explicitamente retirada com decisão PO.",
+  "depends_on_waves": [
+    "W2",
+    "W3"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W8.1",
+          "title": "Autorizar ou retirar Epic 19 com decisão do PO",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W2.3",
+            "22.W3.4"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-23"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W8.2",
+          "title": "Despachar Epic 19 Wave W1 (ledger e séries)",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W8.1"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-24"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W8.3",
+          "title": "Despachar Epic 19 Wave W2 (experimentos e alavanca)",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W8.2"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-25"
+        }
+      ]
+    },
+    {
+      "batch": 3,
+      "stories": [
+        {
+          "id": "22.W8.4",
+          "title": "Despachar Epic 19 Wave W3 (cockpit e gate E2E)",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "2h",
+          "effort_calibrated_h": 0.6,
+          "depends_on": [
+            "22.W8.3"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-26"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W8.1",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W2.3",
+        "22.W3.4"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W8.2",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W8.1"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W8.3",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W8.2"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W8.4",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W8.3"
+      ],
+      "status": "Draft",
+      "effort": "2h",
+      "human_gate": false
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}

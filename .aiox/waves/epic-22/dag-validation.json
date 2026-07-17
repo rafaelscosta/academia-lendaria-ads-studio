@@ -1,0 +1,232 @@
+{
+  "validated_at": "2026-07-17",
+  "validator": "epic-22-bootstrap-deterministic",
+  "canonical_script_preflight": {
+    "path": "/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js",
+    "result": "FAIL",
+    "protocol": "HALT on parse failure (ATM-WE-001)",
+    "evidence": "SyntaxError: Identifier 'aiox' has already been declared (detectStateDir); ROOT=sinkra-hub; story ID scheme mismatch N.Wn.M"
+  },
+  "errors": [],
+  "warnings": [],
+  "topo": [
+    "22.W1.1",
+    "22.W1.2",
+    "22.W2.1",
+    "22.W2.2",
+    "22.W2.3",
+    "22.W3.1",
+    "22.W3.2",
+    "22.W3.3",
+    "22.W3.4",
+    "22.W3.5",
+    "22.W4.1",
+    "22.W4.2",
+    "22.W4.3",
+    "22.W4.4",
+    "22.W5.1",
+    "22.W5.2",
+    "22.W5.3",
+    "22.W6.1",
+    "22.W6.2",
+    "22.W6.3",
+    "22.W7.1",
+    "22.W7.2",
+    "22.W7.3",
+    "22.W8.1",
+    "22.W8.2",
+    "22.W8.3",
+    "22.W8.4",
+    "22.W9.1",
+    "22.W9.2",
+    "22.W9.3"
+  ],
+  "story_count": 30,
+  "wave_count": 9,
+  "waves": [
+    {
+      "wave": "W1",
+      "batches": [
+        [
+          "22.W1.1"
+        ],
+        [
+          "22.W1.2"
+        ]
+      ]
+    },
+    {
+      "wave": "W2",
+      "batches": [
+        [
+          "22.W2.1"
+        ],
+        [
+          "22.W2.2"
+        ],
+        [
+          "22.W2.3"
+        ]
+      ]
+    },
+    {
+      "wave": "W3",
+      "batches": [
+        [
+          "22.W3.1"
+        ],
+        [
+          "22.W3.2",
+          "22.W3.3"
+        ],
+        [
+          "22.W3.4"
+        ],
+        [
+          "22.W3.5"
+        ]
+      ]
+    },
+    {
+      "wave": "W4",
+      "batches": [
+        [
+          "22.W4.1"
+        ],
+        [
+          "22.W4.2"
+        ],
+        [
+          "22.W4.3"
+        ],
+        [
+          "22.W4.4"
+        ]
+      ]
+    },
+    {
+      "wave": "W5",
+      "batches": [
+        [
+          "22.W5.1"
+        ],
+        [
+          "22.W5.2"
+        ],
+        [
+          "22.W5.3"
+        ]
+      ]
+    },
+    {
+      "wave": "W6",
+      "batches": [
+        [
+          "22.W6.1"
+        ],
+        [
+          "22.W6.2"
+        ],
+        [
+          "22.W6.3"
+        ]
+      ]
+    },
+    {
+      "wave": "W7",
+      "batches": [
+        [
+          "22.W7.1"
+        ],
+        [
+          "22.W7.2"
+        ],
+        [
+          "22.W7.3"
+        ]
+      ]
+    },
+    {
+      "wave": "W8",
+      "batches": [
+        [
+          "22.W8.1"
+        ],
+        [
+          "22.W8.2"
+        ],
+        [
+          "22.W8.3"
+        ],
+        [
+          "22.W8.4"
+        ]
+      ]
+    },
+    {
+      "wave": "W9",
+      "batches": [
+        [
+          "22.W9.1"
+        ],
+        [
+          "22.W9.2"
+        ],
+        [
+          "22.W9.3"
+        ]
+      ]
+    }
+  ],
+  "link_checks": {
+    "master_plan": "docs/MASTER-PLAN-2026-STUDENT-RELEASE.md",
+    "epic_file": "docs/stories/epic-22/EPIC-22-STUDENT-RELEASE-2026.md",
+    "state_file": "docs/stories/epic-22/epic-22-state.json",
+    "story_files": [
+      "docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md",
+      "docs/stories/epic-22/STORY-22.W1.2-fechar-inventario-epic-17-20-e-21-com-head-e-bloqueios.md",
+      "docs/stories/epic-22/STORY-22.W2.1-habilitar-execucao-remota-do-workflow-quality.md",
+      "docs/stories/epic-22/STORY-22.W2.2-corrigir-gate-de-privacidade-do-diff-de-ci.md",
+      "docs/stories/epic-22/STORY-22.W2.3-alinhar-reprodutibilidade-ci-e-local.md",
+      "docs/stories/epic-22/STORY-22.W3.1-reexecutar-piloto-humano-w3-2-sem-assistencia.md",
+      "docs/stories/epic-22/STORY-22.W3.2-validar-w4-1-w4-2-w4-3-w4-5-com-checklist-visual-humano.md",
+      "docs/stories/epic-22/STORY-22.W3.3-fechar-17-w4-4-com-pass-independente-de-qa.md",
+      "docs/stories/epic-22/STORY-22.W3.4-atualizar-estado-da-epic-17-apos-sessao-humana-pass.md",
+      "docs/stories/epic-22/STORY-22.W3.5-revalidar-gate-de-campanhas-epic-20-pos-jornada.md",
+      "docs/stories/epic-22/STORY-22.W4.1-integrar-epic-21-ao-main-via-pr.md",
+      "docs/stories/epic-22/STORY-22.W4.2-ajustar-manifesto-publico-e-politica-de-distribuicao.md",
+      "docs/stories/epic-22/STORY-22.W4.3-fechar-contrato-de-instalacao-em-projeto-vazio.md",
+      "docs/stories/epic-22/STORY-22.W4.4-configurar-pipeline-de-publicacao-com-credencial-externa.md",
+      "docs/stories/epic-22/STORY-22.W5.1-publicar-canario-npm-com-tag-next.md",
+      "docs/stories/epic-22/STORY-22.W5.2-piloto-de-instalacao-com-pedro-e-grupo-reduzido.md",
+      "docs/stories/epic-22/STORY-22.W5.3-triagem-p0-p1-e-correcao-do-canario.md",
+      "docs/stories/epic-22/STORY-22.W6.1-decisao-formal-de-topologia-de-hospedagem-auth.md",
+      "docs/stories/epic-22/STORY-22.W6.2-provisionamento-e-tenancy-no-modelo-escolhido.md",
+      "docs/stories/epic-22/STORY-22.W6.3-onboarding-e-suporte-do-aluno.md",
+      "docs/stories/epic-22/STORY-22.W7.1-inventario-de-direitos-de-codigo-e-assets.md",
+      "docs/stories/epic-22/STORY-22.W7.2-decisao-de-canal-publico-vs-privado-para-cf.md",
+      "docs/stories/epic-22/STORY-22.W7.3-liberar-epic-10-12-somente-com-evidencia.md",
+      "docs/stories/epic-22/STORY-22.W8.1-autorizar-ou-retirar-epic-19-com-decisao-do-po.md",
+      "docs/stories/epic-22/STORY-22.W8.2-despachar-epic-19-wave-w1-ledger-e-series.md",
+      "docs/stories/epic-22/STORY-22.W8.3-despachar-epic-19-wave-w2-experimentos-e-alavanca.md",
+      "docs/stories/epic-22/STORY-22.W8.4-despachar-epic-19-wave-w3-cockpit-e-gate-e2e.md",
+      "docs/stories/epic-22/STORY-22.W9.1-hardening-final-pre-stable.md",
+      "docs/stories/epic-22/STORY-22.W9.2-promover-canario-next-para-latest.md",
+      "docs/stories/epic-22/STORY-22.W9.3-operacao-pos-release-e-revisao-da-primeira-turma.md"
+    ]
+  },
+  "verdict": "FAIL",
+  "manual_dag_verdict": "PASS",
+  "sinkra_dispatch_verdict": "BLOCKED_BY_EXECUTOR",
+  "epic_sinkra_executable": false,
+  "wave_1_status": "BLOCKED_BY_EXECUTOR",
+  "bootstrap_review_remediation": {
+    "trailing_whitespace": "fixed",
+    "quality_gate_report_heading": "## Quality Gate Report on all 30 stories",
+    "wave_1": "BLOCKED_BY_EXECUTOR",
+    "hub_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md"
+  },
+  "verdict_manual_planning": "PASS",
+  "verdict_sinkra_ready": "FAIL",
+  "notes": "Manual DAG structure is consistent (see topo/waves). Sinkra-ready verdict is FAIL until Hub builder evidence exists. Wave 1 = BLOCKED_BY_EXECUTOR."
+}

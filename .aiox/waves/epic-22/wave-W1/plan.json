@@ -1,0 +1,90 @@
+{
+  "epic": 22,
+  "wave": "W1",
+  "wave_number": 1,
+  "name": "P0 — Reconciliação do baseline",
+  "master_phase": "P0",
+  "status": "BLOCKED_BY_EXECUTOR",
+  "gate": "git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.",
+  "depends_on_waves": [],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W1.1",
+          "title": "Sincronizar branch da Epic 21 com origin/main",
+          "executor": "@devops",
+          "quality_gate": "@architect",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-01"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W1.2",
+          "title": "Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "effort": "3h",
+          "effort_calibrated_h": 0.9,
+          "depends_on": [
+            "22.W1.1"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-02"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W1.1",
+      "executor": "@devops",
+      "quality_gate": "@architect",
+      "depends_on": [],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W1.2",
+      "executor": "@po",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W1.1"
+      ],
+      "status": "Draft",
+      "effort": "3h",
+      "human_gate": false
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (manual fallback only; Sinkra executor blocked)",
+  "sinkra_dispatch": "BLOCKED_BY_EXECUTOR",
+  "manual_fallback": true,
+  "blocked_reason": "Canonical Sinkra build-wave-dag.js preflight fails; HALT per wave-execute protocol. Do not dispatch Wave 1 via /wave-execute until Hub evidence unblocks.",
+  "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md"
+}

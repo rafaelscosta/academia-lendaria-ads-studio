@@ -1,0 +1,880 @@
+{
+  "schema_version": "epic-state-v1",
+  "epic_id": "22",
+  "namespace": "APP",
+  "title": "Marketing Studio — Student Release 2026 (Master Plan)",
+  "status": "Draft",
+  "verification_verdict": "NOT_RUN",
+  "created": "2026-07-17",
+  "accountable": "Pedro Valério",
+  "source": "docs/MASTER-PLAN-2026-STUDENT-RELEASE.md",
+  "baseline_main": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+  "baseline_branch": "fd38a9972e9eba24c0d678b8ce4eb99551e6fa42",
+  "implementation_authorized": true,
+  "autonomy_level": "AL2",
+  "depends_on": [
+    "APP-17",
+    "APP-20",
+    "APP-21"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "sinkra_compatibility": {
+    "canonical_script": "/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js",
+    "status": "INCOMPATIBLE",
+    "reasons": [
+      "BUG-1: SyntaxError duplicate const aiox in detectStateDir",
+      "BUG-2: ROOT resolves to sinkra-hub not the consumer repo",
+      "BUG-3: Story ID regex expects N.M (STORY-(\\d+\\.\\d+)) not N.Wn.M (22.W1.1)",
+      "Skill not installed under .claude/skills/wave-execute in this checkout"
+    ],
+    "mitigation": "Manual plan.json under .aiox/waves/epic-22/ as non-Sinkra fallback only; Wave 1 remains BLOCKED_BY_EXECUTOR for Sinkra dispatch",
+    "wave_1_status": "BLOCKED_BY_EXECUTOR",
+    "epic_sinkra_executable": false,
+    "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md"
+  },
+  "waves": [
+    {
+      "wave_id": "W1",
+      "name": "P0 — Reconciliação do baseline",
+      "master_phase": "P0",
+      "status": "BLOCKED_BY_EXECUTOR",
+      "gate": "git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.",
+      "depends_on_waves": [],
+      "parallel_groups": [
+        [
+          "22.W1.1"
+        ],
+        [
+          "22.W1.2"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W1.1",
+          "title": "Sincronizar branch da Epic 21 com origin/main",
+          "master_plan_ref": "MP-01",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@devops",
+          "quality_gate": "@architect",
+          "depends_on": [],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W1.2",
+          "title": "Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios",
+          "master_plan_ref": "MP-02",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W1.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ],
+      "blocked_reason": "Sinkra Wave Execute canonical builder preflight FAIL; protocol requires HALT on parse failure. Manual plans exist as fallback but do not constitute Sinkra-executable Wave 1.",
+      "blocked_by": "SINKRA_HUB_BUILD_WAVE_DAG",
+      "unblock_when": "Hub build-wave-dag.js dry-run succeeds against this repo for epic-22 wave 1 with IDs 22.W1.1/22.W1.2"
+    },
+    {
+      "wave_id": "W2",
+      "name": "P1 — Recuperar o gate de qualidade",
+      "master_phase": "P1",
+      "status": "planned",
+      "gate": "app-quality e creative-factory-python executam steps reais e ficam verdes em PR e em push de main; nenhuma aprovação manual contorna o gate.",
+      "depends_on_waves": [
+        "W1"
+      ],
+      "parallel_groups": [
+        [
+          "22.W2.1"
+        ],
+        [
+          "22.W2.2"
+        ],
+        [
+          "22.W2.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W2.1",
+          "title": "Habilitar execução remota do workflow quality",
+          "master_plan_ref": "MP-03",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@devops",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W1.2"
+          ],
+          "human_gate": true,
+          "human_blocker": "Billing/runner/org settings no GitHub Actions podem exigir ação humana de Pedro/owner. Agente documenta evidência e handoff; não inventa disponibilidade de runner."
+        },
+        {
+          "story_id": "22.W2.2",
+          "title": "Corrigir gate de privacidade do diff de CI",
+          "master_plan_ref": "MP-04",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "5h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W2.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W2.3",
+          "title": "Alinhar reprodutibilidade CI e local",
+          "master_plan_ref": "MP-05",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W2.2"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ]
+    },
+    {
+      "wave_id": "W3",
+      "name": "P2 — Encerrar a Jornada operacional",
+      "master_phase": "P2",
+      "status": "planned",
+      "gate": "Jornada ponta a ponta concluída por operador real (Pedro), sem erro de snapshot público, sem salto confuso, recovery verificável e campanha bloqueada quando requisitos faltam.",
+      "depends_on_waves": [
+        "W1"
+      ],
+      "parallel_groups": [
+        [
+          "22.W3.1"
+        ],
+        [
+          "22.W3.2",
+          "22.W3.3"
+        ],
+        [
+          "22.W3.4"
+        ],
+        [
+          "22.W3.5"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W3.1",
+          "title": "Reexecutar piloto humano W3.2 sem assistência",
+          "master_plan_ref": "MP-06",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W1.2"
+          ],
+          "human_gate": true,
+          "human_blocker": "Somente Pedro Valério (ou operador designado por ele) opera a UI sem assistência. Agente prepara checklist/ambiente e registra; não simula o piloto."
+        },
+        {
+          "story_id": "22.W3.2",
+          "title": "Validar W4.1/W4.2/W4.3/W4.5 com checklist visual humano",
+          "master_plan_ref": "MP-07",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "6h",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W3.1"
+          ],
+          "human_gate": true,
+          "human_blocker": "Sessão humana obrigatória para aceite visual/operacional. Implementação técnica já ReadyForHumanPilot em main."
+        },
+        {
+          "story_id": "22.W3.3",
+          "title": "Fechar 17.W4.4 com PASS independente de @qa",
+          "master_plan_ref": "MP-08",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "5h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W3.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W3.4",
+          "title": "Atualizar estado da Epic 17 após sessão humana PASS",
+          "master_plan_ref": "MP-09",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W3.1",
+            "22.W3.2",
+            "22.W3.3"
+          ],
+          "human_gate": true,
+          "human_blocker": "Só move W3.2/W4 para Done após sessão humana PASS e decisão formal do PO. Proibido declarar Done com NO_GO residual."
+        },
+        {
+          "story_id": "22.W3.5",
+          "title": "Revalidar gate de campanhas (Epic 20) pós-jornada",
+          "master_plan_ref": "MP-09A",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W3.4"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ]
+    },
+    {
+      "wave_id": "W4",
+      "name": "P3 — Integrar e tornar publicável o npm",
+      "master_phase": "P3",
+      "status": "planned",
+      "gate": "npm pack --dry-run, scan de conteúdo, instalação limpa e smoke do runtime PASS em Node 22; manifesto pronto para canário sem material privado.",
+      "depends_on_waves": [
+        "W2",
+        "W3"
+      ],
+      "parallel_groups": [
+        [
+          "22.W4.1"
+        ],
+        [
+          "22.W4.2"
+        ],
+        [
+          "22.W4.3"
+        ],
+        [
+          "22.W4.4"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W4.1",
+          "title": "Integrar Epic 21 ao main via PR",
+          "master_plan_ref": "MP-10",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@devops",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W1.1",
+            "22.W2.3",
+            "22.W3.5"
+          ],
+          "human_gate": true,
+          "human_blocker": "Abertura de PR e merge são autoridade @devops humana. Pipeline da wave NUNCA faz push/PR/merge."
+        },
+        {
+          "story_id": "22.W4.2",
+          "title": "Ajustar manifesto público e política de distribuição",
+          "master_plan_ref": "MP-11",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@dev",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W4.1"
+          ],
+          "human_gate": true,
+          "human_blocker": "Remover private:true, definir licença e canal público exige decisão humana de distribuição/direitos. Não inventar autorização jurídica."
+        },
+        {
+          "story_id": "22.W4.3",
+          "title": "Fechar contrato de instalação em projeto vazio",
+          "master_plan_ref": "MP-12",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@qa",
+          "quality_gate": "@dev",
+          "depends_on": [
+            "22.W4.2"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W4.4",
+          "title": "Configurar pipeline de publicação com credencial externa",
+          "master_plan_ref": "MP-13",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@devops",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W4.3"
+          ],
+          "human_gate": true,
+          "human_blocker": "Environment de release, secrets npm e aprovações humanas. Nunca inserir segredo no repositório. Agente só prepara workflow/docs."
+        }
+      ]
+    },
+    {
+      "wave_id": "W5",
+      "name": "P4 — Canário para alunos",
+      "master_phase": "P4",
+      "status": "planned",
+      "gate": "Pelo menos dois ambientes limpos e um projeto existente passam o fluxo; nenhum segredo ou dado de aluno no pacote/log; tag next (nunca latest na primeira publicação).",
+      "depends_on_waves": [
+        "W4"
+      ],
+      "parallel_groups": [
+        [
+          "22.W5.1"
+        ],
+        [
+          "22.W5.2"
+        ],
+        [
+          "22.W5.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W5.1",
+          "title": "Publicar canário npm com tag next",
+          "master_plan_ref": "MP-14",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W4.4"
+          ],
+          "human_gate": true,
+          "human_blocker": "Publicação npm é ação humana explícita com credencial. Proibido latest na primeira execução."
+        },
+        {
+          "story_id": "22.W5.2",
+          "title": "Piloto de instalação com Pedro e grupo reduzido",
+          "master_plan_ref": "MP-15",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "6h",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W5.1"
+          ],
+          "human_gate": true,
+          "human_blocker": "Pedro e pilotos humanos instalam em máquinas reais. Agente fornece roteiro e agrega relatos."
+        },
+        {
+          "story_id": "22.W5.3",
+          "title": "Triagem P0/P1 e correção do canário",
+          "master_plan_ref": "MP-16",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W5.2"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ]
+    },
+    {
+      "wave_id": "W6",
+      "name": "P5 — Ambiente de alunos e autenticação",
+      "master_phase": "P5",
+      "status": "planned",
+      "gate": "Aluno novo sai de projeto vazio até o dashboard sem intervenção manual do desenvolvedor; topologia documentada e testada; demo mode não substitui auth real.",
+      "depends_on_waves": [
+        "W5"
+      ],
+      "parallel_groups": [
+        [
+          "22.W6.1"
+        ],
+        [
+          "22.W6.2"
+        ],
+        [
+          "22.W6.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W6.1",
+          "title": "Decisão formal de topologia de hospedagem/auth",
+          "master_plan_ref": "MP-17",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W5.3"
+          ],
+          "human_gate": true,
+          "human_blocker": "Decisão de topologia (local-first + Supabase do aluno vs hospedado multi-tenant) é humana. Não inventar topologia."
+        },
+        {
+          "story_id": "22.W6.2",
+          "title": "Provisionamento e tenancy no modelo escolhido",
+          "master_plan_ref": "MP-18",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W6.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W6.3",
+          "title": "Onboarding e suporte do aluno",
+          "master_plan_ref": "MP-19",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "depends_on": [
+            "22.W6.2"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ]
+    },
+    {
+      "wave_id": "W7",
+      "name": "P6 — Direitos e distribuição Creative Factory",
+      "master_phase": "P6",
+      "status": "planned",
+      "gate": "Notices completos, manifest determinístico e nenhum asset pendente no pacote público; HOLD_RIGHTS só liberado com evidência.",
+      "depends_on_waves": [
+        "W4"
+      ],
+      "parallel_groups": [
+        [
+          "22.W7.1"
+        ],
+        [
+          "22.W7.2"
+        ],
+        [
+          "22.W7.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W7.1",
+          "title": "Inventário de direitos de código e assets",
+          "master_plan_ref": "MP-20",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "6h",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W4.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W7.2",
+          "title": "Decisão de canal público vs privado para CF",
+          "master_plan_ref": "MP-21",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W7.1"
+          ],
+          "human_gate": true,
+          "human_blocker": "Decisão de canal e o que pode ir no pacote público é humana/jurídica."
+        },
+        {
+          "story_id": "22.W7.3",
+          "title": "Liberar Epic 10/12 somente com evidência",
+          "master_plan_ref": "MP-22",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "3h",
+          "executor": "@architect",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W7.2"
+          ],
+          "human_gate": true,
+          "human_blocker": "Mudança de HOLD_RIGHTS / ImplementedLocalReleaseBlocked exige evidência documental + verificador PASS + ack humano."
+        }
+      ]
+    },
+    {
+      "wave_id": "W8",
+      "name": "P7 — Cockpit de dados (Epic 19)",
+      "master_phase": "P7",
+      "status": "planned",
+      "gate": "Métrica, decisão, experimento e resultado rastreáveis sem expor dados privados; @architect PASS; ou Epic 19 explicitamente retirada com decisão PO.",
+      "depends_on_waves": [
+        "W2",
+        "W3"
+      ],
+      "parallel_groups": [
+        [
+          "22.W8.1"
+        ],
+        [
+          "22.W8.2"
+        ],
+        [
+          "22.W8.3"
+        ],
+        [
+          "22.W8.4"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W8.1",
+          "title": "Autorizar ou retirar Epic 19 com decisão do PO",
+          "master_plan_ref": "MP-23",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W2.3",
+            "22.W3.4"
+          ],
+          "human_gate": true,
+          "human_blocker": "implementation_authorized da Epic 19 é falso; só o PO autoriza dados sanitizados e escopo."
+        },
+        {
+          "story_id": "22.W8.2",
+          "title": "Despachar Epic 19 Wave W1 (ledger e séries)",
+          "master_plan_ref": "MP-24",
+          "status": "Draft",
+          "task_mode": "GERENCIAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W8.1"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W8.3",
+          "title": "Despachar Epic 19 Wave W2 (experimentos e alavanca)",
+          "master_plan_ref": "MP-25",
+          "status": "Draft",
+          "task_mode": "GERENCIAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W8.2"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W8.4",
+          "title": "Despachar Epic 19 Wave W3 (cockpit e gate E2E)",
+          "master_plan_ref": "MP-26",
+          "status": "Draft",
+          "task_mode": "GERENCIAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@po",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W8.3"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        }
+      ]
+    },
+    {
+      "wave_id": "W9",
+      "name": "P8 — Estabilização e versão estável",
+      "master_phase": "P8",
+      "status": "planned",
+      "gate": "Release estável aprovada pelo PO, com evidência e plano de rollback acessíveis; latest só após P1–P7 aplicáveis.",
+      "depends_on_waves": [
+        "W5",
+        "W6",
+        "W7",
+        "W8"
+      ],
+      "parallel_groups": [
+        [
+          "22.W9.1"
+        ],
+        [
+          "22.W9.2"
+        ],
+        [
+          "22.W9.3"
+        ]
+      ],
+      "stories": [
+        {
+          "story_id": "22.W9.1",
+          "title": "Hardening final pré-stable",
+          "master_plan_ref": "MP-27",
+          "status": "Draft",
+          "task_mode": "VALIDAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "8h",
+          "executor": "@qa",
+          "quality_gate": "@architect",
+          "depends_on": [
+            "22.W5.3",
+            "22.W6.3",
+            "22.W7.3",
+            "22.W8.4"
+          ],
+          "human_gate": false,
+          "human_blocker": null
+        },
+        {
+          "story_id": "22.W9.2",
+          "title": "Promover canário next para latest",
+          "master_plan_ref": "MP-28",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "2h",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W9.1"
+          ],
+          "human_gate": true,
+          "human_blocker": "Promoção latest é publicação humana após aceite do piloto e gates aplicáveis."
+        },
+        {
+          "story_id": "22.W9.3",
+          "title": "Operação pós-release e revisão da primeira turma",
+          "master_plan_ref": "MP-29",
+          "status": "Draft",
+          "task_mode": "EXECUTAR",
+          "deploy_type": "none",
+          "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+          "effort": "4h",
+          "executor": "@devops",
+          "quality_gate": "@po",
+          "depends_on": [
+            "22.W9.2"
+          ],
+          "human_gate": true,
+          "human_blocker": "Monitoramento e revisão pós-turma envolvem operação humana real."
+        }
+      ]
+    }
+  ],
+  "human_blockers_preserved": [
+    {
+      "id": "HB-SINKRA-HUB-EXECUTOR",
+      "description": "Sinkra Hub wave-execute builder incompatible with this repo (duplicate const, ROOT, N.Wn.M regex). External Hub fix required; not a product story.",
+      "owner": "Sinkra Hub @infra / wave-execute maintainers",
+      "accountable_notify": "Pedro Valério",
+      "stories_impacted": [
+        "22.W1.1",
+        "22.W1.2"
+      ],
+      "wave_impacted": "W1",
+      "status": "BLOCKED_BY_EXECUTOR",
+      "handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md"
+    },
+    {
+      "id": "HB-PEDRO-PILOT-17",
+      "description": "Piloto humano Epic 17 W3.2/W4.*",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W3.1",
+        "22.W3.2",
+        "22.W3.4"
+      ]
+    },
+    {
+      "id": "HB-CI-RUNNER-BILLING",
+      "description": "Billing/permissões GitHub Actions se jobs não obtiverem runner",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W2.1"
+      ]
+    },
+    {
+      "id": "HB-NPM-CREDENTIAL",
+      "description": "Credencial e aprovação npm publish",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W4.4",
+        "22.W5.1",
+        "22.W9.2"
+      ]
+    },
+    {
+      "id": "HB-LICENSE-DISTRIBUTION",
+      "description": "Decisão de licença/private/canal do pacote",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W4.2"
+      ]
+    },
+    {
+      "id": "HB-TOPOLOGY",
+      "description": "Topologia hospedagem/auth da turma",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W6.1"
+      ]
+    },
+    {
+      "id": "HB-RIGHTS-CF",
+      "description": "Direitos Creative Factory / HOLD_RIGHTS",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W7.2",
+        "22.W7.3"
+      ]
+    },
+    {
+      "id": "HB-EPIC19-AUTH",
+      "description": "Autorização de implementação Epic 19",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W8.1"
+      ]
+    },
+    {
+      "id": "HB-DEVOPS-PR-MERGE",
+      "description": "Push/PR/merge exclusivos @devops humano",
+      "owner": "Pedro Valério",
+      "stories": [
+        "22.W1.1",
+        "22.W4.1"
+      ]
+    }
+  ],
+  "execution_readiness": {
+    "sinkra_wave_execute": "BLOCKED_BY_EXECUTOR",
+    "manual_fallback_plans": "AVAILABLE",
+    "wave_1_dispatch": "BLOCKED_BY_EXECUTOR",
+    "reason": "Canonical build-wave-dag.js preflight fails (HALT on parse failure). Wave 1 must not be claimed Sinkra-executable until Hub builder accepts external repo root and story IDs N.Wn.M with evidence.",
+    "unblock_evidence_required": [
+      "node <hub>/build-wave-dag.js epic-22 1 --dry-run exits 0 when invoked against this repo checkout",
+      "plan.json materializes stories 22.W1.1 and 22.W1.2 with executor/quality_gate/depends_on",
+      "no product story in this epic is used to fake-fix the Hub executor"
+    ],
+    "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md"
+  },
+  "bootstrap_review": {
+    "date": "2026-07-17",
+    "prior_verdict": "FAIL",
+    "remediations": [
+      "trailing whitespace removed (git show --check)",
+      "Quality Gate Report heading normalized on 30 stories",
+      "Wave 1 marked BLOCKED_BY_EXECUTOR; epic not claimed Sinkra-executable",
+      "Hub infra handoff contract added"
+    ]
+  }
+}

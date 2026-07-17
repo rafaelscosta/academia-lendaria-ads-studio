@@ -1,0 +1,122 @@
+{
+  "epic": 22,
+  "wave": "W2",
+  "wave_number": 2,
+  "name": "P1 — Recuperar o gate de qualidade",
+  "master_phase": "P1",
+  "status": "planned",
+  "gate": "app-quality e creative-factory-python executam steps reais e ficam verdes em PR e em push de main; nenhuma aprovação manual contorna o gate.",
+  "depends_on_waves": [
+    "W1"
+  ],
+  "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
+  "accountable": "Pedro Valério",
+  "calibration": 0.3,
+  "batches": [
+    {
+      "batch": 0,
+      "stories": [
+        {
+          "id": "22.W2.1",
+          "title": "Habilitar execução remota do workflow quality",
+          "executor": "@devops",
+          "quality_gate": "@qa",
+          "effort": "4h",
+          "effort_calibrated_h": 1.2,
+          "depends_on": [
+            "22.W1.2"
+          ],
+          "status": "Draft",
+          "human_gate": true,
+          "master_plan_ref": "MP-03"
+        }
+      ]
+    },
+    {
+      "batch": 1,
+      "stories": [
+        {
+          "id": "22.W2.2",
+          "title": "Corrigir gate de privacidade do diff de CI",
+          "executor": "@dev",
+          "quality_gate": "@architect",
+          "effort": "5h",
+          "effort_calibrated_h": 1.5,
+          "depends_on": [
+            "22.W2.1"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-04"
+        }
+      ]
+    },
+    {
+      "batch": 2,
+      "stories": [
+        {
+          "id": "22.W2.3",
+          "title": "Alinhar reprodutibilidade CI e local",
+          "executor": "@dev",
+          "quality_gate": "@qa",
+          "effort": "3h",
+          "effort_calibrated_h": 0.9,
+          "depends_on": [
+            "22.W2.2"
+          ],
+          "status": "Draft",
+          "human_gate": false,
+          "master_plan_ref": "MP-05"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "22.W2.1",
+      "executor": "@devops",
+      "quality_gate": "@qa",
+      "depends_on": [
+        "22.W1.2"
+      ],
+      "status": "Draft",
+      "effort": "4h",
+      "human_gate": true
+    },
+    {
+      "id": "22.W2.2",
+      "executor": "@dev",
+      "quality_gate": "@architect",
+      "depends_on": [
+        "22.W2.1"
+      ],
+      "status": "Draft",
+      "effort": "5h",
+      "human_gate": false
+    },
+    {
+      "id": "22.W2.3",
+      "executor": "@dev",
+      "quality_gate": "@qa",
+      "depends_on": [
+        "22.W2.2"
+      ],
+      "status": "Draft",
+      "effort": "3h",
+      "human_gate": false
+    }
+  ],
+  "spawn_policy": {
+    "max_parallel": 3,
+    "isolation": "worktree",
+    "never": [
+      "git push",
+      "git tag",
+      "gh pr create",
+      "git merge",
+      "npm publish without human"
+    ]
+  },
+  "created": "2026-07-17",
+  "source": "bootstrap deterministic DAG (canonical build-wave-dag.js incompatible)"
+}
