@@ -44,7 +44,7 @@ Acceptance criteria:
 
 - `start` usa o manifest instalado para iniciar BFF e frontend em loopback, com portas configuráveis e PIDs pertencentes ao projeto corrente.
 - `stop` só envia SIGTERM aos PIDs registrados no estado local e é seguro quando o processo já terminou.
-- O estado e o log são gravados dentro de `.marketing-studio`; nenhum valor de ambiente é serializado.
+- O estado e o log são gravados dentro de `.marketing-studio`; o processo filho recebe apenas PATH/runtime e configuração pública permitida, nunca o ambiente completo.
 - A validação de execução real fica limitada pelo executor Node 25, que bloqueia o contrato Node 22 antes do spawn; o caminho foi validado por testes e prepack.
 
 ## QG Report
@@ -64,3 +64,4 @@ Acceptance criteria:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-17 | Codex — executor do gate W2.2 | Implementado lifecycle por projeto, servidor frontend local, estado/log seguro e stop idempotente; story promovida para Done. |
+| 2026-07-17 | Codex — hardening do gate W2.2 | Restringido o ambiente herdado dos processos filhos a variáveis não secretas e configuração pública. |
