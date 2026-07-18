@@ -344,10 +344,10 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.1-nofollow-seguro-cross-platform.md",
-          "last_updated": "2026-07-18T09:39:52Z",
+          "last_updated": "2026-07-18T09:41:28Z",
           "hill_phase": "done",
           "qg": "PASS",
-          "commit_sha": "1101332bb60e7ee40eecbd923b29797a24f8879f"
+          "commit_sha": "30e165e96962586c2e9003a61424ddd63e4b3c43"
         },
         {
           "story_id": "23.W2.2",
