@@ -1,5 +1,5 @@
 ---
-status: InReview
+status: Done
 story_id: "22.W1.1"
 title: "Sincronizar branch da Epic 21 com origin/main"
 epic: 22
@@ -30,11 +30,19 @@ validation:
   score: 9.7
   min_score: 8.0
   verdict: PASS
+po_close:
+  closed_at: "2026-07-18"
+  closed_by: "@po (Pax / Grok)"
+  merge_sha: "37aa302cbae485b198911e1c978b800bf7c28435"
+  executor_tip: "f9b08497cdb5200d594034f40cfffe98d59dc4c2"
+  architect_qg: "PASS 9.2"
+  evidence: "docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md"
+  remote_push_pr_merge: "NOT_DONE"
 ---
 
 # STORY-22.W1.1 — Sincronizar branch da Epic 21 com origin/main
 
-> **Status:** InReview
+> **Status:** Done (formal close @po 2026-07-18)
 > **Estimated effort:** 4h
 > **Depends on:** none
 > **Master plan:** MP-01 (P0)
@@ -53,7 +61,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InReview |
+| **Status** | Done (formal close @po 2026-07-18) |
 | **Effort** | 4h |
 | **Executor** | @devops |
 | **Quality Gate** | @architect |
@@ -61,6 +69,9 @@ quality_gate_tools: []
 | **repo_target** | rafaelscosta/academia-lendaria-ads-studio |
 | **Master plan** | MP-01 |
 | **Validation score** | 9.7 / 10 (ATM-WE-002 PASS @po Grok 2026-07-17) |
+| **Architect QG** | 9.2 / 10 PASS @architect Grok 2026-07-18 |
+| **PO close** | 2026-07-18 — merge `37aa302` · tip `f9b0849` · QG PASS · remote NOT_DONE |
+| **Close evidence** | `docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md` |
 
 ## Objetivo
 
@@ -186,14 +197,60 @@ Grok 4.5 (@devops Gage) — supervised execution of Story 22.W1.1 only
 ```yaml
 quality_gate_report:
   story_id: "22.W1.1"
-  verdict: PENDING
-  score: null
-  findings: []
-  all_acs_verified: false
+  verdict: PASS
+  score: 9.2
+  findings:
+    - severity: P2
+      id: F-W1.1-DOC-SHA-THRASH
+      summary: "Three docs-only commits for evidence SHA backfill; tip f9b0849 not listed in evidence table. Do not rewrite history."
+    - severity: P3
+      id: F-W1.1-EVIDENCE-TIP-STALE
+      summary: "Evidence tip wording may lag one hop; use git rev-parse HEAD."
+    - severity: P3
+      id: F-W1.1-RECON-HEAD-LABEL
+      summary: "RECONCILIATION post-merge SHA labels merge commit 37aa302, not docs tip."
+  all_acs_verified: true
   dev_agent_record_complete: true
-  reviewed_by: "@architect"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_by: "@architect (Grok independent)"
+  reviewed_at: "2026-07-18"
+  tools_executed:
+    - "git forensics (status/log/reflog/parents/diff/worktrees; no network)"
+    - "presence proofs marketing-studio / Epic21 / STORY-17.W4.5 / index.html both sides"
+    - "artifact scan node_modules/.env/tarball/projetos"
+    - "JSON.parse epic-17/21/22 + W4.5 evidence.json"
+    - "node --check headed e2e"
+    - "vitest focused 50/50 PASS"
+  evidence: "docs/stories/epic-22/evidence/W1.1-ARCHITECT-QG-2026-07-18.md"
+  next_status: "Ready for Commit / Ready for PO Close"
+  never_done_by_architect: true
+  w1_2_started: false
+```
+
+## PO Closure Record
+
+```yaml
+po_closure:
+  story_id: "22.W1.1"
+  verdict: Done
+  closed_by: "@po (Pax / Grok)"
+  closed_at: "2026-07-18"
+  eligible: true
+  all_acs_verified: true
+  architect_qg: "PASS 9.2"
+  architect_qg_evidence: "docs/stories/epic-22/evidence/W1.1-ARCHITECT-QG-2026-07-18.md"
+  executor_evidence: "docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md"
+  close_evidence: "docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md"
+  merge_sha: "37aa302cbae485b198911e1c978b800bf7c28435"
+  executor_tip: "f9b08497cdb5200d594034f40cfffe98d59dc4c2"
+  origin_main_synced: "364f13c039f16e2e509da6525d4c12ca9042f6ed"
+  pre_sync_head: "5659c710f0322ca19faf2723c716d5dfffd0d1ca"
+  residual_findings: "P2/P3 docs-traceability only; history not rewritten"
+  remote_push_pr_merge: "NOT_DONE"
+  w1_2_started: false
+  wave_1_marked_done: false
+  epic_22_marked_done: false
+  unattended_grok: "PROHIBITED_BY_ADR"
+  wave_1_real_dispatch: "PARTIAL / WAITING_W1.2"
 ```
 
 ## Change Log
@@ -203,3 +260,5 @@ quality_gate_report:
 | 2026-07-17 | @po (Grok PM bootstrap) | Story materializada a partir do master plan MP-01; status Draft. |
 | 2026-07-17 | @po (Grok) | Validated for Wave W1 (ATM-WE-002 score 9.7/10). Status Draft → Ready. Escopo material preservado; rollback section + validation metadata. |
 | 2026-07-17 | @devops (Grok Gage) | Executed supervised local merge of origin/main; W4.5 restored; marketing-studio preserved; evidence + integration plan; status Ready → InReview. NO PUSH/NO PR. W1.2 not started. |
+| 2026-07-18 | @architect (Grok independent) | QG PASS 9.2/10. AC 1–6 verificados; merge parents OK; vitest 50/50; zero P0/P1. Status InReview → Ready for Commit / Ready for PO Close (**não** Done). W1.2 não iniciada. NO PUSH/NO PR/NO commit pelo QG. Evidence: `W1.1-ARCHITECT-QG-2026-07-18.md`. |
+| 2026-07-18 | @po (Pax / Grok) | Formal close: Ready for PO Close → **Done**. Merge SHA `37aa302`, executor tip `f9b0849`, QG PASS 9.2. Wave W1 / Epic 22 **não** Done. W1.2 Ready/NOT_STARTED. real_dispatch PARTIAL/WAITING_W1.2. Unattended Grok PROHIBITED. Human blockers preservados. NO stage/commit/push/PR. Evidence: `W1.1-PO-CLOSE-2026-07-18.md`. |

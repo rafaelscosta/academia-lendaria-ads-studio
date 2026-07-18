@@ -1,11 +1,12 @@
 # Reconciliação Master Plan × estado real
 
-**Data:** 2026-07-17 (atualizado W1.1 supervised sync @devops Grok; prior: architect gate + P2 constraints @po 2026-07-18 pós 225.W1.2)
+**Data:** 2026-07-18 (atualizado W1.1 @po formal close Done; prior: @architect QG PASS + supervised sync @devops 2026-07-17 + P2 constraints @po pós 225.W1.2)
 **Accountable:** Pedro Valério
 **main / origin/main (pós-fetch W1.1):** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 **branch baseline (bootstrap):** `fd38a9972e9eba24c0d678b8ce4eb99551e6fa42`
 **consumer HEAD pre-sync (W1.1 START_HEAD):** `5659c710f0322ca19faf2723c716d5dfffd0d1ca`
-**consumer HEAD post-merge local (W1.1):** `37aa302cbae485b198911e1c978b800bf7c28435`
+**consumer merge-commit local (W1.1):** `37aa302cbae485b198911e1c978b800bf7c28435`
+**consumer tip docs pós-sync (W1.1 executor tip):** `f9b08497cdb5200d594034f40cfffe98d59dc4c2`
 **branch:** `codex/epic-20-campaign-readiness`
 
 ## Done — não duplicar
@@ -24,7 +25,7 @@
 
 | Pendência real | Story |
 |---|---|
-| Branch Epic 21 fora de main / commits locais (sync local feito; PR/merge remoto pendente) | 22.W1.1 InReview, 22.W4.1 |
+| Branch Epic 21 fora de main / commits locais (sync local Done @po; PR/merge remoto pendente) | 22.W1.1 Done (local), 22.W4.1 + HB-DEVOPS-PR-MERGE |
 | Inventário documental pós-sync (W4.5 agora no tree; fechar estados 17/20/21) | 22.W1.2 |
 | CI quality steps vazios / failure pré-runner | 22.W2.1 |
 | Paridade CI/local | 22.W2.3 |
@@ -45,7 +46,7 @@
 - Resultado de piloto Pedro
 - Topologia de hospedagem da turma
 - Liberação HOLD_RIGHTS sem verificador
-- Push/PR remoto de 22.W1.1 e qualquer execução de 22.W1.2 (W1.1 local InReview only)
+- Push/PR remoto de 22.W1.1 e qualquer execução de 22.W1.2 (W1.1 Done local only; AUTH-1 / HB-DEVOPS-PR-MERGE)
 
 ## Executor Sinkra (externo) — reconciliação 2026-07-17 (+ portability smoke)
 
@@ -67,27 +68,37 @@
   **Não** é story de produto; **não** copia mux-adapter.
 - `executor_compatibility = ROOT_AND_ADAPTER_OK`
 - `wave_1_dry_run = PASS` (preflight0 + dag0 + launch0 com grok + spawn-external auto)
-- Wave W1 = **IN_PROGRESS_SUPERVISED** (após dispatch local de 22.W1.1)
-- Story 22.W1.1 = **InReview** (merge local origin/main; QG @architect pendente; **não** Done)
-- Story 22.W1.2 = **Ready** / `real_dispatch=NOT_STARTED` (não iniciada)
-- `wave_1_real_dispatch = PARTIAL — 22.W1.1 EXECUTED_LOCAL_IN_REVIEW; 22.W1.2 NOT_STARTED`
+- Wave W1 = **IN_PROGRESS_SUPERVISED** (22.W1.1 Done; 22.W1.2 open — **nunca** Wave complete ainda)
+- Story 22.W1.1 = **Done** (@po formal close 2026-07-18; merge `37aa302` + tip `f9b0849` + @architect QG PASS 9.2/10)
+- Story 22.W1.2 = **Ready** / `real_dispatch=NOT_STARTED` (próximo gate sequencial; **não** iniciada neste close)
+- `wave_1_real_dispatch = PARTIAL / WAITING_W1.2 — 22.W1.1 Done local; 22.W1.2 NOT_STARTED`
 - `unattended_grok_wave = PROHIBITED_BY_ADR`
 - Zero human UI pilot claim
 - Outros blockers humanos preservados (piloto Epic17, CI billing, npm, license, topologia, rights, Epic19, devops PR)
-- Evidência PO: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
-- Evidência architect (histórico): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+- Evidência PO readiness: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
+- Evidência architect (histórico readiness): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
 - Evidência portabilidade PASS: `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md`
 - Evidência sync W1.1: `docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md`
+- Evidência QG W1.1: `docs/stories/epic-22/evidence/W1.1-ARCHITECT-QG-2026-07-18.md`
+- Evidência PO close W1.1: `docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md`
 
 Contrato de comandos atualizado: `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 
 ### Explicitamente não inventado (pós-smoke + pós W1.1 local)
 
-- Push/PR/merge remoto de 22.W1.1 (local only; AUTH-1)
-- Real dispatch de 22.W1.2 (permanece NOT_STARTED)
+- Push/PR/merge remoto de 22.W1.1 (local Done only; AUTH-1 / HB-DEVOPS-PR-MERGE)
+- Real dispatch de 22.W1.2 (permanece NOT_STARTED / WAITING_W1.2)
 - Unattended Grok / `--conduct` + grok
 - Cópia de `services/mux-adapter` para o ads-studio
-- Product story 22.W1.1 marcada Done (fica InReview até QG)
+- Wave W1 Done / Epic 22 Done (W1.1 Done **não** fecha a wave)
 - Piloto UI humano PASS
 - Commit/push/PR automático remoto
+
+### Timeline W1.1 (auditável; notas prior não apagadas)
+
+| Época | Status 22.W1.1 | Nota |
+|-------|----------------|------|
+| 2026-07-17 executor | InReview | merge local `37aa302`; evidence SYNC |
+| 2026-07-18 @architect QG | Ready for Commit / Ready for PO Close | PASS 9.2; **não** Done pelo QG |
+| 2026-07-18 @po formal close | **Done** | evidence `W1.1-PO-CLOSE-2026-07-18.md`; remote still NOT_DONE |
