@@ -5,6 +5,7 @@ import { createSupabaseSkillRunJobStore } from '../jobs/supabase-skill-job-store
 import { createSkillRunEventBus, type SkillRunEventBus } from '../jobs/events.js'
 import { createLocalSkillRunnerFromEnv, type LocalSkillRunner } from '../local-skill-runner.js'
 import { CreativeFactoryLocalRunner } from '../creative-factory/runner.js'
+import { resolvePythonBinary } from '../creative-factory/resolve-python.js'
 import { RoutedLocalSkillRunner } from '../routed-skill-runner.js'
 import {
   createArtifactApprovalService,
@@ -63,9 +64,14 @@ export function composeRuntimeAdapters(input: {
   projectsRoot: string
   creativeFactoryRuntimeRoot: string
   replayLimit: number
+  /** STORY-23.W2.3 — binário Python resolvido no composition root (multi-OS). */
+  pythonPath?: string
 }): RuntimeAdapters {
   const { overrides } = input
   const backendSupabase = createBackendSupabaseClient()
+  // Lazy: só resolve Python se o runner genérico existir e o CF for composto (evita
+  // derrubar boot sem CF). Override de teste pode injetar pythonPath.
+  const resolveCfPython = (): string => input.pythonPath ?? resolvePythonBinary()
   const genericRunner = overrides.skillRunner !== undefined ? overrides.skillRunner : createLocalSkillRunnerFromEnv()
   const skillRunner = overrides.skillRunner !== undefined
     ? overrides.skillRunner
@@ -73,6 +79,7 @@ export function composeRuntimeAdapters(input: {
       ? new RoutedLocalSkillRunner(genericRunner, new CreativeFactoryLocalRunner({
           repoRoot: input.cohortRepoRoot,
           runtimeRoot: input.creativeFactoryRuntimeRoot,
+          pythonPath: resolveCfPython(),
         }))
       : null
   const skillJobStore = overrides.skillJobStore

@@ -52,6 +52,7 @@ import {
   createCreativeCatalogService,
   type CreativeCatalogService,
 } from '../creative-factory/catalog.js'
+import { resolvePythonBinary } from '../creative-factory/resolve-python.js'
 import { RUNTIME_COMPOSITION_GRAPH, validateRuntimeCompositionGraph } from './runtime-graph.js'
 import {
   registerRuntimeObservability,
@@ -169,6 +170,12 @@ export interface BuildAppOptions {
   brandPackBuilderService?: BrandPackBuilderService | null
   /** Single CLI-backed source for the resolved Creative Factory catalog. */
   creativeCatalogService?: CreativeCatalogService | null
+  /**
+   * STORY-23.W2.3 — binário Python multi-OS para Creative Factory (catalog,
+   * brand-pack, runner). Quando omitido, resolve via PYTHON/PYTHON_PATH ou
+   * candidatos platform-aware (python3/python/py).
+   */
+  pythonPath?: string
   /** Validated thresholds for correlated runtime telemetry. */
   observability?: Partial<RuntimeObservabilityConfig>
   /** In-process metric adapter; omitted by default to keep the runtime backend-agnostic. */
@@ -186,12 +193,16 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
   const projectsRoot = resolvePath(cohortRepoRoot, 'projetos')
   const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
     ?? resolvePath(process.env.TMPDIR ?? '/tmp', 'marketing-studio-creative-factory')
+  // STORY-23.W2.3 — resolve once at composition root; inject into CF surfaces.
+  // Prefer explicit option (tests); otherwise multi-OS lookup (env + PATH).
+  const pythonPath = options.pythonPath ?? resolvePythonBinary()
   const adapters = composeRuntimeAdapters({
     overrides: options,
     cohortRepoRoot,
     projectsRoot,
     creativeFactoryRuntimeRoot,
     replayLimit: skillRunStream.replayLimit,
+    pythonPath,
   })
   const {
     backendSupabase, localBootstrapService, skillRunner, skillJobStore, skillRunBus,
@@ -359,10 +370,10 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
   })
   const brandPackBuilderService = options.brandPackBuilderService !== undefined
     ? options.brandPackBuilderService
-    : createBrandPackBuilderService({ repoRoot: cohortRepoRoot, projectsRoot, resolveProjectSlug })
+    : createBrandPackBuilderService({ repoRoot: cohortRepoRoot, projectsRoot, resolveProjectSlug, pythonPath })
   const creativeCatalogService = options.creativeCatalogService !== undefined
     ? options.creativeCatalogService
-    : createCreativeCatalogService({ repoRoot: cohortRepoRoot, projectsRoot })
+    : createCreativeCatalogService({ repoRoot: cohortRepoRoot, projectsRoot, pythonPath })
 
 
   registerProjectRoutes(app, {
