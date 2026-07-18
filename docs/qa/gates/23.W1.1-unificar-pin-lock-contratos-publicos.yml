@@ -1,0 +1,45 @@
+schema_version: "1.0"
+story_id: "23.W1.1"
+title: "Unificar pin/lock de contratos públicos da jornada"
+gate: PASS
+quality_score: 92
+reviewed_by: "@architect"
+reviewed_at: "2026-07-18T06:49:00Z"
+commit_sha: "7fe8942093dde1ffc49eaa1829987a8a0c9fcadc"
+branch: "wave/23-1/story-23.W1.1"
+iterations: 1
+ds_gate: N/A
+involves_ui: false
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "SOT lock data/contracts/public-skill-contract.lock.json; generator reads lock; server imports shared/public-skill-contract.ts; client uses publicSkillContract (no local PINNED literals)."
+  - id: AC2
+    status: PASS
+    evidence: "npm run contracts:release / node scripts/generate-skill-catalog.mjs --repin; fail-closed without --repin on hash drift."
+  - id: AC3
+    status: PASS
+    evidence: "scripts/generate-skill-catalog.contract-lock.test.mjs match PASS + intentional mismatch FAIL; vitest shared+project-status 29/29."
+  - id: AC4
+    status: PASS
+    evidence: "Diff limited to pin/lock plumbing; readiness evaluation logic unchanged."
+  - id: AC5
+    status: PASS
+    evidence: "File List in story + docs/stories/epic-23/evidence/23.W1.1-public-contract-lock.md"
+
+tools_executed:
+  - command: "npm run typecheck"
+    exit_code: 0
+  - command: "npx vitest run shared/public-skill-contract.test.ts src/lib/project-status.test.ts server/project-status/status.test.ts server/project-status/service.test.ts"
+    exit_code: 0
+    summary: "29 passed"
+  - command: "node --test scripts/generate-skill-catalog.contract-lock.test.mjs"
+    exit_code: 0
+    summary: "2 passed"
+
+findings: []
+concerns: []
+scope_ok: true
+status_mutated: false
+verdict_notes: "QG PASS real. Literais triplicados eliminados; re-pin atômico documentado; fail-closed verificado."

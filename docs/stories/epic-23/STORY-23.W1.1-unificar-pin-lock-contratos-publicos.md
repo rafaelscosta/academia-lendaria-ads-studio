@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W1.1"
 title: "Unificar pin/lock de contratos públicos da jornada"
 epic: 23
@@ -25,12 +25,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.1"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W1.1 — Unificar pin/lock de contratos públicos da jornada
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** none
 > **Master plan:** AH-01 (AUDIT-HARDENING / Epic 23)
@@ -50,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -173,12 +173,13 @@ Grok 4.5 (supervised Sinkra wave W1 · story-23.W1.1)
 ```yaml
 qa_results:
   story_id: "23.W1.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@architect"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T06:49:00Z"
+  gate_file: "docs/qa/gates/23.W1.1-unificar-pin-lock-contratos-publicos.yml"
 ```
 
 ## Quality Gate Report
@@ -186,14 +187,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W1.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@architect"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T06:49:00Z"
+  tools_executed:
+    - "npm run typecheck (exit 0)"
+    - "vitest project-status + public-skill-contract (29/29)"
+    - "node --test generate-skill-catalog.contract-lock.test.mjs (2/2)"
+  gate_file: "docs/qa/gates/23.W1.1-unificar-pin-lock-contratos-publicos.yml"
 ```
 
 ## Change Log
@@ -202,3 +207,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @dev (Grok 4.5) | Implementação pin/lock único; testes match/mismatch; typecheck PASS; status InProgress. |
+| 2026-07-18 | @architect (Grok 4.5 QG) | Quality gate PASS (92); ACs 1–5 verificados; gate file escrito. |
+| 2026-07-18 | @po (Grok 4.5 close) | Close: status Done, hill_phase done; deploy_type none (CHK-8 SKIP); CHK-13 deliverables on disk. |

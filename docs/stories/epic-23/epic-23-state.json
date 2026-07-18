@@ -99,7 +99,7 @@
           "story_id": "23.W1.1",
           "title": "Unificar pin/lock de contratos públicos da jornada",
           "master_plan_ref": "AH-01",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -125,7 +125,9 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W1.1-unificar-pin-lock-contratos-publicos.md",
-          "last_updated": "2026-07-18T06:46:00Z"
+          "last_updated": "2026-07-18T06:51:00Z",
+          "qg": "PASS",
+          "commit_sha": "7fe8942093dde1ffc49eaa1829987a8a0c9fcadc"
         },
         {
           "story_id": "23.W1.2",
