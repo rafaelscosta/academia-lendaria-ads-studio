@@ -650,13 +650,30 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     if (existing && existing.name !== name) {
       throw new RevisionConflictError('marketing_projects');
     }
-    const project = existing ?? await repository.createProject({ workspaceId, slug, name });
+    // Uma importação nova precisa atravessar a mesma saga transacional de
+    // criação: o commit do briefing só fica visível depois que a raiz física
+    // confinada foi criada. O fallback de repository permanece para os
+    // controllers de teste/compatibilidade que injetam um repository explícito.
+    const provisioned = !existing && projectProvisioner
+      ? await projectProvisioner({
+        workspaceId,
+        slug,
+        name,
+        briefData: migrated.document.data,
+        fieldSources: migrated.document.fieldSources,
+      })
+      : null;
+    const project = existing ?? provisioned?.project ?? await repository.createProject({ workspaceId, slug, name });
     if (!existing) invalidateProjectDetail(project.id);
-    const persistedRevisions = existing ? await repository.listBriefRevisions(workspaceId, project.id) : [];
+    const persistedRevisions = provisioned
+      ? [provisioned.brief]
+      : existing
+        ? await repository.listBriefRevisions(workspaceId, project.id)
+        : [];
     if (persistedRevisions.length > 1) throw new RevisionConflictError('project_brief_revisions');
-    const persistedBrief = existing?.activeBriefRevisionId
+    const persistedBrief = provisioned?.brief ?? (existing?.activeBriefRevisionId
       ? persistedRevisions.find((revision) => revision.id === existing.activeBriefRevisionId)
-      : persistedRevisions[0];
+      : persistedRevisions[0]);
     if (existing?.activeBriefRevisionId && !persistedBrief) {
       throw new RevisionConflictError('project_brief_revisions');
     }

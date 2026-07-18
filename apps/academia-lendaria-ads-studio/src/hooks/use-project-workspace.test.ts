@@ -29,6 +29,7 @@ import {
   reconcileProjectRecoveryDetail,
   type ProjectWorkspaceController,
 } from '@/hooks/use-project-workspace';
+import type { ProvisionProjectInput, ProvisionProjectResult } from '@/lib/project-provisioning';
 
 /**
  * Repository fake em memória — implementa a interface completa para permitir
@@ -1038,6 +1039,43 @@ describe('use-project-workspace — hidratação e criação', () => {
     expect(nextStore.getState().projects[0]?.id).toBe(projectId);
     expect(nextStore.getState().briefRevisions[0]?.data.data).toEqual(input.data);
     nextController.destroy();
+  });
+
+  it('importProjectBrief usa provisionamento transacional quando o controller real não tem projeto', async () => {
+    const repository = createFakeRepository();
+    const store = createProjectStore({ demoEnabled: false });
+    const provisionProject = vi.fn(async (input: ProvisionProjectInput): Promise<ProvisionProjectResult> => {
+      const createdAt = '2026-07-09T12:00:00.000Z';
+      const project = {
+        id: 'project-import-provisioned', workspaceId: input.workspaceId, slug: input.slug,
+        name: input.name, status: 'active' as const, activeBriefRevisionId: 'brief-import-provisioned',
+        createdAt, updatedAt: createdAt,
+      };
+      const brief = {
+        schemaVersion: PROJECT_BRIEF_SCHEMA_VERSION, id: 'brief-import-provisioned',
+        workspaceId: input.workspaceId, projectId: project.id, revision: 1, status: 'active' as const,
+        createdAt, updatedAt: createdAt, data: input.briefData, fieldSources: input.fieldSources,
+      };
+      return { project, brief, replayed: false };
+    });
+    const controller = createProjectWorkspaceController({
+      workspaceId: WORKSPACE_ID, repository, store, demoEnabled: false, provisionProject,
+    });
+
+    const projectId = await controller.importProjectBrief({
+      schemaVersion: '0.1.0' as const,
+      project: { slug: 'importado-provisionado', name: 'Projeto Importado Provisionado' },
+      artifacts: { offerbook: true },
+    });
+
+    expect(projectId).toBe('project-import-provisioned');
+    expect(provisionProject).toHaveBeenCalledWith(expect.objectContaining({
+      workspaceId: WORKSPACE_ID, slug: 'importado-provisionado', name: 'Projeto Importado Provisionado',
+      briefData: expect.objectContaining({ project: expect.objectContaining({ slug: 'importado-provisionado' }) }),
+    }));
+    expect(store.getState().projects[0]?.activeBriefRevisionId).toBe('brief-import-provisioned');
+    expect(store.getState().briefRevisions[0]?.id).toBe('brief-import-provisioned');
+    controller.destroy();
   });
 
   it('importa ProjectBrief v1, preserva proveniência e permanece idempotente após nova sessão', async () => {

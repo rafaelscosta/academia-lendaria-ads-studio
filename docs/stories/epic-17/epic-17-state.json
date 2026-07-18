@@ -208,6 +208,9 @@
         ],
         [
           "17.W4.4"
+        ],
+        [
+          "17.W4.5"
         ]
       ],
       "stories": [
@@ -274,6 +277,24 @@
           "depends_on": [
             "17.W4.2",
             "17.W4.3"
+          ]
+        },
+        {
+          "story_id": "17.W4.5",
+          "title": "Replay headed do projeto Academia Lendária pela interface",
+          "status": "ReadyForHumanPilot",
+          "implementation_authorized": true,
+          "pilot_readiness": "READY_FOR_HUMAN_PILOT",
+          "pilot_readiness_gate": "PASS",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": "NOT_RUN",
+          "quality_gate_verdict": "PASS",
+          "task_mode": "EXECUTAR",
+          "executor": "@qa",
+          "quality_gate": "@po",
+          "depends_on": [
+            "17.W4.1",
+            "17.W4.4"
           ]
         }
       ]

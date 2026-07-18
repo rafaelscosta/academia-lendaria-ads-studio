@@ -77,6 +77,21 @@ flowchart LR
 6. A UI recebe o snapshot persistido, atualiza o cache e navega.
 7. A Jornada consulta o GET read-only e recebe ArtifactIndex vazio válido.
 
+### Importação de um projeto existente
+
+Quando a UI importa um `ProjectBrief` para um slug novo, ela usa o mesmo
+`ProjectProvisioningClient`/saga da criação manual em vez de gravar projeto e
+brief separadamente. O documento adaptado é enviado como payload validado; a
+resposta terminal do provisionador é o único commit usado para atualizar o
+cache e navegar. Isso garante que a raiz física confinada exista antes do
+primeiro `GET /status`.
+
+Os artefatos copiados para intake carregam metadados de migração para
+rastreabilidade, mas esses metadados não são parte do contrato público do
+`ArtifactIndex`. O `ProjectStatusService` ignora apenas fontes internas
+(`filesystem`, `skill_run` e `migration`) quando o tipo/path físico ainda não
+está disponível; entradas públicas malformadas continuam falhando fechadas.
+
 ```mermaid
 sequenceDiagram
   participant U as UI
