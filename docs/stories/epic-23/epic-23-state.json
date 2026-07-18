@@ -251,7 +251,7 @@
           "story_id": "23.W1.5",
           "title": "Gate de build outputs×globs e fail-soft de contrato na jornada",
           "master_plan_ref": "AH-05",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -277,9 +277,13 @@
             "apps/academia-lendaria-ads-studio/src/components/project-*.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W1.5-gate-build-e-fail-soft-jornada.md"
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
+          "story_file": "docs/stories/epic-23/STORY-23.W1.5-gate-build-e-fail-soft-jornada.md",
+          "qg": "PASS",
+          "hill_phase": "done",
+          "last_updated": "2026-07-18T08:55:27Z",
+          "commit_sha": "bfe44dd4e4a9071ad3be2b78f4502da5c9e2be77"
         }
       ]
     },

@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W1.5"
 title: "Gate de build outputs×globs e fail-soft de contrato na jornada"
 epic: 23
@@ -23,12 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["2.6", "3.6"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W1.5 — Gate de build outputs×globs e fail-soft de contrato na jornada
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.2, 23.W1.3, 23.W1.4
 > **Master plan:** AH-05 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -58,6 +58,7 @@ quality_gate_tools: []
 | **Wave** | W1 |
 | **file_scope** | shared |
 | **human_gate** | False |
+| **hill_phase** | done |
 
 ## Objetivo
 
@@ -130,7 +131,9 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.5)
 ### Debug Log References
 
 - Fan-in HEAD: `f91008e0cb4addf10eae54795cfec8f713ff1728`
+- Implement commit: `bfe44dd4e4a9071ad3be2b78f4502da5c9e2be77`
 - Evidence: `docs/stories/epic-23/evidence/23.W1.5-gate-fail-soft.md`
+- Gate: `docs/qa/gates/23.W1.5-gate-build-e-fail-soft-jornada.yml`
 - npm ci lock sha256: `35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f` (intact)
 
 ### Completion Notes List
@@ -141,6 +144,7 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.5)
 - Fail-soft: `ProjectJourneyContractError` + report; server 409 + report; UI read-only com tabela.
 - Pin OK path inalterado (validPayload / service happy-path verdes).
 - Gates: node 5/5; vitest 55/55; typecheck; lint (0 errors); build vite OK.
+- QG @qa PASS score 94; deploy skipped (`deploy_type: none`).
 - AUTH-1: zero push/PR/remote.
 
 ### File List
@@ -168,12 +172,13 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.5)
 ```yaml
 qa_results:
   story_id: "23.W1.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T08:55:00Z"
+  gate_file: "docs/qa/gates/23.W1.5-gate-build-e-fail-soft-jornada.yml"
 ```
 
 ## Quality Gate Report
@@ -181,14 +186,20 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W1.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T08:55:00Z"
+  tools_executed:
+    - "npm ci (lock intact)"
+    - "node --test outputs-globs + contract-lock (5/5)"
+    - "vitest focused 55/55"
+    - "npm run typecheck"
+    - "npm run lint"
+    - "npm run build"
 ```
 
 ## Change Log
@@ -197,3 +208,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @dev (Grok) | Implementação gate outputs×globs + fail-soft jornada; fan-in W1.1–W1.4; testes e typecheck/lint/build verdes. |
+| 2026-07-18 | @qa (Grok) | QG PASS 94 — AC1–AC4 verificados; gate file emitido. |
+| 2026-07-18 | @po (Grok) | Close: status Done, hill_phase done, epic-state 23.W1.5 Done; deploy skipped. |

@@ -1,0 +1,54 @@
+schema_version: "1.0"
+story_id: "23.W1.5"
+title: "Gate de build outputs×globs e fail-soft de contrato na jornada"
+gate: PASS
+quality_score: 94
+reviewed_by: "@qa"
+reviewed_at: "2026-07-18T08:55:00Z"
+commit_sha: "bfe44dd4e4a9071ad3be2b78f4502da5c9e2be77"
+branch: "wave/23-1/story-23.W1.5"
+iterations: 1
+ds_gate: N/A
+involves_ui: true
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "outputs-globs-gate.mjs + generate/validate; controlled samples fail missing primary glob and orphan glob; current private+public PASS."
+  - id: AC2
+    status: PASS
+    evidence: "project-journey shows contract_mismatch read-only UI with file/field/expected/found table from ProjectJourneyContractError report (HTTP 409 or invalid snapshot)."
+  - id: AC3
+    status: PASS
+    evidence: "validPayload / service happy-path still freeze and accept pinned snapshot; journey map renders when pin OK."
+  - id: AC4
+    status: PASS
+    evidence: "node outputs-globs tests 3 fixtures; vitest project-status + journey + service 409 report; service pin-hash diagnostic."
+
+tools_executed:
+  - command: "npm ci"
+    cwd: "apps/academia-lendaria-ads-studio"
+    exit_code: 0
+    summary: "package-lock sha256 intact 35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f"
+  - command: "node --test scripts/generate-skill-catalog.outputs-globs.test.mjs scripts/generate-skill-catalog.contract-lock.test.mjs"
+    exit_code: 0
+    summary: "5/5 passed"
+  - command: "npx vitest run src/lib/project-status.test.ts src/components/project-journey.test.tsx server/project-status/service.test.ts shared/public-skill-contract.test.ts"
+    exit_code: 0
+    summary: "4 files / 55 passed"
+  - command: "npm run typecheck"
+    exit_code: 0
+  - command: "npm run lint"
+    exit_code: 0
+    summary: "0 errors; 1 pre-existing warning supabase.ts"
+  - command: "npm run build"
+    exit_code: 0
+    summary: "vite production build OK"
+
+findings: []
+concerns:
+  - "Gate is type-level (primaryArtifacts ↔ artifactGlobs), not every catalog output path string; chosen to avoid fragile SKILL.md parse and false positives on derived html/pdf outputs (story risk note)."
+  - "scripts/lib/outputs-globs-gate.mjs and validate-skill-catalog.mjs are sibling modules of generate-skill-catalog required for AC1; server route/service extended for structured 409 report."
+scope_ok: true
+status_mutated: false
+verdict_notes: "QG PASS real. Build gate + fail-soft diagnostics verified with controlled fixtures and full typecheck/lint/build. AUTH-1 local only."
