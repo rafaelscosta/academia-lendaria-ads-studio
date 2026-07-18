@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "public-skill-contract-lock-v1",
+  "publicRelease": "cohort-de-marketing@ff1e014",
+  "catalogVersion": "1.0.0",
+  "catalogSha256": "f1c0818e5a858567a9ecf73be8c0ec56211d66fb257b764587d23396c24b38e2",
+  "rulesVersion": "0.1.0",
+  "rulesSha256": "c74d592979332212a639385058f52eb8327e3b4495bff352d61ed7845346e75c",
+  "catalogPath": "data/contracts/public-skill-catalog.1.0.0.json",
+  "rulesPath": "data/contracts/public-skill-unlock-rules.0.1.0.json"
+}

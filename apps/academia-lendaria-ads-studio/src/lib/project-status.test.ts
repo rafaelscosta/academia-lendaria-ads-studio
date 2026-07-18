@@ -22,7 +22,12 @@ function validPayload() {
       },
       reason: 'fixture',
     },
-    sourceHashes: { projectBrief: SHA, artifactIndex: SHA, catalog: 'f1c0818e5a858567a9ecf73be8c0ec56211d66fb257b764587d23396c24b38e2', rules: 'c74d592979332212a639385058f52eb8327e3b4495bff352d61ed7845346e75c' },
+    sourceHashes: {
+      projectBrief: SHA,
+      artifactIndex: SHA,
+      catalog: publicSkillContract.catalogSha256,
+      rules: publicSkillContract.rulesSha256,
+    },
   };
 }
 

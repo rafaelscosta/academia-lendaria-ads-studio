@@ -1,7 +1,13 @@
 import {
+  PUBLIC_PROJECT_JOURNEY_CONTRACT,
+  type PublicSkillContract,
+} from '../../shared/public-skill-contract.js'
+import {
   SkillReadinessError as PinnedSkillReadinessError,
   decideNextSkill as decidePinnedNextSkill,
 } from './public-skill-readiness.mjs'
+
+export { PUBLIC_PROJECT_JOURNEY_CONTRACT, type PublicSkillContract }
 
 export type PublicReadinessState = 'available' | 'recommended' | 'almost' | 'blocked' | 'not_applicable' | 'done'
 
@@ -95,14 +101,6 @@ export interface PublicReadinessDecision {
   }
   reason: string
 }
-
-export const PUBLIC_PROJECT_JOURNEY_CONTRACT = Object.freeze({
-  publicRelease: 'cohort-de-marketing@ff1e014',
-  catalogVersion: '1.0.0',
-  catalogSha256: 'f1c0818e5a858567a9ecf73be8c0ec56211d66fb257b764587d23396c24b38e2',
-  rulesVersion: '0.1.0',
-  rulesSha256: 'c74d592979332212a639385058f52eb8327e3b4495bff352d61ed7845346e75c',
-})
 
 export class ProjectJourneyError extends Error {
   readonly code: string

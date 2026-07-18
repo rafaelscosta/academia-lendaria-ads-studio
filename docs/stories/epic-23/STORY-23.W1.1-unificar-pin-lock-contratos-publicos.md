@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W1.1"
 title: "Unificar pin/lock de contratos públicos da jornada"
 epic: 23
@@ -25,11 +25,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.1"]
 post_pilot: false
+hill_phase: executing
 ---
 
 # STORY-23.W1.1 — Unificar pin/lock de contratos públicos da jornada
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 6h
 > **Depends on:** none
 > **Master plan:** AH-01 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -75,18 +76,18 @@ Eliminar os três literais de hash pinados independentemente (gerador, servidor,
 
 ## Acceptance Criteria
 
-1. [ ] Existe uma única fonte de verdade para publicRelease/catalogSha256/rulesSha256 consumida por gerador, servidor e cliente (sem literais triplicados).
-2. [ ] Comando documentado (ex.: contracts:release / generate-skill-catalog) re-pina atomicamente; falha se catálogo/rules divergirem do lock.
-3. [ ] Teste ou smoke prova que divergência intencional falha o build; pin coerente passa.
-4. [ ] Nenhuma mudança de regra de negócio de readiness além do mecanismo de pin.
-5. [ ] File List real e evidência em docs/stories/epic-23/evidence/.
+1. [x] Existe uma única fonte de verdade para publicRelease/catalogSha256/rulesSha256 consumida por gerador, servidor e cliente (sem literais triplicados).
+2. [x] Comando documentado (ex.: contracts:release / generate-skill-catalog) re-pina atomicamente; falha se catálogo/rules divergirem do lock.
+3. [x] Teste ou smoke prova que divergência intencional falha o build; pin coerente passa.
+4. [x] Nenhuma mudança de regra de negócio de readiness além do mecanismo de pin.
+5. [x] File List real e evidência em docs/stories/epic-23/evidence/.
 
 ## Tasks
 
-- [ ] Mapear os 3 pontos PINNED/PUBLIC_* no HEAD e extrair contrato único gerado.
-- [ ] Fazer servidor e cliente importarem o módulo gerado (ou shared).
-- [ ] Documentar fluxo de release de contratos no README/AGENTS ou docs/stories/epic-23.
-- [ ] Adicionar/ajustar teste de mismatch e rodar typecheck/testes locais afetados.
+- [x] Mapear os 3 pontos PINNED/PUBLIC_* no HEAD e extrair contrato único gerado.
+- [x] Fazer servidor e cliente importarem o módulo gerado (ou shared).
+- [x] Documentar fluxo de release de contratos no README/AGENTS ou docs/stories/epic-23.
+- [x] Adicionar/ajustar teste de mismatch e rodar typecheck/testes locais afetados.
 
 ## Dev Notes
 
@@ -130,19 +131,42 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra wave W1 · story-23.W1.1)
 
 ### Debug Log References
 
-_Pendente._
+- Branch: `wave/23-1/story-23.W1.1` (formato válido wave/23-1/story-23.W1.N)
+- Triple pin mapeado: `generate-skill-catalog.mjs` + `server/project-status/status.ts` + `src/lib/project-status.ts`
+- typecheck: `npm run typecheck` exit 0 (após `npm ci` no worktree)
+- vitest: 29/29 pass (shared contract + client/server project-status)
+- node:test: 2/2 pass (match + intentional mismatch fail-closed)
 
 ### Completion Notes List
 
-_Pendente._
+1. Criado SOT `data/contracts/public-skill-contract.lock.json` (schema `public-skill-contract-lock-v1`).
+2. Gerador lê o lock; `--repin` / `CONTRACTS_REPIN=1` reescreve lock atomicamente e regenera módulos.
+3. Emite `shared/public-skill-contract.ts` (servidor) e `publicSkillContract` em `skill-catalog.ts` (cliente).
+4. Servidor importa `PUBLIC_PROJECT_JOURNEY_CONTRACT` do shared; cliente usa `publicSkillContract` (sem literal `PINNED`).
+5. Documentação em README + `docs/stories/epic-23/evidence/23.W1.1-public-contract-lock.md`.
+6. Script npm `contracts:release` adicionado.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `data/contracts/public-skill-contract.lock.json` | ADD |
+| `scripts/generate-skill-catalog.mjs` | MODIFY |
+| `scripts/generate-skill-catalog.contract-lock.test.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/shared/public-skill-contract.ts` | ADD (generated) |
+| `apps/academia-lendaria-ads-studio/shared/public-skill-contract.test.ts` | ADD |
+| `apps/academia-lendaria-ads-studio/server/project-status/status.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/project-status.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/project-status.test.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/package.json` | MODIFY |
+| `README.md` | MODIFY |
+| `docs/stories/epic-23/evidence/23.W1.1-public-contract-lock.md` | ADD |
+| `docs/stories/epic-23/STORY-23.W1.1-unificar-pin-lock-contratos-publicos.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W1.1 only) |
 
 ## QA Results
 
@@ -177,3 +201,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
+| 2026-07-18 | @dev (Grok 4.5) | Implementação pin/lock único; testes match/mismatch; typecheck PASS; status InProgress. |

@@ -18,6 +18,7 @@
     "skill:cli": "tsx server/skill-cli.ts",
     "evidence:privacy": "tsx server/evidence-privacy.ts",
     "catalog:generate": "node ../../scripts/generate-skill-catalog.mjs",
+    "contracts:release": "node ../../scripts/generate-skill-catalog.mjs --repin",
     "catalog:validate": "node ../../scripts/validate-skill-catalog.mjs",
     "prebuild": "npm run catalog:generate && npm run catalog:validate",
     "pretypecheck": "npm run catalog:generate && npm run catalog:validate",

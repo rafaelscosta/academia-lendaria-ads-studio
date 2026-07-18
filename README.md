@@ -71,6 +71,33 @@ uv run --with-requirements ../../.claude/skills/ads-creative-factory/requirement
 
 Os testes E2E especializados estao documentados em `apps/academia-lendaria-ads-studio/package.json`.
 
+## Contratos publicos da jornada (pin/lock)
+
+Fonte unica de verdade do pin de release publica:
+
+- Lock: `data/contracts/public-skill-contract.lock.json`
+- Catalogo pinado: `data/contracts/public-skill-catalog.1.0.0.json`
+- Regras pinadas: `data/contracts/public-skill-unlock-rules.0.1.0.json`
+
+Consumidores (gerador, servidor, cliente) **nao** mantem literais de hash
+independentes. O gerador le o lock e emite:
+
+- `apps/academia-lendaria-ads-studio/shared/public-skill-contract.ts`
+- `publicSkillContract` em `src/generated/skill-catalog.ts`
+
+```bash
+# Valida hashes do catalogo/rules contra o lock e regenera os modulos.
+cd apps/academia-lendaria-ads-studio
+npm run catalog:generate
+
+# Re-pin atomico apos alterar catalogo/rules publicos (atualiza lock + gera modulos).
+npm run contracts:release
+# equivalente: node ../../scripts/generate-skill-catalog.mjs --repin
+```
+
+Se catalogo ou rules divergirem do lock sem `--repin`, o gerador falha (fail-closed).
+Detalhes e evidencia: `docs/stories/epic-23/evidence/23.W1.1-public-contract-lock.md`.
+
 ## Propriedade intelectual
 
 Este repositorio e privado. Consulte `.claude/skills/ads-creative-factory/THIRD_PARTY_NOTICES.md` antes de redistribuir codigo, marcas, fontes, imagens de referencia ou fotografias.

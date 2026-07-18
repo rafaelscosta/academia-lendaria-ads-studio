@@ -64,13 +64,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-const PINNED = {
-  publicRelease: 'cohort-de-marketing@ff1e014',
-  catalogVersion: '1.0.0',
-  catalogSha256: 'f1c0818e5a858567a9ecf73be8c0ec56211d66fb257b764587d23396c24b38e2',
-  rulesVersion: '0.1.0',
-  rulesSha256: 'c74d592979332212a639385058f52eb8327e3b4495bff352d61ed7845346e75c',
-} as const;
+/** Single source of truth: generated from data/contracts/public-skill-contract.lock.json */
+const PINNED = publicSkillContract;
 const STATES = new Set<ProjectJourneyState>(['available', 'recommended', 'almost', 'blocked', 'not_applicable', 'done']);
 const ROLES = new Set<ProjectJourneyRequirementRole>(['required_field', 'required_artifact', 'alternative', 'recommended_field', 'recommended_artifact', 'scope']);
 const STATUSES = new Set(['met', 'missing', 'not_applicable']);
