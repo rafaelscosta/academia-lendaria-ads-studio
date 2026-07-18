@@ -22,12 +22,12 @@
     "canonical_script_legacy_v32": "/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.agents/skills/wave-execute/scripts/build-wave-dag.js",
     "canonical_skill_current": "sinkra-wave-execute v8.7.0",
     "executor_worktree": "/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap",
-    "executor_head": "2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6",
+    "executor_head": "358e81c640dc918032459e73c6aa5317c9440209",
     "functional_commits": [
       "697f3fa0d435500583a5fcf37543b8f1d14a5b97",
       "308327d077c552cc2508c2e78876248c0bc5dec4"
     ],
-    "status": "BLOCKED_BY_ADAPTER_PORTABILITY",
+    "status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
     "legacy_status": "INCOMPATIBLE (v3.2 hub-only BUG-1/2/3) — SUPERSEDED by Epic 224",
     "proven": [
       "ROOT portable via --repo-root/--root for stories/state/DAG",
@@ -36,25 +36,41 @@
       "--engine grok via EngineCommandBuilder (grok-4.5, dontAsk)",
       "Grok CLI 0.2.103 available locally",
       "Preflight + DAG dry-run exit 0 after Ready",
-      "Jobs listed with engine=grok (schedule partial)"
+      "Jobs listed with engine=grok (schedule partial)",
+      "Full wave-launch dry-run exit 0 with --engine grok --spawn-external auto on external consumer (225.W1.2)",
+      "mux-adapter capability modules resolved from MUX_ROOT/executor without consumer vendor",
+      "--mux-root optional; CONSUMER_ROOT vs MUX_ROOT split (225.W1.1)"
     ],
     "not_proven": [
-      "Full wave-launch dry-run exit 0 with --engine grok --spawn-external on external consumer",
-      "mux-adapter capability modules resolved without consumer services/mux-adapter copy"
+      "Real story-by-story dispatch of 22.W1.1 / 22.W1.2 (NOT_STARTED)",
+      "Unattended Grok wave (PROHIBITED)",
+      "Human UI pilot / product Done claims"
     ],
-    "wave_1_status": "BLOCKED_BY_ADAPTER_PORTABILITY",
-    "epic_sinkra_executable": false,
-    "execution_mode": "STORY_VALIDATION_PASS_WAVE_DISPATCH_BLOCKED_ADAPTER_PORTABILITY",
+    "wave_1_status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+    "epic_sinkra_executable": true,
+    "execution_mode": "STORY_VALIDATION_PASS_WAVE_READY_SUPERVISED_DISPATCH_NOT_STARTED",
     "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "readiness_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
-    "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md"
+    "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
+    "portability_fix": {
+      "hub_epic": "225",
+      "hub_stories": [
+        "225.W1.1",
+        "225.W1.2"
+      ],
+      "w1_1_commit": "4b40322420af25353c5bd4cd079fee77512a691c",
+      "w1_2_smoke": "PASS",
+      "evidence_hub": "docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
+      "consumer_pointer": "docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
+    },
+    "portability_smoke_evidence": "docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
   },
   "waves": [
     {
       "wave_id": "W1",
       "name": "P0 — Reconciliação do baseline",
       "master_phase": "P0",
-      "status": "BLOCKED_BY_ADAPTER_PORTABILITY",
+      "status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
       "gate": "git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.",
       "depends_on_waves": [],
       "parallel_groups": [
@@ -84,7 +100,8 @@
           "validated_by": "@po (Grok)",
           "validated_at": "2026-07-17",
           "story_validation_gate": "PASS",
-          "wave_dispatch_gate": "BLOCKED_BY_ADAPTER_PORTABILITY"
+          "wave_dispatch_gate": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+          "real_dispatch": "NOT_STARTED"
         },
         {
           "story_id": "22.W1.2",
@@ -106,16 +123,18 @@
           "validated_by": "@po (Grok)",
           "validated_at": "2026-07-17",
           "story_validation_gate": "PASS",
-          "wave_dispatch_gate": "BLOCKED_BY_ADAPTER_PORTABILITY"
+          "wave_dispatch_gate": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+          "real_dispatch": "NOT_STARTED"
         }
       ],
-      "readiness_note": "Stories Ready after ATM-WE-002 PASS (9.7/9.5). Architect gate 2026-07-17: wave dispatch BLOCKED_BY_ADAPTER_PORTABILITY — wave-launch --engine grok requires --spawn-external; capability import resolves services/mux-adapter under CONSUMER ROOT (missing). Jobs listed ≠ authorize real dispatch. Executor fix required (hub bootstrap story); not a product story.",
+      "readiness_note": "Stories Ready after ATM-WE-002 PASS (9.7/9.5). HB-MUX-ADAPTER-PORTABILITY RESOLVED by hub Epic 225 (W1.1 MUX_ROOT split + W1.2 external smoke PASS dry-run exit 0). Wave ready for supervised story-by-story dispatch. Real dispatch NOT_STARTED. 22.W1.1 and 22.W1.2 remain Ready (not InProgress/Done). Unattended Grok PROHIBITED. Zero human UI pilot claim.",
       "prior_blocked_reason": "Sinkra Wave Execute canonical builder preflight FAIL (v3.2 hub-only BUG-1/2/3) — SUPERSEDED by Epic 224 W1 Done",
       "prior_blocked_by": "SINKRA_HUB_BUILD_WAVE_DAG",
-      "blocked_reason": "mux-adapter capability modules loaded via path.join(ROOT, 'services/mux-adapter/...') where ROOT=consumer --repo-root; no adapter-root flag exists; full grok dry-run exit 1",
-      "blocked_by": "MUX_ADAPTER_PORTABILITY",
-      "unblock_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
-      "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md"
+      "blocked_reason": null,
+      "blocked_by": null,
+      "unblock_evidence": "hub: docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md; consumer pointer: docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md",
+      "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
+      "prior_blocked_by_adapter": "MUX_ADAPTER_PORTABILITY"
     },
     {
       "wave_id": "W2",
@@ -823,7 +842,7 @@
     },
     {
       "id": "HB-MUX-ADAPTER-PORTABILITY",
-      "description": "wave-launch with --engine grok requires --spawn-external; capability modules import path.join(ROOT,'services/mux-adapter/dist/interface.js') where ROOT is consumer --repo-root. Consumer has no services/mux-adapter. No real --mux-adapter-root/flag/env to point at executor monorepo. Blocks supervised external-story dispatch without copying adapter into product.",
+      "description": "RESOLVED: CONSUMER_ROOT vs MUX_ROOT split (225.W1.1) + external dry-run exit 0 (225.W1.2). Historical OPEN description preserved in original_description. Real product dispatch still NOT_STARTED.",
       "owner": "Sinkra Hub @dev / sinkra-wave-execute maintainers",
       "accountable_notify": "Pedro Valério",
       "stories_impacted": [
@@ -831,7 +850,7 @@
         "22.W1.2"
       ],
       "wave_impacted": "W1",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "opened_at": "2026-07-17",
       "opened_by": "@architect (Grok independent readiness gate)",
       "classification": "EXECUTOR_BOOTSTRAP_FIX — not a product story",
@@ -842,7 +861,17 @@
         "factory_ok": "wave-launch.js getMuxAdapterInstance ~L2528 (__dirname-relative)",
         "capability_fail": "wave-launch.js ~L3215-L3218 path.join(ROOT, 'services/mux-adapter/...')",
         "grok_requires_spawn": "wave-launch.js ~L3332-L3337"
-      }
+      },
+      "resolved_at": "2026-07-17",
+      "resolved_by": "@dev (Grok 4.5) via hub Story 225.W1.2 external smoke PASS",
+      "resolution": "Hub Epic 225: 225.W1.1 separated CONSUMER_ROOT from MUX_ROOT (commit 4b40322420, RE-QG PASS 9.5). 225.W1.2 external smoke on consumer HEAD b498523…: preflight0 + dag0 + wave-launch --engine grok --spawn-external auto --dry-run --no-worktree --viewer none --mux-root <executor> exit 0 complete; jobs 22.W1.1/22.W1.2 with canonical Grok flags; zero child/worktree; no consumer mux-adapter vendor. Evidence: hub W1.2-SMOKE-2026-07-17 + consumer W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17. Does NOT start real product dispatch; unattended Grok remains PROHIBITED.",
+      "resolution_evidence": [
+        "hub docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
+        "hub docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.json",
+        "consumer docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
+      ],
+      "original_description": "wave-launch with --engine grok requires --spawn-external; capability modules import path.join(ROOT,'services/mux-adapter/dist/interface.js') where ROOT is consumer --repo-root. Consumer has no services/mux-adapter. No real --mux-adapter-root/flag/env to point at executor monorepo. Blocks supervised external-story dispatch without copying adapter into product.",
+      "history_preserved": true
     },
     {
       "id": "HB-PEDRO-PILOT-17",
@@ -916,16 +945,16 @@
     }
   ],
   "execution_readiness": {
-    "executor_compatibility": "PARTIAL_ROOT_OK_ADAPTER_BLOCKED",
-    "wave_1_dry_run": "PARTIAL",
-    "wave_1_dry_run_detail": "preflight=0 dag=0 launch_jobs_listed=YES launch_full_path_exit=1 (spawn-external required; mux interface under consumer ROOT missing)",
-    "wave_1_real_dispatch": "BLOCKED",
+    "executor_compatibility": "ROOT_AND_ADAPTER_OK",
+    "wave_1_dry_run": "PASS",
+    "wave_1_dry_run_detail": "preflight=0 dag=0 launch_full_path_exit=0 with --engine grok --spawn-external auto --mux-root <executor> --repo-root <consumer> (225.W1.2 smoke 2026-07-17)",
+    "wave_1_real_dispatch": "NOT_STARTED",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
-    "sinkra_wave_execute": "BLOCKED_BY_ADAPTER_PORTABILITY",
+    "sinkra_wave_execute": "READY_FOR_SUPERVISED_STORY_BY_STORY",
     "manual_fallback_plans": "AVAILABLE",
-    "wave_1_dispatch": "BLOCKED_BY_ADAPTER_PORTABILITY",
+    "wave_1_dispatch": "READY_FOR_SUPERVISED_STORY_BY_STORY",
     "story_validation": "PASS",
-    "reason": "Architect independent gate 2026-07-17: ATM-WE-002 story Ready PASS (9.7/9.5) kept. Preflight/DAG exit 0 and jobs listed with engine=grok are insufficient. Full supervised Grok path requires --spawn-external; getMuxAdapterInstance loads factory from executor DEFAULT_ROOT (OK) but capability import uses path.join(ROOT, services/mux-adapter/...) with ROOT=consumer (FAIL). No real adapter-root flag. Copying adapter into product is forbidden. Real dispatch NOT authorized.",
+    "reason": "HB-MUX-ADAPTER-PORTABILITY RESOLVED by hub Epic 225 evidence (W1.1 + W1.2 smoke PASS). Wave W1 ready for supervised story-by-story dispatch. 22.W1.1 and 22.W1.2 remain Ready. Real dispatch NOT_STARTED. Unattended Grok PROHIBITED. Zero human UI pilot claim. Other human blockers (pilot, CI billing, npm, license, topology, rights, epic19, devops PR) preserved.",
     "dry_run_exits": {
       "preflight": 0,
       "build_wave_dag": 0,
@@ -936,7 +965,10 @@
       "architect_rerun_preflight": 0,
       "architect_rerun_dag": 0,
       "architect_rerun_launch_no_spawn": 1,
-      "architect_rerun_launch_spawn_auto": 1
+      "architect_rerun_launch_spawn_auto": 1,
+      "w1_2_portability_smoke_preflight": 0,
+      "w1_2_portability_smoke_dag": 0,
+      "w1_2_portability_smoke_launch_spawn_auto": 0
     },
     "jobs_listed": [
       "22.W1.1",
@@ -953,19 +985,27 @@
       "outputs/verification/epic-22/w1-readiness/",
       "outputs/verification/epic-22/w1-architect-gate/",
       "docs/stories/epic-22/evidence/w1-readiness-plan-summary.json",
-      "docs/stories/epic-22/evidence/w1-readiness-engine-command.json"
+      "docs/stories/epic-22/evidence/w1-readiness-engine-command.json",
+      "docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md",
+      "hub:docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md"
     ],
     "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "constraints": [
-      "wave_1_real_dispatch=BLOCKED",
-      "wave_1_dispatch=BLOCKED_BY_ADAPTER_PORTABILITY",
+      "wave_1_real_dispatch=NOT_STARTED",
+      "wave_1_dispatch=READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "HB-MUX-ADAPTER-PORTABILITY=RESOLVED (hub 225.W1.2 evidence)",
       "unattended_grok_wave=PROHIBITED_BY_ADR",
       "AUTH-1 no push/PR/merge by pipeline",
-      "mux-adapter capability path bound to consumer ROOT; no configurable adapter root/path/bin",
+      "MUX_ROOT/executor hosts services/mux-adapter; CONSUMER_ROOT is product-only (225.W1.1 split + 225.W1.2 smoke PASS)",
       "do not copy services/mux-adapter into ads-studio product",
       "do not invent product story for executor adapter portability",
-      "Epic 224 operational_graduation remains BLOCKED for unattended graduation claims"
-    ]
+      "Epic 224 operational_graduation remains BLOCKED for unattended graduation claims",
+      "real product dispatch of 22.W1.* requires human story-by-story authorization (dry-run PASS ≠ STARTED)"
+    ],
+    "human_ui_pilot_claim": false,
+    "p2_stale_constraints_reconciled_at": "2026-07-18",
+    "p2_stale_constraints_reconciled_by": "@po (Pax) docs-only reconciliation Story 225.W1.2 F-QG-001",
+    "p2_stale_constraints_note": "Removed active BLOCKED_BY_ADAPTER_PORTABILITY residual strings; historical architect gate snapshot preserved under w1_architect_gate.historical_* / bootstrap_review.*"
   },
   "bootstrap_review": {
     "date": "2026-07-17",
@@ -978,18 +1018,21 @@
     ],
     "readiness_2026_07_17": {
       "verdict": "PASS_STORY_VALIDATION_FAIL_DISPATCH",
+      "historical_snapshot": true,
       "notes": [
         "Epic 224 Done 3/3 supersedes v3.2 BLOCKED_BY_EXECUTOR for BUG-1/2/3",
         "W1 stories Ready after ATM-WE-002 (kept Ready)",
-        "Architect gate: wave dispatch BLOCKED_BY_ADAPTER_PORTABILITY; jobs listed ≠ real dispatch"
+        "Architect gate (historical 2026-07-17): wave dispatch BLOCKED_BY_ADAPTER_PORTABILITY; jobs listed ≠ real dispatch — SUPERSEDED by hub 225.W1.2 smoke PASS"
       ]
     },
     "architect_gate_2026_07_17": {
       "verdict": "BLOCKED_BY_ADAPTER_PORTABILITY",
+      "historical_snapshot": true,
       "reviewer": "@architect (Grok independent)",
       "story_validation": "PASS",
       "wave_dispatch": "BLOCKED",
-      "evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md"
+      "evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
+      "superseded_by": "hub 225.W1.2 smoke PASS + consumer docs reconciliation 2026-07-18; current wave READY_FOR_SUPERVISED_STORY_BY_STORY; real_dispatch NOT_STARTED"
     }
   },
   "w1_readiness_validation": {
@@ -1007,7 +1050,8 @@
       "22.W1.2"
     ],
     "wave_promoted": "W1",
-    "wave_promotion_superseded_by_architect": "Wave status corrected to BLOCKED_BY_ADAPTER_PORTABILITY; stories remain Ready",
+    "wave_promotion_superseded_by_architect": "Historical 2026-07-17: Wave status corrected to BLOCKED_BY_ADAPTER_PORTABILITY; stories remain Ready",
+    "wave_promotion_after_hub_225_w1_2": "Wave W1 READY_FOR_SUPERVISED_STORY_BY_STORY after HB-MUX-ADAPTER-PORTABILITY RESOLVED (225.W1.2); stories remain Ready; real_dispatch NOT_STARTED",
     "other_waves_unchanged": true,
     "executor_sha": "2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6",
     "consumer_baseline_sha": "42dcc1b4568888904cb63a45d19778b9a7ad1a7f",
@@ -1017,6 +1061,7 @@
   "w1_architect_gate": {
     "date": "2026-07-17",
     "reviewer": "@architect (Grok independent)",
+    "historical_snapshot": true,
     "verdict": "BLOCKED_BY_ADAPTER_PORTABILITY",
     "story_validation": "PASS",
     "stories_remain_ready": [
@@ -1027,10 +1072,25 @@
     "wave_1_real_dispatch": "BLOCKED",
     "authorize_real_dispatch": false,
     "central_question": "Can supervised external-story dispatch use executor wave-launch + consumer repo-root without copying mux-adapter into product?",
-    "central_answer": "NO on executor HEAD 2eb085a — material blocker",
+    "central_answer": "NO on executor HEAD 2eb085a — material blocker (historical 2026-07-17)",
     "consumer_sha": "42dcc1b4568888904cb63a45d19778b9a7ad1a7f",
     "executor_sha": "2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6",
     "evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
-    "next_step": "Hub bootstrap story: separate MUX_ROOT from CONSUMER_ROOT for mux-adapter imports; prove dry-run exit 0; then re-run this gate"
+    "next_step": "Hub bootstrap story: separate MUX_ROOT from CONSUMER_ROOT for mux-adapter imports; prove dry-run exit 0; then re-run this gate",
+    "superseded_by": {
+      "at": "2026-07-17/18",
+      "by": "hub Story 225.W1.2 external smoke PASS + @po docs-only P2 reconciliation",
+      "hb_mux_adapter_portability": "RESOLVED",
+      "wave_status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "wave_1_real_dispatch": "NOT_STARTED",
+      "unattended_grok_wave": "PROHIBITED_BY_ADR",
+      "stories_status": "Ready (22.W1.1 / 22.W1.2 — not InProgress/Done)",
+      "evidence": [
+        "hub docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
+        "hub docs/stories/epic-225/evidence/W1.2-ARCHITECT-QG-2026-07-17.md",
+        "consumer docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
+      ],
+      "central_answer_current": "YES for dry-run supervised path (exit 0 with --mux-root executor). Real product dispatch remains NOT_STARTED until human story-by-story authorization."
+    }
   }
 }

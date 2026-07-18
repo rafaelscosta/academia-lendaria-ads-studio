@@ -3,40 +3,45 @@
 **Tipo:** contrato de executor externo (Sinkra Hub) para o repositório consumidor
 `academia-lendaria-ads-studio`.
 
-**Atualizado:** 2026-07-17 (@architect Grok independent — W1 readiness gate)
+**Atualizado:** 2026-07-17/18 (@dev Grok 4.5 — hub Story 225.W1.2 external smoke PASS)
 **Accountable produto (notify):** Pedro Valério
 **Repo consumidor:** `rafaelscosta/academia-lendaria-ads-studio`
 **Epic:** Epic 22 Wave 1
 
 ---
 
-## Status atual (2026-07-17 — post architect gate)
+## Status atual (2026-07-17/18 — pós 225.W1.2 portability smoke PASS)
 
 | Campo | Valor |
 |-------|-------|
 | Executor legado v3.2 (hub-only) | **SUPERSEDED** (histórico preservado abaixo) |
-| Executor canônico atual | `sinkra-wave-execute` **v8.7.0** no worktree Epic 224 |
-| Executor HEAD | `2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6` |
-| Functional commits | `697f3fa0…` (ROOT portável), `308327d0…` (`--engine grok`) |
-| Epic 224 | Done 3/3; `operational_graduation=BLOCKED` (constraint) |
-| Consumer stories 22.W1.1 / 22.W1.2 | **Ready** (ATM-WE-002 PASS 9.7 / 9.5) |
-| Consumer Wave W1 | **BLOCKED_BY_ADAPTER_PORTABILITY** |
-| Story validation gate | **PASS** (separado do dispatch) |
-| `executor_compatibility` | **PARTIAL_ROOT_OK_ADAPTER_BLOCKED** |
-| `wave_1_dry_run` | **PARTIAL** (jobs listados; full path exit 1) |
-| `wave_1_real_dispatch` | **BLOCKED** |
-| `wave_1_dispatch` | **BLOCKED_BY_ADAPTER_PORTABILITY** |
+| Executor canônico atual | `sinkra-wave-execute` no worktree Epic 224/225 |
+| Executor HEAD (smoke 225.W1.2) | `358e81c640dc918032459e73c6aa5317c9440209` |
+| Functional commits | `697f3fa0…` (ROOT), `308327d0…` (engine grok), `4b40322420…` (MUX_ROOT split 225.W1.1) |
+| Epic 224 | Done 3/3 (reference) |
+| Epic 225 W1.1 | **Done** (MUX_ROOT/CONSUMER_ROOT split) |
+| Epic 225 W1.2 | **InReview** smoke **PASS** (não Done) |
+| Consumer stories 22.W1.1 / 22.W1.2 | **Ready** (ATM-WE-002 PASS 9.7 / 9.5) — **não** InProgress/Done |
+| Consumer Wave W1 | **READY_FOR_SUPERVISED_STORY_BY_STORY** |
+| Story validation gate | **PASS** (separado do dispatch real) |
+| `executor_compatibility` | **ROOT_AND_ADAPTER_OK** |
+| `wave_1_dry_run` | **PASS** (preflight0 + dag0 + launch0 completo) |
+| `wave_1_real_dispatch` | **NOT_STARTED** |
+| `wave_1_dispatch` | **READY_FOR_SUPERVISED_STORY_BY_STORY** |
 | `unattended_grok_wave` | **PROHIBITED_BY_ADR** |
+| Human UI pilot claim | **none** |
 | HB-SINKRA-HUB-EXECUTOR | **RESOLVED_SUPERSEDED** (BUG-1/2/3) |
-| HB-MUX-ADAPTER-PORTABILITY | **OPEN** (novo — architect gate) |
+| HB-MUX-ADAPTER-PORTABILITY | **RESOLVED** por evidence hub **225.W1.2** |
 
 **AUTH-1 intacto:** builder/launcher **nunca** faz push/tag/PR/merge. Sem remotos nesta
-sessão de readiness.
+sessão de smoke.
 
 **Questão central (architect):** dispatch real supervisionado de story externa com
 `wave-launch` do executor + `--repo-root` do consumidor **sem copiar** mux-adapter?
 
-**Resposta:** **NÃO** no HEAD `2eb085a`. Ver § Contrato de correção mínimo.
+**Resposta (pós 225.W1.2):** dry-run path **SIM** (exit 0 completo com `--mux-root`
+executor). **Real product dispatch permanece NOT_STARTED** — requer autorização
+humana story-by-story. Unattended Grok **PROHIBITED**.
 
 ---
 
@@ -55,7 +60,7 @@ cat > "$OUT/dry-run-prompt.txt" <<'EOF'
 EOF
 ```
 
-### Help real (capturado — sem flag de adapter root)
+### Help real (pós 225.W1.1 — `--mux-root` existe)
 
 ```text
 wave-preflight.js <epic> <wave> [--json] [--out <path>] [--root <path>]
@@ -65,9 +70,9 @@ build-wave-dag.js <epic> <wave>
 
 wave-launch.js <epic> <wave>
   --dry-run | --no-worktree | --repo-root | --root
+  --mux-root <path>   # optional monorepo root for services/mux-adapter (default: script-anchored executor)
   --engine claude|codex|grok | --prompt-file <path>  # required for grok
   --spawn-external <rmux|wezterm|nyx|cnvs|auto> | --conduct | --viewer | --help
-  # NÃO existe: --mux-adapter-root | --adapter-path | MUX_ADAPTER_ROOT
 ```
 
 ### 1) Preflight — exit 0 (PASS)
@@ -116,7 +121,7 @@ node "$SCRIPTS/wave-launch.js" epic-22 W1 \
 | fail | `--engine grok requires --spawn-external <adapter>` |
 | spawn real | **NENHUM** |
 
-#### 3b) com `--spawn-external auto` — exit 1 (blocker material)
+#### 3b) com `--spawn-external auto` — histórico exit 1 (pré 225.W1.1)
 
 ```bash
 cd "$TARGET_ROOT"
@@ -130,11 +135,40 @@ node "$SCRIPTS/wave-launch.js" epic-22 W1 \
   --viewer none
 ```
 
-| Campo | Valor |
+| Campo | Valor (pré-fix HEAD `2eb085a`) |
 |-------|-------|
 | Adapter init | **OK** — `WezTermAdapter` (factory via `__dirname` / executor) |
 | Capability import | **FAIL** — `Cannot find module <TARGET>/services/mux-adapter/dist/interface.js` |
 | spawn real | **NENHUM** |
+
+#### 3c) pós 225.W1.1 + smoke 225.W1.2 — exit 0 (PASS)
+
+```bash
+cd "$TARGET_ROOT"
+node "$SCRIPTS/wave-launch.js" epic-22 W1 \
+  --repo-root "$TARGET_ROOT" \
+  --mux-root "$EXEC_ROOT" \
+  --engine grok \
+  --prompt-file <safe-prompt> \
+  --spawn-external auto \
+  --dry-run \
+  --no-worktree \
+  --viewer none
+```
+
+| Campo | Valor (executor HEAD `358e81c6…`, consumer `b498523…`) |
+|-------|-------|
+| Exit | **0** completo |
+| Adapter | **OK** — `WezTermAdapter` |
+| Capability import | **OK** via MUX_ROOT=executor (sem vendor no consumer) |
+| Jobs | `22.W1.1` + `22.W1.2` listados |
+| CMD Grok | `--prompt-file … -m grok-4.5 --permission-mode dontAsk --no-subagents --disable-web-search --no-memory` |
+| Forbidden flags | sem `bypassPermissions` / `always-approve` / `--resume` |
+| spawn real / worktree / viewer | **NENHUM** |
+| Evidence hub | `docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md` |
+| Evidence consumer pointer | `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md` |
+
+**Nota:** exit 0 do dry-run **não** inicia dispatch real de produto.
 
 ### Prova de path (architect)
 
@@ -213,24 +247,27 @@ grok --prompt-file "<prompt>" -m grok-4.5 --permission-mode dontAsk \
 
 Sinkra Hub `@dev` / maintainers de `sinkra-wave-execute` · QG `@architect` hub.
 
-### Após o fix
+### Após o fix (225.W1.1 + 225.W1.2) — estado atual
 
-Re-rodar gate @architect no consumer; só então considerar desbloquear
-`wave_1_real_dispatch` sob supervisão humana (unattended continua proibido).
+- Full dry-run exit **0** comprovado (smoke 225.W1.2).
+- `HB-MUX-ADAPTER-PORTABILITY` = **RESOLVED**.
+- Wave W1 = **READY_FOR_SUPERVISED_STORY_BY_STORY**.
+- `wave_1_real_dispatch` = **NOT_STARTED** (ainda exige autorização humana story-by-story).
+- Unattended Grok continua **PROHIBITED**.
 
 ---
 
 ## O que NÃO fazer
 
-- Declarar execução real de 22.W1.* ou wave dispatch READY sem full dry-run exit 0.
-- Tratar “jobs listados” como autorização de dispatch.
+- Declarar execução real de 22.W1.* como Done/InProgress sem autorização humana.
+- Tratar dry-run exit 0 como real dispatch STARTED.
 - Unattended Grok wave (`PROHIBITED_BY_ADR`).
 - `--conduct nyx|cnvs` com `--engine grok`.
 - `bypassPermissions` / `always-approve` / `--resume` inventados.
 - Copiar/vendorizar `services/mux-adapter` no repositório produto.
-- Inventar story de produto para corrigir portabilidade do adapter.
-- Push / PR / merge / tag / deploy / publish (AUTH-1).
-- Apagar o histórico BUG-1/2/3 deste handoff.
+- Push / PR / merge / tag / deploy / publish (AUTH-1) sem `@devops`.
+- Apagar o histórico BUG-1/2/3 ou o P0 architect gate deste handoff.
+- Claim de piloto UI humano.
 
 ---
 
@@ -256,11 +293,11 @@ SyntaxError: Identifier 'aiox' has already been declared
 
 Scripts v8.7 no worktree Epic 224 carregam sem SyntaxError.
 
-### BUG-2 — `ROOT` preso ao Hub — SUPERSEDED (parcial)
+### BUG-2 — `ROOT` preso ao Hub — SUPERSEDED (portabilidade completa em 225)
 
 `--repo-root` / `--root` apontam o consumidor para stories/state/DAG — **comprovado**.
-**Residual P0:** capability imports de mux-adapter ainda usam o mesmo `ROOT` consumer
-→ ver `HB-MUX-ADAPTER-PORTABILITY`.
+Residual P0 de mux-adapter sob consumer ROOT: **RESOLVED** por hub Epic 225
+(W1.1 MUX_ROOT split + W1.2 external smoke PASS). Histórico OPEN preservado.
 
 ### BUG-3 — Regex de story ID incompatível com `N.Wn.M` — SUPERSEDED
 
@@ -268,14 +305,14 @@ IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 
 ### Critérios de aceite originais → estado
 
-| Critério | Estado 2026-07-17 |
-|----------|-------------------|
+| Critério | Estado (atualizado 2026-07-17/18) |
+|----------|-----------------------------------|
 | `node -c` / load sem SyntaxError | PASS (v8.7) |
 | Dry-run epic-22 1 no cwd consumidor (DAG) | PASS (exit 0 pós-Ready) |
 | Plano com 22.W1.1/22.W1.2 + executor/QG/depends_on | PASS |
 | AUTH-1 intacto | PASS |
-| Full wave-launch Grok+spawn-external dry-run exit 0 | **FAIL** (adapter portability) |
-| Dispatch real | **BLOCKED** |
+| Full wave-launch Grok+spawn-external dry-run exit 0 | **PASS** (hub **225.W1.2**; era FAIL pre-MUX_ROOT split) |
+| Dispatch real | **NOT_STARTED** (dry-run PASS ≠ autorização de execução de produto) |
 
 ---
 
@@ -284,17 +321,20 @@ IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 | Artefato | Path |
 |----------|------|
 | Readiness validation (@po) | `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md` |
-| Architect gate | `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md` |
+| Architect gate (histórico P0 2026-07-17) | `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md` |
 | Architect exits / path proof | `docs/stories/epic-22/evidence/w1-architect-*.txt` |
+| Portability smoke PASS pointer | `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md` |
 | State | `docs/stories/epic-22/epic-22-state.json` |
 | Outputs dry-run PO | `outputs/verification/epic-22/w1-readiness/` |
 | Outputs dry-run architect | `outputs/verification/epic-22/w1-architect-gate/` |
 | Epic 224 smoke (hub) | `docs/stories/epic-224/evidence/w1.3-smoke-evidence.md` (executor) |
 | Epic 224 architect QG | `docs/stories/epic-224/evidence/w1.3-architect-review.md` (executor) |
+| Epic 225 W1.2 smoke (hub) | `docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md` (executor) |
 
 ## Contato / autoridade
 
-- Aceite de dispatch real Wave 1: **somente após** fix de adapter portability + full dry-run exit 0 + QG @architect + ack humano (Pedro)
+- Aceite de dispatch real Wave 1: **somente após** QG `@architect` + **ack humano (Pedro)** story-by-story. Portability dry-run **PASS** (hub **225.W1.2**) e `HB-MUX-ADAPTER-PORTABILITY` **RESOLVED** — **não** autorizam sozinhos o dispatch real (`wave_1_real_dispatch` permanece **NOT_STARTED**). Unattended Grok **PROHIBITED**.
 - Merge de correções no Hub: donos Sinkra Hub / `@devops` do Hub
 - Implementação 22.W1.1: **@devops** · 22.W1.2: **@po** · QG ambos: **@architect**
-- Fallback se urgente: execução **manual** supervisionada fora do wave-launch — **não** conta como wave dispatch READY
+- Fallback se urgente: execução **manual** supervisionada fora do wave-launch — **não** conta como wave dispatch real STARTED
+- Operacional: preferir `cwd = consumer` (não cwd dentro de `.claude/worktrees/*` no executor) para evitar HALT Invariant 2

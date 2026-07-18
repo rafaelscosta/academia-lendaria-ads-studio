@@ -10,16 +10,19 @@ source: "docs/MASTER-PLAN-2026-STUDENT-RELEASE.md"
 baseline_main: "364f13c039f16e2e509da6525d4c12ca9042f6ed"
 baseline_branch: "fd38a9972e9eba24c0d678b8ce4eb99551e6fa42"
 repo_target: "rafaelscosta/academia-lendaria-ads-studio"
-execution_readiness: "BLOCKED_BY_ADAPTER_PORTABILITY"
-sinkra_executable: false
-wave_1_status: BLOCKED_BY_ADAPTER_PORTABILITY
+execution_readiness: "READY_FOR_SUPERVISED_STORY_BY_STORY"
+sinkra_executable: true
+wave_1_status: READY_FOR_SUPERVISED_STORY_BY_STORY
 wave_1_stories_status: Ready
 wave_1_story_validation: PASS
-wave_1_dry_run: PARTIAL
-wave_1_real_dispatch: BLOCKED
+wave_1_dry_run: PASS
+wave_1_real_dispatch: NOT_STARTED
 unattended_grok_wave: PROHIBITED_BY_ADR
+hb_mux_adapter_portability: RESOLVED
+hb_mux_adapter_resolved_by: "hub Story 225.W1.2 smoke PASS (evidence W1.2-SMOKE-2026-07-17)"
 implementation_authorized: true
 architect_gate: "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md"
+portability_smoke: "docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
 ---
 
 # EPIC-22 — Marketing Studio Student Release 2026
@@ -29,14 +32,14 @@ architect_gate: "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-202
 Materializar o master plan de conclusão do Marketing Studio em waves e stories
 story-driven para implementação por agentes, com planos de wave determinísticos.
 
-**Stories W1 (22.W1.1 / 22.W1.2) permanecem Ready** (ATM-WE-002 PASS 9.7/9.5).
-**Wave W1 dispatch** está **BLOCKED_BY_ADAPTER_PORTABILITY** (gate @architect
-2026-07-17): `wave-launch --engine grok` exige `--spawn-external`, e o import de
-`services/mux-adapter/dist/interface.js` resolve sob o **consumer** `--repo-root`
-(módulo ausente). BUG-1/2/3 do executor v3.2 hub-only estão **SUPERSEDED**; este
-é um **novo** blocker de portabilidade do adapter (contrato no handoff — **não**
-story de produto). `wave_1_real_dispatch = BLOCKED`.
-`unattended_grok_wave = PROHIBITED_BY_ADR`. Planos manuais em
+**Stories W1 (22.W1.1 / 22.W1.2) permanecem Ready** (ATM-WE-002 PASS 9.7/9.5) —
+**não** InProgress / **não** Done.
+**Wave W1** está **READY_FOR_SUPERVISED_STORY_BY_STORY** após
+`HB-MUX-ADAPTER-PORTABILITY` **RESOLVED** por evidência hub **225.W1.2**
+(smoke dry-run exit 0 completo: preflight0 + dag0 + launch grok+spawn-external).
+`wave_1_real_dispatch = NOT_STARTED`. `unattended_grok_wave = PROHIBITED_BY_ADR`.
+**Zero** claim de piloto UI humano. Outros blockers humanos (CI, npm, pilotos,
+license, topologia, rights, Epic19, devops PR) **preservados**. Planos manuais em
 `.aiox/waves/epic-22/` continuam fallback de planejamento.
 
 Objetivo de produto: levar o Marketing Studio do estado de teste local
@@ -74,14 +77,14 @@ estável — sem contornar CI, direitos, credenciais ou pilotos humanos.
 ### Wave 1 — P0 — Reconciliação do baseline
 
 **Fase master plan:** P0
-**Status da wave:** **BLOCKED_BY_ADAPTER_PORTABILITY** (2026-07-17 — @architect gate; stories Ready)
+**Status da wave:** **READY_FOR_SUPERVISED_STORY_BY_STORY** (2026-07-17/18 — pós hub 225.W1.2 smoke PASS; stories Ready)
 **Story validation:** PASS (22.W1.1=9.7, 22.W1.2=9.5 — ATM-WE-002 @po; confirmado @architect)
-**Dispatch:** **BLOCKED** — full dry-run Grok+spawn-external exit 1 (mux-adapter sob consumer ROOT)
+**Dispatch real:** **NOT_STARTED** — dry-run portabilidade PASS; autorização humana de execução story-by-story ainda necessária
 **Gate da wave:** git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.
 **Depende de waves:** nenhuma
 
-- `22.W1.1` (MP-01) — Sincronizar branch da Epic 21 com origin/main — executor @devops / QG @architect — **Ready** (score 9.7; dispatch blocked at wave level)
-- `22.W1.2` (MP-02) — Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios — executor @po / QG @architect — **Ready** (score 9.5; dispatch blocked at wave level)
+- `22.W1.1` (MP-01) — Sincronizar branch da Epic 21 com origin/main — executor @devops / QG @architect — **Ready** (score 9.7; real dispatch NOT_STARTED)
+- `22.W1.2` (MP-02) — Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios — executor @po / QG @architect — **Ready** (score 9.5; real dispatch NOT_STARTED)
 
 
 ### Wave 2 — P1 — Recuperar o gate de qualidade
@@ -214,36 +217,40 @@ BUG-3 regex `N.M` vs `N.Wn.M`). Isso gerou `BLOCKED_BY_EXECUTOR` e o handoff
 original. **Não apagar esse histórico** — ver seção correspondente em
 `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 
-### Executor atual (Epic 224)
+### Executor atual (Epic 224 + 225 portability)
 
 | Campo | Valor |
 |-------|-------|
 | Skill | `sinkra-wave-execute` **v8.7.0** |
 | Worktree | `…/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap` |
-| HEAD | `2eb085a7c6c5fb0587c5c72aeae9f307e99c49d6` |
+| HEAD (smoke 225.W1.2) | `358e81c640dc918032459e73c6aa5317c9440209` |
+| Functional baseline | `2eb085a…` (Epic 224 Done) + `4b40322420…` (225.W1.1 MUX_ROOT) |
 | ROOT portável | `--repo-root` / `--root` — comprovado |
+| MUX portável | `--mux-root` / MUX_ROOT — comprovado (225.W1.1 + 225.W1.2) |
 | IDs `22.W1.*` | parse + DAG — comprovado |
 | `--engine grok` | EngineCommandBuilder; modelo `grok-4.5`; CLI `0.2.103` |
 | Epic 224 | Done 3/3; `operational_graduation` constraint permanece |
+| Epic 225 W1 | 1/2 InProgress; W1.2 **Ready for Commit** (não Done) |
 
-### Readiness W1 (consumidor) — gate @architect 2026-07-17
+### Readiness W1 (consumidor) — gate @architect 2026-07-17 + portability smoke 225.W1.2
 
 | Dimensão | Veredito |
 |----------|----------|
 | ATM-WE-002 stories | **PASS** → 22.W1.1 / 22.W1.2 permanecem **Ready** |
 | Preflight / DAG | exit **0** / **0** |
-| Jobs listados + engine grok | **sim** (insuficiente para autorizar dispatch) |
-| Full dry-run Grok + spawn-external | exit **1** — `interface.js` sob consumer ROOT |
-| Flag adapter root/path/bin | **não existe** |
-| Wave dispatch | **BLOCKED_BY_ADAPTER_PORTABILITY** |
-| `wave_1_real_dispatch` | **BLOCKED** |
+| Jobs listados + engine grok | **sim** |
+| Full dry-run Grok + spawn-external | exit **0** (hub 225.W1.2; MUX_ROOT=executor) |
+| `HB-MUX-ADAPTER-PORTABILITY` | **RESOLVED** (evidence 225.W1.2) |
+| Wave dispatch | **READY_FOR_SUPERVISED_STORY_BY_STORY** |
+| `wave_1_real_dispatch` | **NOT_STARTED** |
 | Unattended Grok | **PROHIBITED_BY_ADR** |
+| Human UI pilot claim | **none** |
 
 Evidência PO: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
-Evidência architect: `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+Evidência architect (histórico P0): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+Evidência portabilidade PASS: `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md`
 
 Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
-Correção mínima: **story bootstrap no executor (hub)**, não story de produto 22.W*.
 
 ## Final gate do epic
 
@@ -255,16 +262,15 @@ Correção mínima: **story bootstrap no executor (hub)**, não story de produto
 
 ## Execução
 
-### Sinkra Wave Execute — W1 dispatch BLOCKED (adapter portability)
+### Sinkra Wave Execute — W1 ready for supervised story-by-story (portability PASS)
 
-Stories W1 estão **`Ready`** (validação de conteúdo PASS). Wave dispatch está
-**`BLOCKED_BY_ADAPTER_PORTABILITY`**. Dry-run listou jobs `22.W1.1 → 22.W1.2` com
-engine Grok, mas o path completo (`--spawn-external`) falha ao importar
-`mux-adapter` sob o consumer root. **Dispatch real = BLOCKED** (não autorizado).
-Unattended Grok proibido. Correção no **executor hub**, não no produto.
+Stories W1 estão **`Ready`** (validação de conteúdo PASS) — **não** iniciadas.
+Wave está **`READY_FOR_SUPERVISED_STORY_BY_STORY`** após hub Epic 225
+(`225.W1.1` MUX_ROOT split + `225.W1.2` external smoke dry-run exit **0**).
+**Dispatch real = NOT_STARTED**. Unattended Grok **PROHIBITED**.
+Zero claim de piloto UI humano. Outros blockers humanos preservados.
 
-Comandos canônicos v8.7 (cwd = consumidor; scripts do executor Epic 224) —
-preflight/DAG OK; launch full path **ainda exit 1**:
+Comandos canônicos (cwd = consumidor; scripts do executor; MUX_ROOT = executor):
 
 ```bash
 export EXEC_ROOT="/Users/rafaelcosta/Projects/AIOX/sinkra-hub/.claude/worktrees/epic-224-grok-wave-bootstrap"
@@ -273,8 +279,9 @@ export SCRIPTS="$EXEC_ROOT/.claude/skills/sinkra-wave-execute/scripts"
 
 node "$SCRIPTS/wave-preflight.js" epic-22 W1 --json --root "$TARGET_ROOT" --out /tmp/wave-plan-22-W1.json
 node "$SCRIPTS/build-wave-dag.js" epic-22 1 --dry-run --json --repo-root "$TARGET_ROOT"
-# full path (today FAIL on consumer — do NOT treat as authorize):
+# portability smoke PASS (225.W1.2) — still NOT real product dispatch:
 # node "$SCRIPTS/wave-launch.js" epic-22 W1 --repo-root "$TARGET_ROOT" \
+#   --mux-root "$EXEC_ROOT" \
 #   --engine grok --prompt-file <safe> --spawn-external auto \
 #   --dry-run --no-worktree --viewer none
 # NUNCA --conduct com grok; NUNCA copiar services/mux-adapter para o produto

@@ -1,6 +1,6 @@
 # Reconciliação Master Plan × estado real
 
-**Data:** 2026-07-17 (atualizado W1 architect gate @architect Grok)
+**Data:** 2026-07-17 (atualizado W1 architect gate @architect Grok; + P2 constraints reconciliation @po 2026-07-18 pós 225.W1.2)
 **Accountable:** Pedro Valério
 **main:** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 **branch baseline (bootstrap):** `fd38a9972e9eba24c0d678b8ce4eb99551e6fa42`
@@ -46,35 +46,44 @@
 - Liberação HOLD_RIGHTS sem verificador
 - Execução real de 22.W1.* (somente readiness + dry-run)
 
-## Executor Sinkra (externo) — reconciliação 2026-07-17
+## Executor Sinkra (externo) — reconciliação 2026-07-17 (+ portability smoke)
 
 | Época | Estado |
 |-------|--------|
 | Bootstrap Epic 22 | Wave 1 `BLOCKED_BY_EXECUTOR` (v3.2 BUG-1/2/3 hub-only) |
 | Epic 224 Done | ROOT portável (stories/DAG) + IDs `N.Wn.M` + `--engine grok` comprovados; smoke PARTIAL (Draft) |
 | W1 readiness @po | Stories **Ready**; preflight/DAG exit 0; jobs listados; launch full path exit 1 (ainda classificado otimista) |
-| W1 architect gate | Stories **Ready** mantidas; Wave **BLOCKED_BY_ADAPTER_PORTABILITY**; `wave_1_real_dispatch=BLOCKED` |
+| W1 architect gate (histórico 2026-07-17) | Stories **Ready** mantidas; Wave **BLOCKED_BY_ADAPTER_PORTABILITY** (época); `wave_1_real_dispatch=BLOCKED` — **SUPERSEDED** por 225.W1.2 |
+| Hub Epic 225 W1.1 | CONSUMER_ROOT vs MUX_ROOT split (commit `4b40322420`, RE-QG PASS 9.5) |
+| Hub Epic 225 W1.2 smoke | **PASS** dry-run exit 0 completo (executor HEAD `358e81c6…`, consumer `b498523…`) |
 
 - Executor legado v3.2/hub-only: **SUPERSEDED** por `sinkra-wave-execute` v8.7 no worktree
-  `epic-224-grok-wave-bootstrap` (HEAD `2eb085a`).
+  `epic-224-grok-wave-bootstrap` (smoke HEAD `358e81c6…`).
 - `HB-SINKRA-HUB-EXECUTOR`: **RESOLVED_SUPERSEDED** (BUG-1/2/3) — histórico preservado.
-- `HB-MUX-ADAPTER-PORTABILITY`: **OPEN** — capability import usa
-  `path.join(ROOT, 'services/mux-adapter/...')` com `ROOT` = consumer; factory
-  carrega do executor; sem flag adapter-root. **Não** é story de produto.
-- `executor_compatibility = PARTIAL_ROOT_OK_ADAPTER_BLOCKED`
-- `wave_1_dry_run = PARTIAL` (jobs + engine; full path exit ≠ 0)
-- `wave_1_real_dispatch = BLOCKED`
+- `HB-MUX-ADAPTER-PORTABILITY`: **RESOLVED** por evidence hub **225.W1.2**
+  (`docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md` + consumer pointer
+  `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md`).
+  **Não** é story de produto; **não** copia mux-adapter.
+- `executor_compatibility = ROOT_AND_ADAPTER_OK`
+- `wave_1_dry_run = PASS` (preflight0 + dag0 + launch0 com grok + spawn-external auto)
+- Wave W1 = **READY_FOR_SUPERVISED_STORY_BY_STORY**
+- Stories 22.W1.1 / 22.W1.2 = **Ready** (não InProgress/Done)
+- `wave_1_real_dispatch = NOT_STARTED`
 - `unattended_grok_wave = PROHIBITED_BY_ADR`
+- Zero human UI pilot claim
+- Outros blockers humanos preservados (piloto Epic17, CI billing, npm, license, topologia, rights, Epic19, devops PR)
 - Evidência PO: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
-- Evidência architect: `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+- Evidência architect (histórico): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
+- Evidência portabilidade PASS: `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md`
 
-Contrato de comandos + correção mínima do executor:
-`HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md` (v8.7). Planos manuais em
-`.aiox/waves/epic-22/` permanecem fallback de planejamento.
+Contrato de comandos atualizado: `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
+Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 
-### Explicitamente não inventado (gate architect)
+### Explicitamente não inventado (pós-smoke)
 
-- Flag/env de adapter root que não existe no help/source
-- Autorização de dispatch real sem dry-run completo exit 0
+- Real dispatch de 22.W1.* (permanece NOT_STARTED)
+- Unattended Grok / `--conduct` + grok
 - Cópia de `services/mux-adapter` para o ads-studio
-- Story de produto falsa para o blocker do hub
+- Product stories marcadas Done/InProgress
+- Piloto UI humano PASS
+- Commit/push/PR automático
