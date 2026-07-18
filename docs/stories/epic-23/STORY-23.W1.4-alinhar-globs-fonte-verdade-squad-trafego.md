@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W1.4"
 title: "Alinhar globs e fonte de verdade do squad de tráfego"
 epic: 23
@@ -30,11 +30,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["2.4"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W1.4 — Alinhar globs e fonte de verdade do squad de tráfego
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.1, 23.W1.3
 > **Master plan:** AH-04 (AUDIT-HARDENING / Epic 23)
@@ -54,7 +55,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -225,3 +226,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok) | Validate GO; base ff-only b3df3c9 (W1.1+W1.3). |
 | 2026-07-18 | @dev (Grok) | ADR SoT + globs/catalog/skills/espelho + re-pin + testes; status InProgress. |
 | 2026-07-18T08:19:03Z | @architect (Grok QG) | Quality gate PASS (96); gate file + AC verification; status permanece InProgress até close. |
+| 2026-07-18T08:20:18Z | @po (Grok close) | close — status Done, hill_phase done; CHK-8 SKIP (deploy none); CHK-13 deliverables committed. |

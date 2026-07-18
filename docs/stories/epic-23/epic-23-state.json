@@ -204,7 +204,7 @@
           "story_id": "23.W1.4",
           "title": "Alinhar globs e fonte de verdade do squad de tráfego",
           "master_plan_ref": "AH-04",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -237,7 +237,11 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W1.4-alinhar-globs-fonte-verdade-squad-trafego.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W1.4-alinhar-globs-fonte-verdade-squad-trafego.md",
+          "last_updated": "2026-07-18T08:20:18Z",
+          "qg": "PASS",
+          "hill_phase": "done",
+          "commit_sha": "b5da3e4d66e76497761789c8b5ea1dd7f5362e95"
         },
         {
           "story_id": "23.W1.5",
