@@ -162,9 +162,9 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W1.2-recognition-compartilhado-artifact-globs.md",
-          "last_updated": "2026-07-18T07:28:51.393Z",
+          "last_updated": "2026-07-18T07:28:51.664Z",
           "qg": "PASS",
-          "commit_sha": "5b2896d5d7f220ad24b3fb229fc6d56f0f94371a",
+          "commit_sha": "b9d3cf8af10cb59e4f88e301df47924576ddb42d",
           "hill_phase": "done"
         },
         {
