@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W1.3"
 title: "Alinhar outputs, globs e catálogo das skills de funil"
 epic: 23
@@ -29,7 +29,7 @@ post_pilot: false
 
 # STORY-23.W1.3 — Alinhar outputs, globs e catálogo das skills de funil
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-03 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -75,18 +75,18 @@ Alinhar globs/catálogo aos nomes reais gravados pelas skills de funil (offerboo
 
 ## Acceptance Criteria
 
-1. [ ] Matriz das skills de funil listadas na auditoria 2.3 (exceto tráfego) fica MATCH: outputs SKILL × catalog × artifactGlobs.
-2. [ ] offerbook usa glob com wildcard coerente (ex. offerbook*.md / offerbook-*.md) e briefing coberto se existir no disco.
-3. [ ] email-funil, bonus-funil, backend-funil, quiz-funil, trend-hunting, swipe-file, espiao, avatar: globs e catálogo coerentes com outputs reais.
-4. [ ] Espelho .agents/skills idêntico a .claude/skills se skills tocadas.
-5. [ ] Re-pin via fluxo W1.1 após mudanças de data/*.
+1. [x] Matriz das skills de funil listadas na auditoria 2.3 (exceto tráfego) fica MATCH: outputs SKILL × catalog × artifactGlobs.
+2. [x] offerbook usa glob com wildcard coerente (ex. offerbook*.md / offerbook-*.md) e briefing coberto se existir no disco.
+3. [x] email-funil, bonus-funil, backend-funil, quiz-funil, trend-hunting, swipe-file, espiao, avatar: globs e catálogo coerentes com outputs reais.
+4. [x] Espelho .agents/skills idêntico a .claude/skills se skills tocadas.
+5. [x] Re-pin via fluxo W1.1 após mudanças de data/*.
 
 ## Tasks
 
-- [ ] Produzir matriz MATCH/MISMATCH atual no evidence.
-- [ ] Corrigir globs/catálogo/SKILL canônicos sem reescrever skills inteiras.
-- [ ] Rodar generate-skill-catalog / re-pin.
-- [ ] Sincronizar espelho .agents se necessário.
+- [x] Produzir matriz MATCH/MISMATCH atual no evidence.
+- [x] Corrigir globs/catálogo/SKILL canônicos sem reescrever skills inteiras.
+- [x] Rodar generate-skill-catalog / re-pin.
+- [x] Sincronizar espelho .agents se necessário.
 
 ## Dev Notes
 
@@ -129,19 +129,41 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.3)
 
 ### Debug Log References
 
-_Pendente._
+- `docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.md`
+- `docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.json`
+- Base merge: `git merge --ff-only f21de43` (23.W1.1)
 
 ### Completion Notes List
 
-_Pendente._
+- Alinhados `artifactGlobs` private+public para 9 artifact types de funil (offerbook, avatar, emails, bonuses, backend, quiz, trendReport, swipeBrief, competitorDossier).
+- Catálogo private e public: outputs das 9 skills funil coerentes com SKILL.md + document-pack.
+- SKILL canônicos (2.8): offerbook dual-name (`offerbook.md` / `offerbook-{slug}.md` + briefing); avatar `relatorio-avatar.md` principal + `avatar.md` forma curta.
+- Espelho `.agents/skills` sincronizado (offerbook, avatar-funil).
+- Re-pin W1.1: `npm run contracts:release` → lock `cohort-de-marketing@…`.
+- Tráfego (W1.4) intocado.
+- Gates: catalog:validate OK; generate-skill-catalog.contract-lock.test PASS; vitest public-skill-contract + project-status 19/19; typecheck OK.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `data/skill-catalog.json` (MODIFY)
+- `data/skill-unlock-rules.json` (MODIFY)
+- `data/contracts/public-skill-catalog.1.0.0.json` (MODIFY)
+- `data/contracts/public-skill-unlock-rules.0.1.0.json` (MODIFY)
+- `data/contracts/public-skill-contract.lock.json` (MODIFY)
+- `apps/academia-lendaria-ads-studio/shared/public-skill-contract.ts` (MODIFY, gerado)
+- `apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts` (MODIFY, gerado)
+- `.claude/skills/offerbook/SKILL.md` (MODIFY)
+- `.claude/skills/avatar-funil/SKILL.md` (MODIFY)
+- `.agents/skills/offerbook/SKILL.md` (MODIFY, espelho)
+- `.agents/skills/avatar-funil/SKILL.md` (MODIFY, espelho)
+- `docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.md` (ADD)
+- `docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.json` (ADD)
+- `docs/stories/epic-23/STORY-23.W1.3-alinhar-outputs-globs-catalogo-funil.md` (MODIFY)
+
 
 ## QA Results
 
@@ -176,3 +198,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
+| 2026-07-18 | @dev (Grok) | Implementação: globs/catálogo funil MATCH; SKILL 2.8; re-pin W1.1; evidence matrix; testes verdes. Status InProgress (pré-QG). |
