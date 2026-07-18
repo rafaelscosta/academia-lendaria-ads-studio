@@ -1,0 +1,12 @@
+{
+  "story_id": "23.W2.3",
+  "wave": "W2",
+  "epic": 23,
+  "branch": "wave/23-2/story-23.W2.3",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "54fe011aad98c37c7a77ea537b109d1b81b05505",
+  "blocked": false,
+  "reason": null,
+  "updated_at": "2026-07-18T10:08:09Z"
+}

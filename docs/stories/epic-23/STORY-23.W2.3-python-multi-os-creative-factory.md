@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Done
 story_id: "23.W2.3"
 title: "Resolução Python multi-OS injetada no wiring da Creative Factory"
 epic: 23
@@ -23,11 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["5.1"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W2.3 — Resolução Python multi-OS injetada no wiring da Creative Factory
 
-> **Status:** Ready
+> **Status:** Done
 > **Estimated effort:** 4h
 > **Depends on:** 23.W2.1
 > **Master plan:** AH-08 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | Done |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -73,16 +74,16 @@ Resolver python/py/python3 (override PYTHON/PYTHON_PATH) e injetar pythonPath em
 
 ## Acceptance Criteria
 
-1. [ ] Sem python3 no PATH mas com python/py, catalog/brand-pack/runner usam o binário resolvido.
-2. [ ] Env PYTHON ou PYTHON_PATH sobrescreve a resolução.
-3. [ ] Mensagem de erro amigável se nenhum interpretador for encontrado.
-4. [ ] Teste unitário da resolução com mocks de which/PATH.
+1. [x] Sem python3 no PATH mas com python/py, catalog/brand-pack/runner usam o binário resolvido.
+2. [x] Env PYTHON ou PYTHON_PATH sobrescreve a resolução.
+3. [x] Mensagem de erro amigável se nenhum interpretador for encontrado.
+4. [x] Teste unitário da resolução com mocks de which/PATH.
 
 ## Tasks
 
-- [ ] Implementar resolvePythonBinary.
-- [ ] Passar pythonPath no wiring.
-- [ ] Testes.
+- [x] Implementar resolvePythonBinary.
+- [x] Passar pythonPath no wiring.
+- [x] Testes.
 
 ## Dev Notes
 
@@ -123,31 +124,53 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra full-cycle, no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in: `git merge --ff-only a885ce5` (23.W2.1 Done) → HEAD post-fan-in `a885ce5`.
+- `npm ci` em `apps/academia-lendaria-ads-studio` (nunca `npm install`).
+- Unit: `npx vitest run server/creative-factory/resolve-python.test.ts` → 11/11 PASS.
+- Composition + fan-in regression: runtime-composition + startup-smoke + open-nofollow-safe → 28/28 PASS.
+- `npx tsc -p tsconfig.server.json --noEmit` → 0 errors.
+- Catalog/brand-pack live CLI failures por `ModuleNotFoundError: yaml` no Python do host = **fora de escopo** (W5.2 deps); não regredido por este wiring.
 
 ### Completion Notes List
 
-_Pendente._
+1. **Fan-in 23.W2.1** (obrigatório): ff-only de `a885ce5` (openNoFollowSafe + storage/media/artifact-fs) antes da implementação.
+2. **`resolvePythonBinary`** em `server/creative-factory/resolve-python.ts`: override `PYTHON_PATH`/`PYTHON` → candidatos win32 `python|py|python3` / *nix `python3|python`; `PythonBinaryNotFoundError` amigável; nota `py -3` no header.
+3. **Wiring composition root**: `composeRuntimeApplication` resolve uma vez e injeta em `createBrandPackBuilderService`, `createCreativeCatalogService` e `CreativeFactoryLocalRunner` (via `composeRuntimeAdapters.pythonPath`).
+4. Testes unitários com which mock cobrem ACs 1–4 + contrato de injeção catalog com path ausente.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `apps/academia-lendaria-ads-studio/server/creative-factory/resolve-python.ts` | ADD |
+| `apps/academia-lendaria-ads-studio/server/creative-factory/resolve-python.test.ts` | ADD |
+| `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/composition/runtime-adapters.ts` | MODIFY |
+| `docs/stories/epic-23/STORY-23.W2.3-python-multi-os-creative-factory.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W2.3 only no close) |
+| `docs/qa/gates/23.W2.3-python-multi-os-creative-factory.yml` | ADD (QG) |
+| `docs/stories/epic-23/evidence/status-23.W2.3.json` | ADD (close) |
 
 ## QA Results
 
 ```yaml
 qa_results:
   story_id: "23.W2.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T09:59:30Z"
+  commit_sha: "c341150a20143c89eb0cf0495b3322d4b114bf27"
+  gate_file: "docs/qa/gates/23.W2.3-python-multi-os-creative-factory.yml"
+  notes: >
+    AC1–AC4 verificados com testes reais (resolve-python 11/11 + composition smoke).
+    Fan-in 23.W2.1@a885ce5 ff-only. Live PyYAML gaps = W5.2, não regressão 5.1.
 ```
 
 ## Quality Gate Report
@@ -155,14 +178,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W2.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T09:59:30Z"
+  tools_executed:
+    - "npm ci (apps/academia-lendaria-ads-studio)"
+    - "npx vitest run resolve-python + composition + nofollow (29 PASS)"
+    - "npx tsc -p tsconfig.server.json --noEmit (0 errors)"
+    - "git diff --check a885ce5..HEAD (clean)"
+  l2_status_check: "InProgress at review time — Done only via close"
 ```
 
 ## Change Log
@@ -171,3 +199,7 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
+| 2026-07-18 | @po (Grok supervised) | PO validate GO 15/15; fan-in ff-only 23.W2.1@a885ce5. |
+| 2026-07-18 | @dev (Grok supervised) | resolvePythonBinary + wiring CF composition; testes unit 11/11; status InProgress. |
+| 2026-07-18 | @qa (Grok supervised) | QG PASS score 94; gate yml; 0 findings; AC1–4 verified. |
+| 2026-07-18 | @po (Grok supervised) | Close: status Done, hill_phase done, epic-state nó 23.W2.3, deploy skipped. |
