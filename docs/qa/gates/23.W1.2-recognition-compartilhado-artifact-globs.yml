@@ -1,0 +1,51 @@
+schema_version: "1.0"
+story_id: "23.W1.2"
+title: "Recognition compartilhado por artifactGlobs"
+gate: PASS
+quality_score: 93
+reviewed_by: "@qa"
+reviewed_at: "2026-07-18T07:26:13Z"
+commit_sha: "pending-dev-commit"
+branch: "wave/23-1/story-23.W1.2"
+iterations: 1
+ds_gate: N/A
+involves_ui: false
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "shared matchPathToArtifactType + intake/status tests: offerbook-*.md, DESIGN.md casing, emails/trilhas.md resolve when globs present; design.md ≠ DESIGN.md."
+  - id: AC2
+    status: PASS
+    evidence: "shared/artifact-glob-match.ts used by project-intake, project-status (status+service), readiness.ts client exports."
+  - id: AC3
+    status: PASS
+    evidence: "intake.unknownArtifacts[]; status.unknownArtifacts with reason no-glob-match; filesystem unknown no longer fails whole index without diagnostics."
+  - id: AC4
+    status: PASS
+    evidence: "shared/artifact-glob-match.test.ts + intake path matrix + service re-recognize offerbook.md from invented type."
+  - id: AC5
+    status: PASS
+    evidence: "git diff has zero SKILL.md / .claude/skills / .agents/skills changes."
+
+tools_executed:
+  - command: "npm ci"
+    cwd: "apps/academia-lendaria-ads-studio"
+    exit_code: 0
+  - command: "npm test -- shared/artifact-glob-match.test.ts server/project-intake.test.ts server/project-status/service.test.ts server/project-status/status.test.ts src/lib/readiness.test.ts src/lib/project-status.test.ts"
+    exit_code: 0
+    summary: "6 files / 58 passed"
+  - command: "npm test -- shared/public-skill-contract.test.ts server/project-status/"
+    exit_code: 0
+    summary: "3 files / 19 passed"
+  - command: "npm run typecheck"
+    exit_code: 0
+    summary: "catalog generate+validate + tsc -b"
+
+findings: []
+concerns:
+  - "runtime-adapters.ts receives repoRoot for intake globs load — composition wiring outside formal touched_paths glob list but required for production intake; no behavior outside recognition."
+  - "Public globs still exact offerbook.md until W1.3; slug match proven with fixture globs offerbook-*.md."
+scope_ok: true
+status_mutated: false
+verdict_notes: "QG PASS real. CamelCase invent removed; shared isomorphic matcher; unknown diagnostics on intake+status; typecheck+targeted vitest green."

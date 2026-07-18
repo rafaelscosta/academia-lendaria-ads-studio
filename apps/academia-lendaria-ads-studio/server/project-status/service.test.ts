@@ -129,6 +129,31 @@ describe('project status read-only service', () => {
     expect(result.decision.evidence.artifactIndex).toEqual({
       present: true, contract: 'artifact-index-v1', total: 0, confirmed: 0, pendingConfirmation: 0,
     })
+    expect(result.unknownArtifacts).toEqual([
+      { path: 'notes.md', declaredType: 'notes', reason: 'no-glob-match', source: 'filesystem' },
+    ])
+  })
+
+  it('reconhece path canônico mesmo com tipo inventado no intake (offerbook slug)', async () => {
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-re-recognize-'))
+    roots.push(projectsRoot)
+    const root = join(projectsRoot, 'cliente-x')
+    await mkdir(root)
+    await writeFile(join(root, 'offerbook.md'), '# Offerbook\n')
+    const service = createProjectStatusService({
+      repoRoot, projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() {
+          return [{ artifactType: 'offerbookSlug', path: 'offerbook.md', verification: 'confirmed', source: 'filesystem' }]
+        },
+      },
+    })
+    const result = await service.read('p1')
+    expect(result.unknownArtifacts).toEqual([])
+    expect(result.decision.evidence.artifactIndex.total).toBe(1)
+    expect(result.decision.evidence.artifactIndex.confirmed).toBe(1)
   })
 
   it('ignora metadata de skill run sem arquivo público materializado', async () => {

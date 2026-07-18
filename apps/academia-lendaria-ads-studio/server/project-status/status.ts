@@ -1,4 +1,8 @@
 import {
+  matchesArtifactGlob as pureMatchesArtifactGlob,
+  matchPathToArtifactType,
+} from '../../shared/artifact-glob-match.js'
+import {
   PUBLIC_PROJECT_JOURNEY_CONTRACT,
   type PublicSkillContract,
 } from '../../shared/public-skill-contract.js'
@@ -8,6 +12,7 @@ import {
 } from './public-skill-readiness.mjs'
 
 export { PUBLIC_PROJECT_JOURNEY_CONTRACT, type PublicSkillContract }
+export { matchPathToArtifactType, pureMatchesArtifactGlob }
 
 export type PublicReadinessState = 'available' | 'recommended' | 'almost' | 'blocked' | 'not_applicable' | 'done'
 
@@ -151,49 +156,12 @@ function safePath(value: unknown): value is string {
 function assertSafeReference(value: string): void {
   if (SENSITIVE_PATTERNS.some((pattern) => pattern.test(value))) fail('INVALID_ARTIFACT_INDEX', 'Um path de artefato contém uma assinatura sensível.')
 }
-function matchArtifactSegment(value: string, pattern: string): boolean {
-  if (value.includes('/') || pattern.includes('/')) return false
-  let previous = Array(pattern.length + 1).fill(false) as boolean[]
-  previous[0] = true
-  for (let patternIndex = 1; patternIndex <= pattern.length; patternIndex += 1) {
-    if (pattern[patternIndex - 1] === '*') previous[patternIndex] = previous[patternIndex - 1]!
-  }
-  for (let valueIndex = 1; valueIndex <= value.length; valueIndex += 1) {
-    const current = Array(pattern.length + 1).fill(false) as boolean[]
-    for (let patternIndex = 1; patternIndex <= pattern.length; patternIndex += 1) {
-      const token = pattern[patternIndex - 1]
-      if (token === '*') current[patternIndex] = current[patternIndex - 1]! || previous[patternIndex]!
-      else if (token === '?' || token === value[valueIndex - 1]) current[patternIndex] = previous[patternIndex - 1]!
-    }
-    previous = current
-  }
-  return previous[pattern.length]!
-}
+/** Public journey wrapper: sensitive-path gate + shared isomorphic glob matcher (23.W1.2). */
 export function matchesArtifactGlob(relativePath: string, pattern: string): boolean {
   if (!safePath(relativePath) || !safePath(pattern)
     || pattern.split('/').at(-1) === '**'
     || pattern.split('/').some((part) => part === '**' ? false : part.includes('**'))) return false
-  const valueSegments = relativePath.split('/')
-  const patternSegments = pattern.split('/')
-  const memo = new Map<string, boolean>()
-  const matches = (valueIndex: number, patternIndex: number): boolean => {
-    const key = `${valueIndex}:${patternIndex}`
-    const known = memo.get(key)
-    if (known != null) return known
-    let result: boolean
-    if (patternIndex === patternSegments.length) result = valueIndex === valueSegments.length
-    else if (patternSegments[patternIndex] === '**') {
-      result = matches(valueIndex, patternIndex + 1)
-        || (valueIndex < valueSegments.length && matches(valueIndex + 1, patternIndex))
-    } else {
-      result = valueIndex < valueSegments.length
-        && matchArtifactSegment(valueSegments[valueIndex]!, patternSegments[patternIndex]!)
-        && matches(valueIndex + 1, patternIndex + 1)
-    }
-    memo.set(key, result)
-    return result
-  }
-  return matches(0, 0)
+  return pureMatchesArtifactGlob(relativePath, pattern)
 }
 function getPath(document: Record<string, unknown>, dottedPath: string): unknown {
   return dottedPath.split('.').reduce<unknown>((value, key) => isRecord(value) ? value[key] : undefined, document)

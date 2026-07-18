@@ -2,6 +2,11 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
 import { basename, extname, join, normalize, relative, resolve, sep } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  UNKNOWN_ARTIFACT_TYPE,
+  matchPathToArtifactType,
+  type ArtifactGlobMap,
+} from '../shared/artifact-glob-match.js'
 import { redactEvidence, type EvidencePrivacyMetadata } from './evidence-privacy.js'
 
 export const PROJECT_INTAKE_MANIFEST_VERSION = 'filesystem-project-intake.v1' as const
@@ -95,6 +100,13 @@ export interface ProjectIntakePreviewFile {
   sizeBytes: number
   conflict: IntakeConflict
   existingHash: string | null
+  /** true when path did not match any artifactGlobs entry */
+  unknown: boolean
+}
+
+export interface ProjectIntakeUnknownArtifact {
+  path: string
+  reason: 'no-glob-match'
 }
 
 export interface ProjectIntakeManifest {
@@ -122,6 +134,8 @@ export interface ProjectIntakePreview {
   manifest: ProjectIntakeManifest
   files: ProjectIntakePreviewFile[]
   conflicts: Array<{ path: string; existingHash: string; incomingHash: string }>
+  /** Paths that did not match public/artifact globs — reported instead of silent invent (23.W1.2). */
+  unknownArtifacts: ProjectIntakeUnknownArtifact[]
   privacy: EvidencePrivacyMetadata
 }
 
@@ -218,17 +232,22 @@ function classifyFormat(path: string): IntakeFormat {
   return 'other'
 }
 
-function deriveArtifactType(path: string): string {
-  const withoutExtension = path.replace(/\.[^./]+$/, '')
-  const segments = withoutExtension
-    .split('/')
-    .map((segment) => segment.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
-    .map((segment) => segment.replace(/[^a-zA-Z0-9]+/g, ' ').trim())
-    .filter(Boolean)
-  if (segments.length === 0) return 'filesystemArtifact'
-  const words = segments.flatMap((segment) => segment.split(/\s+/))
-  const [first, ...rest] = words
-  return `${first.charAt(0).toLowerCase()}${first.slice(1)}${rest.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')}`
+/**
+ * Resolve canonical artifactType from path via shared glob matching.
+ * Unmatched paths become `unknown` (never invent camelCase types — audit 2.1).
+ */
+export function deriveArtifactType(path: string, globs: ArtifactGlobMap = {}): string {
+  return matchPathToArtifactType(globs, path)?.artifactType ?? UNKNOWN_ARTIFACT_TYPE
+}
+
+async function loadArtifactGlobs(repoRoot: string): Promise<ArtifactGlobMap> {
+  const rulesPath = resolve(repoRoot, 'data/contracts/public-skill-unlock-rules.0.1.0.json')
+  const raw = await readFile(rulesPath, 'utf8')
+  const parsed = JSON.parse(raw) as { artifactGlobs?: Record<string, string[]> }
+  if (!parsed.artifactGlobs || typeof parsed.artifactGlobs !== 'object') {
+    return {}
+  }
+  return parsed.artifactGlobs
 }
 
 function titleFromPath(path: string): string {
@@ -277,7 +296,12 @@ async function resolveConfinedPath(root: string, relativePath: string): Promise<
   return real
 }
 
-async function collectFiles(root: string, current: string, output: ProjectIntakeManifest['entries']): Promise<void> {
+async function collectFiles(
+  root: string,
+  current: string,
+  output: ProjectIntakeManifest['entries'],
+  globs: ArtifactGlobMap,
+): Promise<void> {
   const entries = await readdir(current, { withFileTypes: true })
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
     const absolutePath = join(current, entry.name)
@@ -289,7 +313,7 @@ async function collectFiles(root: string, current: string, output: ProjectIntake
       if (entry.name.startsWith('.') || FORBIDDEN_DIRECTORY_NAMES.has(entry.name)) {
         continue
       }
-      await collectFiles(root, absolutePath, output)
+      await collectFiles(root, absolutePath, output, globs)
       continue
     }
     if (!entry.isFile()) continue
@@ -306,7 +330,7 @@ async function collectFiles(root: string, current: string, output: ProjectIntake
     const safePath = redactEvidence(relativePath, { category: 'input' }).value
     output.push({
       path: safePath,
-      artifactType: deriveArtifactType(safePath),
+      artifactType: deriveArtifactType(safePath, globs),
       format: classifyFormat(relativePath),
       hash: sha256(content),
       sizeBytes: content.byteLength,
@@ -317,19 +341,31 @@ async function collectFiles(root: string, current: string, output: ProjectIntake
 export function createProjectIntakeService({
   store,
   projectsRoot,
+  artifactGlobs,
+  repoRoot,
 }: {
   store: ProjectIntakeStore
   projectsRoot: string
+  /** Optional override (tests). Defaults to public unlock-rules artifactGlobs. */
+  artifactGlobs?: ArtifactGlobMap
+  repoRoot?: string
 }): ProjectIntakeService {
+  async function resolveGlobs(): Promise<ArtifactGlobMap> {
+    if (artifactGlobs) return artifactGlobs
+    const root = repoRoot ?? resolve(projectsRoot, '..')
+    return loadArtifactGlobs(root).catch(() => ({}))
+  }
+
   async function readPreview(input: { projectId: string; sourceSlug: string }): Promise<ProjectIntakePreview> {
     const project = await store.getProject(input.projectId)
     if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${input.projectId} não encontrado.`)
 
+    const globs = await resolveGlobs()
     const root = await realpath(projectsRoot).catch(() => resolve(projectsRoot))
     const sourceSlug = ensureSourceSlug(input.sourceSlug)
     const sourceDirectory = await resolveConfinedPath(root, sourceSlug)
     const manifestEntries: ProjectIntakeManifest['entries'] = []
-    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries)
+    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries, globs)
     manifestEntries.sort((left, right) => left.path.localeCompare(right.path))
 
     const artifacts = await store.listArtifacts(project.id)
@@ -339,11 +375,15 @@ export function createProjectIntakeService({
       const existingHash = existing?.hash ?? null
       const conflict: IntakeConflict =
         existingHash === null ? 'new' : existingHash === entry.hash ? 'unchanged' : 'conflict'
-      return { ...entry, conflict, existingHash }
+      const unknown = entry.artifactType === UNKNOWN_ARTIFACT_TYPE
+      return { ...entry, conflict, existingHash, unknown }
     })
     const conflicts = files
       .filter((file) => file.conflict === 'conflict' && file.existingHash)
       .map((file) => ({ path: file.path, existingHash: file.existingHash!, incomingHash: file.hash }))
+    const unknownArtifacts: ProjectIntakeUnknownArtifact[] = files
+      .filter((file) => file.unknown)
+      .map((file) => ({ path: file.path, reason: 'no-glob-match' as const }))
 
     const manifest = {
       schemaVersion: PROJECT_INTAKE_MANIFEST_VERSION,
@@ -375,6 +415,7 @@ export function createProjectIntakeService({
       manifest,
       files,
       conflicts,
+      unknownArtifacts,
     }, { category: 'input' })
     return { ...privacy.value, privacy: privacy.metadata }
   }

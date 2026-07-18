@@ -99,7 +99,13 @@ export function composeRuntimeAdapters(input: {
       : backendSupabase ? createLocalBootstrapService(createSupabaseLocalBootstrapStore(backendSupabase)) : null,
     projectIntakeService: overrides.projectIntakeService !== undefined
       ? overrides.projectIntakeService
-      : backendSupabase ? createProjectIntakeService({ store: createSupabaseProjectIntakeStore(backendSupabase), projectsRoot: input.projectsRoot }) : null,
+      : backendSupabase
+        ? createProjectIntakeService({
+            store: createSupabaseProjectIntakeStore(backendSupabase),
+            projectsRoot: input.projectsRoot,
+            repoRoot: input.cohortRepoRoot,
+          })
+        : null,
     projectStatusService: overrides.projectStatusService !== undefined
       ? overrides.projectStatusService
       : backendSupabase ? createProjectStatusService({ store: createSupabaseProjectStatusStore(backendSupabase), projectsRoot: input.projectsRoot }) : null,

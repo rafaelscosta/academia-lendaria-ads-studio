@@ -1,8 +1,39 @@
 import { skillCatalog, skillUnlockRules } from '@/generated/skill-catalog';
+import {
+  UNKNOWN_ARTIFACT_TYPE,
+  matchPathToArtifactType,
+  matchesArtifactGlob,
+  resolveArtifactTypeFromPath,
+  type ArtifactGlobMap,
+  type PathArtifactMatch,
+} from '../../shared/artifact-glob-match';
 import { getPath, type ProjectArtifact, type ProjectBriefRevision, type SkillRun } from '@/lib/project-domain';
 
 export type ReadinessState = 'ready' | 'recommended' | 'almost' | 'locked' | 'not_applicable';
 export type SkillLifecycle = 'idle' | 'running' | 'needs_review' | 'done' | 'stale' | 'failed';
+
+/** Client entry-point for shared path→type recognition (23.W1.2 / audit 2.7). */
+export {
+  UNKNOWN_ARTIFACT_TYPE,
+  matchPathToArtifactType,
+  matchesArtifactGlob,
+  resolveArtifactTypeFromPath,
+  type ArtifactGlobMap,
+  type PathArtifactMatch,
+};
+
+/** Public unlock-rules globs exposed by the generated catalog. */
+export function publicArtifactGlobs(): ArtifactGlobMap {
+  return skillUnlockRules.artifactGlobs as ArtifactGlobMap;
+}
+
+/**
+ * Resolve canonical artifactType from a project-relative path using catalog globs.
+ * Returns `unknown` when no glob matches (never invents camelCase types).
+ */
+export function deriveArtifactTypeFromPath(path: string): string {
+  return resolveArtifactTypeFromPath(publicArtifactGlobs(), path);
+}
 
 export interface SkillEvaluation {
   skillId: string;
