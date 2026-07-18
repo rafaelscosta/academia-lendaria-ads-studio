@@ -1,0 +1,17 @@
+{
+  "story_id": "23.W2.4",
+  "wave": "W2",
+  "epic": 23,
+  "branch": "wave/23-2/story-23.W2.4",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "PENDING_CLOSE_COMMIT",
+  "blocked": false,
+  "reason": null,
+  "fan_in": {
+    "23.W2.2": "f61fbe52c3ee2d476ffadfe808df2482101b50d1",
+    "23.W2.3": "5b7780ae4cd035a2828881c310cdd3b53aa08e4d"
+  },
+  "hb_apify_token_rotation": "OPEN",
+  "updated_at": "2026-07-18T10:34:56Z"
+}

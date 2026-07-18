@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W2.4"
 title: "Preflight, env, porta, tmp e projectsRoot no launcher"
 epic: 23
@@ -25,11 +25,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["1.2", "8.5", "8.6", "8.7", "8.9", "8.10", "8.11"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W2.4 — Preflight, env, porta, tmp e projectsRoot no launcher
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W2.2, 23.W2.3
 > **Master plan:** AH-09 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @devops |
@@ -168,12 +169,14 @@ Grok 4.5 (supervised Sinkra wave execute · story 23.W2.4)
 ```yaml
 qa_results:
   story_id: "23.W2.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@devops"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T10:34:15Z"
+  commit_sha: "b2596fbbc8ceb2b32ff55b80952e3f6a088eaf2a"
+  notes: "All 6 ACs verified on disk; fan-in W2.2@f61fbe5 + W2.3@5b7780a; HB-APIFY OPEN"
 ```
 
 ## Quality Gate Report
@@ -181,15 +184,21 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W2.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@devops"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T10:34:15Z"
+  tools_executed:
+    - "node --test scripts/marketing-studio.test.mjs"
+    - "npx vitest run server/__tests__/local-skill-runner.test.ts server/composition/runtime-composition.test.ts"
+    - "npm ci"
+    - "git diff --check"
+  gate_file: "docs/qa/gates/23.W2.4-preflight-env-porta-tmp-projects-root.yml"
 ```
+
 
 ## Change Log
 
@@ -199,3 +208,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
 
 | 2026-07-18 | @dev (Grok) | Fan-in W2.2@f61fbe5 + W2.3@5b7780a; implement preflight/env/tmp/port/truncate ACs + unit tests. |
+| 2026-07-18 | @devops (Grok) | QG PASS score 94 — all ACs verified; gate file written. |
+| 2026-07-18 | @po (Grok) | Close: status Done, hill_phase done; QG PASS; deploy skipped; HB-APIFY remains OPEN. |

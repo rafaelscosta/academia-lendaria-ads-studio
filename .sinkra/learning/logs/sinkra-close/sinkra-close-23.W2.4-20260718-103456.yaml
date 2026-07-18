@@ -1,0 +1,9 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-18T10:34:56Z"
+story_id: "23.W2.4"
+status: completed
+chk8: SKIP
+chk11: PASS
+chk13: PASS
+notes: "deploy_type none; hill_phase done; deliverables committed; HB-APIFY-TOKEN-ROTATION remains OPEN"

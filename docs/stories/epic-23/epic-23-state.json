@@ -426,7 +426,7 @@
           "story_id": "23.W2.4",
           "title": "Preflight, env, porta, tmp e projectsRoot no launcher",
           "master_plan_ref": "AH-09",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -461,8 +461,10 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.4-preflight-env-porta-tmp-projects-root.md",
-          "last_updated": "2026-07-18T10:30:44Z",
-          "hill_phase": "executing"
+          "last_updated": "2026-07-18T10:34:56Z",
+          "hill_phase": "done",
+          "qg": "PASS",
+          "qg_score": 94
         },
         {
           "story_id": "23.W2.5",
