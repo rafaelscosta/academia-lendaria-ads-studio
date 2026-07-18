@@ -3,7 +3,7 @@
   "epic_id": "23",
   "namespace": "APP",
   "title": "Ads Studio — Audit Hardening (pré-canário)",
-  "status": "Draft",
+  "status": "In Progress",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-18",
   "accountable": "Pedro Valério",
@@ -37,8 +37,9 @@
       "Unattended Grok wave (PROHIBITED)"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_DONE_W2_READY_W3PLUS_DRAFT",
-    "unattended_grok_wave": "PROHIBITED_BY_ADR"
+    "execution_mode": "MATERIALIZED_W1_W2_DONE_LOCAL_W3PLUS_DRAFT",
+    "unattended_grok_wave": "PROHIBITED_BY_ADR",
+    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5"
   },
   "human_blockers": [
     {
@@ -76,7 +77,7 @@
       "wave_id": "W1",
       "name": "Contracts & Recognition",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Ready",
+      "status": "Done",
       "gate": "pin único; recognition por globs; globs funil+tráfego; build gate; fail-soft jornada",
       "depends_on_waves": [],
       "parallel_groups": [
@@ -285,13 +286,16 @@
           "last_updated": "2026-07-18T08:59:49Z",
           "commit_sha": "ed85bcaaf5b97893f4a281e0908a7f5a4c9d51a2"
         }
-      ]
+      ],
+      "completed_at": "2026-07-18T10:44:32Z",
+      "completion_scope": "LOCAL_WAVE_DEFINITION_ONLY",
+      "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5"
     },
     {
       "wave_id": "W2",
       "name": "Windows & Launcher",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Ready",
+      "status": "Done",
       "gate": "O_NOFOLLOW; paths/spawn; python; preflight; secret guard",
       "depends_on_waves": [
         "W1"
@@ -501,7 +505,10 @@
           "qg": "PASS",
           "tip_sha": "4fb9c59712ddbf1080ed86f19ad8d5c4708f8e0f"
         }
-      ]
+      ],
+      "completed_at": "2026-07-18T10:44:32Z",
+      "completion_scope": "LOCAL_WAVE_DEFINITION_ONLY",
+      "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5"
     },
     {
       "wave_id": "W3",
@@ -1395,5 +1402,38 @@
         }
       ]
     }
-  ]
+  ],
+  "progress": {
+    "stories_done": 10,
+    "stories_total": 33,
+    "ratio": "10/33",
+    "waves_done": [
+      "W1",
+      "W2"
+    ],
+    "waves_remaining": [
+      "W3",
+      "W4",
+      "W5",
+      "W6",
+      "W7"
+    ],
+    "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
+    "updated_at": "2026-07-18T10:44:32Z",
+    "note": "W1+W2 local Done; epic In Progress; W3+ Draft; HB-APIFY OPEN"
+  },
+  "milestone_w1_w2": {
+    "status": "PROMOTED_LOCAL",
+    "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
+    "promoted_at": "2026-07-18T10:44:32Z",
+    "product_branch": "codex/epic-20-campaign-readiness",
+    "independent_gates": {
+      "launcher_unit": "16 pass (marketing-studio.test.mjs)",
+      "server_unit_w24_focus": "63 pass (local-skill-runner + runtime-composition + resolve-python)",
+      "typecheck": "pass (tsc -b after npm ci)",
+      "post_integration_critical_w2": "89 pass vitest + 23 pass node secret-guard/launcher"
+    },
+    "auth1": "no push/PR/remote merge/deploy",
+    "human_blockers_unchanged": true
+  }
 }

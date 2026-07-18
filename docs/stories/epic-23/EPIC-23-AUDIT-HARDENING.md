@@ -2,7 +2,7 @@
 epic_id: 23
 title: "Ads Studio — Audit Hardening (pré-canário)"
 state_file: "docs/stories/epic-23/epic-23-state.json"
-status: "Draft"
+status: "In Progress"
 owner: cohort-marketing
 accountable: "Pedro Valério"
 created: 2026-07-18
@@ -58,25 +58,51 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | 7.2 | Parcial — sem 4 cópias; higiene de espelho em W6 |
 | POST_PILOTO | 23.W5.4, 23.W5.5 |
 
+
+## Progresso (marco local W1+W2)
+
+| Métrica | Valor |
+|---|---|
+| **Stories Done** | **10/33** |
+| **Waves Done** | **W1, W2** (local) |
+| **Waves restantes** | W3–W7 (Draft / planejadas) |
+| **SHA integrado (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
+| **Branch produto** | `codex/epic-20-campaign-readiness` (fast-forward local; AUTH-1 sem remoto) |
+| **HB-APIFY-TOKEN-ROTATION** | **OPEN** (não resolvido) |
+| **HB-WINDOWS-PILOT-PEDRO** | **OPEN** |
+| **HB-META-ADS-ADR** | **OPEN** |
+| **HB-REENTRY-EPIC22** | **BLOCKED_UNTIL_W7_2_GO** |
+
+### Gates independentes registrados (W2.4 / integração)
+
+| Gate | Resultado |
+|---|---|
+| Launcher unit (`node --test scripts/marketing-studio.test.mjs`) | **16 pass** |
+| Server unit foco W2.4 (local-skill-runner + runtime-composition + resolve-python) | **63 pass** |
+| Typecheck (`tsc -b` pós-`npm ci`) | **pass** |
+| Pós-integração W2.5 (launcher+secret-guard node + vitest crítico W2) | **23 + 89 pass** |
+
+*Escopo de conclusão de wave: `LOCAL_WAVE_DEFINITION_ONLY` — stories + gates locais Done; sem push/PR/merge remoto.*
+
 ## Waves
 
 ### Wave 1 — Contracts & Recognition
 
-**Status:** Ready (stories Draft/Ready conforme frontmatter; W1.x Ready)
+**Status:** Done (10/10 ACs locais; todas as stories Done)
 **Gate:** pin único + recognition por globs + globs funil/tráfego alinhados + build gate + fail-soft
 **Depende de:** nenhuma
 
 | Story | Título | Effort | Executor | QG | Status |
 |---|---|---|---|---|---|
-| 23.W1.1 | Pin/lock único | 6h | @dev | @architect | Ready |
-| 23.W1.2 | Recognition artifactGlobs | 8h | @dev | @qa | Ready |
-| 23.W1.3 | Globs/catálogo funil | 8h | @dev | @qa | Ready |
-| 23.W1.4 | Globs squad tráfego | 6h | @dev | @architect | Ready |
-| 23.W1.5 | Build gate + fail-soft | 6h | @dev | @qa | Ready |
+| 23.W1.1 | Pin/lock único | 6h | @dev | @architect | Done |
+| 23.W1.2 | Recognition artifactGlobs | 8h | @dev | @qa | Done |
+| 23.W1.3 | Globs/catálogo funil | 8h | @dev | @qa | Done |
+| 23.W1.4 | Globs squad tráfego | 6h | @dev | @architect | Done |
+| 23.W1.5 | Build gate + fail-soft | 6h | @dev | @qa | Done |
 
 ### Wave 2 — Windows & Launcher
 
-**Status:** Draft
+**Status:** Done (stories Done; HB-APIFY permanece OPEN)
 **Gate:** artefatos/skills/CF executam em Windows; secret guard + handoff rotação
 **Depende de:** W1 (exceto 23.W2.5 paralelizável)
 
@@ -180,7 +206,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 - `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
 - AUTH-1: agentes **não** fazem push/PR/merge
 - Unattended Grok wave: **PROHIBITED**
-- Execução: supervised story-by-story; só W1 Ready na materialização
+- Execução: supervised story-by-story; **W1+W2 Done local** (`379f231`); W3+ permanecem Draft/planejadas
 
 ## Fora de escopo
 
@@ -200,4 +226,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-18 | 23.W1.1–W1.5 | Wave W1 Done local (contracts & recognition). |
+| 2026-07-18 | 23.W2.1–W2.5 | Wave W2 Done local (Windows & launcher); integração `379f231` no produto local. |
 | 2026-07-18 | 23.W2.5 | Done — release secret guard + handoff; HB-APIFY-TOKEN-ROTATION permanece OPEN. |
+| 2026-07-18 | marco W1+W2 | Promoção local FF `codex/epic-20-campaign-readiness` @ `379f231`; AUTH-1 sem remoto. |
