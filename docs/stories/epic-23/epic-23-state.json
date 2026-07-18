@@ -414,10 +414,10 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.3-python-multi-os-creative-factory.md",
-          "last_updated": "2026-07-18T10:07:23Z",
+          "last_updated": "2026-07-18T10:08:08Z",
           "qg": "PASS",
           "hill_phase": "done",
-          "commit_sha": "24418b40ca4c7be9b2d0f8a98642d024b1348a8e"
+          "commit_sha": "8f6900ae450711c7ca7dac599143a3b52fff38eb"
         },
         {
           "story_id": "23.W2.4",
