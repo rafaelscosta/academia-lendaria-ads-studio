@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W2.2"
 title: "Paths, spawn .cmd e normalização multi-OS"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W2.2 — Paths, spawn .cmd e normalização multi-OS
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 7h
 > **Depends on:** 23.W2.1
 > **Master plan:** AH-07 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -171,3 +171,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |

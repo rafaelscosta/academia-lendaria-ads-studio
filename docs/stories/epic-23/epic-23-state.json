@@ -37,7 +37,7 @@
       "Unattended Grok wave (PROHIBITED)"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_READY_W2PLUS_DRAFT",
+    "execution_mode": "MATERIALIZED_W1_DONE_W2_READY_W3PLUS_DRAFT",
     "unattended_grok_wave": "PROHIBITED_BY_ADR"
   },
   "human_blockers": [
@@ -291,7 +291,7 @@
       "wave_id": "W2",
       "name": "Windows & Launcher",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Ready",
       "gate": "O_NOFOLLOW; paths/spawn; python; preflight; secret guard",
       "depends_on_waves": [
         "W1"
@@ -316,7 +316,7 @@
           "story_id": "23.W2.1",
           "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)",
           "master_plan_ref": "AH-06",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -341,13 +341,14 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W2.1-nofollow-seguro-cross-platform.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W2.1-nofollow-seguro-cross-platform.md",
+          "last_updated": "2026-07-18T09:03:19Z"
         },
         {
           "story_id": "23.W2.2",
           "title": "Paths, spawn .cmd e normalização multi-OS",
           "master_plan_ref": "AH-07",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -375,13 +376,14 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W2.2-paths-spawn-cmd-multi-os.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W2.2-paths-spawn-cmd-multi-os.md",
+          "last_updated": "2026-07-18T09:03:19Z"
         },
         {
           "story_id": "23.W2.3",
           "title": "Resolução Python multi-OS injetada no wiring da Creative Factory",
           "master_plan_ref": "AH-08",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -406,13 +408,14 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W2.3-python-multi-os-creative-factory.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W2.3-python-multi-os-creative-factory.md",
+          "last_updated": "2026-07-18T09:03:19Z"
         },
         {
           "story_id": "23.W2.4",
           "title": "Preflight, env, porta, tmp e projectsRoot no launcher",
           "master_plan_ref": "AH-09",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -446,13 +449,14 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W2.4-preflight-env-porta-tmp-projects-root.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W2.4-preflight-env-porta-tmp-projects-root.md",
+          "last_updated": "2026-07-18T09:03:19Z"
         },
         {
           "story_id": "23.W2.5",
           "title": "Release secret guard e handoff de rotação Apify",
           "master_plan_ref": "AH-10",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -475,7 +479,8 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W2.5-release-secret-guard-rotacao-apify.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W2.5-release-secret-guard-rotacao-apify.md",
+          "last_updated": "2026-07-18T09:03:19Z"
         }
       ]
     },

@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W2.5"
 title: "Release secret guard e handoff de rotação Apify"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W2.5 — Release secret guard e handoff de rotação Apify
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 3h
 > **Depends on:** none
 > **Master plan:** AH-10 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 3h |
 | **Executor** | @devops |
 | **Quality Gate** | @qa |
@@ -169,3 +169,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |

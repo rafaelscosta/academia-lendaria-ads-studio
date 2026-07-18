@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W2.3"
 title: "Resolução Python multi-OS injetada no wiring da Creative Factory"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W2.3 — Resolução Python multi-OS injetada no wiring da Creative Factory
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 4h
 > **Depends on:** 23.W2.1
 > **Master plan:** AH-08 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -170,3 +170,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
