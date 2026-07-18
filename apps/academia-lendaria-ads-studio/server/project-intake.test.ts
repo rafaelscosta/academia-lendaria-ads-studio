@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from './app.js'
 import { LOCAL_RUNNER_TOKEN_HEADER } from './local-runner-security.js'
 import {
   ProjectIntakeError,
   createProjectIntakeService,
+  deriveArtifactType,
   type ProjectIntakeArtifactRecord,
   type ProjectIntakeProject,
   type ProjectIntakeStore,
@@ -21,6 +22,22 @@ const PROJECT: ProjectIntakeProject = {
 }
 
 const token = 'project-intake-token'
+const repoRoot = resolve(import.meta.dirname, '../../..')
+const INTAKE_GLOBS = {
+  offerbook: ['offerbook.md', 'offerbook-*.md'],
+  design: ['DESIGN.md'],
+  emails: ['emails/sequencia.md', 'emails/trilhas.md'],
+  copy: ['copy.md'],
+  avatar: ['avatar.md'],
+} as const
+
+function intakeService(
+  store: ProjectIntakeStore,
+  projectsRoot: string,
+  globs: Record<string, readonly string[]> = INTAKE_GLOBS,
+) {
+  return createProjectIntakeService({ store, projectsRoot, artifactGlobs: globs, repoRoot })
+}
 
 function sha256(content: string): string {
   return createHash('sha256').update(content, 'utf8').digest('hex')
@@ -70,7 +87,7 @@ describe('project intake service', () => {
     await writeFile(join(projectsRoot, 'README.md'), '# not a source')
     await symlink(join(projectsRoot, 'academia-fit'), join(projectsRoot, 'link-externo'))
 
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.listSources()).resolves.toEqual([
       { slug: 'academia-fit', root: 'projetos/academia-fit' },
       { slug: 'academia-lendaria', root: 'projetos/academia-lendaria' },
@@ -97,7 +114,7 @@ describe('project intake service', () => {
       },
     ])
 
-    const service = createProjectIntakeService({ store, projectsRoot })
+    const service = intakeService(store, projectsRoot)
     const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
 
     expect(preview.privacy).toMatchObject({ policyVersion: 'central-evidence-redaction.v1', category: 'input' })
@@ -106,15 +123,17 @@ describe('project intake service', () => {
     expect(preview.files).toEqual([
       expect.objectContaining({
         path: 'copy/offer.md',
-        artifactType: 'copyOffer',
+        artifactType: 'unknown',
         format: 'markdown',
         conflict: 'new',
+        unknown: true,
       }),
       expect.objectContaining({
         path: 'metrics.csv',
-        artifactType: 'metrics',
+        artifactType: 'unknown',
         format: 'csv',
         conflict: 'new',
+        unknown: true,
       }),
       expect.objectContaining({
         path: 'offerbook.md',
@@ -122,7 +141,12 @@ describe('project intake service', () => {
         format: 'markdown',
         conflict: 'conflict',
         existingHash: sha256('# versão antiga\n'),
+        unknown: false,
       }),
+    ])
+    expect(preview.unknownArtifacts).toEqual([
+      { path: 'copy/offer.md', reason: 'no-glob-match' },
+      { path: 'metrics.csv', reason: 'no-glob-match' },
     ])
     expect(preview.conflicts).toEqual([
       {
@@ -134,8 +158,32 @@ describe('project intake service', () => {
     expect(preview.files.some((file) => file.path.startsWith('.github/'))).toBe(false)
   })
 
+  it('recognizes offerbook slug, DESIGN.md and emails/trilhas via globs (audit path matrix)', async () => {
+    await mkdir(join(projectsRoot, 'academia-lendaria', 'emails'), { recursive: true })
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook-cliente-x.md'), '# Offerbook slug\n')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'DESIGN.md'), '# Design\n')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'emails', 'trilhas.md'), '# Emails\n')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'avatar.md'), '# Avatar\n')
+
+    const service = intakeService(fakeStore().store, projectsRoot)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+    const byPath = Object.fromEntries(preview.files.map((file) => [file.path, file]))
+
+    expect(byPath['offerbook-cliente-x.md']).toMatchObject({ artifactType: 'offerbook', unknown: false })
+    expect(byPath['DESIGN.md']).toMatchObject({ artifactType: 'design', unknown: false })
+    expect(byPath['emails/trilhas.md']).toMatchObject({ artifactType: 'emails', unknown: false })
+    expect(byPath['avatar.md']).toMatchObject({ artifactType: 'avatar', unknown: false })
+    expect(preview.unknownArtifacts).toEqual([])
+  })
+
+  it('does not invent camelCase types for unmatched paths', () => {
+    expect(deriveArtifactType('offerbook-slug.md', INTAKE_GLOBS)).toBe('offerbook')
+    expect(deriveArtifactType('notes.md', INTAKE_GLOBS)).toBe('unknown')
+    expect(deriveArtifactType('copy/offer.md')).toBe('unknown')
+  })
+
   it('rejects traversal attempts in the source slug', async () => {
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.preview({ projectId: PROJECT.id, sourceSlug: '../secrets' })).rejects.toMatchObject({
       code: 'path-traversal',
     } satisfies Partial<ProjectIntakeError>)
@@ -146,7 +194,7 @@ describe('project intake service', () => {
     await writeFile(join(projectsRoot, 'fora.md'), '# fora')
     await symlink(join(projectsRoot, 'fora.md'), join(projectsRoot, 'academia-lendaria', 'atalho.md'))
 
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
       code: 'symlink-rejected',
     } satisfies Partial<ProjectIntakeError>)
@@ -156,7 +204,7 @@ describe('project intake service', () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', '.env'), 'OPENAI_API_KEY=secret')
 
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
       code: 'secret-rejected',
     } satisfies Partial<ProjectIntakeError>)
@@ -171,7 +219,7 @@ describe('project intake service', () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', `notes.${extension === 'markdown' ? 'md' : extension}`), secret)
 
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
       code: 'secret-rejected',
     } satisfies Partial<ProjectIntakeError>)
@@ -181,7 +229,7 @@ describe('project intake service', () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', 'script.sh'), 'echo unsafe')
 
-    const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+    const service = intakeService(fakeStore().store, projectsRoot)
     await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
       code: 'allowlist-violation',
     } satisfies Partial<ProjectIntakeError>)
@@ -191,7 +239,7 @@ describe('project intake service', () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook\n')
     const { store, artifacts, saveArtifact } = fakeStore()
-    const service = createProjectIntakeService({ store, projectsRoot })
+    const service = intakeService(store, projectsRoot)
 
     const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
     const first = await service.confirm({
@@ -233,7 +281,7 @@ describe('project intake HTTP boundary', () => {
     const projectsRoot = await mkdtemp(join(tmpdir(), 'cohort-project-intake-http-'))
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     try {
-      const service = createProjectIntakeService({ store: fakeStore().store, projectsRoot })
+      const service = intakeService(fakeStore().store, projectsRoot)
       const app = await buildApp({
         projectIntakeService: service,
         localRunnerToken: token,

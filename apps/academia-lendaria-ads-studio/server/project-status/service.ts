@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readFile, realpath } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { matchPathToArtifactType } from '../../shared/artifact-glob-match.js'
 import {
   PUBLIC_PROJECT_JOURNEY_CONTRACT,
   createProjectJourneySnapshot,
@@ -37,8 +38,17 @@ export interface ProjectStatusStore {
   listArtifacts(projectId: string): Promise<ProjectStatusArtifact[]>
 }
 
+export interface UnknownArtifactDiagnostic {
+  path: string
+  declaredType: string
+  reason: 'no-glob-match' | 'type-without-patterns' | 'missing-file' | 'empty-path'
+  source?: string
+}
+
 export interface ProjectStatusResult extends ProjectJourneySnapshot {
   sourceHashes: { projectBrief: string; artifactIndex: string; catalog: string; rules: string }
+  /** Non-public / unmatched artifacts reported instead of silent discard (23.W1.2 / audit 2.2). */
+  unknownArtifacts: UnknownArtifactDiagnostic[]
 }
 
 export interface ProjectStatusService { read(projectId: string): Promise<ProjectStatusResult> }
@@ -93,24 +103,48 @@ async function artifactIndexFor(input: {
   projectRoot: string
   artifacts: ProjectStatusArtifact[]
   rules: PublicSkillUnlockRules
-}): Promise<PublicArtifactIndex> {
+}): Promise<{ index: PublicArtifactIndex; unknownArtifacts: UnknownArtifactDiagnostic[] }> {
   const canonicalRoot = await realpath(input.projectRoot).catch(() => null)
   if (!canonicalRoot) throw new ProjectStatusError('invalid-artifact-index', 'A raiz dos artefatos não existe ou não pode ser resolvida.')
   const byPath = new Map<string, PublicArtifactIndex['entries'][number]>()
+  const unknownArtifacts: UnknownArtifactDiagnostic[] = []
   for (const artifact of input.artifacts) {
     if (!artifact.artifactType || !artifact.path) {
-      if (isNonPublicArtifactMetadata(artifact.source)) continue
+      if (isNonPublicArtifactMetadata(artifact.source)) {
+        unknownArtifacts.push({
+          path: artifact.path || '',
+          declaredType: artifact.artifactType || '',
+          reason: artifact.path ? 'empty-path' : 'empty-path',
+          source: artifact.source,
+        })
+        continue
+      }
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não possui tipo ou path público.')
     }
-    const declaredPatterns = input.rules.artifactGlobs[artifact.artifactType]
-    const patterns = declaredPatterns?.filter((pattern) => matchesArtifactGlob(artifact.path, pattern)) ?? []
+
+    // Prefer path-based recognition against public globs (23.W1.2) so wrong intake types can recover.
+    const recognized = matchPathToArtifactType(input.rules.artifactGlobs, artifact.path)
+    const artifactType = recognized?.artifactType ?? artifact.artifactType
+    const declaredPatterns = input.rules.artifactGlobs[artifactType]
+    const patterns = recognized?.patterns
+      ?? declaredPatterns?.filter((pattern) => matchesArtifactGlob(artifact.path, pattern))
+      ?? []
+
     const candidate = resolve(canonicalRoot, artifact.path)
     if (!isConfinedPath(canonicalRoot, candidate)) {
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
     }
     const canonicalFile = await realpath(candidate).catch(() => null)
     if (!canonicalFile) {
-      if (isNonPublicArtifactMetadata(artifact.source)) continue
+      if (isNonPublicArtifactMetadata(artifact.source)) {
+        unknownArtifacts.push({
+          path: artifact.path,
+          declaredType: artifact.artifactType,
+          reason: 'missing-file',
+          source: artifact.source,
+        })
+        continue
+      }
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato escapou da raiz do projeto ou não existe.')
     }
     if (!isConfinedPath(canonicalRoot, canonicalFile)) {
@@ -119,37 +153,49 @@ async function artifactIndexFor(input: {
     const info = await lstat(canonicalFile)
     if (!info.isFile()) throw new ProjectStatusError('invalid-artifact-index', 'Uma entrada do ArtifactIndex não é arquivo regular.')
     if (patterns.length === 0) {
-      if (isNonPublicArtifactMetadata(artifact.source)) continue
+      if (isNonPublicArtifactMetadata(artifact.source)) {
+        unknownArtifacts.push({
+          path: artifact.path,
+          declaredType: artifact.artifactType,
+          reason: recognized ? 'type-without-patterns' : 'no-glob-match',
+          source: artifact.source,
+        })
+        continue
+      }
       throw new ProjectStatusError('invalid-artifact-index', 'Um artefato não corresponde aos globs da release pública.')
     }
     const bytes = await readFile(canonicalFile)
     const confirmationStatus = artifact.verification === 'confirmed' ? 'confirmed' as const : 'pending_confirmation' as const
     const entry: PublicArtifactIndex['entries'][number] = {
-      artifactType: artifact.artifactType,
+      artifactType,
       path: artifact.path,
       sha256: hash(bytes),
       sizeBytes: bytes.byteLength,
-      origin: { kind: 'declared_glob', rule: `artifactGlobs.${artifact.artifactType}`, patterns: [...patterns].sort() },
+      origin: { kind: 'declared_glob', rule: `artifactGlobs.${artifactType}`, patterns: [...patterns].sort() },
       confirmationStatus,
       satisfiesCriticalRequirement: confirmationStatus === 'confirmed',
     }
     const previous = byPath.get(artifact.path)
-    if (previous && previous.artifactType !== artifact.artifactType) {
+    if (previous && previous.artifactType !== artifactType) {
       throw new ProjectStatusError('invalid-artifact-index', 'Um path corresponde a mais de um tipo de artefato.')
     }
     if (!previous || confirmationStatus === 'confirmed') byPath.set(artifact.path, entry)
   }
   const entries = [...byPath.values()].sort((left, right) => left.path.localeCompare(right.path) || left.artifactType.localeCompare(right.artifactType))
   const confirmed = entries.filter((entry) => entry.confirmationStatus === 'confirmed').length
+  unknownArtifacts.sort((left, right) => left.path.localeCompare(right.path) || left.declaredType.localeCompare(right.declaredType))
   return {
-    schemaVersion: 'artifact-index-v1',
-    project: { slug: input.projectSlug },
-    rules: {
-      schemaVersion: '0.1.0',
-      confirmationRequiredByDefault: input.rules.artifactIndex.confirmationRequiredByDefault,
+    index: {
+      schemaVersion: 'artifact-index-v1',
+      project: { slug: input.projectSlug },
+      rules: {
+        schemaVersion: '0.1.0',
+        confirmationRequiredByDefault: input.rules.artifactIndex.confirmationRequiredByDefault,
+      },
+      entries,
+      summary: { total: entries.length, confirmed, pendingConfirmation: entries.length - confirmed },
     },
-    entries,
-    summary: { total: entries.length, confirmed, pendingConfirmation: entries.length - confirmed },
+    unknownArtifacts,
   }
 }
 
@@ -171,7 +217,7 @@ export function createProjectStatusService(input: { store: ProjectStatusStore; p
         input.store.listArtifacts(project.id),
       ])
       if (!projectBrief) throw new ProjectStatusError('project-brief-not-found', 'O projeto não possui ProjectBrief ativo no contrato v1.')
-      const artifactIndex = await artifactIndexFor({
+      const { index: artifactIndex, unknownArtifacts } = await artifactIndexFor({
         projectSlug: project.slug,
         projectRoot,
         artifacts,
@@ -187,6 +233,7 @@ export function createProjectStatusService(input: { store: ProjectStatusStore; p
       })
       return {
         ...snapshot,
+        unknownArtifacts,
         sourceHashes: {
           projectBrief: hash(JSON.stringify(projectBrief)), artifactIndex: hash(JSON.stringify(artifactIndex)),
           catalog: PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256, rules: PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256,
