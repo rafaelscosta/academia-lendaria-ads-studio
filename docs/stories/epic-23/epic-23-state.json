@@ -198,7 +198,7 @@
           "story_file": "docs/stories/epic-23/STORY-23.W1.3-alinhar-outputs-globs-catalogo-funil.md",
           "last_updated": "2026-07-18T07:42:20Z",
           "qg": "PASS",
-          "commit_sha": "1e694050f8a2459c3cd589b13b47310b787c8478"
+          "commit_sha": "7ffe0f88f7a5455a2835ddfce9ba9ba9aae0db7f"
         },
         {
           "story_id": "23.W1.4",
