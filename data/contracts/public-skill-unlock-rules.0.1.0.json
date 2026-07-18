@@ -129,15 +129,15 @@
       "cro.md"
     ],
     "trafficTrackingAudit": [
-      "squad-trafego/tracking-audit.json",
+      "generated/squad-trafego/*/tracking-audit.json",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCreativeBattery": [
-      "squad-trafego/creative-battery.json",
+      "generated/squad-trafego/*/briefista.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCampaignPlan": [
-      "squad-trafego/campaign-plan.json",
+      "generated/squad-trafego/*/estruturador.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "creativeFactoryBatch": [
@@ -146,11 +146,11 @@
       "criativos/factory/*/final/**/*.png"
     ],
     "trafficMetricReading": [
-      "squad-trafego/metric-reading.json",
+      "generated/squad-trafego/*/*/metric-reading.yaml",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficDiagnosis": [
-      "squad-trafego/diagnosis.json",
+      "generated/squad-trafego/*/*/diagnosis.md",
       "PAINEL-DA-SEMANA.yaml"
     ]
   },

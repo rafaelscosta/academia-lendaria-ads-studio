@@ -4,9 +4,9 @@
 const publicSkillContract = {
   publicRelease: "cohort-de-marketing@ff1e014",
   catalogVersion: "1.0.0",
-  catalogSha256: "97a11416431a641bee2fb449797d05ef278706436ae67ed1ecaf0a46f6c2bcf8",
+  catalogSha256: "cc3dd3aa8afc3e55696a550911b8ef868879637142ce896b6736375bb34a41c8",
   rulesVersion: "0.1.0",
-  rulesSha256: "4f5e7625ddc000d5c7add54678678536204693fe0aff6c579b5e3174bd7b1db8",
+  rulesSha256: "d94bb9c9dd57327912752d2004eb9a04e0957e39a4ae3f033c0a7f40268a7493",
 } as const;
 
 export const PUBLIC_SKILL_CONTRACT = Object.freeze(publicSkillContract);

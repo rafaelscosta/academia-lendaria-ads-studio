@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W1.4"
 title: "Alinhar globs e fonte de verdade do squad de tráfego"
 epic: 23
@@ -34,7 +34,7 @@ post_pilot: false
 
 # STORY-23.W1.4 — Alinhar globs e fonte de verdade do squad de tráfego
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.1, 23.W1.3
 > **Master plan:** AH-04 (AUDIT-HARDENING / Epic 23)
@@ -54,7 +54,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -80,17 +80,17 @@ Decidir e implementar UMA fonte de verdade para artefatos do squad de tráfego (
 
 ## Acceptance Criteria
 
-1. [ ] ADR curto em evidence escolhe fonte de verdade com @architect.
-2. [ ] artifactGlobs das 5 skills de tráfego cobrem os paths reais pós-decisão.
-3. [ ] Nenhuma das duas convenções fica 'meia-implementada' na documentação das skills tocadas.
-4. [ ] Re-pin de contratos após data/*.
-5. [ ] Não altera gate de readiness de campanha da Epic 20 além do necessário para paths.
+1. [x] ADR curto em evidence escolhe fonte de verdade com @architect.
+2. [x] artifactGlobs das 5 skills de tráfego cobrem os paths reais pós-decisão.
+3. [x] Nenhuma das duas convenções fica 'meia-implementada' na documentação das skills tocadas.
+4. [x] Re-pin de contratos após data/*.
+5. [x] Não altera gate de readiness de campanha da Epic 20 além do necessário para paths.
 
 ## Tasks
 
-- [ ] Comparar app writers (project-weeks, traffic-campaign-workspace, campaign-plan) vs SKILL.md.
-- [ ] Escrever ADR + alinhar o lado perdedor.
-- [ ] Atualizar globs/catálogo e espelho.
+- [x] Comparar app writers (project-weeks, traffic-campaign-workspace, campaign-plan) vs SKILL.md.
+- [x] Escrever ADR + alinhar o lado perdedor.
+- [x] Atualizar globs/catálogo e espelho.
 
 ## Dev Notes
 
@@ -138,19 +138,45 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised sinkra-full-cycle, no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Base merge: `git merge --ff-only b3df3c9` (W1.1 + W1.3) on clean worktree → HEAD start `b3df3c9`
+- Writers: `traffic-campaign-workspace.tsx` (`generated/squad-trafego/{campaignId}/…`), `project-weeks.tsx` (`…/{weekStart}/metric-reading.yaml|diagnosis.md`)
+- Pre: globs flat `squad-trafego/*.json` + panel; post: generated campaign-scoped + panel
+- Gates: `npm run catalog:validate` OK; `npm run typecheck` OK; vitest 23/23 pass (traffic globs + status + service + contract)
 
 ### Completion Notes List
 
-_Pendente._
+- ADR escolhe SoT do ArtifactIndex = `generated/squad-trafego/{campaignId}/…`; painel YAML = orquestração skills (ambas cobertas).
+- Removidos globs flat legado `squad-trafego/*.json` não gravados por app/skills.
+- Catalog outputs das 5 skills alinhados aos globs; espelho `.agents` idêntico; source-lock rehash.
+- Re-pin W1.1 via `npm run contracts:release`.
+- Teste unitário `traffic-artifact-globs.test.ts` + matriz evidence.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `data/skill-unlock-rules.json` (MODIFY)
+- `data/skill-catalog.json` (MODIFY)
+- `data/contracts/public-skill-unlock-rules.0.1.0.json` (MODIFY)
+- `data/contracts/public-skill-catalog.1.0.0.json` (MODIFY)
+- `data/contracts/public-skill-contract.lock.json` (MODIFY)
+- `apps/academia-lendaria-ads-studio/shared/public-skill-contract.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/project-status/traffic-artifact-globs.test.ts` (ADD)
+- `.claude/skills/zelador/SKILL.md` (MODIFY)
+- `.claude/skills/briefista/SKILL.md` (MODIFY)
+- `.claude/skills/estruturador/SKILL.md` (MODIFY)
+- `.claude/skills/leitor-de-metricas/SKILL.md` (MODIFY)
+- `.claude/skills/diagnosticador/SKILL.md` (MODIFY)
+- `.claude/skills/_shared/squad-trafego/README.md` (MODIFY)
+- `.claude/skills/_shared/squad-trafego/source-lock.json` (MODIFY)
+- `.agents/skills/**` (MODIFY mirror)
+- `docs/stories/epic-23/evidence/23.W1.4-traffic-sot-adr.md` (ADD)
+- `docs/stories/epic-23/evidence/23.W1.4-traffic-globs-matrix.md` (ADD)
+- `docs/stories/epic-23/evidence/23.W1.4-traffic-globs-matrix.json` (ADD)
+- `docs/stories/epic-23/STORY-23.W1.4-alinhar-globs-fonte-verdade-squad-trafego.md` (MODIFY)
 
 ## QA Results
 
@@ -186,3 +212,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @architect+@qa (QG) | depends_on += 23.W1.3 (serializar após funil; conflito shared `data/*` + espelho skills). |
+| 2026-07-18T08:12:46Z | @po (Grok) | Validate GO; base ff-only b3df3c9 (W1.1+W1.3). |
+| 2026-07-18T08:12:46Z | @dev (Grok) | ADR SoT + globs/catalog/skills/espelho + re-pin + testes; status InProgress. |

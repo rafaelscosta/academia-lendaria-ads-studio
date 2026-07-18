@@ -23,6 +23,25 @@ Cinco skills do Claude Code que, juntas, formam o seu squad de agentes de tráfe
 3. Copie `painel-da-semana-tmpl.yaml` para a raiz do seu projeto de tráfego e renomeie para `PAINEL-DA-SEMANA.yaml`. Esse arquivo é a memória compartilhada do squad — cada skill lê e escreve nele.
 4. No Claude Code, invoque cada skill digitando `/zelador`, `/briefista`, `/estruturador`, `/leitor-de-metricas` ou `/diagnosticador`.
 
+## Caminhos de artefato (fonte de verdade — 23.W1.4)
+
+Duas convenções **completas** (nenhuma meia-implementada):
+
+1. **Orquestração do squad (skills CLI/cohort):** `PAINEL-DA-SEMANA.yaml` na raiz do projeto — memória compartilhada que as 5 skills leem e escrevem.
+2. **Materialização por campanha (Ads Studio):** `generated/squad-trafego/{campaignId}/…` — paths que a UI grava ao confirmar/aprovar.
+
+**Decisão ADR 23.W1.4:** a fonte de verdade do **ArtifactIndex / jornada pública** é o padrão `generated/squad-trafego/{campaignId}/…`. O painel YAML permanece canônico para orquestração das skills. Os `artifactGlobs` cobrem **ambos** integralmente.
+
+| Skill | Path materializado (app) | Painel (skills) |
+|---|---|---|
+| Zelador | `generated/squad-trafego/{campaignId}/tracking-audit.json` | seção `zelador:` em `PAINEL-DA-SEMANA.yaml` |
+| Briefista | `generated/squad-trafego/{campaignId}/briefista.md` | seções `briefista:` / bateria em `PAINEL-DA-SEMANA.yaml` |
+| Estruturador | `generated/squad-trafego/{campaignId}/estruturador.md` | seções do plano em `PAINEL-DA-SEMANA.yaml` |
+| Leitor de Métricas | `generated/squad-trafego/{campaignId}/{weekStart}/metric-reading.yaml` | seção `leitor:` em `PAINEL-DA-SEMANA.yaml` |
+| Diagnosticador | `generated/squad-trafego/{campaignId}/{weekStart}/diagnosis.md` | seção `diagnosticador:` em `PAINEL-DA-SEMANA.yaml` |
+
+Não use o prefixo legado flat `squad-trafego/*.json` (sem `generated/` e sem `campaignId`) — ele não é gravado pelo app nem pelas skills.
+
 ## Contrato dos artefatos
 
 - Cada caminho representa um único arquivo relativo à raiz do projeto. A interface aceita caminhos antigos prefixados por `projetos/{slug}/` e os normaliza antes de gravar.

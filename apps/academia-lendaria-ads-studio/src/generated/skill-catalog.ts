@@ -880,7 +880,8 @@ export const skillCatalog = {
         "pagina/funil"
       ],
       "outputs": [
-        "weekly-panel.trackingAudit"
+        "generated/squad-trafego/*/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficTrackingAudit"
@@ -912,7 +913,8 @@ export const skillCatalog = {
         "angulos com nivel de consciencia"
       ],
       "outputs": [
-        "weekly-panel.creativeBattery"
+        "generated/squad-trafego/*/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCreativeBattery"
@@ -943,7 +945,8 @@ export const skillCatalog = {
         "finalistas curados"
       ],
       "outputs": [
-        "campaign-plan.structure"
+        "generated/squad-trafego/*/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCampaignPlan"
@@ -974,7 +977,8 @@ export const skillCatalog = {
         "metricas nomeadas"
       ],
       "outputs": [
-        "weekly-panel.metricReading"
+        "generated/squad-trafego/*/*/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficMetricReading"
@@ -1004,7 +1008,8 @@ export const skillCatalog = {
         "leitor-de-metricas"
       ],
       "outputs": [
-        "weekly-panel.diagnosis"
+        "generated/squad-trafego/*/*/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficDiagnosis"
@@ -1393,23 +1398,23 @@ export const skillUnlockRules = {
       "cro.md"
     ],
     "trafficTrackingAudit": [
-      "squad-trafego/tracking-audit.json",
+      "generated/squad-trafego/*/tracking-audit.json",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCreativeBattery": [
-      "squad-trafego/creative-battery.json",
+      "generated/squad-trafego/*/briefista.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCampaignPlan": [
-      "squad-trafego/campaign-plan.json",
+      "generated/squad-trafego/*/estruturador.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficMetricReading": [
-      "squad-trafego/metric-reading.json",
+      "generated/squad-trafego/*/*/metric-reading.yaml",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficDiagnosis": [
-      "squad-trafego/diagnosis.json",
+      "generated/squad-trafego/*/*/diagnosis.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "creativeFactoryBatch": [
@@ -3210,7 +3215,8 @@ export const publicSkillCatalog = {
         "pagina/funil"
       ],
       "outputs": [
-        "weekly-panel.trackingAudit"
+        "generated/squad-trafego/*/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficTrackingAudit"
@@ -3242,7 +3248,8 @@ export const publicSkillCatalog = {
         "angulos com nivel de consciencia"
       ],
       "outputs": [
-        "weekly-panel.creativeBattery"
+        "generated/squad-trafego/*/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCreativeBattery"
@@ -3273,7 +3280,8 @@ export const publicSkillCatalog = {
         "finalistas curados"
       ],
       "outputs": [
-        "campaign-plan.structure"
+        "generated/squad-trafego/*/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCampaignPlan"
@@ -3304,7 +3312,8 @@ export const publicSkillCatalog = {
         "metricas nomeadas"
       ],
       "outputs": [
-        "weekly-panel.metricReading"
+        "generated/squad-trafego/*/*/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficMetricReading"
@@ -3334,7 +3343,8 @@ export const publicSkillCatalog = {
         "leitor-de-metricas"
       ],
       "outputs": [
-        "weekly-panel.diagnosis"
+        "generated/squad-trafego/*/*/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficDiagnosis"
@@ -3725,15 +3735,15 @@ export const publicSkillUnlockRules = {
       "cro.md"
     ],
     "trafficTrackingAudit": [
-      "squad-trafego/tracking-audit.json",
+      "generated/squad-trafego/*/tracking-audit.json",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCreativeBattery": [
-      "squad-trafego/creative-battery.json",
+      "generated/squad-trafego/*/briefista.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficCampaignPlan": [
-      "squad-trafego/campaign-plan.json",
+      "generated/squad-trafego/*/estruturador.md",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "creativeFactoryBatch": [
@@ -3742,11 +3752,11 @@ export const publicSkillUnlockRules = {
       "criativos/factory/*/final/**/*.png"
     ],
     "trafficMetricReading": [
-      "squad-trafego/metric-reading.json",
+      "generated/squad-trafego/*/*/metric-reading.yaml",
       "PAINEL-DA-SEMANA.yaml"
     ],
     "trafficDiagnosis": [
-      "squad-trafego/diagnosis.json",
+      "generated/squad-trafego/*/*/diagnosis.md",
       "PAINEL-DA-SEMANA.yaml"
     ]
   },
@@ -4759,9 +4769,9 @@ export const publicSkillUnlockRules = {
 export const publicSkillContract = {
   "publicRelease": "cohort-de-marketing@ff1e014",
   "catalogVersion": "1.0.0",
-  "catalogSha256": "97a11416431a641bee2fb449797d05ef278706436ae67ed1ecaf0a46f6c2bcf8",
+  "catalogSha256": "cc3dd3aa8afc3e55696a550911b8ef868879637142ce896b6736375bb34a41c8",
   "rulesVersion": "0.1.0",
-  "rulesSha256": "4f5e7625ddc000d5c7add54678678536204693fe0aff6c579b5e3174bd7b1db8"
+  "rulesSha256": "d94bb9c9dd57327912752d2004eb9a04e0957e39a4ae3f033c0a7f40268a7493"
 } as const;
 export const skillReadinessContractRefs = {
   "schemaVersion": "skill-readiness-contract-refs-v1",

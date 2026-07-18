@@ -15,12 +15,12 @@
     "localChange": "leitor-de-metricas reconciled; briefista artifact contract and local pilot status documented"
   },
   "files": {
-    "zelador/SKILL.md": "054c1e164e4f8472a296d267d38ef61f6ddad1e2b13995a987feb8480ee5b2ee",
-    "briefista/SKILL.md": "98650ebe1d75ffaa75d4b2b4191a19fb2d1aa80d874507a1492ae04359596058",
-    "estruturador/SKILL.md": "4dbd3cc269caaad9747459bba5d583f0b491027158bb51326e8a0bf507042a77",
-    "leitor-de-metricas/SKILL.md": "ebfb67b8dc29b39cd0f9444bf950f44aad6eab486c03066ba51be8301e5f770d",
-    "diagnosticador/SKILL.md": "dad9021c2fcf44fd27445e98ce653148ba65faa9693fd9a3ffdca49a8aa574cb",
-    "_shared/squad-trafego/README.md": "6ef6a173cdef918898755a288da1a6bf1052385bc7092b4386e4b5d33044aee9",
+    "zelador/SKILL.md": "9e7b8354adcf3d5b0deb7ffe5954b60d320c87db48363e919fe1582519da4f20",
+    "briefista/SKILL.md": "c484ff07e10d30b2a963d054a046541d707a36290abfc3c8a1e4db6cc58c5632",
+    "estruturador/SKILL.md": "1de69c5f3b864e62b8bc88ed068782a546edad5362ab36d0e2c48854c1c7c662",
+    "leitor-de-metricas/SKILL.md": "999c0bfc3f4d385bc9c46058ce4aec64c1b64b719c947b9a6f7a3c78808672b8",
+    "diagnosticador/SKILL.md": "4c734bbcd7b132b42f01e0c8131d9a61e2ee85f37b2eb70ab9aef40dd8cbf6ee",
+    "_shared/squad-trafego/README.md": "d202a2c0033abc66887460412e0c116f9e9a3e86b65e13cc41f40823eeb7b5cf",
     "_shared/squad-trafego/painel-da-semana-tmpl.yaml": "61bc165b9aa707d53b06abe4bb98d1fa7dffc21cac924da55e725a00c9d78adc",
     "_shared/squad-trafego/CONTRACT-DECISION.md": "0541ba485d89487dda80d3a2e96b7d18d6226529b13fdebf6513a181acf13eed",
     "_shared/squad-trafego/teste-e2e/PAINEL-DA-SEMANA-exemplo-preenchido.yaml": "06ef662a48306242f8504139c4b1d616574ad7aaeabf90570d51444f7f68cdb5",

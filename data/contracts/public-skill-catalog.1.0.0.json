@@ -852,7 +852,8 @@
         "pagina/funil"
       ],
       "outputs": [
-        "weekly-panel.trackingAudit"
+        "generated/squad-trafego/*/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficTrackingAudit"
@@ -884,7 +885,8 @@
         "angulos com nivel de consciencia"
       ],
       "outputs": [
-        "weekly-panel.creativeBattery"
+        "generated/squad-trafego/*/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCreativeBattery"
@@ -915,7 +917,8 @@
         "finalistas curados"
       ],
       "outputs": [
-        "campaign-plan.structure"
+        "generated/squad-trafego/*/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficCampaignPlan"
@@ -946,7 +949,8 @@
         "metricas nomeadas"
       ],
       "outputs": [
-        "weekly-panel.metricReading"
+        "generated/squad-trafego/*/*/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficMetricReading"
@@ -976,7 +980,8 @@
         "leitor-de-metricas"
       ],
       "outputs": [
-        "weekly-panel.diagnosis"
+        "generated/squad-trafego/*/*/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
       ],
       "primaryArtifacts": [
         "trafficDiagnosis"

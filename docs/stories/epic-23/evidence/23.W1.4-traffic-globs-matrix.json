@@ -1,0 +1,104 @@
+{
+  "story_id": "23.W1.4",
+  "generated_at": "2026-07-18T08:01:39Z",
+  "finding": "2.4",
+  "sot": "generated/squad-trafego/{campaignId}/… (ArtifactIndex); PAINEL-DA-SEMANA.yaml (skill orchestration)",
+  "probe_global": "PASS",
+  "rows": [
+    {
+      "skill": "zelador",
+      "artifactType": "trafficTrackingAudit",
+      "status": "MATCH",
+      "artifactGlobs": [
+        "generated/squad-trafego/*/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "catalogOutputs": [
+        "generated/squad-trafego/*/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "probes": [
+        "generated/squad-trafego/campaign-1/tracking-audit.json",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "publicGlobsEqual": true,
+      "publicOutputsEqual": true
+    },
+    {
+      "skill": "briefista",
+      "artifactType": "trafficCreativeBattery",
+      "status": "MATCH",
+      "artifactGlobs": [
+        "generated/squad-trafego/*/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "catalogOutputs": [
+        "generated/squad-trafego/*/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "probes": [
+        "generated/squad-trafego/campaign-1/briefista.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "publicGlobsEqual": true,
+      "publicOutputsEqual": true
+    },
+    {
+      "skill": "estruturador",
+      "artifactType": "trafficCampaignPlan",
+      "status": "MATCH",
+      "artifactGlobs": [
+        "generated/squad-trafego/*/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "catalogOutputs": [
+        "generated/squad-trafego/*/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "probes": [
+        "generated/squad-trafego/campaign-1/estruturador.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "publicGlobsEqual": true,
+      "publicOutputsEqual": true
+    },
+    {
+      "skill": "leitor-de-metricas",
+      "artifactType": "trafficMetricReading",
+      "status": "MATCH",
+      "artifactGlobs": [
+        "generated/squad-trafego/*/*/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "catalogOutputs": [
+        "generated/squad-trafego/*/*/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "probes": [
+        "generated/squad-trafego/campaign-1/2026-07-06/metric-reading.yaml",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "publicGlobsEqual": true,
+      "publicOutputsEqual": true
+    },
+    {
+      "skill": "diagnosticador",
+      "artifactType": "trafficDiagnosis",
+      "status": "MATCH",
+      "artifactGlobs": [
+        "generated/squad-trafego/*/*/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "catalogOutputs": [
+        "generated/squad-trafego/*/*/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "probes": [
+        "generated/squad-trafego/campaign-1/2026-07-06/diagnosis.md",
+        "PAINEL-DA-SEMANA.yaml"
+      ],
+      "publicGlobsEqual": true,
+      "publicOutputsEqual": true
+    }
+  ]
+}
