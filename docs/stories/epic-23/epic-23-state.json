@@ -480,9 +480,9 @@
           "wave_dispatch_gate": "CLOSED",
           "real_dispatch": "DONE",
           "story_file": "docs/stories/epic-23/STORY-23.W2.5-release-secret-guard-rotacao-apify.md",
-          "last_updated": "2026-07-18T09:35:20Z",
+          "last_updated": "2026-07-18T09:38:18Z",
           "notes": "Guard/handoff Done; HB-APIFY-TOKEN-ROTATION remains OPEN (human rotation not claimed)",
-          "commit_sha": "b3e86d8b8e5079df88619c197f4c32d57b95a3b2",
+          "commit_sha": "1367ca3872f0994acfce8cd75e283ef4f54b7cc9",
           "qg": "PASS"
         }
       ]
