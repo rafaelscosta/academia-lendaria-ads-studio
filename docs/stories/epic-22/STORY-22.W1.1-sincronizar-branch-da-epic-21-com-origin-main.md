@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InReview
 story_id: "22.W1.1"
 title: "Sincronizar branch da Epic 21 com origin/main"
 epic: 22
@@ -20,6 +20,9 @@ touched_paths:
   - "docs/stories/epic-22/**"
   - "docs/stories/epic-21/**"
   - ".aiox/waves/epic-22/**"
+  - "apps/academia-lendaria-ads-studio/**"
+  - "docs/stories/epic-17/**"
+  - "docs/architecture/project-provisioning.md"
 validation:
   validated_at: "2026-07-17"
   validated_by: "@po (Grok)"
@@ -31,7 +34,7 @@ validation:
 
 # STORY-22.W1.1 — Sincronizar branch da Epic 21 com origin/main
 
-> **Status:** Ready
+> **Status:** InReview
 > **Estimated effort:** 4h
 > **Depends on:** none
 > **Master plan:** MP-01 (P0)
@@ -50,7 +53,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InReview |
 | **Effort** | 4h |
 | **Executor** | @devops |
 | **Quality Gate** | @architect |
@@ -65,28 +68,30 @@ Atualizar a branch que carrega o runtime npm (codex/epic-20-campaign-readiness /
 
 ## Contexto e reconciliação
 
-- origin/main HEAD baseline: 364f13c039f16e2e509da6525d4c12ca9042f6ed (merge 364f13c — Gate 0 + Jornada + Epic 20).
-- Branch local HEAD baseline: fd38a9972e9eba24c0d678b8ce4eb99551e6fa42 (Epic 21 W1–W5 técnico; 13 commits à frente do tracking remoto da branch).
-- main NÃO contém packages/marketing-studio; o pacote vive só no branch da Epic 21.
-- W4.5 da Epic 17 existe em origin/main e está ausente no worktree local desta branch — o rebase/merge deve reintroduzir esse arquivo.
+- origin/main HEAD (pós-fetch 2026-07-17): `364f13c039f16e2e509da6525d4c12ca9042f6ed` (merge 364f13c — Gate 0 + Jornada + Epic 20 + Story 17.W4.5).
+- Branch pre-sync START_HEAD: `5659c710f0322ca19faf2723c716d5dfffd0d1ca` (Epic 21 + Epic 22 docs readiness).
+- Post-merge HEAD (local): `37aa302cbae485b198911e1c978b800bf7c28435`.
+- main NÃO contém packages/marketing-studio; o pacote vive só no branch da Epic 21 — **preservado**.
+- W4.5 da Epic 17 existia em origin/main e estava ausente no worktree pré-sync — **reintroduzida pelo merge**.
 - AUTH-1: pipeline NUNCA faz push/PR/merge; @devops executa sync local e prepara o material de PR; abertura de PR é ação @devops humana explícita.
+- Local `main` `44b8548` **não foi usado**.
 
 ## Acceptance Criteria
 
-1. [ ] Rebase ou merge de origin/main na branch da Epic 21 documentado com comando, HEAD resultante e lista de conflitos resolvidos.
-2. [ ] packages/marketing-studio e stories da Epic 21 permanecem presentes após o sync; nenhuma alteração destrutiva em projetos/{slug}/.
-3. [ ] STORY-17.W4.5 e evidência associada de origin/main estão presentes no tree resultante (ou a ausência está justificada com decisão @po registrada).
-4. [ ] Nenhum arquivo gerado indevido (node_modules, .env, tarball não intencional, paths absolutos de aluno) entra no diff de integração.
-5. [ ] Plano de integração escrito em docs/stories/epic-22/evidence/ com ordem PR → CI → merge → follow-ups; sem merge automático.
-6. [ ] git push NÃO é executado por agente de story; handoff explícito para @devops humano.
+1. [x] Rebase ou merge de origin/main na branch da Epic 21 documentado com comando, HEAD resultante e lista de conflitos resolvidos.
+2. [x] packages/marketing-studio e stories da Epic 21 permanecem presentes após o sync; nenhuma alteração destrutiva em projetos/{slug}/.
+3. [x] STORY-17.W4.5 e evidência associada de origin/main estão presentes no tree resultante (ou a ausência está justificada com decisão @po registrada).
+4. [x] Nenhum arquivo gerado indevido (node_modules, .env, tarball não intencional, paths absolutos de aluno) entra no diff de integração.
+5. [x] Plano de integração escrito em docs/stories/epic-22/evidence/ com ordem PR → CI → merge → follow-ups; sem merge automático.
+6. [x] git push NÃO é executado por agente de story; handoff explícito para @devops humano.
 
 ## Tasks
 
-- [ ] Capturar HEADs de origin/main e da branch Epic 21 e listar commits exclusivos de cada lado.
-- [ ] Executar merge/rebase local de origin/main; registrar conflitos e resolução (somente docs/runtime npm intencional).
-- [ ] Verificar presença de packages/marketing-studio e de docs/stories/epic-17/STORY-17.W4.5-*.md no tree.
-- [ ] Produzir plano de integração (PR checklist) sem abrir PR nesta story se credenciais/autorização humana faltarem — nesse caso marcar handoff.
-- [ ] Atualizar File List real, Dev Agent Record e Change Log; status → InReview para QG @architect.
+- [x] Capturar HEADs de origin/main e da branch Epic 21 e listar commits exclusivos de cada lado.
+- [x] Executar merge/rebase local de origin/main; registrar conflitos e resolução (somente docs/runtime npm intencional).
+- [x] Verificar presença de packages/marketing-studio e de docs/stories/epic-17/STORY-17.W4.5-*.md no tree.
+- [x] Produzir plano de integração (PR checklist) sem abrir PR nesta story se credenciais/autorização humana faltarem — nesse caso marcar handoff.
+- [x] Atualizar File List real, Dev Agent Record e Change Log; status → InReview para QG @architect.
 
 ## Dev Notes
 
@@ -100,17 +105,19 @@ Atualizar a branch que carrega o runtime npm (codex/epic-20-campaign-readiness /
 ### Fora de escopo
 
 - Abrir PR, mergear em main, publicar npm ou alterar package private/license.
-- Reescrecer implementação do runtime além do necessário para resolver conflitos de merge.
+- Reescrever implementação do runtime além do necessário para resolver conflitos de merge.
+- Iniciar Story 22.W1.2.
 
 ### Rollback
 
 - Antes do sync: registrar `git rev-parse HEAD` da branch e de `origin/main`.
-- Se o merge/rebase corromper o tree: `git reset --hard <SHA-pré-sync>` (somente local; sem force-push).
+- Se o merge/rebase corromper o tree: `git reset --hard 5659c710f0322ca19faf2723c716d5dfffd0d1ca` (somente local; sem force-push).
 - Não publicar nem abrir PR até QG @architect PASS no plano de integração.
 
 ## Human Gate
 
-Nenhum bloqueio humano estrutural além de QG padrão. Accountable: **Pedro Valério**.
+Nenhum bloqueio humano estrutural além de QG padrão. Accountable: **Pedro Valério**.  
+Push/PR/merge remoto permanecem exclusivos @devops humano (HB-DEVOPS-PR-MERGE).
 
 ## File List (planejada)
 
@@ -124,19 +131,55 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (@devops Gage) — supervised execution of Story 22.W1.1 only
 
 ### Debug Log References
 
-_Pendente._
+- Evidence: `docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md`
+- Merge commit: `37aa302cbae485b198911e1c978b800bf7c28435`
+- Pre-sync HEAD: `5659c710f0322ca19faf2723c716d5dfffd0d1ca`
+- origin/main: `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 
 ### Completion Notes List
 
-_Pendente._
+1. Baseline clean; START_HEAD match; local main not used.
+2. `git fetch origin main` exit 0; origin/main confirmed `364f13c`.
+3. Strategy: local `git merge origin/main --no-ff` (no rebase).
+4. Preview: only overlap `apps/academia-lendaria-ads-studio/index.html`; merge-tree clean.
+5. Merge exit 0; zero manual conflict resolutions; auto-merge kept favicon (main) + marketing-studio-config.js (Epic 21).
+6. Preserved `packages/marketing-studio` and all Epic 21 stories; reintroduced Story 17.W4.5 + evidence + headed e2e.
+7. Artifact scan clean for node_modules/.env/tracked tarball/projetos slug; absolute paths only inside main-origin W4.5 docs (pilot command evidence).
+8. Validations: JSON parse OK; node --check e2e OK; focused vitest 50/50 PASS. No remote CI claimed.
+9. Integration plan written (PR→CI→merge→follow-ups); **no PR opened**.
+10. Status InReview for @architect; W1.2 not started; NO PUSH/NO PR/NO REMOTE MERGE.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+**Merge-introduced (from origin/main via merge commit `37aa302`):**
+
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-5-academia-lendaria/desktop.png`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-5-academia-lendaria/evidence.json`
+- `apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/w4-5-academia-lendaria/mobile.png`
+- `apps/academia-lendaria-ads-studio/e2e/story-17-w4-5-academia-lendaria-headed.mjs`
+- `apps/academia-lendaria-ads-studio/index.html` (auto-merged)
+- `apps/academia-lendaria-ads-studio/package.json`
+- `apps/academia-lendaria-ads-studio/public/favicon.svg`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.test.ts`
+- `apps/academia-lendaria-ads-studio/server/project-status/service.ts`
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.test.ts`
+- `apps/academia-lendaria-ads-studio/src/hooks/use-project-workspace.ts`
+- `apps/academia-lendaria-ads-studio/src/index.css`
+- `docs/architecture/project-provisioning.md`
+- `docs/stories/epic-17/STORY-17.W4.5-academia-lendaria-headed-e2e.md`
+- `docs/stories/epic-17/epic-17-state.json`
+- `docs/stories/epic-17/evidence/STORY-17.W4.5.md`
+
+**Docs/evidence (this story commit):**
+
+- `docs/stories/epic-22/STORY-22.W1.1-sincronizar-branch-da-epic-21-com-origin-main.md`
+- `docs/stories/epic-22/epic-22-state.json`
+- `docs/stories/epic-22/RECONCILIATION.md`
+- `docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md`
 
 ## Quality Gate Report
 
@@ -147,7 +190,7 @@ quality_gate_report:
   score: null
   findings: []
   all_acs_verified: false
-  dev_agent_record_complete: false
+  dev_agent_record_complete: true
   reviewed_by: "@architect"
   reviewed_at: null
   tools_executed: []
@@ -159,3 +202,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-17 | @po (Grok PM bootstrap) | Story materializada a partir do master plan MP-01; status Draft. |
 | 2026-07-17 | @po (Grok) | Validated for Wave W1 (ATM-WE-002 score 9.7/10). Status Draft → Ready. Escopo material preservado; rollback section + validation metadata. |
+| 2026-07-17 | @devops (Grok Gage) | Executed supervised local merge of origin/main; W4.5 restored; marketing-studio preserved; evidence + integration plan; status Ready → InReview. NO PUSH/NO PR. W1.2 not started. |

@@ -42,13 +42,14 @@
       "--mux-root optional; CONSUMER_ROOT vs MUX_ROOT split (225.W1.1)"
     ],
     "not_proven": [
-      "Real story-by-story dispatch of 22.W1.1 / 22.W1.2 (NOT_STARTED)",
+      "22.W1.1 remote push/PR/merge (local InReview only; AUTH-1)",
+      "Real story-by-story dispatch of 22.W1.2 (NOT_STARTED)",
       "Unattended Grok wave (PROHIBITED)",
       "Human UI pilot / product Done claims"
     ],
-    "wave_1_status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+    "wave_1_status": "IN_PROGRESS_SUPERVISED — 22.W1.1 InReview; 22.W1.2 Ready/NOT_STARTED",
     "epic_sinkra_executable": true,
-    "execution_mode": "STORY_VALIDATION_PASS_WAVE_READY_SUPERVISED_DISPATCH_NOT_STARTED",
+    "execution_mode": "STORY_VALIDATION_PASS_W1_1_LOCAL_IN_REVIEW_W1_2_NOT_STARTED",
     "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "readiness_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
     "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
@@ -70,7 +71,7 @@
       "wave_id": "W1",
       "name": "P0 — Reconciliação do baseline",
       "master_phase": "P0",
-      "status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "status": "IN_PROGRESS_SUPERVISED",
       "gate": "git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.",
       "depends_on_waves": [],
       "parallel_groups": [
@@ -86,7 +87,7 @@
           "story_id": "22.W1.1",
           "title": "Sincronizar branch da Epic 21 com origin/main",
           "master_plan_ref": "MP-01",
-          "status": "Ready",
+          "status": "InReview",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -100,8 +101,13 @@
           "validated_by": "@po (Grok)",
           "validated_at": "2026-07-17",
           "story_validation_gate": "PASS",
-          "wave_dispatch_gate": "READY_FOR_SUPERVISED_STORY_BY_STORY",
-          "real_dispatch": "NOT_STARTED"
+          "wave_dispatch_gate": "EXECUTED_SUPERVISED",
+          "real_dispatch": "EXECUTED_LOCAL_IN_REVIEW",
+          "local_merge_sha": "37aa302cbae485b198911e1c978b800bf7c28435",
+          "pre_sync_head": "5659c710f0322ca19faf2723c716d5dfffd0d1ca",
+          "origin_main_synced": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+          "evidence": "docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md",
+          "remote_push_pr_merge": "NOT_DONE"
         },
         {
           "story_id": "22.W1.2",
@@ -127,7 +133,7 @@
           "real_dispatch": "NOT_STARTED"
         }
       ],
-      "readiness_note": "Stories Ready after ATM-WE-002 PASS (9.7/9.5). HB-MUX-ADAPTER-PORTABILITY RESOLVED by hub Epic 225 (W1.1 MUX_ROOT split + W1.2 external smoke PASS dry-run exit 0). Wave ready for supervised story-by-story dispatch. Real dispatch NOT_STARTED. 22.W1.1 and 22.W1.2 remain Ready (not InProgress/Done). Unattended Grok PROHIBITED. Zero human UI pilot claim.",
+      "readiness_note": "Supervised dispatch of 22.W1.1 executed locally 2026-07-17 (@devops Grok Gage): merge origin/main 364f13c into branch; post-merge 37aa302; W4.5 restored; marketing-studio preserved; status InReview for @architect. 22.W1.2 remains Ready / real_dispatch NOT_STARTED. Unattended Grok PROHIBITED. Zero human UI pilot claim. Human blockers (pilot, CI billing, npm, license, topology, rights, epic19, devops PR) preserved.",
       "prior_blocked_reason": "Sinkra Wave Execute canonical builder preflight FAIL (v3.2 hub-only BUG-1/2/3) — SUPERSEDED by Epic 224 W1 Done",
       "prior_blocked_by": "SINKRA_HUB_BUILD_WAVE_DAG",
       "blocked_reason": null,
@@ -948,13 +954,13 @@
     "executor_compatibility": "ROOT_AND_ADAPTER_OK",
     "wave_1_dry_run": "PASS",
     "wave_1_dry_run_detail": "preflight=0 dag=0 launch_full_path_exit=0 with --engine grok --spawn-external auto --mux-root <executor> --repo-root <consumer> (225.W1.2 smoke 2026-07-17)",
-    "wave_1_real_dispatch": "NOT_STARTED",
+    "wave_1_real_dispatch": "PARTIAL — 22.W1.1 EXECUTED_LOCAL_IN_REVIEW; 22.W1.2 NOT_STARTED",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
-    "sinkra_wave_execute": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+    "sinkra_wave_execute": "SUPERVISED_STORY_BY_STORY_ACTIVE",
     "manual_fallback_plans": "AVAILABLE",
-    "wave_1_dispatch": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+    "wave_1_dispatch": "IN_PROGRESS_SUPERVISED",
     "story_validation": "PASS",
-    "reason": "HB-MUX-ADAPTER-PORTABILITY RESOLVED by hub Epic 225 evidence (W1.1 + W1.2 smoke PASS). Wave W1 ready for supervised story-by-story dispatch. 22.W1.1 and 22.W1.2 remain Ready. Real dispatch NOT_STARTED. Unattended Grok PROHIBITED. Zero human UI pilot claim. Other human blockers (pilot, CI billing, npm, license, topology, rights, epic19, devops PR) preserved.",
+    "reason": "Supervised real dispatch of 22.W1.1 completed locally (merge origin/main, evidence W1.1-SYNC, status InReview). 22.W1.2 remains Ready / NOT_STARTED. Unattended Grok PROHIBITED. Zero human UI pilot claim. Other human blockers (pilot, CI billing, npm, license, topology, rights, epic19, devops PR) preserved. No push/PR/remote merge.",
     "dry_run_exits": {
       "preflight": 0,
       "build_wave_dag": 0,
@@ -987,20 +993,21 @@
       "docs/stories/epic-22/evidence/w1-readiness-plan-summary.json",
       "docs/stories/epic-22/evidence/w1-readiness-engine-command.json",
       "docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md",
-      "hub:docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md"
+      "hub:docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
+      "docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md"
     ],
     "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "constraints": [
-      "wave_1_real_dispatch=NOT_STARTED",
-      "wave_1_dispatch=READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "wave_1_real_dispatch=PARTIAL (22.W1.1 local InReview; 22.W1.2 NOT_STARTED)",
+      "wave_1_dispatch=IN_PROGRESS_SUPERVISED",
       "HB-MUX-ADAPTER-PORTABILITY=RESOLVED (hub 225.W1.2 evidence)",
       "unattended_grok_wave=PROHIBITED_BY_ADR",
-      "AUTH-1 no push/PR/merge by pipeline",
+      "AUTH-1 no push/PR/merge by pipeline (22.W1.1 local merge only)",
       "MUX_ROOT/executor hosts services/mux-adapter; CONSUMER_ROOT is product-only (225.W1.1 split + 225.W1.2 smoke PASS)",
       "do not copy services/mux-adapter into ads-studio product",
       "do not invent product story for executor adapter portability",
       "Epic 224 operational_graduation remains BLOCKED for unattended graduation claims",
-      "real product dispatch of 22.W1.* requires human story-by-story authorization (dry-run PASS ≠ STARTED)"
+      "22.W1.2 not started; do not mark 22.W1.1 Done without @architect QG PASS"
     ],
     "human_ui_pilot_claim": false,
     "p2_stale_constraints_reconciled_at": "2026-07-18",
