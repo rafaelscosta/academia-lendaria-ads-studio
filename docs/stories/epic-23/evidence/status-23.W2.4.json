@@ -5,7 +5,7 @@
   "branch": "wave/23-2/story-23.W2.4",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "0755529d194a1aa08465bcd0a38e49f98b0dd246",
+  "commit_sha": "b22db5f6e5a88963e40c014a2bf8508a0a1a2780",
   "blocked": false,
   "reason": null,
   "fan_in": {
