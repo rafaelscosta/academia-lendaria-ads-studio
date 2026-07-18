@@ -461,11 +461,11 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.4-preflight-env-porta-tmp-projects-root.md",
-          "last_updated": "2026-07-18T10:36:23Z",
+          "last_updated": "2026-07-18T10:37:15Z",
           "hill_phase": "done",
           "qg": "PASS",
           "qg_score": 94,
-          "commit_sha": "670e684f42499519b2f67dd897ae7201ddf61593"
+          "commit_sha": "eb43c2ce657455d081e1b751f8966ddab977d4c1"
         },
         {
           "story_id": "23.W2.5",
