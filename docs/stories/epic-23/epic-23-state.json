@@ -382,8 +382,8 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.2-paths-spawn-cmd-multi-os.md",
-          "last_updated": "2026-07-18T10:06:08Z",
-          "commit_sha": "1dce05e84beefd65b703868ccba1bc7124993fb9",
+          "last_updated": "2026-07-18T10:06:09Z",
+          "commit_sha": "e2b48a75d68d5fe646c4ac655701fb226d87001b",
           "qg": "PASS",
           "qg_score": 96
         },
