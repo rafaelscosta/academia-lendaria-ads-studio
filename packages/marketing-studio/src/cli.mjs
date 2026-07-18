@@ -325,9 +325,25 @@ async function startProject(options) {
   if (!manifest) throw new CliError('RUNTIME_NOT_INSTALLED', 'O bundle portátil não está disponível neste pacote.')
   await mkdir(resolve(options.projectRoot, CONFIG_DIR, 'logs'), { recursive: true })
   const logFd = openSync(logPath(options.projectRoot), 'a', 0o600)
-  const inherited = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'NODE_OPTIONS'].flatMap((key) => process.env[key] ? [[key, process.env[key]]] : []))
+  // STORY-23.W2.4 — herda roots do operador; não sobrescreve COHORT_REPO_ROOT/PROJECTS_ROOT se já definidos.
+  const inherited = Object.fromEntries(
+    ['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'NODE_OPTIONS', 'COHORT_REPO_ROOT', 'PROJECTS_ROOT', 'LOCAL_SKILL_RUNNER_ENABLED', 'LOCAL_SKILL_RUNNER_TOKEN']
+      .flatMap((key) => process.env[key] ? [[key, process.env[key]]] : []),
+  )
   const publicEnv = Object.fromEntries(['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_BFF_URL'].flatMap((key) => process.env[key] ? [[key, process.env[key]]] : []))
-  const env = { ...inherited, ...publicEnv, MARKETING_STUDIO_RUNTIME_ROOT: runtimeRoot, MARKETING_STUDIO_PROJECT_ROOT: options.projectRoot, COHORT_REPO_ROOT: runtimeRoot, PORT: String(bffPort), HOST: '127.0.0.1', MARKETING_STUDIO_PUBLIC_CONFIG_PATH: resolve(options.projectRoot, CONFIG_DIR, 'public-config.json') }
+  const userCohort = String(process.env.COHORT_REPO_ROOT ?? '').trim()
+  const userProjects = String(process.env.PROJECTS_ROOT ?? '').trim()
+  const env = {
+    ...inherited,
+    ...publicEnv,
+    MARKETING_STUDIO_RUNTIME_ROOT: runtimeRoot,
+    MARKETING_STUDIO_PROJECT_ROOT: options.projectRoot,
+    COHORT_REPO_ROOT: userCohort || runtimeRoot,
+    PORT: String(bffPort),
+    HOST: '127.0.0.1',
+    MARKETING_STUDIO_PUBLIC_CONFIG_PATH: resolve(options.projectRoot, CONFIG_DIR, 'public-config.json'),
+  }
+  if (userProjects) env.PROJECTS_ROOT = userProjects
   const bff = spawn(process.execPath, [resolve(runtimeRoot, manifest.bff.entry)], { cwd: options.projectRoot, env, stdio: ['ignore', logFd, logFd], detached: false })
   const web = spawn(process.execPath, [resolve(runtimeRoot, 'frontend-server.mjs'), String(webPort)], { cwd: options.projectRoot, env: { ...env, MARKETING_STUDIO_FRONTEND_ROOT: resolve(runtimeRoot, 'frontend') }, stdio: ['ignore', logFd, logFd], detached: false })
   closeSync(logFd)

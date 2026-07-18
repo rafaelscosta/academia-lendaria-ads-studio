@@ -5,13 +5,19 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import {
   aggregateReadiness,
+  buildLauncherServiceEnv,
   codexCliEnvironment,
   fixedLocalTestLoginEnabled,
+  imageMagickPreflightRecovery,
   isOwnedCommand,
   loadRepoEnvironment,
   parseCli,
+  pythonPreflightRecovery,
   redact,
+  resolveCohortRepoRoot,
+  resolveProjectsRoot,
   runtimePaths,
+  supabaseCliRecovery,
   withManagedRuntimeChecks,
   windowsTaskkillArgs,
 } from './marketing-studio.mjs';
@@ -120,4 +126,80 @@ test('loads optional launcher ports from the repository .env', async () => {
 test('Windows shutdown targets the complete process tree', () => {
   assert.deepEqual(windowsTaskkillArgs(123), ['/PID', '123', '/T']);
   assert.deepEqual(windowsTaskkillArgs(123, true), ['/PID', '123', '/T', '/F']);
+});
+
+test('resolveCohortRepoRoot prefers user COHORT_REPO_ROOT over default repo root', () => {
+  assert.equal(resolveCohortRepoRoot({}, '/default/repo'), '/default/repo');
+  assert.equal(resolveCohortRepoRoot({ COHORT_REPO_ROOT: '  /user/cohort  ' }, '/default/repo'), '/user/cohort');
+  assert.equal(resolveCohortRepoRoot({ COHORT_REPO_ROOT: '' }, '/default/repo'), '/default/repo');
+});
+
+test('resolveProjectsRoot prefers PROJECTS_ROOT then cohort/projetos', () => {
+  assert.equal(resolveProjectsRoot({ PROJECTS_ROOT: '/custom/projects' }, '/cohort'), '/custom/projects');
+  assert.equal(resolveProjectsRoot({}, '/cohort'), resolve('/cohort', 'projetos'));
+  assert.equal(
+    resolveProjectsRoot({ COHORT_REPO_ROOT: '/from-env', PROJECTS_ROOT: '' }, '/fallback'),
+    resolve('/fallback', 'projetos'),
+  );
+});
+
+test('buildLauncherServiceEnv preserves user COHORT_REPO_ROOT and PROJECTS_ROOT (no silent overwrite)', () => {
+  const { env, cohortRepoRoot, projectsRoot, precedence } = buildLauncherServiceEnv({
+    baseEnv: {
+      PATH: '/bin',
+      COHORT_REPO_ROOT: '/operator/cohort',
+      PROJECTS_ROOT: '/operator/projects',
+      OPENAI_API_KEY: 'must-be-stripped',
+    },
+    repoRoot: '/default/repo',
+    codexBin: '/usr/local/bin/codex',
+    supabaseEnv: { API_URL: 'http://127.0.0.1:54321', SERVICE_ROLE_KEY: 'role' },
+    creativeRoot: '/tmp/creative',
+    readinessFile: '/tmp/ready.json',
+    token: 'boundary-token',
+    bffPort: 3002,
+    webPort: 5177,
+  });
+  assert.equal(env.COHORT_REPO_ROOT, '/operator/cohort');
+  assert.equal(env.PROJECTS_ROOT, '/operator/projects');
+  assert.equal(cohortRepoRoot, '/operator/cohort');
+  assert.equal(projectsRoot, '/operator/projects');
+  assert.deepEqual(precedence, { cohort: 'user', projects: 'user' });
+  assert.equal(env.OPENAI_API_KEY, undefined);
+  assert.equal(env.LOCAL_SKILL_RUNNER_ENABLED, 'true');
+  assert.equal(env.PORT, '3002');
+});
+
+test('buildLauncherServiceEnv defaults COHORT_REPO_ROOT without inventing PROJECTS_ROOT', () => {
+  const { env, cohortRepoRoot, projectsRoot, precedence } = buildLauncherServiceEnv({
+    baseEnv: { PATH: '/bin' },
+    repoRoot: '/default/repo',
+    codexBin: 'codex',
+    supabaseEnv: { API_URL: 'http://x', SERVICE_ROLE_KEY: 'k' },
+    creativeRoot: '/c',
+    readinessFile: '/r',
+    token: 't',
+    bffPort: 3002,
+    webPort: 5177,
+  });
+  assert.equal(env.COHORT_REPO_ROOT, '/default/repo');
+  assert.equal(env.PROJECTS_ROOT, undefined);
+  assert.equal(cohortRepoRoot, '/default/repo');
+  assert.equal(projectsRoot, resolve('/default/repo', 'projetos'));
+  assert.deepEqual(precedence, { cohort: 'default', projects: 'default' });
+});
+
+test('runtime paths use os.tmpdir and stay outside the repo checkout', () => {
+  const paths = runtimePaths('/repo/checkout');
+  assert.equal(paths.directory.startsWith(tmpdir()), true);
+  assert.equal(paths.state.includes('/repo/checkout'), false);
+});
+
+test('preflight recovery messages cover Windows and macOS for Python, ImageMagick and Supabase CLI', () => {
+  assert.match(pythonPreflightRecovery('win32'), /winget|python\.org|PATH/i);
+  assert.match(pythonPreflightRecovery('darwin'), /brew|python3/i);
+  assert.match(imageMagickPreflightRecovery('win32'), /ImageMagick|winget|magick/i);
+  assert.match(imageMagickPreflightRecovery('darwin'), /brew|imagemagick/i);
+  assert.match(supabaseCliRecovery('win32'), /scoop|Windows|releases/i);
+  assert.match(supabaseCliRecovery('darwin'), /brew install supabase/i);
 });

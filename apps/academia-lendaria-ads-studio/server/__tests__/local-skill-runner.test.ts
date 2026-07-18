@@ -765,6 +765,18 @@ describe('local skill runner endpoint', () => {
     expect(JSON.parse(output)).toEqual({ ok: true });
   });
 
+  it('fails explicitly when Codex stdout exceeds the capture limit (no silent truncate)', async () => {
+    const execute = defaultCodexExecutor(process.execPath);
+    await expect(execute({
+      args: ['-e', 'process.stdout.write("x".repeat(200))'],
+      prompt: '',
+      cwd: process.cwd(),
+      timeoutMs: 2_000,
+      killGraceMs: 20,
+      env: { ...process.env, CODEX_STDOUT_MAX_BYTES: '64' },
+    })).rejects.toThrow(/stdout excedeu o limite|truncado/i);
+  });
+
   it('leaves no raw proposal path or crash residue when the executor fails', async () => {
     let capturedExecution: Record<string, unknown> | undefined;
     let schemaPath = '';

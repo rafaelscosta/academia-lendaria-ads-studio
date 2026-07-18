@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W2.4"
 title: "Preflight, env, porta, tmp e projectsRoot no launcher"
 epic: 23
@@ -29,7 +29,7 @@ post_pilot: false
 
 # STORY-23.W2.4 — Preflight, env, porta, tmp e projectsRoot no launcher
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 7h
 > **Depends on:** 23.W2.2, 23.W2.3
 > **Master plan:** AH-09 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @devops |
@@ -75,19 +75,19 @@ Launcher respeita COHORT_REPO_ROOT/PROJECTS_ROOT se definidos; preflight checa P
 
 ## Acceptance Criteria
 
-1. [ ] Se COHORT_REPO_ROOT ou PROJECTS_ROOT estiver no ambiente do usuário antes do start, o launcher não sobrescreve silenciosamente sem documentar precedência (precedência: env usuário > default repoRoot).
-2. [ ] Preflight reporta ausência de Python/ImageMagick com remediação macOS e Windows.
-3. [ ] .env.example alinhado à porta real do config.toml / injeção do launcher.
-4. [ ] TMP usa os.tmpdir() (sem '/tmp' fixo no Windows).
-5. [ ] Truncamento de stdout Codex gera erro explícito.
-6. [ ] Docs/mensagem Supabase CLI incluem Windows.
+1. [x] Se COHORT_REPO_ROOT ou PROJECTS_ROOT estiver no ambiente do usuário antes do start, o launcher não sobrescreve silenciosamente sem documentar precedência (precedência: env usuário > default repoRoot).
+2. [x] Preflight reporta ausência de Python/ImageMagick com remediação macOS e Windows.
+3. [x] .env.example alinhado à porta real do config.toml / injeção do launcher.
+4. [x] TMP usa os.tmpdir() (sem '/tmp' fixo no Windows).
+5. [x] Truncamento de stdout Codex gera erro explícito.
+6. [x] Docs/mensagem Supabase CLI incluem Windows.
 
 ## Tasks
 
-- [ ] Ajustar Object.assign/env merge.
-- [ ] Checks preflight.
-- [ ] tmpdir + truncate error.
-- [ ] env.example + copy Windows.
+- [x] Ajustar Object.assign/env merge.
+- [x] Checks preflight.
+- [x] tmpdir + truncate error.
+- [x] env.example + copy Windows.
 
 ## Dev Notes
 
@@ -130,19 +130,38 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra wave execute · story 23.W2.4)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in: W2.2 tip `f61fbe5` (ff) + W2.3 tip `5b7780a` (no-ff merge; EPIC table conflict resolved preserving both Done). Explicitly **not** `8f6900a`.
+- Merge commit: local `merge(23.W2.4): fan-in 23.W2.2@f61fbe5 + 23.W2.3@5b7780a`.
+- Tests: `node --test scripts/marketing-studio.test.mjs` (16 pass); `npm ci` + vitest local-skill-runner + runtime-composition + resolve-python (63 pass).
 
 ### Completion Notes List
 
-_Pendente._
+1. Launcher env merge: `buildLauncherServiceEnv` preserves user `COHORT_REPO_ROOT`/`PROJECTS_ROOT` (precedence user > default); logs when overrides apply; validates writable paths.
+2. Preflight: Python + ImageMagick checks (degraded + multi-OS recovery); filesystem uses resolved roots; Supabase CLI recovery includes Windows/macOS/Linux.
+3. `.env.example`: port `54321` aligned to `supabase/config.toml` `[api]`; documents `LOCAL_SKILL_RUNNER_ENABLED` and root precedence.
+4. `runtime-composition`: `os.tmpdir()` / TEMP / TMPDIR for CF runtime root; `PROJECTS_ROOT` option/env honored.
+5. Codex stdout: explicit truncation error (no silent success); `CODEX_STDOUT_MAX_BYTES` for tests only.
+6. packages/marketing-studio CLI: same root precedence for portable start.
+7. HB-APIFY-TOKEN-ROTATION remains **OPEN** (owned by 23.W2.5).
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `scripts/marketing-studio.mjs` (MODIFY)
+- `scripts/marketing-studio.test.mjs` (MODIFY)
+- `packages/marketing-studio/src/cli.mjs` (MODIFY)
+- `apps/academia-lendaria-ads-studio/.env.example` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.test.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/__tests__/local-skill-runner.test.ts` (MODIFY)
+- `docs/stories/epic-23/STORY-23.W2.4-preflight-env-porta-tmp-projects-root.md` (MODIFY)
+- `docs/stories/epic-23/epic-23-state.json` (MODIFY — node 23.W2.4 only)
+- `docs/stories/epic-23/EPIC-23-AUDIT-HARDENING.md` (MODIFY — fan-in conflict resolve Done×Done)
+
 
 ## QA Results
 
@@ -178,3 +197,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
+
+| 2026-07-18 | @dev (Grok) | Fan-in W2.2@f61fbe5 + W2.3@5b7780a; implement preflight/env/tmp/port/truncate ACs + unit tests. |

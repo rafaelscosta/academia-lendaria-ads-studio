@@ -94,6 +94,117 @@ export function windowsTaskkillArgs(pid, force = false) {
   return ['/PID', String(pid), '/T', ...(force ? ['/F'] : [])];
 }
 
+/**
+ * STORY-23.W2.4 — precedência de roots do launcher/BFF.
+ * env do usuário (COHORT_REPO_ROOT / PROJECTS_ROOT) > default do repositório.
+ * Nunca sobrescreve silenciosamente um override explícito do operador.
+ */
+export function resolveCohortRepoRoot(env = process.env, defaultRoot = repoRoot) {
+  const fromEnv = String(env.COHORT_REPO_ROOT ?? '').trim();
+  return fromEnv || defaultRoot;
+}
+
+/**
+ * PROJECTS_ROOT explícito do operador, senão `<cohort>/projetos`.
+ */
+export function resolveProjectsRoot(env = process.env, cohortRepoRoot = resolveCohortRepoRoot(env)) {
+  const fromEnv = String(env.PROJECTS_ROOT ?? '').trim();
+  return fromEnv || resolve(cohortRepoRoot, 'projetos');
+}
+
+/**
+ * Merge de env do BFF/web no start: preserva overrides do usuário e só aplica defaults.
+ * @returns {{ env: Record<string, string>, cohortRepoRoot: string, projectsRoot: string, precedence: { cohort: 'user'|'default', projects: 'user'|'default' } }}
+ */
+export function buildLauncherServiceEnv({
+  baseEnv = process.env,
+  repoRoot: defaultRepoRoot = repoRoot,
+  codexBin,
+  supabaseEnv = {},
+  creativeRoot,
+  readinessFile,
+  token,
+  host = '127.0.0.1',
+  bffPort,
+  webPort,
+  forceLocalSkillRunner = true,
+} = {}) {
+  const env = codexCliEnvironment(baseEnv);
+  const userCohort = String(env.COHORT_REPO_ROOT ?? '').trim();
+  const userProjects = String(env.PROJECTS_ROOT ?? '').trim();
+  const cohortRepoRoot = userCohort || defaultRepoRoot;
+  const projectsRoot = userProjects || resolve(cohortRepoRoot, 'projetos');
+
+  // Defaults explícitos — NUNCA sobrescrevem COHORT_REPO_ROOT/PROJECTS_ROOT já presentes no env do usuário.
+  const assigned = {
+    CODEX_CLI_PATH: codexBin,
+    SUPABASE_URL: supabaseEnv.API_URL,
+    SUPABASE_SERVICE_ROLE_KEY: supabaseEnv.SERVICE_ROLE_KEY,
+    MARKETING_STUDIO_CREATIVE_ROOT: creativeRoot,
+    MARKETING_STUDIO_READINESS_FILE: readinessFile,
+    HOST: host,
+    PORT: String(bffPort),
+    CORS_ORIGIN: `http://127.0.0.1:${webPort}`,
+    LOCAL_SKILL_RUNNER_TOKEN: token,
+  };
+  if (!userCohort) assigned.COHORT_REPO_ROOT = cohortRepoRoot;
+  // PROJECTS_ROOT: só propaga se o usuário já definiu; caso contrário o BFF deriva de cohort/projetos.
+  if (userProjects) assigned.PROJECTS_ROOT = userProjects;
+  if (forceLocalSkillRunner && !String(env.LOCAL_SKILL_RUNNER_ENABLED ?? '').trim()) {
+    assigned.LOCAL_SKILL_RUNNER_ENABLED = 'true';
+  } else if (forceLocalSkillRunner) {
+    // launcher always enables runner for the managed start path unless already set
+    assigned.LOCAL_SKILL_RUNNER_ENABLED = String(env.LOCAL_SKILL_RUNNER_ENABLED).trim() || 'true';
+  }
+  Object.assign(env, assigned);
+  // Re-assert user overrides last so Object.assign cannot clobber them.
+  if (userCohort) env.COHORT_REPO_ROOT = userCohort;
+  if (userProjects) env.PROJECTS_ROOT = userProjects;
+
+  return {
+    env,
+    cohortRepoRoot,
+    projectsRoot,
+    precedence: {
+      cohort: userCohort ? 'user' : 'default',
+      projects: userProjects ? 'user' : 'default',
+    },
+  };
+}
+
+/** Remediação multi-OS para Python (preflight CF). */
+export function pythonPreflightRecovery(platform = process.platform) {
+  if (platform === 'win32') {
+    return 'Instale Python 3 (python.org ou winget install Python.Python.3.12), confirme `python --version` no PATH, ou defina PYTHON/PYTHON_PATH. Alternativa: use o launcher `py -3`.';
+  }
+  if (platform === 'darwin') {
+    return 'Instale Python 3 (brew install python ou python.org) e confirme `python3 --version` no PATH, ou defina PYTHON/PYTHON_PATH.';
+  }
+  return 'Instale Python 3 (apt/dnf/pacman ou python.org) e confirme `python3 --version` no PATH, ou defina PYTHON/PYTHON_PATH.';
+}
+
+/** Remediação multi-OS para ImageMagick (preflight CF). */
+export function imageMagickPreflightRecovery(platform = process.platform) {
+  if (platform === 'win32') {
+    return 'Instale ImageMagick (https://imagemagick.org ou winget install ImageMagick.ImageMagick) e confirme `magick -version` no PATH.';
+  }
+  if (platform === 'darwin') {
+    return 'Instale ImageMagick com `brew install imagemagick` e confirme `magick -version` (ou `convert -version`) no PATH.';
+  }
+  return 'Instale ImageMagick (apt/dnf/pacman: imagemagick) e confirme `magick -version` ou `convert -version` no PATH.';
+}
+
+/** Remediação multi-OS para Supabase CLI. */
+export function supabaseCliRecovery(platform = process.platform) {
+  if (platform === 'win32') {
+    return 'No Windows: instale via `scoop install supabase` ou baixe o binário em https://github.com/supabase/cli/releases e adicione ao PATH.';
+  }
+  if (platform === 'darwin') {
+    return 'No macOS, rode `brew install supabase/tap/supabase`.';
+  }
+  return 'Instale a Supabase CLI (https://supabase.com/docs/guides/cli) e adicione o binário ao PATH (Linux: npm i -g supabase ou binário oficial).';
+}
+
 async function runCapture(command, args = [], options = {}) {
   return await new Promise((resolvePromise) => {
     let stdout = '';
@@ -259,14 +370,40 @@ async function preflight(options) {
       : check('codex', 'Codex CLI', 'blocked', 'O Codex CLI ainda não está autenticado.', 'Rode codex login e conclua a autenticação no navegador.'));
   }
 
+  // STORY-23.W2.4 — respeita COHORT_REPO_ROOT / PROJECTS_ROOT do operador.
+  const cohortRoot = resolveCohortRepoRoot(process.env, repoRoot);
+  const projectsRoot = resolveProjectsRoot(process.env, cohortRoot);
   try {
-    await access(repoRoot, fsConstants.R_OK | fsConstants.W_OK);
-    await mkdir(resolve(repoRoot, 'projetos'), { recursive: true });
-    await access(resolve(repoRoot, 'projetos'), fsConstants.W_OK);
-    checks.push(check('filesystem', 'Arquivos do projeto', 'ready', 'A pasta de projetos pode receber artefatos.'));
+    await access(cohortRoot, fsConstants.R_OK | fsConstants.W_OK);
+    await mkdir(projectsRoot, { recursive: true });
+    await access(projectsRoot, fsConstants.W_OK);
+    const rootNote = cohortRoot === repoRoot && projectsRoot === resolve(repoRoot, 'projetos')
+      ? 'A pasta de projetos pode receber artefatos.'
+      : `Roots do operador: COHORT_REPO_ROOT=${cohortRoot}; PROJECTS_ROOT=${projectsRoot}.`;
+    checks.push(check('filesystem', 'Arquivos do projeto', 'ready', rootNote));
   } catch {
-    checks.push(check('filesystem', 'Arquivos do projeto', 'blocked', 'Sem permissão para gravar artefatos.', 'Mova o projeto para uma pasta com permissão de escrita.'));
+    checks.push(check(
+      'filesystem',
+      'Arquivos do projeto',
+      'blocked',
+      `Sem permissão para gravar artefatos em ${projectsRoot}.`,
+      'Ajuste COHORT_REPO_ROOT/PROJECTS_ROOT para pastas com permissão de escrita, ou mova o projeto.',
+    ));
   }
+
+  // STORY-23.W2.4 / 8.10 — preflight reporta Python e ImageMagick (CF); degraded, não bloqueia o Studio base.
+  const pythonBin = await findExecutable(process.platform === 'win32' ? 'python' : 'python3')
+    || await findExecutable(process.platform === 'win32' ? 'py' : 'python')
+    || await findExecutable('python3')
+    || await findExecutable('python');
+  checks.push(pythonBin
+    ? check('python', 'Python (Creative Factory)', 'ready', `Interpretador encontrado: ${pythonBin}.`, null, false)
+    : check('python', 'Python (Creative Factory)', 'degraded', 'Python não encontrado no PATH — a Creative Factory pode falhar.', pythonPreflightRecovery(), false));
+
+  const magickBin = await findExecutable('magick') || await findExecutable('convert');
+  checks.push(magickBin
+    ? check('imagemagick', 'ImageMagick (Creative Factory)', 'ready', `ImageMagick encontrado: ${magickBin}.`, null, false)
+    : check('imagemagick', 'ImageMagick (Creative Factory)', 'degraded', 'ImageMagick não encontrado no PATH — renders de imagem da CF podem falhar.', imageMagickPreflightRecovery(), false));
 
   const webFree = await portAvailable(options.webPort);
   const bffFree = await portAvailable(options.bffPort);
@@ -275,7 +412,7 @@ async function preflight(options) {
   const supabaseBin = await findExecutable('supabase');
   let supabase = { running: false, env: {} };
   if (!supabaseBin) {
-    checks.push(check('supabase', 'Supabase local', 'blocked', 'Supabase CLI não encontrado.', 'No macOS, rode brew install supabase/tap/supabase.'));
+    checks.push(check('supabase', 'Supabase local', 'blocked', 'Supabase CLI não encontrado.', supabaseCliRecovery()));
   } else {
     supabase = await supabaseStatus(supabaseBin);
     if (supabase.running) {
@@ -520,20 +657,38 @@ async function start(options) {
     assertNotInterrupted();
 
     const token = randomBytes(32).toString('hex');
-    const commonEnv = codexCliEnvironment();
-    Object.assign(commonEnv, {
-      CODEX_CLI_PATH: result.codexBin,
-      SUPABASE_URL: supabase.env.API_URL,
-      SUPABASE_SERVICE_ROLE_KEY: supabase.env.SERVICE_ROLE_KEY,
-      COHORT_REPO_ROOT: repoRoot,
-      MARKETING_STUDIO_CREATIVE_ROOT: resolve(paths.directory, 'creative-factory'),
-      LOCAL_SKILL_RUNNER_ENABLED: 'true',
-      LOCAL_SKILL_RUNNER_TOKEN: token,
-      MARKETING_STUDIO_READINESS_FILE: paths.readiness,
-      HOST: '127.0.0.1',
-      PORT: String(options.bffPort),
-      CORS_ORIGIN: `http://127.0.0.1:${options.webPort}`,
+    // STORY-23.W2.4 — env merge com precedência: overrides do usuário > defaults do launcher.
+    const { env: commonEnv, cohortRepoRoot: launchedCohortRoot, precedence } = buildLauncherServiceEnv({
+      baseEnv: process.env,
+      repoRoot,
+      codexBin: result.codexBin,
+      supabaseEnv: supabase.env,
+      creativeRoot: resolve(paths.directory, 'creative-factory'),
+      readinessFile: paths.readiness,
+      token,
+      bffPort: options.bffPort,
+      webPort: options.webPort,
+      forceLocalSkillRunner: true,
     });
+    if (precedence.cohort === 'user' || precedence.projects === 'user') {
+      console.log(
+        `Roots do operador preservados (precedência env > default): COHORT_REPO_ROOT=${commonEnv.COHORT_REPO_ROOT}`
+        + (commonEnv.PROJECTS_ROOT ? `; PROJECTS_ROOT=${commonEnv.PROJECTS_ROOT}` : ''),
+      );
+    }
+    // Valida path de override antes de spawn (fail-closed se inválido).
+    try {
+      await access(launchedCohortRoot, fsConstants.R_OK | fsConstants.W_OK);
+    } catch {
+      throw new Error(`COHORT_REPO_ROOT inválido ou sem permissão de escrita: ${launchedCohortRoot}`);
+    }
+    if (commonEnv.PROJECTS_ROOT) {
+      try {
+        await access(commonEnv.PROJECTS_ROOT, fsConstants.R_OK | fsConstants.W_OK);
+      } catch {
+        throw new Error(`PROJECTS_ROOT inválido ou sem permissão de escrita: ${commonEnv.PROJECTS_ROOT}`);
+      }
+    }
     const webEnv = {
       ...commonEnv,
       VITE_SUPABASE_URL: supabase.env.API_URL,
@@ -566,7 +721,7 @@ async function start(options) {
     await writeJsonAtomic(paths.state, {
       schemaVersion: 1,
       runtimeId: randomUUID(),
-      repoRoot,
+      repoRoot: launchedCohortRoot,
       startedAt: new Date().toISOString(),
       webPort: options.webPort,
       bffPort: options.bffPort,

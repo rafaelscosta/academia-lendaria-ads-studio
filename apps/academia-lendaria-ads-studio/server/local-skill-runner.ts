@@ -384,6 +384,13 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     });
     let stderr = '';
     let stdout = '';
+    // STORY-23.W2.4 / 8.7 — truncamento de stdout Codex deve falhar de forma explícita (não silencioso).
+    // CODEX_STDOUT_MAX_BYTES só para testes; produção usa 16 MiB.
+    const configuredMax = Number(env.CODEX_STDOUT_MAX_BYTES);
+    const STDOUT_MAX_BYTES = Number.isFinite(configuredMax) && configuredMax > 0
+      ? Math.floor(configuredMax)
+      : 16 * 1024 * 1024;
+    let stdoutTruncated = false;
     let killTimer: ReturnType<typeof setTimeout> | undefined;
     let aborted = false;
     // Kill escalonado (AC5): SIGTERM na expiração, SIGKILL após a janela de graça.
@@ -412,7 +419,14 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
       if (stderr.length < 64_000) stderr += chunk.toString();
     });
     child.stdout.on('data', (chunk: Buffer) => {
-      if (stdout.length < 16 * 1024 * 1024) stdout += chunk.toString();
+      if (stdoutTruncated) return;
+      const text = chunk.toString();
+      if (stdout.length + text.length <= STDOUT_MAX_BYTES) {
+        stdout += text;
+        return;
+      }
+      stdout += text.slice(0, Math.max(0, STDOUT_MAX_BYTES - stdout.length));
+      stdoutTruncated = true;
     });
     child.stdin.on('error', (error: NodeJS.ErrnoException) => {
       // A cancellation can close the child while a large prompt is still being
@@ -431,6 +445,13 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     child.on('close', (code, closeSignal) => {
       clearTimers();
       if (aborted) return;
+      if (stdoutTruncated) {
+        reject(new Error(
+          `Codex CLI stdout excedeu o limite de ${STDOUT_MAX_BYTES} bytes e foi truncado. `
+          + 'Reduza o volume de saída da skill ou divida o trabalho; o resultado completo não é confiável após truncamento.',
+        ));
+        return;
+      }
       if (code === 0) resolvePromise(stdout.trim());
       else reject(new Error(`Codex CLI falhou (${closeSignal ?? `exit ${code}`}): ${boundedTerminalDiagnostic(stderr, 4_000) || 'sem detalhes'}`));
     });

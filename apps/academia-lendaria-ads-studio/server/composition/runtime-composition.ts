@@ -27,6 +27,7 @@ import type { SkillRunJobStore } from '../jobs/store.js'
 import type { SkillRunEventBus } from '../jobs/events.js'
 import { createSkillRunWorker, type SkillRunWorker } from '../jobs/skill-run-worker.js'
 import type { ArtifactApprovalService } from '../artifact-approval.js'
+import { tmpdir } from 'node:os'
 import { resolve as resolvePath } from 'node:path'
 import type { CampaignEconomicsRepo } from '../lib/campaign-economics-repo.js'
 import type { LocalSkillRunner } from '../local-skill-runner.js'
@@ -148,6 +149,11 @@ export interface BuildAppOptions {
   artifactApprovalService?: ArtifactApprovalService | null
   /** Raiz do monorepo (para resolver `projetos/`). Default: env/`../..`. */
   cohortRepoRoot?: string
+  /**
+   * STORY-23.W2.4 — pasta de projetos. Precedência:
+   * option > env PROJECTS_ROOT > `<cohortRepoRoot>/projetos`.
+   */
+  projectsRoot?: string
   /** Snapshot sanitizado produzido pelo launcher local (STORY-8.W3.3). */
   readinessFile?: string
   /** Bootstrap one-shot do operador local; injetável para testes. */
@@ -189,10 +195,14 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     ...options.observability,
   })
   const skillRunStream = resolveSkillRunStreamConfig(options.skillRunStream)
-  const cohortRepoRoot = options.cohortRepoRoot ?? process.env.COHORT_REPO_ROOT ?? resolvePath(process.cwd(), '../..')
-  const projectsRoot = resolvePath(cohortRepoRoot, 'projetos')
-  const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
-    ?? resolvePath(process.env.TMPDIR ?? '/tmp', 'marketing-studio-creative-factory')
+  // STORY-23.W2.4 — precedência env do operador > default; TMP via os.tmpdir() (sem '/tmp' fixo).
+  const cohortRepoRoot = options.cohortRepoRoot
+    ?? (process.env.COHORT_REPO_ROOT?.trim() || resolvePath(process.cwd(), '../..'))
+  const projectsRoot = options.projectsRoot
+    ?? (process.env.PROJECTS_ROOT?.trim() || resolvePath(cohortRepoRoot, 'projetos'))
+  const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot
+    ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
+    ?? resolvePath(process.env.TMPDIR || process.env.TEMP || tmpdir(), 'marketing-studio-creative-factory')
   // STORY-23.W2.3 — resolve once at composition root; inject into CF surfaces.
   // Prefer explicit option (tests); otherwise multi-OS lookup (env + PATH).
   const pythonPath = options.pythonPath ?? resolvePythonBinary()

@@ -64,6 +64,17 @@ describe('explicit runtime composition root', () => {
     expect(appSource).toContain('./composition/runtime-composition.js')
   })
 
+  it('resolves creative-factory TMP via os.tmpdir and honors PROJECTS_ROOT (STORY-23.W2.4)', async () => {
+    const source = await readFile(new URL('./runtime-composition.ts', import.meta.url), 'utf8')
+    // No fixed Unix /tmp fallback (invalid on Windows).
+    expect(source).not.toMatch(/TMPDIR\s*\?\?\s*['"]\/tmp['"]/)
+    expect(source).toMatch(/from 'node:os'/)
+    expect(source).toMatch(/tmpdir\(\)/)
+    // projectsRoot accepts operator override.
+    expect(source).toMatch(/PROJECTS_ROOT/)
+    expect(source).toMatch(/options\.projectsRoot/)
+  })
+
   it('declares an acyclic graph with no domain-to-adapter dependency', () => {
     expect(validateRuntimeCompositionGraph(RUNTIME_COMPOSITION_GRAPH)).toEqual({ ok: true })
     expect(RUNTIME_COMPOSITION_GRAPH.edges.some((edge) =>
