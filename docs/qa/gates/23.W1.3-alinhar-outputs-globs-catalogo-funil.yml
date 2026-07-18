@@ -1,0 +1,44 @@
+schema_version: "1.0"
+story_id: "23.W1.3"
+title: "Alinhar outputs, globs e catálogo das skills de funil"
+wave: "W1"
+epic: 23
+reviewed_at: "2026-07-18T07:40:00Z"
+reviewed_by: "@qa"
+verdict: PASS
+score: 96
+qg_loop_iterations: 1
+all_acs_verified: true
+findings: []
+acceptance_criteria:
+  - id: AC1
+    result: PASS
+    evidence: "docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.md — 9/9 MATCH"
+  - id: AC2
+    result: PASS
+    evidence: "artifactGlobs.offerbook includes offerbook.md, offerbook-*.md, briefing-offerbook.md"
+  - id: AC3
+    result: PASS
+    evidence: "email/bonus/backend/quiz/trend/swipe/espiao/avatar globs+catalog aligned; probes MATCH"
+  - id: AC4
+    result: PASS
+    evidence: "cmp .claude vs .agents for offerbook + avatar-funil; catalog:validate mirror verified"
+  - id: AC5
+    result: PASS
+    evidence: "npm run contracts:release re-pined public-skill-contract.lock; contract-lock tests PASS"
+out_of_scope_preserved:
+  - "traffic* globs UNCHANGED vs f21de43 (W1.4)"
+  - "build cross-validation outputs×globs (W1.5)"
+tools_executed:
+  - cmd: "node scripts/validate-skill-catalog.mjs"
+    result: PASS
+  - cmd: "node scripts/generate-skill-catalog.mjs"
+    result: PASS
+  - cmd: "node --test scripts/generate-skill-catalog.contract-lock.test.mjs"
+    result: PASS
+  - cmd: "vitest run shared/public-skill-contract.test.ts server/project-status/status.test.ts src/lib/project-status.test.ts"
+    result: "PASS 19/19"
+  - cmd: "npm run typecheck"
+    result: PASS
+status_mutation_check: "story status remains InProgress (L2 PASS — not Done)"
+commit_sha: "a1c2779f03c775a06c9355840c58995f98eaa238"

@@ -170,12 +170,16 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.3)
 ```yaml
 qa_results:
   story_id: "23.W1.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T07:40:00Z"
+  gate_file: "docs/qa/gates/23.W1.3-alinhar-outputs-globs-catalogo-funil.yml"
+  evidence:
+    - "docs/stories/epic-23/evidence/23.W1.3-funil-globs-matrix.md"
+  notes: "9/9 funil skills MATCH; traffic globs untouched; re-pin W1.1 OK; catalog/typecheck/vitest green"
 ```
 
 ## Quality Gate Report
@@ -183,15 +187,22 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W1.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T07:40:00Z"
+  tools_executed:
+    - catalog:validate
+    - generate-skill-catalog
+    - generate-skill-catalog.contract-lock.test
+    - vitest public-skill-contract + project-status (19)
+    - typecheck
+  gate_file: "docs/qa/gates/23.W1.3-alinhar-outputs-globs-catalogo-funil.yml"
 ```
+
 
 ## Change Log
 
@@ -199,3 +210,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @dev (Grok) | Implementação: globs/catálogo funil MATCH; SKILL 2.8; re-pin W1.1; evidence matrix; testes verdes. Status InProgress (pré-QG). |
+| 2026-07-18 | @qa (Grok) | QG PASS (96). Gate file 23.W1.3-*.yml. Status permanece InProgress até close. |
