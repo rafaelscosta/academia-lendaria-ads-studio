@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W2.1"
 title: "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)"
 epic: 23
@@ -20,14 +20,17 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/server/artifact-fs-worker.ts"
   - "apps/academia-lendaria-ads-studio/server/creative-factory/storage.ts"
   - "apps/academia-lendaria-ads-studio/server/external-research/media-intake.ts"
+  - "apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.ts"
+  - "apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.test.ts"
   - "docs/stories/epic-23/**"
 audit_findings: ["8.1"]
 post_pilot: false
+hill_phase: executing
 ---
 
 # STORY-23.W2.1 — Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-06 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -73,16 +76,16 @@ Substituir o gate que exige fs.constants.O_NOFOLLOW por abertura segura multi-OS
 
 ## Acceptance Criteria
 
-1. [ ] Em runtime sem O_NOFOLLOW, leitura/gravação/promoção de artefato e assets CF não lançam 'O_NOFOLLOW não é suportado'.
-2. [ ] Symlink escape para fora de projectsRoot continua bloqueado (teste negativo).
-3. [ ] Os 3 sítios usam helper compartilhado ou padrão idêntico documentado.
-4. [ ] Testes unitários do worker cobrem win32-sim (sem constant) e *nix com constant.
+1. [x] Em runtime sem O_NOFOLLOW, leitura/gravação/promoção de artefato e assets CF não lançam 'O_NOFOLLOW não é suportado'.
+2. [x] Symlink escape para fora de projectsRoot continua bloqueado (teste negativo).
+3. [x] Os 3 sítios usam helper compartilhado ou padrão idêntico documentado.
+4. [x] Testes unitários do worker cobrem win32-sim (sem constant) e *nix com constant.
 
 ## Tasks
 
-- [ ] Extrair openNoFollowSafe.
-- [ ] Aplicar nos 3 sítios.
-- [ ] Testes de confinamento.
+- [x] Extrair openNoFollowSafe.
+- [x] Aplicar nos 3 sítios.
+- [x] Testes de confinamento.
 
 ## Dev Notes
 
@@ -117,25 +120,52 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 - `apps/academia-lendaria-ads-studio/server/artifact-fs-worker.ts`
 - `apps/academia-lendaria-ads-studio/server/creative-factory/storage.ts`
 - `apps/academia-lendaria-ads-studio/server/external-research/media-intake.ts`
+- `apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.ts` (helper compartilhado — AC3)
 - `docs/stories/epic-23/**`
 
 ## Dev Agent Record
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra full-cycle, Mode 8, no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Branch: `wave/23-2/story-23.W2.1`
+- Worktree: `.claude/worktrees/story-23.W2.1`
+- Dep 23.W1.5: Done (`commit_sha` ed85bca… no epic-state)
+- Fan-in W2: none (W2.1 is root of W2 code fan-in)
+- `npm ci` in `apps/academia-lendaria-ads-studio` (lock sha256 `35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f`)
 
 ### Completion Notes List
 
-_Pendente._
+1. Extracted shared `openNoFollowSafe` + `withNoFollowFlag` in `server/lib/open-nofollow-safe.ts`.
+2. *nix path: OR native `O_NOFOLLOW` when constant is number.
+3. win32/fallback: `lstat` rejects symlink leaf → `open` → `fstat` requires regular file → re-`lstat` TOCTOU soft check; throws `ELOOP` (mapped to `symlink-escape` in worker).
+4. Wired 3 sites: `artifact-fs-worker.ts`, `creative-factory/storage.ts`, `external-research/media-intake.ts`. Removed hard-fail `assertNoFollowSupport` / "O_NOFOLLOW não é suportado".
+5. Platform matrix tests (win32-sim + native) + symlink confinement + CF storage + media-intake + materializer regression suite green.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.ts` | ADD |
+| `apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.test.ts` | ADD |
+| `apps/academia-lendaria-ads-studio/server/artifact-fs-worker.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/creative-factory/storage.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/external-research/media-intake.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/external-research/media-intake.test.ts` | MODIFY |
+| `docs/stories/epic-23/STORY-23.W2.1-nofollow-seguro-cross-platform.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (node 23.W2.1 only) |
+
+### Test Evidence
+
+```text
+vitest: open-nofollow-safe + media-intake + artifact-materializer + CF storage/HTTP
+  101 passed | 8 skipped (CreativeFactoryLocalRunner — env missing PyYAML, out of scope)
+tsc -p tsconfig.server.json --noEmit: exit 0
+npm ci: lock intact 35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f
+```
 
 ## QA Results
 
@@ -171,3 +201,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
+| 2026-07-18 | @po (Grok supervised) | Re-validate GO; dep 23.W1.5 Done confirmada. |
+| 2026-07-18 | @dev (Grok 4.5) | openNoFollowSafe + 3 sítios + testes win32-sim/*nix; status InProgress. |

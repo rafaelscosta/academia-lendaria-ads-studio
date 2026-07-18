@@ -23,6 +23,7 @@ import { constants as fsConstants } from 'node:fs'
 import { mkdir, open, realpath, rename, rm } from 'node:fs/promises'
 import { isIP } from 'node:net'
 import { basename, extname, resolve, sep } from 'node:path'
+import { openNoFollowSafe } from '../lib/open-nofollow-safe.js'
 
 export type MediaKind = 'audio' | 'video'
 export type MediaOrigin = 'url' | 'file'
@@ -389,13 +390,10 @@ async function intakeFromFile(
   }
   const mime = normalizeMime(input.declaredMimeType ?? inferMimeFromExtension(fileReal))
   const mediaKind = resolveMediaKind(mime, options.allowedMimeTypes)
-  const noFollow = (fsConstants as unknown as Record<string, number | undefined>).O_NOFOLLOW
-  if (typeof noFollow !== 'number') {
-    throw new MediaIntakeSecurityError('O runtime não suporta abertura segura de arquivos locais.')
-  }
+  // openNoFollowSafe: nativo O_NOFOLLOW ou fallback lstat+fstat (Windows).
   let handle
   try {
-    handle = await open(fileReal, fsConstants.O_RDONLY | noFollow)
+    handle = await openNoFollowSafe(fileReal, fsConstants.O_RDONLY)
   } catch {
     throw new MediaIntakeSecurityError('Arquivo de mídia mudou durante a validação ou não pode ser aberto com segurança.')
   }

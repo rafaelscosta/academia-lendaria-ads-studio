@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { link, lstat, mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
+import { link, lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { basename, isAbsolute, join } from 'node:path';
+import { openNoFollowSafe } from './lib/open-nofollow-safe.js';
 
 type InitMessage = {
   id: number;
@@ -248,21 +249,12 @@ async function enterParentDirectories(relativePath: string, createMissing: boole
   return true;
 }
 
-function assertNoFollowSupport(): number {
-  const noFollow = (constants as unknown as Record<string, number | undefined>).O_NOFOLLOW;
-  if (typeof noFollow !== 'number') {
-    throw new WorkerFilesystemError('write-failed', 'O_NOFOLLOW não é suportado neste runtime.');
-  }
-  return noFollow;
-}
-
 async function readLeaf(relativePath: string): Promise<string | null> {
   if (!(await enterParentDirectories(relativePath, false))) return null;
   const leaf = basename(relativePath);
-  const noFollow = assertNoFollowSupport();
   let handle;
   try {
-    handle = await open(leaf, constants.O_RDONLY | noFollow);
+    handle = await openNoFollowSafe(leaf, constants.O_RDONLY);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw asWorkerError(error);
@@ -289,11 +281,10 @@ async function materializeLeaf(message: MaterializeMessage): Promise<WorkerResul
       `Hash dos bytes recebidos (${contentHash}) diverge do hash declarado (${message.hashAfter}).`,
     );
   }
-  const noFollow = assertNoFollowSupport();
   let hashBefore: string | null = null;
   let existingHandle;
   try {
-    existingHandle = await open(leaf, constants.O_RDONLY | noFollow);
+    existingHandle = await openNoFollowSafe(leaf, constants.O_RDONLY);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'ENOENT') throw asWorkerError(error);
@@ -332,7 +323,11 @@ async function materializeLeaf(message: MaterializeMessage): Promise<WorkerResul
   const tempName = `.${leaf}.${randomUUID()}.tmp`;
   let tempHandle;
   try {
-    tempHandle = await open(tempName, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | noFollow, 0o644);
+    tempHandle = await openNoFollowSafe(
+      tempName,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,
+      0o644,
+    );
     await tempHandle.writeFile(content);
     await tempHandle.sync();
     await tempHandle.close();
@@ -344,7 +339,7 @@ async function materializeLeaf(message: MaterializeMessage): Promise<WorkerResul
         await link(tempName, leaf);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-        const currentHandle = await open(leaf, constants.O_RDONLY | noFollow);
+        const currentHandle = await openNoFollowSafe(leaf, constants.O_RDONLY);
         let currentHash: string;
         try {
           const stat = await currentHandle.stat();
@@ -451,20 +446,19 @@ async function collectBundleFiles(
   rootReal: string,
   relative: string[],
   out: Map<string, string>,
-  noFollow: number,
 ): Promise<boolean> {
   const entries = await readdir('.', { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isDirectory()) {
       await assertTrustedDirectory(entry.name, join(rootReal, ...relative, entry.name));
-      const safe = await collectBundleFiles(rootReal, [...relative, entry.name], out, noFollow);
+      const safe = await collectBundleFiles(rootReal, [...relative, entry.name], out);
       if (!safe) return false;
       await assertTrustedDirectory('..', join(rootReal, ...relative));
       continue;
     }
     // Dirent não segue symlink: um link para diretório cai aqui e é recusado.
     if (!entry.isFile()) return false;
-    const handle = await open(entry.name, constants.O_RDONLY | noFollow);
+    const handle = await openNoFollowSafe(entry.name, constants.O_RDONLY);
     try {
       const stat = await handle.stat();
       if (!stat.isFile()) return false;
@@ -481,7 +475,7 @@ async function collectBundleFiles(
  * o destino não existe e o staging pode ser publicado. Nunca altera bytes.
  * Requer o cwd fixado em `state.parentReal`; devolve o cwd nesse mesmo lugar.
  */
-async function resolveExistingBundle(state: BundleStaging, noFollow: number): Promise<BundleResult | null> {
+async function resolveExistingBundle(state: BundleStaging): Promise<BundleResult | null> {
   let stat;
   try {
     stat = await lstat(state.leaf);
@@ -499,7 +493,7 @@ async function resolveExistingBundle(state: BundleStaging, noFollow: number): Pr
   const finalReal = join(state.parentReal, state.leaf);
   await assertTrustedDirectory(state.leaf, finalReal);
   const existing = new Map<string, string>();
-  const safe = await collectBundleFiles(finalReal, [], existing, noFollow);
+  const safe = await collectBundleFiles(finalReal, [], existing);
   process.chdir(state.parentReal);
 
   const identical =
@@ -550,8 +544,7 @@ async function beginBundle(message: BundleBeginMessage): Promise<WorkerResult> {
     written: new Map(),
   };
 
-  const noFollow = assertNoFollowSupport();
-  const existing = await resolveExistingBundle(state, noFollow);
+  const existing = await resolveExistingBundle(state);
   if (existing) return existing;
 
   // Staging é irmão do destino — nunca dentro dele — e no mesmo filesystem,
@@ -606,11 +599,14 @@ async function writeBundleFile(message: BundleFileMessage): Promise<WorkerResult
     traversed.push(segment);
   }
 
-  const noFollow = assertNoFollowSupport();
   const leaf = basename(path);
   let handle;
   try {
-    handle = await open(leaf, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | noFollow, 0o644);
+    handle = await openNoFollowSafe(
+      leaf,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,
+      0o644,
+    );
     await handle.writeFile(content);
     await handle.sync();
   } catch (error) {
@@ -630,10 +626,9 @@ async function commitBundle(message: BundleCommitMessage): Promise<WorkerResult>
     throw new WorkerFilesystemError('write-failed', `Bundle incompleto, faltam: ${missing.join(', ')}`);
   }
 
-  const noFollow = assertNoFollowSupport();
   await enterBundleParent(state);
 
-  const existing = await resolveExistingBundle(state, noFollow);
+  const existing = await resolveExistingBundle(state);
   if (existing) {
     await discardStaging(message.bundleId);
     return existing;
@@ -647,7 +642,7 @@ async function commitBundle(message: BundleCommitMessage): Promise<WorkerResult>
     // Perdedor da corrida de rename: relê o destino publicado pelo vencedor e
     // aplica exatamente a mesma regra de idempotência/conflito.
     process.chdir(state.parentReal);
-    const raced = await resolveExistingBundle(state, noFollow);
+    const raced = await resolveExistingBundle(state);
     await discardStaging(message.bundleId);
     if (!raced) throw asWorkerError(error);
     return raced;

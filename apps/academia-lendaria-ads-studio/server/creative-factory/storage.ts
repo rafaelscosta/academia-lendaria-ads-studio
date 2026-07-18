@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { open, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { type ConfinedMaterializeResult } from '../artifact-fs-worker-client.js';
@@ -9,6 +9,7 @@ import {
   materializeArtifactBundle,
   type ArtifactBundleFile,
 } from '../artifact-materializer.js';
+import { openNoFollowSafe } from '../lib/open-nofollow-safe.js';
 import { creativeArchetypeSchema, creativeFormatSchema } from './runner.js';
 
 const batchIdSchema = z.string().regex(/^[a-f0-9-]{16,64}$/i);
@@ -91,9 +92,8 @@ export async function readCreativeFactoryAsset(input: {
   const asset = manifest.items.flatMap((item) => item.assets).find((candidate) => candidate.id === input.assetId);
   if (!asset) throw new Error('Asset criativo não encontrado no manifesto do lote.');
   const path = resolve(batchRoot(input.runtimeRoot, input.batchId), 'assets', `${segmentSchema.parse(input.assetId)}.png`);
-  const noFollow = (constants as unknown as Record<string, number | undefined>).O_NOFOLLOW;
-  if (typeof noFollow !== 'number') throw new Error('O runtime não suporta abertura segura de arquivos.');
-  const handle = await open(path, constants.O_RDONLY | noFollow);
+  // openNoFollowSafe: O_NOFOLLOW nativo ou fallback lstat+fstat (Windows / sem constant).
+  const handle = await openNoFollowSafe(path, constants.O_RDONLY);
   try {
     const stat = await handle.stat();
     if (!stat.isFile() || stat.size !== asset.bytes) throw new Error('Asset criativo divergiu do manifesto.');

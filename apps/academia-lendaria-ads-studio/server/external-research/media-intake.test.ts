@@ -215,6 +215,21 @@ describe('intakeMedia — file origin', () => {
     ).rejects.toBeInstanceOf(MediaIntakeSecurityError)
   })
 
+  it('23.W2.1: confined regular file opens without O_NOFOLLOW unsupported error', async () => {
+    const root = await runtimeRoot('media-intake-nofollow-')
+    const stagedRoot = await runtimeRoot('media-intake-nofollow-stage-')
+    const media = resolve(root, 'clip.wav')
+    await writeFile(media, Buffer.from('RIFFxxxxWAVE-fake'))
+    const result = await intakeMedia(
+      { origin: 'file', path: media, confinementRoot: root },
+      { runtimeRoot: stagedRoot },
+    )
+    expect(result.manifest.origin).toBe('file')
+    expect(result.manifest.sourceLabel).toBe('clip.wav')
+    // Must not surface the old hard-fail gate message
+    expect(JSON.stringify(result)).not.toMatch(/O_NOFOLLOW/i)
+  })
+
   it('rejects a confined file whose mime is not allowed', async () => {
     const root = await runtimeRoot('media-intake-mime-')
     const media = resolve(root, 'notes.txt')
