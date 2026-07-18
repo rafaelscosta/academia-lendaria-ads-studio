@@ -5,7 +5,12 @@
 close; QG PASS 9.0). Ver `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md`
 + `docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md` (HEAD inventário
 `51d39e9`; status 17/20/21 ancorados; Wave W1 **local Done**; Epic 22 **In
-Progress**; remote push/PR/merge **NOT_DONE**; W2 **not started**).
+Progress**; remote push/PR/merge **NOT_DONE**).
+**CI remoto (MP-03 / 22.W2.1):** 2026-07-18 — **Blocked** formal close
+(@qa PASS_BLOCKED 9.1 + @po; `HB-CI-RUNNER-BILLING` OPEN → Pedro; causa B).
+Evidence `W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md` +
+`W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` (run `29610120499`).
+W2.2/W2.3 **Draft NOT STARTED**.
 **Responsável pelo aceite operacional:** Pedro Valério
 **Objetivo:** sair do estado de teste local integrado para uma versão canária
 que os alunos consigam instalar, iniciar e usar com segurança, e então fechar
@@ -114,6 +119,13 @@ estado documentado.
 - **MP-03 — Habilitar execução remota:** corrigir a disponibilidade de runners
   GitHub (ou mover o workflow para um ambiente com runners/billing ativos) e
   provar uma execução completa.
+  *(22.W2.1: **Blocked** formal close 2026-07-18 — annotation GitHub “payments
+  failed / spending limit”; jobs `app-quality` e `creative-factory-python` com
+  `runner_name` vazio e `steps: []` em 6/6 runs; YAML `ubuntu-latest` OK;
+  **HB-CI-RUNNER-BILLING** OPEN → Pedro Valério; QG **PASS_BLOCKED 9.1**;
+  AC1 aberto; AC2–4 PASS; ver diagnostic +
+  `docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md`.
+  Sem contorno de gate; W2.2 não inicia.)*
 - **MP-04 — Corrigir o gate de privacidade:** separar código/fixtures sintéticos
   de evidência exportável, revisar o baseline do diff e manter bloqueio para
   segredo, PII, path absoluto e payload privado reais.

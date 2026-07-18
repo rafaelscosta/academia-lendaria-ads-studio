@@ -47,11 +47,13 @@
       "Human UI pilot / product Done claims",
       "Epic 22 Done",
       "Remote CI green / npm publish / registry live proof this session",
-      "Wave W2+ execution (not started)"
+      "Wave W2 full completion (W2.1 Blocked human billing; W2.2/W2.3 not started)",
+      "Remote CI green / quality steps with downloadable logs"
     ],
     "wave_1_status": "DONE_LOCAL — 22.W1.1 Done; 22.W1.2 Done (@po formal close 2026-07-18); remote push/PR/merge NOT_DONE; Epic 22 remains In Progress",
+    "wave_2_status": "BLOCKED — 22.W2.1 Blocked HB-CI-RUNNER-BILLING (causa B) 2026-07-18; W2.2 not started; Epic 22 In Progress",
     "epic_sinkra_executable": true,
-    "execution_mode": "STORY_VALIDATION_PASS_W1_LOCAL_DONE_REMOTE_NOT_DONE",
+    "execution_mode": "W1_LOCAL_DONE_W2_1_BLOCKED_HUMAN_BILLING",
     "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "readiness_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
     "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
@@ -197,7 +199,7 @@
       "wave_id": "W2",
       "name": "P1 — Recuperar o gate de qualidade",
       "master_phase": "P1",
-      "status": "planned",
+      "status": "Blocked",
       "gate": "app-quality e creative-factory-python executam steps reais e ficam verdes em PR e em push de main; nenhuma aprovação manual contorna o gate.",
       "depends_on_waves": [
         "W1"
@@ -218,7 +220,8 @@
           "story_id": "22.W2.1",
           "title": "Habilitar execução remota do workflow quality",
           "master_plan_ref": "MP-03",
-          "status": "Draft",
+          "status": "Blocked",
+          "status_detail": "Blocked formal close 2026-07-18 @po (Pax) after @qa PASS_BLOCKED 9.1 — causa B billing; AC1 FAIL; AC2–4 PASS; never Done; W2.2 not started; quality.yml untouched; no remote mutation",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -229,7 +232,50 @@
             "22.W1.2"
           ],
           "human_gate": true,
-          "human_blocker": "Billing/runner/org settings no GitHub Actions podem exigir ação humana de Pedro/owner. Agente documenta evidência e handoff; não inventa disponibilidade de runner."
+          "human_blocker": "HB-CI-RUNNER-BILLING — GitHub Actions annotation: payments failed or spending limit must be increased; jobs never start (runner_name empty, steps []). Pedro/owner must fix Billing & plans; then prove a run with real steps for both jobs.",
+          "cause_class": "B_BILLING_SPENDING_LIMIT",
+          "executor_ran_at": "2026-07-18",
+          "executor_ran_by": "@devops (Gage / Grok) supervised read-only remote",
+          "consumer_head_start": "61e352dad624c664e3db3e85f6270634f64a0d01",
+          "reference_run_id": "29610120499",
+          "reference_run_url": "https://github.com/rafaelscosta/academia-lendaria-ads-studio/actions/runs/29610120499",
+          "evidence": [
+            "docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md",
+            "docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md"
+          ],
+          "acs": {
+            "AC1_steps_logs_both_jobs": "FAIL",
+            "AC2_blocked_handoff_billing": "PASS",
+            "AC3_no_check_removal": "PASS",
+            "AC4_url_registered": "PASS"
+          },
+          "result_code": "BLOCKED_HUMAN",
+          "wave_dispatch_gate": "EXECUTED_SUPERVISED_READ_ONLY",
+          "real_dispatch": "EXECUTED_DIAGNOSTIC_BLOCKED",
+          "next_story_blocked": "22.W2.2 not started — depends_on 22.W2.1",
+          "qa_qg_verdict": "PASS_BLOCKED",
+          "qa_qg_score": 9.1,
+          "qa_qg_at": "2026-07-18",
+          "qa_qg_by": "@qa Quinn Grok independent",
+          "qa_qg_evidence": "docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md",
+          "all_acs_verified": false,
+          "po_close_at": "2026-07-18",
+          "po_close_by": "@po (Pax / Grok)",
+          "po_close_kind": "FORMAL_BLOCK_CLOSE",
+          "po_close_evidence": "docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md",
+          "findings_at_close": {
+            "p0": 0,
+            "p1": 0,
+            "p2_resolved": [
+              "P2-1 evidence §0 Wave W2 wording In Progress → Blocked"
+            ],
+            "p3_resolved": [
+              "P3-1 quality_gate_report PENDING → PASS_BLOCKED 9.1"
+            ],
+            "p3_accepted": [
+              "P3-2 billing API missing user scope — annotations suffice"
+            ]
+          }
         },
         {
           "story_id": "22.W2.2",
@@ -246,7 +292,8 @@
             "22.W2.1"
           ],
           "human_gate": false,
-          "human_blocker": null
+          "human_blocker": null,
+          "note": "NOT STARTED — blocked by 22.W2.1 human billing gate"
         },
         {
           "story_id": "22.W2.3",
@@ -265,7 +312,14 @@
           "human_gate": false,
           "human_blocker": null
         }
-      ]
+      ],
+      "status_detail": "W2 Blocked formal close 2026-07-18 on 22.W2.1 HB-CI-RUNNER-BILLING (@qa PASS_BLOCKED 9.1 + @po Block close). W2.2/W2.3 Draft NOT STARTED. Epic 22 In Progress. No CI green claim.",
+      "blocked_reason": "GitHub Actions jobs fail pre-runner: account payments failed or spending limit; empty runner_name and steps on all quality runs",
+      "blocked_by": "HB-CI-RUNNER-BILLING",
+      "blocked_at": "2026-07-18",
+      "po_block_close_at": "2026-07-18",
+      "po_block_close_by": "@po (Pax / Grok)",
+      "po_block_close_evidence": "docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md"
     },
     {
       "wave_id": "W3",
@@ -942,11 +996,24 @@
     },
     {
       "id": "HB-CI-RUNNER-BILLING",
-      "description": "Billing/permissões GitHub Actions se jobs não obtiverem runner",
+      "description": "OPEN: GitHub Actions quality jobs never start — annotation on 6/6 runs: recent account payments have failed or spending limit needs to be increased. runner_name empty; steps []; logs BlobNotFound. Cause B confirmed 2026-07-18 by @devops read-only diagnostic (run 29610120499). Fix Billing & plans, then prove a quality run with real steps for app-quality + creative-factory-python.",
       "owner": "Pedro Valério",
+      "accountable_notify": "Pedro Valério",
       "stories": [
         "22.W2.1"
-      ]
+      ],
+      "wave_impacted": "W2",
+      "status": "OPEN",
+      "cause_class": "B_BILLING_SPENDING_LIMIT",
+      "opened_evidence": "docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md",
+      "close_evidence": "docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md",
+      "reference_run_url": "https://github.com/rafaelscosta/academia-lendaria-ads-studio/actions/runs/29610120499",
+      "diagnosed_at": "2026-07-18",
+      "diagnosed_by": "@devops (Gage / Grok) supervised",
+      "formal_block_close_at": "2026-07-18",
+      "formal_block_close_by": "@po (Pax / Grok) after @qa PASS_BLOCKED 9.1",
+      "history_preserved": true,
+      "original_description": "Billing/permissões GitHub Actions se jobs não obtiverem runner"
     },
     {
       "id": "HB-NPM-CREDENTIAL",
@@ -1005,13 +1072,14 @@
     "executor_compatibility": "ROOT_AND_ADAPTER_OK",
     "wave_1_dry_run": "PASS",
     "wave_1_dry_run_detail": "preflight=0 dag=0 launch_full_path_exit=0 with --engine grok --spawn-external auto --mux-root <executor> --repo-root <consumer> (225.W1.2 smoke 2026-07-17)",
-    "wave_1_real_dispatch": "EXECUTED_LOCAL_DONE — 22.W1.1 Done (local); 22.W1.2 Done (@po formal close); remote_push_pr_merge NOT_DONE; Wave W1 local Done; Epic 22 In Progress; W2 not started",
+    "wave_1_real_dispatch": "EXECUTED_LOCAL_DONE — 22.W1.1 Done (local); 22.W1.2 Done (@po formal close); remote_push_pr_merge NOT_DONE; Wave W1 local Done; Epic 22 In Progress",
+    "wave_2_1_dispatch": "EXECUTED_DIAGNOSTIC_BLOCKED — 22.W2.1 Blocked formal close @po after @qa PASS_BLOCKED 9.1; HB-CI-RUNNER-BILLING OPEN; W2.2 not started",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "sinkra_wave_execute": "SUPERVISED_STORY_BY_STORY_ACTIVE",
     "manual_fallback_plans": "AVAILABLE",
     "wave_1_dispatch": "DONE_LOCAL_SUPERVISED",
     "story_validation": "PASS",
-    "reason": "22.W1.1 Done. 22.W1.2 inventory + QG PASS 9.0 + @po formal close 2026-07-18 (evidence W1.2-PO-CLOSE-2026-07-18). Wave W1 LOCAL Done (P0 gate). Epic 22 In Progress. W2 not started. Unattended Grok PROHIBITED. Human blockers preserved. No push/PR/remote merge.",
+    "reason": "22.W1.1 Done. 22.W1.2 Done. 22.W2.1 formal Block close 2026-07-18 (@qa PASS_BLOCKED 9.1; AC1 FAIL; AC2–4 PASS; never Done). HB-CI-RUNNER-BILLING OPEN → Pedro. Epic 22 In Progress. W2.2/W2.3 Draft NOT STARTED. Unattended Grok PROHIBITED. No push/PR/remote mutation by agent.",
     "dry_run_exits": {
       "preflight": 0,
       "build_wave_dag": 0,
@@ -1051,17 +1119,20 @@
       "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
       "docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md",
       "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
-      "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md"
+      "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md"
     ],
     "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "constraints": [
       "wave_1_real_dispatch=EXECUTED_LOCAL_DONE (22.W1.1 Done local; 22.W1.2 Done local) — Wave W1 local Done; Epic 22 not Done; remote_push_pr_merge NOT_DONE",
       "wave_1_dispatch=DONE_LOCAL_SUPERVISED",
       "22.W1.2 status=Done — @po formal close 2026-07-18 after architect QG PASS 9.0",
-      "Wave W1 status=Done (local definition only); does not authorize W2 start without human story-by-story authorization",
+      "22.W2.1 status=Blocked — HB-CI-RUNNER-BILLING causa B (2026-07-18); AC1 open; never Done",
+      "Wave W2 status=Blocked on W2.1; 22.W2.2 and 22.W2.3 not started",
+      "HB-CI-RUNNER-BILLING=OPEN (billing/spending limit; evidence W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18)",
       "HB-MUX-ADAPTER-PORTABILITY=RESOLVED (hub 225.W1.2 evidence)",
       "unattended_grok_wave=PROHIBITED_BY_ADR",
-      "AUTH-1 no push/PR/merge by pipeline (22.W1.1 local merge only; remote remains HB-DEVOPS-PR-MERGE)",
+      "AUTH-1 no push/PR/merge/workflow_dispatch by pipeline (22.W2.1 remote read-only only)",
       "MUX_ROOT/executor hosts services/mux-adapter; CONSUMER_ROOT is product-only (225.W1.1 split + 225.W1.2 smoke PASS)",
       "do not copy services/mux-adapter into ads-studio product",
       "do not invent product story for executor adapter portability",

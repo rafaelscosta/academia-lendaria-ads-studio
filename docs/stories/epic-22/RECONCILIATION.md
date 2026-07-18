@@ -1,6 +1,6 @@
 # Reconciliação Master Plan × estado real
 
-**Data:** 2026-07-18 (atualizado 22.W1.2 **Done** + Wave W1 **local Done** @po formal close; prior: inventário InReview + QG PASS 9.0 + W1.1 Done + P2 constraints @po pós 225.W1.2)
+**Data:** 2026-07-18 (atualizado 22.W2.1 **Blocked** formal close @po após @qa PASS_BLOCKED 9.1; HB-CI-RUNNER-BILLING OPEN; prior: @devops diagnostic + 22.W1.2 **Done** + Wave W1 **local Done**)
 **Accountable:** Pedro Valério
 **main / origin/main (ref local, no fetch):** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 **branch baseline (bootstrap):** `fd38a9972e9eba24c0d678b8ce4eb99551e6fa42`
@@ -8,8 +8,9 @@
 **consumer merge-commit local (W1.1):** `37aa302cbae485b198911e1c978b800bf7c28435`
 **consumer tip docs pós-sync (W1.1 executor tip):** `f9b08497cdb5200d594034f40cfffe98d59dc4c2`
 **consumer HEAD inventário (W1.2 START_HEAD):** `51d39e9d68b58a4767d08b04b3c726c8d266cce8`
+**consumer HEAD W2.1 diagnostic start:** `61e352dad624c664e3db3e85f6270634f64a0d01`
 **branch:** `codex/epic-20-campaign-readiness`
-**ahead origin/main:** 21 · **ahead origin/branch:** 24 (medido 2026-07-18)
+**ahead origin/main:** 21 · **ahead origin/branch:** 24 (medido 2026-07-18 W1.2; W2.1 docs-only uncommitted)
 
 ## Done — não duplicar
 
@@ -30,7 +31,7 @@
 |---|---|
 | Branch Epic 21 fora de main / commits locais (sync local Done @po; PR/merge remoto pendente) | 22.W1.1 Done (local), 22.W4.1 + HB-DEVOPS-PR-MERGE |
 | Inventário documental pós-sync (W4.5 no tree; estados 17/20/21 ancorados) | **22.W1.2 Done** (@po formal close 2026-07-18; QG PASS 9.0; Wave W1 local Done; remote **NOT_DONE**) |
-| CI quality steps / runner org | 22.W2.1 + **HB-CI-RUNNER-BILLING** |
+| CI quality steps / runner org | **22.W2.1 Blocked** formal close (2026-07-18) — causa **B billing/spending limit**; **HB-CI-RUNNER-BILLING** OPEN → Pedro; QG **PASS_BLOCKED 9.1**; evidence diagnostic + `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md`; W2.2 **not started** |
 | Paridade CI/local | 22.W2.3 |
 | Epic 17 piloto NO_GO + W4 human | 22.W3.1–22.W3.4 + **HB-PEDRO-PILOT-17** |
 | 17.W4.4 InReview FAIL | 22.W3.3 |
@@ -45,7 +46,7 @@
 
 - Autorização jurídica / license final
 - Credencial npm / resultado de publish
-- Billing GitHub / runner org fix
+- Billing GitHub **fix** (diagnóstico B confirmado; fix ainda humano OPEN)
 - Resultado de piloto Pedro
 - Topologia de hospedagem da turma
 - Liberação HOLD_RIGHTS sem verificador
@@ -53,7 +54,7 @@
 - CI remota green / npm publish nesta sessão
 - Registry live 404 re-probe nesta sessão (claim documental master plan preservado)
 - Epic 22 Done
-- Wave W2 start / dispatch
+- Wave W2 complete / 22.W2.2 start
 
 ## Inventário 22.W1.2 (2026-07-18) — resumo
 
@@ -79,7 +80,9 @@ Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18
 | Consumer 22.W1.1 | **Done** local (@po close 2026-07-18) |
 | Consumer 22.W1.2 | **Done** local (@po formal close 2026-07-18; QG PASS 9.0; `EXECUTED_LOCAL_DONE`) |
 | Consumer Wave W1 | **Done (local P0 definition)** — remote push/PR/merge **NOT_DONE** |
-| Consumer Epic 22 | **In Progress** — **não** Done; W2 **not started** |
+| Consumer 22.W2.1 | **Blocked** formal close — HB-CI-RUNNER-BILLING causa B; @qa PASS_BLOCKED 9.1; evidence diagnostic + `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` |
+| Consumer Wave W2 | **Blocked** on W2.1 — W2.2/W2.3 **Draft / NOT STARTED** |
+| Consumer Epic 22 | **In Progress** — **não** Done |
 
 - Executor legado v3.2/hub-only: **SUPERSEDED** por `sinkra-wave-execute` v8.7 no worktree
   `epic-224-grok-wave-bootstrap` (smoke HEAD `358e81c6…`).
@@ -96,7 +99,8 @@ Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18
 - `wave_1_real_dispatch = EXECUTED_LOCAL_DONE — 22.W1.1 Done local; 22.W1.2 Done local; remote_push_pr_merge NOT_DONE`
 - `unattended_grok_wave = PROHIBITED_BY_ADR`
 - Zero human UI pilot claim
-- Outros blockers humanos preservados (piloto Epic17, CI billing, npm, license, topologia, rights, Epic19, devops PR)
+- Outros blockers humanos preservados (piloto Epic17, **CI billing OPEN confirmado**, npm, license, topologia, rights, Epic19, devops PR)
+- 22.W2.1 diagnostic: run ref `29610120499`; annotation payments/spending limit; `runner_name` empty; steps `[]`; YAML not root cause
 - Path ativo lifecycle: `execution_readiness` + `waves[W1]` — `w1_architect_gate.superseded_by` é **historical_snapshot** only
 - Evidência PO readiness: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
 - Evidência architect (histórico readiness): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
@@ -108,20 +112,23 @@ Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18
 - Evidência validação W1.2: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md`
 - Evidência QG W1.2: `docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md`
 - Evidência PO close W1.2: `docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md`
+- Evidência CI W2.1: `docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md`
+- Evidência QG + PO Block close W2.1: `docs/stories/epic-22/evidence/W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md`
 
 Contrato de comandos atualizado: `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 
-### Explicitamente não inventado (pós-smoke + pós W1.1 + pós W1.2 formal close)
+### Explicitamente não inventado (pós-smoke + pós W1.1 + pós W1.2 formal close + pós W2.1 diagnostic)
 
 - Push/PR/merge remoto de 22.W1.1 (local Done only; AUTH-1 / HB-DEVOPS-PR-MERGE)
 - Epic 22 Done
-- Wave W2 start / dispatch
+- 22.W2.2 / W2.3 start; Wave W2 complete
 - Unattended Grok / `--conduct` + grok
 - Cópia de `services/mux-adapter` para o ads-studio
 - Piloto UI humano PASS
-- Commit/push/PR automático remoto (este close também **não** commita — @devops)
-- CI remota green / npm publish
+- Commit/push/PR automático remoto (W2.1 também **não** commita)
+- CI remota green / npm publish / workflow_dispatch por agente
+- Fix de billing (só diagnóstico; OPEN para Pedro)
 
 ### Timeline W1 (auditável; notas prior não apagadas)
 
@@ -133,3 +140,5 @@ Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 | 2026-07-18 @po supervised W1.2 | Done | **InReview** | inventário local; QG architect PENDING; unattended PROHIBITED |
 | 2026-07-18 @architect QG W1.2 | Done | **Ready for PO Close** | PASS 9.0; evidence `W1.2-ARCHITECT-QG-2026-07-18.md`; **nunca** Done pelo QG; Wave W1 ainda aberta |
 | 2026-07-18 @po formal close W1.2 | **Done** | **Done** | Wave W1 **local Done**; Epic 22 In Progress; remote NOT_DONE; W2 not started; P2/P3 remediated |
+| 2026-07-18 @devops W2.1 diagnostic | Done | Done | **22.W2.1 Blocked** HB-CI-RUNNER-BILLING causa B; Wave W2 Blocked; W2.2 not started; Epic 22 In Progress; no remote mutation |
+| 2026-07-18 @qa + @po W2.1 Block close | Done | Done | **22.W2.1** permanece **Blocked** (nunca Done); QG **PASS_BLOCKED 9.1**; P2-1/P3-1 remediated; HB-CI-RUNNER-BILLING OPEN → Pedro; W2.2/W2.3 Draft NOT STARTED; Epic 22 In Progress |
