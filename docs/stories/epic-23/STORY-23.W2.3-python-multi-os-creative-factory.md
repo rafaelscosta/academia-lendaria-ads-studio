@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W2.3"
 title: "Resolução Python multi-OS injetada no wiring da Creative Factory"
 epic: 23
@@ -23,12 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["5.1"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W2.3 — Resolução Python multi-OS injetada no wiring da Creative Factory
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 4h
 > **Depends on:** 23.W2.1
 > **Master plan:** AH-08 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -160,12 +160,17 @@ Grok 4.5 (supervised Sinkra full-cycle, no subagents)
 ```yaml
 qa_results:
   story_id: "23.W2.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T09:59:30Z"
+  commit_sha: "c341150a20143c89eb0cf0495b3322d4b114bf27"
+  gate_file: "docs/qa/gates/23.W2.3-python-multi-os-creative-factory.yml"
+  notes: >
+    AC1–AC4 verificados com testes reais (resolve-python 11/11 + composition smoke).
+    Fan-in 23.W2.1@a885ce5 ff-only. Live PyYAML gaps = W5.2, não regressão 5.1.
 ```
 
 ## Quality Gate Report
@@ -173,14 +178,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W2.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T09:59:30Z"
+  tools_executed:
+    - "npm ci (apps/academia-lendaria-ads-studio)"
+    - "npx vitest run resolve-python + composition + nofollow (29 PASS)"
+    - "npx tsc -p tsconfig.server.json --noEmit (0 errors)"
+    - "git diff --check a885ce5..HEAD (clean)"
+  l2_status_check: "InProgress at review time — Done only via close"
 ```
 
 ## Change Log
@@ -191,3 +201,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
 | 2026-07-18 | @po (Grok supervised) | PO validate GO 15/15; fan-in ff-only 23.W2.1@a885ce5. |
 | 2026-07-18 | @dev (Grok supervised) | resolvePythonBinary + wiring CF composition; testes unit 11/11; status InProgress. |
+| 2026-07-18 | @qa (Grok supervised) | QG PASS score 94; gate yml; 0 findings; AC1–4 verified. |
+| 2026-07-18 | @po (Grok supervised) | Close: status Done, hill_phase done, epic-state nó 23.W2.3, deploy skipped. |
