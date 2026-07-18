@@ -1,6 +1,7 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W2.5"
+hill_phase: done
 title: "Release secret guard e handoff de rotação Apify"
 epic: 23
 wave: "W2"
@@ -28,12 +29,13 @@ post_pilot: false
 
 # STORY-23.W2.5 — Release secret guard e handoff de rotação Apify
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 3h
 > **Depends on:** none
 > **Master plan:** AH-10 (AUDIT-HARDENING / Epic 23)
 > **Accountable:** Pedro Valério
 > **Audit findings:** 9.1
+> **Human blocker:** HB-APIFY-TOKEN-ROTATION permanece **OPEN** (rotação não inventada)
 
 ## Executor Assignment
 
@@ -48,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 3h |
 | **Executor** | @devops |
 | **Quality Gate** | @qa |
@@ -218,3 +220,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
 | 2026-07-18 | @devops (Grok) | Implementação: release-secret-guard + testes + gitleaks + handoff HB OPEN; status InProgress. |
 | 2026-07-18 | @qa (Grok) | QG PASS (score 96); gate file escrito; HB permanece OPEN; status InProgress (L2). |
+| 2026-07-18 | @po (Grok) | Close: status Done + hill_phase done; guard/handoff entregues; HB-APIFY-TOKEN-ROTATION **OPEN**. |
