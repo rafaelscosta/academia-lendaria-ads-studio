@@ -7,6 +7,11 @@ import { performance } from 'node:perf_hooks'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { parse as parseYaml } from 'yaml'
+// STORY-23.W2.2 finding 8.4 — resolve npm.cmd / supabase.cmd without shell:true
+import {
+  formatSpawnFailure,
+  resolvePlatformCommand,
+} from '../server/lib/resolve-platform-command.mjs'
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(appRoot, '../..')
@@ -186,7 +191,9 @@ function assertCleanCheckout() {
 
 function run(command, args, options = {}) {
   const startedAt = performance.now()
-  const result = spawnSync(command, args, {
+  // Prefer absolute shim (.cmd/.exe) over shell:true (finding 8.4).
+  const resolvedCommand = resolvePlatformCommand(command)
+  const result = spawnSync(resolvedCommand, args, {
     cwd: options.cwd ?? appRoot,
     encoding: 'utf8',
     input: options.input,
@@ -201,6 +208,9 @@ function run(command, args, options = {}) {
     if (stderr) process.stderr.write(stderr)
   }
   if ((result.error || result.status !== 0) && !options.allowFailure) {
+    if (result.error) {
+      throw new Error(formatSpawnFailure(options.id ?? command, result.error, resolvedCommand))
+    }
     throw new Error(`${options.id ?? command} failed with exit ${result.status ?? 'spawn-error'}`)
   }
   return {

@@ -4,6 +4,7 @@ import { link, lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promi
 import { createInterface } from 'node:readline';
 import { basename, isAbsolute, join } from 'node:path';
 import { openNoFollowSafe } from './lib/open-nofollow-safe.js';
+import { pathsEqual } from './lib/platform-path.js';
 
 type InitMessage = {
   id: number;
@@ -144,7 +145,8 @@ async function assertTrustedDirectory(name: string, expected: string): Promise<v
   // was actually opened; realpath('.') then proves it is the identity we
   // validated before any leaf operation is attempted.
   const candidate = await realpath(name);
-  if (candidate !== expected) {
+  // Case-tolerant identity on win32 (finding 8.8) — realpath byte compare is too strict.
+  if (!pathsEqual(candidate, expected)) {
     throw new WorkerFilesystemError(
       'symlink-escape',
       `Diretório não corresponde à identidade esperada: ${candidate} ≠ ${expected}`,
@@ -152,7 +154,7 @@ async function assertTrustedDirectory(name: string, expected: string): Promise<v
   }
   process.chdir(name);
   const actual = await realpath('.');
-  if (actual !== expected) {
+  if (!pathsEqual(actual, expected)) {
     throw new WorkerFilesystemError('symlink-escape', `Diretório mudou durante a validação: ${actual} ≠ ${expected}`);
   }
 }
@@ -160,7 +162,7 @@ async function assertTrustedDirectory(name: string, expected: string): Promise<v
 async function reanchorProjectRoot(): Promise<{ available: boolean; created: boolean }> {
   process.chdir(projectsRootReal);
   const actual = await realpath('.');
-  if (actual !== projectsRootReal) {
+  if (!pathsEqual(actual, projectsRootReal)) {
     throw new WorkerFilesystemError(
       'symlink-escape',
       `projectsRoot mudou durante a reancoragem: ${actual} ≠ ${projectsRootReal}`,
@@ -215,7 +217,7 @@ async function enterProjectRoot(
   projectsRootReal = rootReal;
   process.chdir(rootReal);
   const actualProjectsRoot = await realpath('.');
-  if (actualProjectsRoot !== rootReal) {
+  if (!pathsEqual(actualProjectsRoot, rootReal)) {
     throw new WorkerFilesystemError(
       'symlink-escape',
       `projectsRoot mudou durante a validação: ${actualProjectsRoot} ≠ ${rootReal}`,
@@ -429,7 +431,7 @@ function bundleResult(state: BundleStaging, outcome: BundleResult['outcome'], by
 async function enterBundleParent(state: BundleStaging): Promise<void> {
   await enterParentDirectories(state.basePath, true);
   const actual = await realpath('.');
-  if (actual !== state.parentReal) {
+  if (!pathsEqual(actual, state.parentReal)) {
     throw new WorkerFilesystemError(
       'symlink-escape',
       `Diretório do bundle mudou de identidade: ${actual} ≠ ${state.parentReal}`,

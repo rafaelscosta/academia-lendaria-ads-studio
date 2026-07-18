@@ -9,6 +9,11 @@ import {
   resolveLocalRunnerLimits,
   sanitizeCodexEnv,
 } from './local-runner-security.js';
+import { isPathInsideRoot } from './lib/platform-path.js';
+import {
+  formatSpawnFailure,
+  resolvePlatformCommand,
+} from './lib/resolve-platform-command.js';
 import { assertDocumentPackProposal, documentPackPrompt, loadDocumentPackContract, normalizeDocumentPackArtifactTypes, normalizeDocumentPackCollectionIndexes, normalizeDocumentPackDeclaredArtifacts } from './document-pack/contracts.js';
 import { createExternalResearchAdapterFromEnv, type ExternalResearchAdapter } from './external-research/adapter.js';
 import { isExternalResearchSkill, type ExternalResearchCollectionResult } from './external-research/contracts.js';
@@ -362,6 +367,8 @@ export const skillProposalSchema = {
 } as const;
 
 export function defaultCodexExecutor(codexPath: string): CodexExecutor {
+  // Resolve .cmd/.exe shims on Windows without shell:true (finding 8.3).
+  const resolvedCodexPath = resolvePlatformCommand(codexPath);
   return ({ args, prompt, cwd, timeoutMs, killGraceMs, env, signal }) => new Promise((resolvePromise, reject) => {
     // Cancelamento antes mesmo do spawn (AC4): não inicia o processo filho.
     if (signal?.aborted) {
@@ -369,7 +376,8 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
       return;
     }
     // Ambiente já sanitizado (AC4): sem chaves OpenAI/Codex no processo filho.
-    const child = spawn(codexPath, args, {
+    // Prefer absolute shim path over shell:true so env allowlist stays intact.
+    const child = spawn(resolvedCodexPath, args, {
       cwd,
       env,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -417,7 +425,8 @@ export function defaultCodexExecutor(codexPath: string): CodexExecutor {
     child.on('error', (error) => {
       clearTimers();
       if (aborted) return;
-      reject(new Error(`Não foi possível iniciar o Codex CLI: ${error.message}`));
+      // ENOENT → "CLI não instalado" (honest); other spawn errors keep diagnostic.
+      reject(new Error(formatSpawnFailure('Codex', error, resolvedCodexPath)));
     });
     child.on('close', (code, closeSignal) => {
       clearTimers();
@@ -467,7 +476,9 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
     this.reasoningEffort = options.reasoningEffort;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_LOCAL_RUNNER_LIMITS.timeoutMs;
     this.killGraceMs = options.killGraceMs ?? DEFAULT_LOCAL_RUNNER_LIMITS.killGraceMs;
-    this.execute = options.execute ?? defaultCodexExecutor(options.codexPath ?? 'codex');
+    this.execute = options.execute ?? defaultCodexExecutor(
+      resolvePlatformCommand(options.codexPath ?? process.env.CODEX_CLI_PATH ?? 'codex'),
+    );
     this.externalResearch = options.externalResearch ?? createExternalResearchAdapterFromEnv();
     this.brandDesign = options.brandDesign ?? createBrandDesignAdapterFromEnv();
   }
@@ -501,7 +512,11 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
     if (!skill) throw new Error(`Skill não catalogada: ${skillId}`);
     const skillPath = resolve(this.repoRoot, skill.skillPath);
     const canonicalRoot = resolve(this.repoRoot, '.claude/skills');
-    if (!skillPath.startsWith(`${canonicalRoot}/`)) throw new Error('Caminho de skill fora da raiz canônica.');
+    // Multi-OS root guard (finding 8.2): path.sep / realpath-safe containment,
+    // not startsWith(`${root}/`) which rejects Windows backslash paths.
+    if (!isPathInsideRoot(canonicalRoot, skillPath)) {
+      throw new Error('Caminho de skill fora da raiz canônica.');
+    }
     const instructions = await readFile(skillPath, 'utf8');
     const skillHash = createHash('sha256').update(instructions).digest('hex');
     onStep?.({ id: 'resolve', label: 'Resolver skill canônica', status: 'done' });
