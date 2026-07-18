@@ -183,12 +183,17 @@ Grok 4.5 (supervised sinkra-full-cycle, no subagents)
 ```yaml
 qa_results:
   story_id: "23.W1.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@architect"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T08:19:03Z"
+  gate_file: "docs/qa/gates/23.W1.4-alinhar-globs-fonte-verdade-squad-trafego.yml"
+  evidence:
+    - "docs/stories/epic-23/evidence/23.W1.4-traffic-sot-adr.md"
+    - "docs/stories/epic-23/evidence/23.W1.4-traffic-globs-matrix.md"
+  notes: "5/5 ACs; globs match app writers + panel; re-pin W1.1 OK; catalog/typecheck/vitest green; L2 status=InProgress"
 ```
 
 ## Quality Gate Report
@@ -196,14 +201,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W1.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@architect"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T08:19:03Z"
+  tools_executed:
+    - "npm run catalog:validate"
+    - "npm run typecheck"
+    - "vitest run traffic-artifact-globs + status + service + public-skill-contract (23/23)"
+    - "node --test scripts/generate-skill-catalog.contract-lock.test.mjs (2/2)"
+  gate_file: "docs/qa/gates/23.W1.4-alinhar-globs-fonte-verdade-squad-trafego.yml"
 ```
 
 ## Change Log
@@ -212,5 +222,6 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @architect+@qa (QG) | depends_on += 23.W1.3 (serializar após funil; conflito shared `data/*` + espelho skills). |
-| 2026-07-18T08:12:46Z | @po (Grok) | Validate GO; base ff-only b3df3c9 (W1.1+W1.3). |
-| 2026-07-18T08:12:46Z | @dev (Grok) | ADR SoT + globs/catalog/skills/espelho + re-pin + testes; status InProgress. |
+| 2026-07-18 | @po (Grok) | Validate GO; base ff-only b3df3c9 (W1.1+W1.3). |
+| 2026-07-18 | @dev (Grok) | ADR SoT + globs/catalog/skills/espelho + re-pin + testes; status InProgress. |
+| 2026-07-18T08:19:03Z | @architect (Grok QG) | Quality gate PASS (96); gate file + AC verification; status permanece InProgress até close. |

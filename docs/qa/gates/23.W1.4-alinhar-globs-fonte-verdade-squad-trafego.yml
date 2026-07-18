@@ -1,0 +1,28 @@
+schema: qa-gate-v1
+story_id: "23.W1.4"
+title: "Alinhar globs e fonte de verdade do squad de tráfego"
+gate: PASS
+score: 96
+reviewed_by: "@architect"
+reviewed_at: "2026-07-18T08:16:44Z"
+commit_sha: "55d5363c62d1b708a55cbda0366c8654c84f1b17"
+acs:
+  AC1_adr: PASS
+  AC2_globs_real_paths: PASS
+  AC3_docs_both_conventions: PASS
+  AC4_repin: PASS
+  AC5_no_epic20_gate_churn: PASS
+findings: []
+evidence:
+  - docs/stories/epic-23/evidence/23.W1.4-traffic-sot-adr.md
+  - docs/stories/epic-23/evidence/23.W1.4-traffic-globs-matrix.md
+  - docs/stories/epic-23/evidence/23.W1.4-traffic-globs-matrix.json
+  - apps/academia-lendaria-ads-studio/server/project-status/traffic-artifact-globs.test.ts
+tools_executed:
+  - "npm run catalog:validate → OK"
+  - "npm run typecheck → OK"
+  - "vitest traffic-artifact-globs + status + service + public-skill-contract → 23/23"
+  - "node --test scripts/generate-skill-catalog.contract-lock.test.mjs → 2/2"
+notes: >
+  SoT ArtifactIndex = generated/squad-trafego/{campaignId}/…; PAINEL fully covered.
+  Flat squad-trafego/*.json removed. Mirror .agents identical. status remains InProgress (L2).
