@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W1.2"
 title: "Recognition compartilhado por artifactGlobs"
 epic: 23
@@ -24,12 +24,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["2.1", "2.2", "2.7"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W1.2 — Recognition compartilhado por artifactGlobs
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-02 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -200,7 +200,7 @@ quality_gate_report:
     - "vitest recognition suite 58/58"
     - "vitest project-status+contract 19/19"
     - "npm run typecheck (exit 0)"
-  status_after_review: InProgress
+  status_after_review: Done
 ```
 
 ## Change Log
@@ -211,3 +211,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok supervised) | validate GO — depends_on 23.W1.1 merged ff-only; status InProgress. |
 | 2026-07-18 | @dev (Grok supervised) | Shared artifact-glob-match; intake/status/readiness wired; tests+typecheck green. |
 | 2026-07-18 | @qa (Grok supervised) | QG PASS (score 93); gate file + evidence; status permanece InProgress até close. |
+| 2026-07-18 | @po (Grok supervised) | close — status Done, hill_phase done, QG PASS, ACKs. |
