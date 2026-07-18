@@ -5,7 +5,7 @@
   "branch": "wave/23-2/story-23.W2.5",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "pending-close-commit",
+  "commit_sha": "4a786148c7042dd3b68b2eca256844800ecd3889",
   "blocked": false,
   "reason": null,
   "hb_apify_token_rotation": "OPEN",
