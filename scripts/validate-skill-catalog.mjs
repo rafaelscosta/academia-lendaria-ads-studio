@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectOutputsGlobsMismatches } from './lib/outputs-globs-gate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const loadJson = (relativePath) => JSON.parse(readFileSync(join(root, relativePath), 'utf8'));
@@ -158,6 +159,16 @@ for (const [skillId, rule] of Object.entries(rules.skills)) {
   ]) {
     assert(Boolean(rules.artifactGlobs[artifact]), `${skillId} references unknown artifact ${artifact}`);
   }
+}
+
+// 23.W1.5 — outputs × artifactGlobs bi-direction (private + public contracts).
+const publicCatalog = loadJson('data/contracts/public-skill-catalog.1.0.0.json');
+const publicRules = loadJson('data/contracts/public-skill-unlock-rules.0.1.0.json');
+for (const message of [
+  ...collectOutputsGlobsMismatches('private', catalog, rules),
+  ...collectOutputsGlobsMismatches('public', publicCatalog, publicRules),
+]) {
+  errors.push(message);
 }
 
 for (const skill of catalog.skills) {

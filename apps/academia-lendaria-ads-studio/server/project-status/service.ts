@@ -53,13 +53,30 @@ export interface ProjectStatusResult extends ProjectJourneySnapshot {
 
 export interface ProjectStatusService { read(projectId: string): Promise<ProjectStatusResult> }
 
+export interface ProjectStatusMismatchEntry {
+  file: string
+  field: string
+  expected: string
+  found: string
+}
+
+export interface ProjectStatusMismatchReport {
+  schemaVersion: 'project-journey-contract-mismatch-v1'
+  summary: string
+  readOnly: true
+  pinnedRelease: string
+  mismatches: ProjectStatusMismatchEntry[]
+}
+
 export class ProjectStatusError extends Error {
   readonly code: 'project-not-found' | 'project-brief-not-found' | 'invalid-project-slug' | 'symlink-rejected' | 'public-contract-mismatch' | 'invalid-artifact-index'
+  readonly report: ProjectStatusMismatchReport | null
 
-  constructor(code: ProjectStatusError['code'], message: string) {
+  constructor(code: ProjectStatusError['code'], message: string, report: ProjectStatusMismatchReport | null = null) {
     super(message)
     this.name = 'ProjectStatusError'
     this.code = code
+    this.report = report
   }
 }
 
@@ -80,20 +97,75 @@ function assertSafeSlug(slug: string): void {
   }
 }
 
+function contractMismatchReport(mismatches: ProjectStatusMismatchEntry[], summary: string): ProjectStatusMismatchReport {
+  return {
+    schemaVersion: 'project-journey-contract-mismatch-v1',
+    summary,
+    readOnly: true,
+    pinnedRelease: PUBLIC_PROJECT_JOURNEY_CONTRACT.publicRelease,
+    mismatches,
+  }
+}
+
 async function loadPublicContracts(repoRoot: string): Promise<{ catalog: PublicSkillCatalog; rules: PublicSkillUnlockRules }> {
+  const catalogPath = 'data/contracts/public-skill-catalog.1.0.0.json'
+  const rulesPath = 'data/contracts/public-skill-unlock-rules.0.1.0.json'
   const [catalogSource, rulesSource] = await Promise.all([
-    readFile(resolve(repoRoot, 'data/contracts/public-skill-catalog.1.0.0.json')),
-    readFile(resolve(repoRoot, 'data/contracts/public-skill-unlock-rules.0.1.0.json')),
+    readFile(resolve(repoRoot, catalogPath)),
+    readFile(resolve(repoRoot, rulesPath)),
   ])
-  if (hash(catalogSource) !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256
-    || hash(rulesSource) !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256) {
-    throw new ProjectStatusError('public-contract-mismatch', 'Catálogo ou regras divergem da release pública pinada.')
+  const catalogHash = hash(catalogSource)
+  const rulesHash = hash(rulesSource)
+  const mismatches: ProjectStatusMismatchEntry[] = []
+  if (catalogHash !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256) {
+    mismatches.push({
+      file: catalogPath,
+      field: 'sha256',
+      expected: PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogSha256,
+      found: catalogHash,
+    })
+  }
+  if (rulesHash !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256) {
+    mismatches.push({
+      file: rulesPath,
+      field: 'sha256',
+      expected: PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesSha256,
+      found: rulesHash,
+    })
+  }
+  if (mismatches.length > 0) {
+    throw new ProjectStatusError(
+      'public-contract-mismatch',
+      'Catálogo ou regras divergem da release pública pinada.',
+      contractMismatchReport(mismatches, 'Catálogo ou regras divergem da release pública pinada.'),
+    )
   }
   const catalog = JSON.parse(catalogSource.toString('utf8')) as PublicSkillCatalog
   const rules = JSON.parse(rulesSource.toString('utf8')) as PublicSkillUnlockRules
   if (catalog.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogVersion
     || rules.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesVersion) {
-    throw new ProjectStatusError('public-contract-mismatch', 'Versão pública desconhecida; readiness bloqueado.')
+    const versionMismatches: ProjectStatusMismatchEntry[] = []
+    if (catalog.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogVersion) {
+      versionMismatches.push({
+        file: catalogPath,
+        field: 'schemaVersion',
+        expected: PUBLIC_PROJECT_JOURNEY_CONTRACT.catalogVersion,
+        found: String(catalog.schemaVersion),
+      })
+    }
+    if (rules.schemaVersion !== PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesVersion) {
+      versionMismatches.push({
+        file: rulesPath,
+        field: 'schemaVersion',
+        expected: PUBLIC_PROJECT_JOURNEY_CONTRACT.rulesVersion,
+        found: String(rules.schemaVersion),
+      })
+    }
+    throw new ProjectStatusError(
+      'public-contract-mismatch',
+      'Versão pública desconhecida; readiness bloqueado.',
+      contractMismatchReport(versionMismatches, 'Versão pública desconhecida; readiness bloqueado.'),
+    )
   }
   return { catalog, rules }
 }

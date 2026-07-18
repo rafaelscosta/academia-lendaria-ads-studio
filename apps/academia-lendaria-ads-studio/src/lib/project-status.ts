@@ -7,6 +7,37 @@ import {
 export type ProjectJourneyState = 'available' | 'recommended' | 'almost' | 'blocked' | 'not_applicable' | 'done';
 export type ProjectJourneyRequirementRole = 'required_field' | 'required_artifact' | 'alternative' | 'recommended_field' | 'recommended_artifact' | 'scope';
 
+export interface ProjectJourneyMismatchEntry {
+  file: string;
+  field: string;
+  expected: string;
+  found: string;
+}
+
+/** Structured pin/contract divergence report (23.W1.5 fail-soft). */
+export interface ProjectJourneyMismatchReport {
+  schemaVersion: 'project-journey-contract-mismatch-v1';
+  summary: string;
+  readOnly: true;
+  pinnedRelease: string;
+  mismatches: ProjectJourneyMismatchEntry[];
+}
+
+export class ProjectJourneyContractError extends Error {
+  readonly code = 'public-contract-mismatch' as const;
+  readonly report: ProjectJourneyMismatchReport;
+
+  constructor(report: ProjectJourneyMismatchReport) {
+    super(report.summary);
+    this.name = 'ProjectJourneyContractError';
+    this.report = report;
+  }
+}
+
+export function isProjectJourneyContractError(error: unknown): error is ProjectJourneyContractError {
+  return error instanceof ProjectJourneyContractError;
+}
+
 export interface ProjectStatusView {
   schemaVersion: 'project-journey-v1';
   readOnly: true;
@@ -190,6 +221,145 @@ const TRUSTED_SKILL_COMMANDS = deepFreeze(publicSkillCatalog.skills.map((skill) 
   command: skill.command,
 })));
 
+function mismatch(
+  file: string,
+  field: string,
+  expected: string,
+  found: string,
+): ProjectJourneyMismatchEntry {
+  return { file, field, expected, found };
+}
+
+function buildMismatchReport(mismatches: ProjectJourneyMismatchEntry[], summary: string): ProjectJourneyMismatchReport {
+  return deepFreeze({
+    schemaVersion: 'project-journey-contract-mismatch-v1',
+    summary,
+    readOnly: true,
+    pinnedRelease: PINNED.publicRelease,
+    mismatches,
+  });
+}
+
+function diagnoseContractMismatch(value: unknown): ProjectJourneyMismatchReport {
+  const mismatches: ProjectJourneyMismatchEntry[] = [];
+  const snapshotFile = 'project-journey snapshot';
+
+  if (!isRecord(value)) {
+    return buildMismatchReport(
+      [mismatch(snapshotFile, 'body', 'object project-journey-v1', typeof value)],
+      'Contrato de jornada não suportado; payload inválido.',
+    );
+  }
+
+  if (value.schemaVersion !== 'project-journey-v1') {
+    mismatches.push(mismatch(snapshotFile, 'schemaVersion', 'project-journey-v1', String(value.schemaVersion ?? '∅')));
+  }
+  if (value.readOnly !== true) {
+    mismatches.push(mismatch(snapshotFile, 'readOnly', 'true', String(value.readOnly)));
+  }
+
+  const refs = isRecord(value.contractRefs) ? value.contractRefs : null;
+  if (!refs) {
+    mismatches.push(mismatch(snapshotFile, 'contractRefs', 'object', String(value.contractRefs)));
+  } else {
+    const pinFile = 'data/contracts/public-skill-contract.lock.json (client pin)';
+    const pairs: Array<[string, string, unknown]> = [
+      ['publicRelease', PINNED.publicRelease, refs.publicRelease],
+      ['catalogVersion', PINNED.catalogVersion, refs.catalogVersion],
+      ['catalogSha256', PINNED.catalogSha256, refs.catalogSha256],
+      ['rulesVersion', PINNED.rulesVersion, refs.rulesVersion],
+      ['rulesSha256', PINNED.rulesSha256, refs.rulesSha256],
+    ];
+    for (const [field, expected, found] of pairs) {
+      if (found !== expected) {
+        mismatches.push(mismatch(pinFile, field, expected, String(found ?? '∅')));
+      }
+    }
+    if (!deepExact(refs, TRUSTED_CONTRACT_REFS) && mismatches.length === 0) {
+      mismatches.push(mismatch(
+        pinFile,
+        'contractRefs',
+        'exact match with pinned public contract refs',
+        'structural drift in artifactTypes/skills',
+      ));
+    }
+  }
+
+  const hashes = isRecord(value.sourceHashes) ? value.sourceHashes : null;
+  if (!hashes) {
+    mismatches.push(mismatch(snapshotFile, 'sourceHashes', 'object', String(value.sourceHashes)));
+  } else {
+    if (hashes.catalog !== PINNED.catalogSha256) {
+      mismatches.push(mismatch(
+        'data/contracts/public-skill-catalog.1.0.0.json',
+        'sourceHashes.catalog',
+        PINNED.catalogSha256,
+        String(hashes.catalog ?? '∅'),
+      ));
+    }
+    if (hashes.rules !== PINNED.rulesSha256) {
+      mismatches.push(mismatch(
+        'data/contracts/public-skill-unlock-rules.0.1.0.json',
+        'sourceHashes.rules',
+        PINNED.rulesSha256,
+        String(hashes.rules ?? '∅'),
+      ));
+    }
+  }
+
+  if (Array.isArray(value.skills)) {
+    const trustedSkillIds = TRUSTED_SKILL_COMMANDS.map((skill) => skill.id);
+    const snapshotSkillIds = value.skills
+      .map((skill) => (isRecord(skill) ? String(skill.skillId ?? '') : ''))
+      .filter(Boolean);
+    if (!deepExact(snapshotSkillIds, trustedSkillIds)) {
+      mismatches.push(mismatch(
+        'data/contracts/public-skill-catalog.1.0.0.json',
+        'skills[].skillId',
+        trustedSkillIds.join(','),
+        snapshotSkillIds.join(',') || '∅',
+      ));
+    }
+  } else {
+    mismatches.push(mismatch(snapshotFile, 'skills', 'array', String(value.skills)));
+  }
+
+  if (mismatches.length === 0) {
+    mismatches.push(mismatch(
+      snapshotFile,
+      'structure',
+      'project-journey-v1 with pinned contractRefs + decision + skills + sourceHashes',
+      'invalid or incomplete snapshot',
+    ));
+  }
+
+  return buildMismatchReport(
+    mismatches,
+    'Contrato de jornada não suportado; atualize a release pública antes de continuar.',
+  );
+}
+
+function parseMismatchReport(value: unknown): ProjectJourneyMismatchReport | null {
+  if (!isRecord(value)) return null;
+  if (value.schemaVersion !== 'project-journey-contract-mismatch-v1') return null;
+  if (value.readOnly !== true) return null;
+  if (typeof value.summary !== 'string' || typeof value.pinnedRelease !== 'string') return null;
+  if (!Array.isArray(value.mismatches)) return null;
+  const mismatches: ProjectJourneyMismatchEntry[] = [];
+  for (const entry of value.mismatches) {
+    if (!isRecord(entry)) return null;
+    if (typeof entry.file !== 'string' || typeof entry.field !== 'string'
+      || typeof entry.expected !== 'string' || typeof entry.found !== 'string') return null;
+    mismatches.push({
+      file: entry.file,
+      field: entry.field,
+      expected: entry.expected,
+      found: entry.found,
+    });
+  }
+  return buildMismatchReport(mismatches, value.summary);
+}
+
 function parseProjectStatus(value: unknown): ProjectStatusView {
   if (!exactKeys(value, ['schemaVersion', 'readOnly', 'contractRefs', 'decision', 'skills', 'sourceHashes'])
     || value.schemaVersion !== 'project-journey-v1' || value.readOnly !== true
@@ -201,7 +371,7 @@ function parseProjectStatus(value: unknown): ProjectStatusView {
       .every((candidate) => typeof candidate === 'string' && SHA256.test(candidate))
     || value.sourceHashes.catalog !== PINNED.catalogSha256
     || value.sourceHashes.rules !== PINNED.rulesSha256) {
-    throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
+    throw new ProjectJourneyContractError(diagnoseContractMismatch(value));
   }
   const snapshot = value as unknown as Omit<ProjectStatusView, 'nextCommand' | 'completed' | 'total' | 'pending' | 'divergences'>;
   const trustedSkillIds = TRUSTED_SKILL_COMMANDS.map((skill) => skill.id);
@@ -212,7 +382,7 @@ function parseProjectStatus(value: unknown): ProjectStatusView {
     : undefined;
   if (!deepExact(snapshotSkillIds, trustedSkillIds)
     || (nextSkill && (!trustedNextSkill || nextSkill.command !== trustedNextSkill.command))) {
-    throw new Error('Contrato de jornada não suportado; atualize a release pública antes de continuar.');
+    throw new ProjectJourneyContractError(diagnoseContractMismatch(value));
   }
   const completed = snapshot.skills.filter((skill) => skill.state === 'done').length;
   const pending = snapshot.skills.filter((skill) => skill.requirements.some((requirement) => requirement.status === 'missing')).length;
@@ -228,6 +398,23 @@ function parseProjectStatus(value: unknown): ProjectStatusView {
 
 export async function fetchProjectStatus(projectId: string, signal?: AbortSignal): Promise<ProjectStatusView> {
   const response = await fetch(`/api/local/projects/${encodeURIComponent(projectId)}/status`, { signal, cache: 'no-store' });
-  if (!response.ok) throw new Error(`Status do projeto respondeu ${response.status}.`);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    if (isRecord(body) && body.code === 'public-contract-mismatch') {
+      const report = parseMismatchReport(body.report) ?? buildMismatchReport(
+        [mismatch(
+          'data/contracts/public-skill-contract.lock.json',
+          'publicRelease',
+          PINNED.publicRelease,
+          typeof body.message === 'string' ? body.message : `HTTP ${response.status}`,
+        )],
+        typeof body.message === 'string'
+          ? body.message
+          : 'Contrato de jornada não suportado; atualize a release pública antes de continuar.',
+      );
+      throw new ProjectJourneyContractError(report);
+    }
+    throw new Error(`Status do projeto respondeu ${response.status}.`);
+  }
   return parseProjectStatus(await response.json());
 }

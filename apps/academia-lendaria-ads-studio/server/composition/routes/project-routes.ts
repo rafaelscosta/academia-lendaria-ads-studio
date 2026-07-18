@@ -155,7 +155,16 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
     reply.header('cache-control', 'no-store')
     try { return reply.status(200).send(await input.projectStatusService!.read(parsed.data.projectId)) }
     catch (error) {
-      if (error instanceof ProjectStatusError) return reply.status(error.code === 'project-not-found' ? 404 : 400).send({ code: error.code, message: error.message })
+      if (error instanceof ProjectStatusError) {
+        const status = error.code === 'project-not-found' ? 404
+          : error.code === 'public-contract-mismatch' ? 409
+            : 400
+        return reply.status(status).send({
+          code: error.code,
+          message: error.message,
+          ...(error.report ? { report: error.report } : {}),
+        })
+      }
       input.logFailure(req, 'error', 'project-status-read-failed', error)
       return reply.status(500).send({ code: 'PROJECT_STATUS_FAILED', message: 'Não foi possível reconciliar o status do projeto.' })
     }

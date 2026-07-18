@@ -243,4 +243,84 @@ describe('project status HTTP boundary', () => {
       await app.close()
     }
   })
+
+  it('retorna 409 com relatório fail-soft em public-contract-mismatch', async () => {
+    const report = {
+      schemaVersion: 'project-journey-contract-mismatch-v1' as const,
+      summary: 'Catálogo ou regras divergem da release pública pinada.',
+      readOnly: true as const,
+      pinnedRelease: 'cohort-de-marketing@ff1e014',
+      mismatches: [{
+        file: 'data/contracts/public-skill-catalog.1.0.0.json',
+        field: 'sha256',
+        expected: 'a'.repeat(64),
+        found: 'b'.repeat(64),
+      }],
+    }
+    const app = await buildApp({
+      projectStatusService: {
+        async read() {
+          throw new ProjectStatusError('public-contract-mismatch', report.summary, report)
+        },
+      },
+      localRunnerToken: 'status-token', skillRunner: null, campaignRepo: null, recoverOnBoot: false,
+    })
+    try {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/local/projects/p1/status',
+        headers: { [LOCAL_RUNNER_TOKEN_HEADER]: 'status-token' },
+      })
+      expect(response.statusCode).toBe(409)
+      expect(response.json()).toEqual({
+        code: 'public-contract-mismatch',
+        message: report.summary,
+        report,
+      })
+    } finally {
+      await app.close()
+    }
+  })
+})
+
+describe('project status pin mismatch diagnostics', () => {
+  const roots: string[] = []
+  afterEach(async () => Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))))
+
+  it('materializa expected×found quando o hash do catálogo público diverge do pin', async () => {
+    const isolatedRoot = await mkdtemp(join(tmpdir(), 'project-status-pin-'))
+    roots.push(isolatedRoot)
+    const projectsRoot = await mkdtemp(join(tmpdir(), 'project-status-pin-projects-'))
+    roots.push(projectsRoot)
+    await mkdir(join(isolatedRoot, 'data/contracts'), { recursive: true })
+    await writeFile(join(isolatedRoot, 'data/contracts/public-skill-catalog.1.0.0.json'), `${JSON.stringify({ schemaVersion: '1.0.0', skills: [] })}\n`)
+    await writeFile(
+      join(isolatedRoot, 'data/contracts/public-skill-unlock-rules.0.1.0.json'),
+      await readFile(join(repoRoot, 'data/contracts/public-skill-unlock-rules.0.1.0.json')),
+    )
+    await mkdir(join(projectsRoot, 'cliente-x'))
+    const service = createProjectStatusService({
+      repoRoot: isolatedRoot,
+      projectsRoot,
+      store: {
+        async getProject() { return { id: 'p1', slug: 'cliente-x', activeBriefRevisionId: 'brief-1' } },
+        async getProjectBrief() { return activeBrief() },
+        async listArtifacts() { return [] },
+      },
+    })
+
+    await expect(service.read('p1')).rejects.toMatchObject({
+      code: 'public-contract-mismatch',
+      report: {
+        schemaVersion: 'project-journey-contract-mismatch-v1',
+        readOnly: true,
+        mismatches: expect.arrayContaining([
+          expect.objectContaining({
+            file: 'data/contracts/public-skill-catalog.1.0.0.json',
+            field: 'sha256',
+          }),
+        ]),
+      },
+    })
+  })
 })

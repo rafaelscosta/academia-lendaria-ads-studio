@@ -117,6 +117,34 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
   });
 
+  it('shows fail-soft pin mismatch report in read-only mode instead of vanishing', async () => {
+    const { publicSkillContract } = await import('@/generated/skill-catalog');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      code: 'public-contract-mismatch',
+      message: 'Catálogo ou regras divergem da release pública pinada.',
+      report: {
+        schemaVersion: 'project-journey-contract-mismatch-v1',
+        summary: 'Catálogo ou regras divergem da release pública pinada.',
+        readOnly: true,
+        pinnedRelease: publicSkillContract.publicRelease,
+        mismatches: [{
+          file: 'data/contracts/public-skill-catalog.1.0.0.json',
+          field: 'sha256',
+          expected: publicSkillContract.catalogSha256,
+          found: 'f'.repeat(64),
+        }],
+      },
+    }), { status: 409 })));
+    render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
+    expect(await screen.findByRole('status', { name: /somente-leitura/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Jornada em modo somente-leitura/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Relatório de divergência/i })).toBeInTheDocument();
+    expect(screen.getByText('data/contracts/public-skill-catalog.1.0.0.json')).toBeInTheDocument();
+    expect(screen.getByText(publicSkillContract.catalogSha256)).toBeInTheDocument();
+    expect(screen.getByText('f'.repeat(64))).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Mapa do/i })).not.toBeInTheDocument();
+  });
+
   it('renders the authoritative completed journey and its timeline when nextSkill is null', async () => {
     const timeline = {
       schemaVersion: 'human-review-timeline-v1', readOnly: true,

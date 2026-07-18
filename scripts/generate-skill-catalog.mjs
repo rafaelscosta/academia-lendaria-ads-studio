@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertOutputsGlobsConsistency } from './lib/outputs-globs-gate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repin = process.argv.includes('--repin') || process.env.CONTRACTS_REPIN === '1';
@@ -76,6 +77,9 @@ if (publicCatalog.schemaVersion !== PUBLIC_SKILL_CONTRACT.catalogVersion
     + 'Atualize data/contracts e rode `npm run contracts:release` (ou `node scripts/generate-skill-catalog.mjs --repin`).',
   );
 }
+
+assertOutputsGlobsConsistency('private', catalog, rules);
+assertOutputsGlobsConsistency('public', publicCatalog, publicRules);
 
 const readinessContractRefs = {
   schemaVersion: 'skill-readiness-contract-refs-v1',

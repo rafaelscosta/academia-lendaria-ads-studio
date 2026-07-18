@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W1.5"
 title: "Gate de build outputs×globs e fail-soft de contrato na jornada"
 epic: 23
@@ -23,11 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["2.6", "3.6"]
 post_pilot: false
+hill_phase: executing
 ---
 
 # STORY-23.W1.5 — Gate de build outputs×globs e fail-soft de contrato na jornada
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.2, 23.W1.3, 23.W1.4
 > **Master plan:** AH-05 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -70,19 +71,20 @@ Falhar o build em mismatch outputs×globs×SKILL e degradar a jornada para somen
 - **Não reabrir Epic 20.** Meta Ads permanece manual/fail-closed.
 - Epic 22 (Student Release) continua; re-entry em 22.W3/W4 só após gate Epic 23 (23.W7.3).
 - sinkra-wave-execute: story IDs `23.Wn.m`; AUTH-1 (sem push/PR/merge por agente).
+- Fan-in local: `git merge --ff-only 3b707b3` + `git merge --no-ff cab329d` → `f91008e`.
 
 ## Acceptance Criteria
 
-1. [ ] generate-skill-catalog (ou script irmão) falha se output declarado não tiver glob e vice-versa (amostra controlada).
-2. [ ] UI de jornada, ao receber divergência de pin, mostra relatório (arquivo, esperado×encontrado) e modo read-only — não some sem mensagem.
-3. [ ] Caminho pin OK permanece inalterado funcionalmente.
-4. [ ] Testes cobrem fail build e mensagem UI/API de mismatch.
+1. [x] generate-skill-catalog (ou script irmão) falha se output declarado não tiver glob e vice-versa (amostra controlada).
+2. [x] UI de jornada, ao receber divergência de pin, mostra relatório (arquivo, esperado×encontrado) e modo read-only — não some sem mensagem.
+3. [x] Caminho pin OK permanece inalterado funcionalmente.
+4. [x] Testes cobrem fail build e mensagem UI/API de mismatch.
 
 ## Tasks
 
-- [ ] Adicionar validação cruzada no gerador.
-- [ ] Trocar throw engolido nos callers por error tipado + UI.
-- [ ] Evidência de antes/depois com pin forçado divergente em teste.
+- [x] Adicionar validação cruzada no gerador.
+- [x] Trocar throw engolido nos callers por error tipado + UI.
+- [x] Evidência de antes/depois com pin forçado divergente em teste.
 
 ## Dev Notes
 
@@ -123,19 +125,43 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra full-cycle, story 23.W1.5)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in HEAD: `f91008e0cb4addf10eae54795cfec8f713ff1728`
+- Evidence: `docs/stories/epic-23/evidence/23.W1.5-gate-fail-soft.md`
+- npm ci lock sha256: `35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f` (intact)
 
 ### Completion Notes List
 
-_Pendente._
+- Gate type-level bi-direção em `scripts/lib/outputs-globs-gate.mjs` (private + public).
+- `generate-skill-catalog` + `validate-skill-catalog` falham fechado em mismatch.
+- Amostra controlada: missing primary glob + orphan glob.
+- Fail-soft: `ProjectJourneyContractError` + report; server 409 + report; UI read-only com tabela.
+- Pin OK path inalterado (validPayload / service happy-path verdes).
+- Gates: node 5/5; vitest 55/55; typecheck; lint (0 errors); build vite OK.
+- AUTH-1: zero push/PR/remote.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `scripts/lib/outputs-globs-gate.mjs` | ADD |
+| `scripts/generate-skill-catalog.outputs-globs.test.mjs` | ADD |
+| `scripts/generate-skill-catalog.mjs` | MODIFY |
+| `scripts/validate-skill-catalog.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/project-status.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/project-status.test.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/project-journey.test.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/project-status/service.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/project-status/service.test.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts` | MODIFY |
+| `docs/stories/epic-23/evidence/23.W1.5-gate-fail-soft.md` | ADD |
+| `docs/stories/epic-23/STORY-23.W1.5-gate-build-e-fail-soft-jornada.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W1.5) |
+| `docs/qa/gates/23.W1.5-gate-build-e-fail-soft-jornada.yml` | ADD |
 
 ## QA Results
 
@@ -170,3 +196,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
+| 2026-07-18 | @dev (Grok) | Implementação gate outputs×globs + fail-soft jornada; fan-in W1.1–W1.4; testes e typecheck/lint/build verdes. |

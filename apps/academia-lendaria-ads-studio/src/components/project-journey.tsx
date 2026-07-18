@@ -12,7 +12,12 @@ import {
   capabilityGapLabel,
 } from '@/lib/skill-execution-parity';
 import type { SkillEvaluation } from '@/lib/readiness';
-import { fetchProjectStatus, type ProjectStatusView } from '@/lib/project-status';
+import {
+  fetchProjectStatus,
+  isProjectJourneyContractError,
+  type ProjectJourneyMismatchReport,
+  type ProjectStatusView,
+} from '@/lib/project-status';
 import {
   briefFieldLabel,
   briefFieldValue,
@@ -435,7 +440,8 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   const [executing, setExecuting] = useState(false);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [journeySnapshot, setJourneySnapshot] = useState<ProjectStatusView | null>(null);
-  const [journeyLoadState, setJourneyLoadState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [journeyLoadState, setJourneyLoadState] = useState<'loading' | 'ready' | 'unavailable' | 'contract_mismatch'>('loading');
+  const [contractMismatch, setContractMismatch] = useState<ProjectJourneyMismatchReport | null>(null);
   const [operatorInput, setOperatorInput] = useState('');
   const [researchMode, setResearchMode] = useState<'network' | 'offline' | 'hybrid'>('network');
   const [researchSource, setResearchSource] = useState<'google-search' | 'instagram-profile' | 'instagram-hashtag' | 'tiktok-profile' | 'tiktok-hashtag' | 'meta-ad-library' | 'public-url'>('google-search');
@@ -629,11 +635,18 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   useEffect(() => {
     const controller = new AbortController();
     setJourneySnapshot(null);
+    setContractMismatch(null);
     setJourneyLoadState('loading');
     void loadJourneySnapshot(controller.signal)
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         setJourneySnapshot(null);
+        if (isProjectJourneyContractError(error)) {
+          setContractMismatch(error.report);
+          setJourneyLoadState('contract_mismatch');
+          return;
+        }
+        setContractMismatch(null);
         setJourneyLoadState('unavailable');
       });
     return () => controller.abort();
@@ -762,6 +775,48 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
     .filter((group) => group.skills.length > 0);
 
   if (!brief) return null;
+  if (journeyLoadState === 'contract_mismatch' && contractMismatch) {
+    return (
+      <div className="asx-page cms-page">
+        <section
+          className="cms-section"
+          role="status"
+          aria-label="Jornada em modo somente-leitura por divergência de contrato"
+        >
+          <span className="cms-kicker">Contrato público · somente-leitura</span>
+          <h1>Jornada em modo somente-leitura</h1>
+          <p>
+            Divergência de pin/contrato detectada. A jornada permanece visível com diagnóstico;
+            ações de escrita e execução ficam bloqueadas até realinhar a release pública
+            ({contractMismatch.pinnedRelease}).
+          </p>
+          <p><strong>{contractMismatch.summary}</strong></p>
+          <div className="cms-table-wrap" role="region" aria-label="Relatório de divergência de contrato">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Arquivo</th>
+                  <th scope="col">Campo</th>
+                  <th scope="col">Esperado</th>
+                  <th scope="col">Encontrado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contractMismatch.mismatches.map((entry) => (
+                  <tr key={`${entry.file}:${entry.field}:${entry.expected}:${entry.found}`}>
+                    <td><code>{entry.file}</code></td>
+                    <td><code>{entry.field}</code></td>
+                    <td><code>{entry.expected}</code></td>
+                    <td><code>{entry.found}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    );
+  }
   if (journeyLoadState !== 'ready' || !journeySnapshot || !selectedEvaluation || !selectedSkill) {
     const loading = journeyLoadState === 'loading';
     return (
