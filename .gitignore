@@ -11,7 +11,10 @@
 .env
 .env.*
 !.env.example
+# Never commit local secret dumps / rotation notes with live values
+*.env.secret
 secrets.json
+secrets/
 
 # JavaScript
 node_modules/

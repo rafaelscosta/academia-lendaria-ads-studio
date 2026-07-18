@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W2.5"
 title: "Release secret guard e handoff de rotação Apify"
 epic: 23
@@ -15,6 +15,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 depends_on: []
 accountable: "Pedro Valério"
 human_gate: true
+human_blocker: "HB-APIFY-TOKEN-ROTATION"
 file_scope: shared
 touched_paths:
   - ".gitignore"
@@ -27,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W2.5 — Release secret guard e handoff de rotação Apify
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 3h
 > **Depends on:** none
 > **Master plan:** AH-10 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 3h |
 | **Executor** | @devops |
 | **Quality Gate** | @qa |
@@ -57,6 +58,7 @@ quality_gate_tools: []
 | **Wave** | W2 |
 | **file_scope** | shared |
 | **human_gate** | True |
+| **human_blocker** | HB-APIFY-TOKEN-ROTATION (OPEN) |
 
 ## Objetivo
 
@@ -73,20 +75,21 @@ Garantir que nenhum .env com segredo entre em release/tarball; documentar gate h
 
 ## Acceptance Criteria
 
-1. [ ] Scan/documentação confirma: nenhum APIFY_API_TOKEN real versionado no HEAD.
-2. [ ] Guard (gitleaks/script de pack) falha se .env com segredo entrar no artefato de distribuição.
-3. [ ] HB-APIFY-TOKEN-ROTATION registrado OPEN até Pedro/dono confirmar rotação; agente NÃO marca Done da rotação.
-4. [ ] Instruções de regenerar token no guia do aluno/.env.example sem valor real.
+1. [x] Scan/documentação confirma: nenhum APIFY_API_TOKEN real versionado no HEAD.
+2. [x] Guard (gitleaks/script de pack) falha se .env com segredo entrar no artefato de distribuição.
+3. [x] HB-APIFY-TOKEN-ROTATION registrado OPEN até Pedro/dono confirmar rotação; agente NÃO marca Done da rotação.
+4. [x] Instruções de regenerar token no guia do aluno/.env.example sem valor real.
 
 ## Tasks
 
-- [ ] Verificar tree e git history pointers.
-- [ ] Adicionar/ajustar guard de pack se faltar.
-- [ ] Abrir handoff humano em evidence.
+- [x] Verificar tree e git history pointers.
+- [x] Adicionar/ajustar guard de pack se faltar.
+- [x] Abrir handoff humano em evidence.
 
 ## Dev Notes
 
 9.1 RESOLVIDO na árvore; story é guard + gate humano. Não commitar tokens.
+**HB-APIFY-TOKEN-ROTATION permanece OPEN** após close desta story (guard/handoff Done ≠ rotação Done).
 
 ### Fora de escopo
 
@@ -101,6 +104,17 @@ Remover guard se quebrar pack legítimo de fixtures sintéticas.
 
 - Script guard com fixture de .env fake falha o pack.
 
+**Resultado real (2026-07-18):**
+
+```text
+node --test scripts/release-secret-guard.test.mjs
+# tests 7, pass 7, fail 0
+
+node scripts/release-secret-guard.mjs --head   # exit 0
+# fixture .env + apify_api_*  → exit 1 (pack fails)
+# clean pack + .env.example empty → exit 0
+```
+
 ## Riscos
 
 - Falso senso de segurança se ZIP antigo circular — handoff humano obrigatório.
@@ -108,6 +122,8 @@ Remover guard se quebrar pack legítimo de fixtures sintéticas.
 ## Human Gate
 
 **HB-APIFY-TOKEN-ROTATION** OPEN → Pedro Valério / dono da conta Apify deve rotacionar token histórico e invalidar ZIPs. Agente não inventa consentimento nem marca rotação como feita.
+
+Handoff: `docs/stories/epic-23/evidence/23.W2.5-apify-rotation-handoff.md`
 
 ## File List (planejada)
 
@@ -122,19 +138,42 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised wave W2 · Mode 8 · no subagents) · executor @devops
 
 ### Debug Log References
 
-_Pendente._
+- Branch: `wave/23-2/story-23.W2.5`
+- Worktree: `.claude/worktrees/story-23.W2.5`
+- Fan-in W2.1–W2.4: **não exigido** (story paralela)
+- `node --test scripts/release-secret-guard.test.mjs` → 7/7 PASS
+- `node scripts/release-secret-guard.mjs --head` → exit 0; tracked env = only `.env.example`
+- Pack fixture com `.env` + token fake → exit 1
+- Pack limpo → exit 0
+- `gitleaks detect` (se instalado): findings pré-existentes em fixtures de teste (JWT demo, private-key sintético, sk- curto); regra `apify-api-token` adicionada; placeholders allowlisted
 
 ### Completion Notes List
 
-_Pendente._
+1. Guard reutilizável em `scripts/lib/release-secret-guard.mjs` + CLI `scripts/release-secret-guard.mjs`.
+2. Fail-closed: qualquer path `.env` (não-example) no artefato de distribuição falha; `.env`/`.env.example` com token real-looking falha.
+3. HEAD scan documentado em `evidence/23.W2.5-tree-secret-scan.md` — 9.1 tree-clean.
+4. Handoff humano OPEN em `evidence/23.W2.5-apify-rotation-handoff.md`.
+5. Snippet aluno sem valor real: `node scripts/release-secret-guard.mjs --print-env-example`.
+6. `.gitleaks.toml` + reforço `.gitignore` (`*.env.secret`, `secrets/`).
+7. **HB-APIFY-TOKEN-ROTATION status=OPEN** no epic-state (não mutado para closed).
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `.gitignore` | MODIFY |
+| `.gitleaks.toml` | MODIFY |
+| `scripts/lib/release-secret-guard.mjs` | ADD |
+| `scripts/release-secret-guard.mjs` | ADD |
+| `scripts/release-secret-guard.test.mjs` | ADD |
+| `docs/stories/epic-23/evidence/23.W2.5-tree-secret-scan.md` | ADD |
+| `docs/stories/epic-23/evidence/23.W2.5-apify-rotation-handoff.md` | ADD |
+| `docs/stories/epic-23/STORY-23.W2.5-release-secret-guard-rotacao-apify.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W2.5 apenas; HB permanece OPEN) |
 
 ## QA Results
 
@@ -170,3 +209,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
+| 2026-07-18 | @devops (Grok) | Implementação: release-secret-guard + testes + gitleaks + handoff HB OPEN; status InProgress. |
