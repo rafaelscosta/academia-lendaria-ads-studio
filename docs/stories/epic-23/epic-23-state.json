@@ -316,7 +316,7 @@
           "story_id": "23.W2.1",
           "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)",
           "master_plan_ref": "AH-06",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -341,11 +341,13 @@
             "apps/academia-lendaria-ads-studio/server/lib/open-nofollow-safe.test.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "IN_PROGRESS",
-          "real_dispatch": "IN_PROGRESS",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.1-nofollow-seguro-cross-platform.md",
-          "last_updated": "2026-07-18T09:32:22Z",
-          "hill_phase": "executing"
+          "last_updated": "2026-07-18T09:39:52Z",
+          "hill_phase": "done",
+          "qg": "PASS",
+          "commit_sha": "1101332bb60e7ee40eecbd923b29797a24f8879f"
         },
         {
           "story_id": "23.W2.2",

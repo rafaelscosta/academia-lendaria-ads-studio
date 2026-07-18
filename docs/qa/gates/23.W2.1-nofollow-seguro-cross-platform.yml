@@ -1,0 +1,49 @@
+schema_version: "1.0"
+story_id: "23.W2.1"
+title: "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)"
+gate: PASS
+quality_score: 95
+reviewed_by: "@qa"
+reviewed_at: "2026-07-18T09:36:00Z"
+commit_sha: "1101332bb60e7ee40eecbd923b29797a24f8879f"
+branch: "wave/23-2/story-23.W2.1"
+iterations: 1
+ds_gate: N/A
+involves_ui: false
+audit_finding: "8.1"
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "Hard-fail messages ('O_NOFOLLOW não é suportado' / 'runtime não suporta abertura segura') removed from artifact-fs-worker, creative-factory/storage, media-intake. win32-sim tests open/create without that throw."
+  - id: AC2
+    status: PASS
+    evidence: "open-nofollow-safe.test.ts rejects symlink leaf (native + win32-sim ELOOP); media-intake still rejects outside-root symlink; materializer suite keeps symlink-escape cases green (worker path)."
+  - id: AC3
+    status: PASS
+    evidence: "Shared helper server/lib/open-nofollow-safe.ts imported by all 3 sites; documented O_NOFOLLOW OR vs lstat+fstat fallback."
+  - id: AC4
+    status: PASS
+    evidence: "withNoFollowFlag pure tests + openNoFollowSafe native and win32-sim suites (11 tests); worker exercised via materializeConfinedArtifact regression suite."
+
+tools_executed:
+  - command: "npm ci"
+    cwd: "apps/academia-lendaria-ads-studio"
+    exit_code: 0
+    summary: "package-lock sha256 intact 35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2df41f"
+  - command: "npx vitest run server/lib/open-nofollow-safe.test.ts server/external-research/media-intake.test.ts server/__tests__/artifact-materializer.test.ts server/creative-factory/creative-factory.test.ts -t 'storage|openNoFollow|withNoFollow|materialize|file origin|url origin|HTTP boundary|isPrivate|assertPublic|sanitizeUrl|allowlist|Creative Factory'"
+    exit_code: 0
+    summary: "101 passed | 8 skipped (LocalRunner PyYAML env — out of story scope)"
+  - command: "npx tsc -p tsconfig.server.json --noEmit"
+    exit_code: 0
+  - command: "git diff --check c2d4149..HEAD"
+    exit_code: 0
+
+findings: []
+concerns:
+  - "CreativeFactoryLocalRunner tests fail in this environment without Python PyYAML; storage/HTTP paths that use openNoFollowSafe passed. Not a regression from this story (finding 5.1 is W2.3)."
+  - "Windows fallback is lstat+open+fstat (not Win32 FILE_FLAG_OPEN_REPARSE_POINT); residual TOCTOU is soft-checked via re-lstat — acceptable for story AC and documented in helper header."
+scope_ok: true
+status_mutated: false
+l2_status_after_review: "InProgress"
+verdict_notes: "QG PASS real. Finding 8.1 closed in code with shared portable open; symlink escape remain fail-closed. AUTH-1 local only."

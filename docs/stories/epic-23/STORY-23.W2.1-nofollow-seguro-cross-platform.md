@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W2.1"
 title: "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)"
 epic: 23
@@ -25,12 +25,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["8.1"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W2.1 — Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-06 (AUDIT-HARDENING / Epic 23)
@@ -50,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -172,12 +172,15 @@ npm ci: lock intact 35004e1571f9e317c2ba1acc5a6622b0e50ddb5b7e9a6c366146095aae2d
 ```yaml
 qa_results:
   story_id: "23.W2.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T09:36:00Z"
+  gate_file: "docs/qa/gates/23.W2.1-nofollow-seguro-cross-platform.yml"
+  commit_sha: "1101332bb60e7ee40eecbd923b29797a24f8879f"
+  notes: "4/4 ACs PASS; symlink fail-closed retained; shared helper on 3 sites; platform matrix green."
 ```
 
 ## Quality Gate Report
@@ -185,14 +188,20 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W2.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T09:36:00Z"
+  tools_executed:
+    - "npm ci (lock intact)"
+    - "vitest focused 101 pass"
+    - "tsc -p tsconfig.server.json --noEmit"
+    - "git diff --check"
+  l2_status: "InProgress"
+  status_mutated_by_review: false
 ```
 
 ## Change Log
@@ -203,3 +212,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
 | 2026-07-18 | @po (Grok supervised) | Re-validate GO; dep 23.W1.5 Done confirmada. |
 | 2026-07-18 | @dev (Grok 4.5) | openNoFollowSafe + 3 sítios + testes win32-sim/*nix; status InProgress. |
+| 2026-07-18 | @qa (Grok 4.5) | QG PASS score 95; gate file written; L2 status remains InProgress. |
+| 2026-07-18 | @po (Grok 4.5) | Close: status Done, hill_phase done; CHK-8 SKIP (deploy none); CHK-13 deliverables committed. |

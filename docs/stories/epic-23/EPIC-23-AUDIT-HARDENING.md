@@ -82,7 +82,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 | Story | Título | Effort | Executor | QG | Status |
 |---|---|---|---|---|---|
-| 23.W2.1 | O_NOFOLLOW 3 sítios | 8h | @dev | @qa | Ready |
+| 23.W2.1 | O_NOFOLLOW 3 sítios | 8h | @dev | @qa | Done |
 | 23.W2.2 | Paths/spawn multi-OS | 7h | @dev | @qa | Ready |
 | 23.W2.3 | Python multi-OS | 4h | @dev | @qa | Ready |
 | 23.W2.4 | Preflight/env/tmp | 7h | @dev | @devops | Ready |
