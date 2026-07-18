@@ -1,5 +1,6 @@
 ---
-status: InProgress
+status: Done
+hill_phase: done
 story_id: "23.W1.3"
 title: "Alinhar outputs, globs e catálogo das skills de funil"
 epic: 23
@@ -29,7 +30,7 @@ post_pilot: false
 
 # STORY-23.W1.3 — Alinhar outputs, globs e catálogo das skills de funil
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-03 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +50,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -211,3 +212,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Ready. |
 | 2026-07-18 | @dev (Grok) | Implementação: globs/catálogo funil MATCH; SKILL 2.8; re-pin W1.1; evidence matrix; testes verdes. Status InProgress (pré-QG). |
 | 2026-07-18 | @qa (Grok) | QG PASS (96). Gate file 23.W1.3-*.yml. Status permanece InProgress até close. |
+| 2026-07-18 | @po (Grok) | Close: status→Done; QG PASS real; commits locais; deploy skipped. |

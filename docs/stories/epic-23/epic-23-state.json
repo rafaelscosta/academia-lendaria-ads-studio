@@ -167,7 +167,7 @@
           "story_id": "23.W1.3",
           "title": "Alinhar outputs, globs e catálogo das skills de funil",
           "master_plan_ref": "AH-03",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -195,7 +195,10 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W1.3-alinhar-outputs-globs-catalogo-funil.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W1.3-alinhar-outputs-globs-catalogo-funil.md",
+          "last_updated": "2026-07-18T07:42:20Z",
+          "qg": "PASS",
+          "commit_sha": "1e694050f8a2459c3cd589b13b47310b787c8478"
         },
         {
           "story_id": "23.W1.4",
