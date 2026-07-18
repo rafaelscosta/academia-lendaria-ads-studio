@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-07-09",
+  "generatedAt": "2026-07-18T07:21:16.399Z",
   "canonicalSkillRoot": ".claude/skills",
   "mirrorSkillRoot": ".agents/skills",
   "skills": [
@@ -44,6 +44,7 @@
       ],
       "outputs": [
         "avatar.md",
+        "relatorio-avatar.md",
         "relatorio-avatar.html",
         "relatorio-avatar.pdf",
         "pesquisa-avatar-*/"
@@ -77,9 +78,10 @@
         "avatar-funil (recomendado)"
       ],
       "outputs": [
-        "espiao/dossie-{concorrente}.md",
-        "espiao/dossie-{concorrente}.html",
-        "espiao/dossie-{concorrente}.pdf"
+        "espiao/index.html",
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "espiao/dossie-*.pdf"
       ],
       "primaryArtifacts": [
         "competitorDossier"
@@ -110,9 +112,14 @@
         "espiao-do-concorrente"
       ],
       "outputs": [
-        "trends-{data}.md",
-        "trends-{data}.html",
-        "variacoes-{data}.md"
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/trends-*.pdf",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends/variacoes-teste-*.pdf"
       ],
       "primaryArtifacts": [
         "trendReport"
@@ -144,9 +151,14 @@
         "trend-hunting"
       ],
       "outputs": [
-        "swipe/briefing-swipe-file.md",
-        "swipe/briefing-swipe-file.html",
-        "swipe-file-index.html"
+        "swipe-file-index.md",
+        "swipe-file-index.html",
+        "swipe-file-index.pdf",
+        "briefing-swipe-file.md",
+        "briefing-swipe-file.html",
+        "briefing-swipe-file.pdf",
+        "swipe-file/*/*/*.md",
+        "swipe-file/*/*/*.html"
       ],
       "primaryArtifacts": [
         "swipeBrief"
@@ -182,6 +194,9 @@
         "offerbook.md",
         "offerbook.html",
         "offerbook.docx",
+        "offerbook-*.md",
+        "offerbook-*.html",
+        "offerbook-*.docx",
         "briefing-offerbook.md"
       ],
       "primaryArtifacts": [
@@ -446,8 +461,9 @@
       ],
       "outputs": [
         "quiz.md",
-        "pagina/quiz.html",
-        "pagina/resultado-*.html"
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html"
       ],
       "primaryArtifacts": [
         "quiz"
@@ -576,9 +592,12 @@
         "DESIGN.md"
       ],
       "outputs": [
-        "emails/nutricao.html",
-        "emails/venda.html",
-        "emails/recuperacao.html"
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilhas.pdf",
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
       ],
       "primaryArtifacts": [
         "emails"
@@ -673,9 +692,10 @@
         "DESIGN.md"
       ],
       "outputs": [
-        "bonus/checklist.md",
-        "bonus/ebook.html",
-        "bonus/workbook.pdf"
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
       ],
       "primaryArtifacts": [
         "bonuses"
@@ -738,7 +758,9 @@
         "offerbook"
       ],
       "outputs": [
-        "back-end.md",
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
         "pagina/upsell.html",
         "pagina/downsell.html"
       ],

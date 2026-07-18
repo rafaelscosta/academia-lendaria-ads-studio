@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-07-09",
+  "generatedAt": "2026-07-18T07:21:16.399Z",
   "canonicalSkillRoot": ".claude/skills",
   "mirrorSkillRoot": ".agents/skills",
   "skills": [
@@ -194,6 +194,9 @@
         "offerbook.md",
         "offerbook.html",
         "offerbook.docx",
+        "offerbook-*.md",
+        "offerbook-*.html",
+        "offerbook-*.docx",
         "briefing-offerbook.md"
       ],
       "primaryArtifacts": [
@@ -614,7 +617,8 @@
         "emails/trilhas.md",
         "emails/trilhas.html",
         "emails/trilhas.pdf",
-        "emails/trilha-*-email-*.html"
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
       ],
       "primaryArtifacts": [
         "emails"

@@ -205,6 +205,14 @@ Cuidado com viés: se as personas dão nota alta para uma headline obviamente fr
 
 ## Passo 5 — Entregar o relatório (3 formatos: MD + HTML + PDF)
 
+**Nomes canônicos (Epic 23 / finding 2.8):**
+
+| Artefato | Papel | Onde grava |
+|---|---|---|
+| **`relatorio-avatar.md`** (+ `.html` / `.pdf`) | **Entregável principal** desta skill (fonte de verdade do relatório completo) | `pesquisa-avatar-{slug}/` (padrão) ou pasta pedida pelo usuário |
+| **`avatar.md`** | Forma curta / 7 dimensões (template `templates/avatar.md`); convenção do Book em `projetos/{slug}/avatar.md` quando migrado | opcional no pack Aula 1; obrigatório copiar/espelhar em `projetos/{slug}/` se o Book já existir |
+| Pasta **`pesquisa-avatar-{slug}/`** | Container do pack de pesquisa | globs: `pesquisa-avatar-*/relatorio-avatar.md` |
+
 Sempre entregue o relatório nos **três formatos**, salvos na mesma pasta (`pesquisa-avatar-{slug}/` por padrão, ou onde o usuário pedir). A estrutura do conteúdo é a mesma nos três:
 
 1. **Resumo executivo** (1 parágrafo: o nicho, a dor número 1 com a frase do cliente, e o que fazer com ela).

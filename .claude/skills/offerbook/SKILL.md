@@ -268,14 +268,20 @@ Preencher TODOS os campos. Não reorganizar, não resumir, não pular campo.
 
 ## Output (4 arquivos)
 
-A skill **sempre** entrega 4 arquivos no diretório atual:
+A skill **sempre** entrega 4 arquivos. **Nomes canônicos (Epic 23 / finding 2.8):**
+
+| Contexto | Nome canônico (fonte) | Aliases reconhecidos pelos globs |
+|---|---|---|
+| Projeto em `projetos/{slug}/` (Book do Funil) | **`offerbook.md`** (+ `.html` / `.docx`) | — (sem repetir o slug na pasta) |
+| Pack Aula 1 / raiz do workspace | **`offerbook-{slug}.md`** (+ `.html` / `.docx`) | mesmo conteúdo; globs: `offerbook.md`, `offerbook-*.md` |
+| Briefing (sempre) | **`briefing-offerbook.md`** | coberto por glob dedicado |
 
 1. **`briefing-offerbook.md`** — gerado no Passo 1 do Pipeline. Consolida inputs (avatar + concorrentes + swipe-file + decisões do dono) e serve de gate: sem briefing aprovado, não escreve offerbook.
-2. **`offerbook-{slug}.md`** — fonte de verdade (Markdown com os 7 blocos completos).
-3. **`offerbook-{slug}.docx`** — gerado a partir do MD com `python scripts/gerar_docx.py offerbook-{slug}.md` usando o `Template-Offerbook.docx` oficial.
-4. **`offerbook-{slug}.html`** — versão visual com TOC sticky lateral, gerado com `python scripts/gerar_html.py offerbook-{slug}.md`. Útil pra navegar rápido pelos 7 blocos no browser.
+2. **Markdown fonte** — `projetos/{slug}/offerbook.md` **ou** `offerbook-{slug}.md` na raiz (Aula 1). Mesmos 7 blocos; skills seguintes leem **qualquer um** dos dois.
+3. **DOCX** — gerado a partir do MD com `python scripts/gerar_docx.py <arquivo.md>` usando o `Template-Offerbook.docx` oficial (`offerbook.docx` ou `offerbook-{slug}.docx`).
+4. **HTML** — versão visual com TOC sticky lateral, gerado com `python scripts/gerar_html.py <arquivo.md>` (`offerbook.html` ou `offerbook-{slug}.html`).
 
-> **Afiliado (`Situação de partida: afiliado`):** os arquivos entregues são o **"Registro da Oferta do Produtor"** nos mesmos 3 formatos (`.md` fonte + `.docx` + `.html`) — não um offerbook autoral, e sim o registro da oferta do produtor descrito no Gate acima. Ele ocupa o lugar do `offerbook-{slug}.md`: **TODAS as skills seguintes tratam esse registro como o offerbook do afiliado** e os gates de pré-requisito passam com ele. Não existe "afiliado sem offerbook".
+> **Afiliado (`Situação de partida: afiliado`):** os arquivos entregues são o **"Registro da Oferta do Produtor"** nos mesmos 3 formatos (`.md` fonte + `.docx` + `.html`) — não um offerbook autoral, e sim o registro da oferta do produtor descrito no Gate acima. Prefira gravar em **`projetos/{slug}/offerbook.md`**. **TODAS as skills seguintes tratam esse registro como o offerbook do afiliado** e os gates de pré-requisito passam com ele. Não existe "afiliado sem offerbook".
 
 Regras de geração:
 - MD é a fonte de verdade. Nunca editar só o DOCX/HTML; corrigir o MD e regenerar ambos.
@@ -287,20 +293,20 @@ Regras de geração:
 
 ### Comandos completos pra gerar os 4 arquivos
 
-Depois de salvar o `offerbook-{slug}.md`:
+Depois de salvar o Markdown fonte (`offerbook.md` no projeto **ou** `offerbook-{slug}.md` na raiz):
 
 ```
-python scripts/gerar_docx.py offerbook-{slug}.md
-python scripts/gerar_html.py offerbook-{slug}.md
+python scripts/gerar_docx.py <caminho-do-offerbook.md>
+python scripts/gerar_html.py <caminho-do-offerbook.md>
 ```
 
 ### Abrir DOCX e HTML automaticamente (entrega visual ao aluno)
 
-Logo após gerar, **rode automaticamente** os comandos para abrir:
+Logo após gerar, **rode automaticamente** os comandos para abrir os arquivos gerados (ex.: `offerbook.docx` / `offerbook.html` ou os pares com `-{slug}`):
 
 ```
-open offerbook-{slug}.docx
-open offerbook-{slug}.html
+open <caminho-do-offerbook.docx>
+open <caminho-do-offerbook.html>
 ```
 
 (No Windows: `start ...`. No Linux: `xdg-open ...`.)

@@ -1,0 +1,701 @@
+{
+  "story_id": "23.W1.3",
+  "audit_findings": [
+    "2.3",
+    "2.8"
+  ],
+  "generated_at": "2026-07-18T07:21:16.399Z",
+  "before": [
+    {
+      "skill": "offerbook",
+      "primaryArtifact": "offerbook",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "offerbook.md",
+        "offerbook.html",
+        "offerbook.docx",
+        "briefing-offerbook.md"
+      ],
+      "catalog_public_before": [
+        "offerbook.md",
+        "offerbook.html",
+        "offerbook.docx",
+        "briefing-offerbook.md"
+      ],
+      "artifactGlobs_before": [
+        "offerbook.md"
+      ]
+    },
+    {
+      "skill": "email-funil",
+      "primaryArtifact": "emails",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilhas.pdf",
+        "emails/trilha-*-email-*.html"
+      ],
+      "catalog_public_before": [
+        "emails/nutricao.html",
+        "emails/venda.html",
+        "emails/recuperacao.html"
+      ],
+      "artifactGlobs_before": [
+        "emails/sequencia.md"
+      ]
+    },
+    {
+      "skill": "bonus-funil",
+      "primaryArtifact": "bonuses",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
+      ],
+      "catalog_public_before": [
+        "bonus/checklist.md",
+        "bonus/ebook.html",
+        "bonus/workbook.pdf"
+      ],
+      "artifactGlobs_before": [
+        "bonus/index.md",
+        "bonus/*.md"
+      ]
+    },
+    {
+      "skill": "backend-funil",
+      "primaryArtifact": "backend",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
+        "pagina/upsell.html",
+        "pagina/downsell.html"
+      ],
+      "catalog_public_before": [
+        "back-end.md",
+        "pagina/upsell.html",
+        "pagina/downsell.html"
+      ],
+      "artifactGlobs_before": [
+        "back-end.md",
+        "backend.md"
+      ]
+    },
+    {
+      "skill": "quiz-funil",
+      "primaryArtifact": "quiz",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "quiz.md",
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html"
+      ],
+      "catalog_public_before": [
+        "quiz.md",
+        "pagina/quiz.html",
+        "pagina/resultado-*.html"
+      ],
+      "artifactGlobs_before": [
+        "quiz.md",
+        "pagina/quiz.html"
+      ]
+    },
+    {
+      "skill": "trend-hunting",
+      "primaryArtifact": "trendReport",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/trends-*.pdf",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends/variacoes-teste-*.pdf"
+      ],
+      "catalog_public_before": [
+        "trends-{data}.md",
+        "trends-{data}.html",
+        "variacoes-{data}.md"
+      ],
+      "artifactGlobs_before": [
+        "trends-*.md"
+      ]
+    },
+    {
+      "skill": "swipe-file",
+      "primaryArtifact": "swipeBrief",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "swipe-file-index.md",
+        "swipe-file-index.html",
+        "swipe-file-index.pdf",
+        "briefing-swipe-file.md",
+        "briefing-swipe-file.html",
+        "briefing-swipe-file.pdf",
+        "swipe-file/*/*/*.md",
+        "swipe-file/*/*/*.html"
+      ],
+      "catalog_public_before": [
+        "swipe/briefing-swipe-file.md",
+        "swipe/briefing-swipe-file.html",
+        "swipe-file-index.html"
+      ],
+      "artifactGlobs_before": [
+        "swipe/briefing-swipe-file.md",
+        "briefing-swipe-file.md"
+      ]
+    },
+    {
+      "skill": "espiao-do-concorrente",
+      "primaryArtifact": "competitorDossier",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "espiao/index.html",
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "espiao/dossie-*.pdf"
+      ],
+      "catalog_public_before": [
+        "espiao/dossie-{concorrente}.md",
+        "espiao/dossie-{concorrente}.html",
+        "espiao/dossie-{concorrente}.pdf"
+      ],
+      "artifactGlobs_before": [
+        "espiao/dossie-*.md",
+        "dossie-*.md"
+      ]
+    },
+    {
+      "skill": "avatar-funil",
+      "primaryArtifact": "avatar",
+      "skill_declared_via": "SKILL.md + document-pack-contracts (SOT de escrita)",
+      "catalog_private_before": [
+        "avatar.md",
+        "relatorio-avatar.md",
+        "relatorio-avatar.html",
+        "relatorio-avatar.pdf",
+        "pesquisa-avatar-*/"
+      ],
+      "catalog_public_before": [
+        "avatar.md",
+        "relatorio-avatar.html",
+        "relatorio-avatar.pdf",
+        "pesquisa-avatar-*/"
+      ],
+      "artifactGlobs_before": [
+        "avatar.md",
+        "relatorio-avatar.md"
+      ]
+    }
+  ],
+  "after": [
+    {
+      "skill": "offerbook",
+      "primaryArtifact": "offerbook",
+      "catalog_outputs": [
+        "offerbook.md",
+        "offerbook.html",
+        "offerbook.docx",
+        "offerbook-*.md",
+        "offerbook-*.html",
+        "offerbook-*.docx",
+        "briefing-offerbook.md"
+      ],
+      "catalog_public_outputs": [
+        "offerbook.md",
+        "offerbook.html",
+        "offerbook.docx",
+        "offerbook-*.md",
+        "offerbook-*.html",
+        "offerbook-*.docx",
+        "briefing-offerbook.md"
+      ],
+      "artifactGlobs": [
+        "offerbook.md",
+        "offerbook-*.md",
+        "briefing-offerbook.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "email-funil",
+      "primaryArtifact": "emails",
+      "catalog_outputs": [
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilhas.pdf",
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
+      ],
+      "catalog_public_outputs": [
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilhas.pdf",
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
+      ],
+      "artifactGlobs": [
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "bonus-funil",
+      "primaryArtifact": "bonuses",
+      "catalog_outputs": [
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
+      ],
+      "catalog_public_outputs": [
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
+      ],
+      "artifactGlobs": [
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "backend-funil",
+      "primaryArtifact": "backend",
+      "catalog_outputs": [
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
+        "pagina/upsell.html",
+        "pagina/downsell.html"
+      ],
+      "catalog_public_outputs": [
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
+        "pagina/upsell.html",
+        "pagina/downsell.html"
+      ],
+      "artifactGlobs": [
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
+        "back-end.md",
+        "backend.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "quiz-funil",
+      "primaryArtifact": "quiz",
+      "catalog_outputs": [
+        "quiz.md",
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html"
+      ],
+      "catalog_public_outputs": [
+        "quiz.md",
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html"
+      ],
+      "artifactGlobs": [
+        "quiz.md",
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html",
+        "pagina/quiz.html"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "trend-hunting",
+      "primaryArtifact": "trendReport",
+      "catalog_outputs": [
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/trends-*.pdf",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends/variacoes-teste-*.pdf"
+      ],
+      "catalog_public_outputs": [
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/trends-*.pdf",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends/variacoes-teste-*.pdf"
+      ],
+      "artifactGlobs": [
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends-*.md",
+        "variacoes-teste-*.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "swipe-file",
+      "primaryArtifact": "swipeBrief",
+      "catalog_outputs": [
+        "swipe-file-index.md",
+        "swipe-file-index.html",
+        "swipe-file-index.pdf",
+        "briefing-swipe-file.md",
+        "briefing-swipe-file.html",
+        "briefing-swipe-file.pdf",
+        "swipe-file/*/*/*.md",
+        "swipe-file/*/*/*.html"
+      ],
+      "catalog_public_outputs": [
+        "swipe-file-index.md",
+        "swipe-file-index.html",
+        "swipe-file-index.pdf",
+        "briefing-swipe-file.md",
+        "briefing-swipe-file.html",
+        "briefing-swipe-file.pdf",
+        "swipe-file/*/*/*.md",
+        "swipe-file/*/*/*.html"
+      ],
+      "artifactGlobs": [
+        "briefing-swipe-file.md",
+        "swipe-file-index.md",
+        "swipe/briefing-swipe-file.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "espiao-do-concorrente",
+      "primaryArtifact": "competitorDossier",
+      "catalog_outputs": [
+        "espiao/index.html",
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "espiao/dossie-*.pdf"
+      ],
+      "catalog_public_outputs": [
+        "espiao/index.html",
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "espiao/dossie-*.pdf"
+      ],
+      "artifactGlobs": [
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "dossie-*.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    },
+    {
+      "skill": "avatar-funil",
+      "primaryArtifact": "avatar",
+      "catalog_outputs": [
+        "avatar.md",
+        "relatorio-avatar.md",
+        "relatorio-avatar.html",
+        "relatorio-avatar.pdf",
+        "pesquisa-avatar-*/"
+      ],
+      "catalog_public_outputs": [
+        "avatar.md",
+        "relatorio-avatar.md",
+        "relatorio-avatar.html",
+        "relatorio-avatar.pdf",
+        "pesquisa-avatar-*/"
+      ],
+      "artifactGlobs": [
+        "avatar.md",
+        "relatorio-avatar.md",
+        "pesquisa-avatar-*/relatorio-avatar.md"
+      ],
+      "catalog_priv_eq_pub": true,
+      "globs_priv_eq_pub": true
+    }
+  ],
+  "probe_results": [
+    {
+      "skill": "offerbook",
+      "primary": "offerbook",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "offerbook.md",
+          "match": true
+        },
+        {
+          "path": "offerbook-curso-ingles.md",
+          "match": true
+        },
+        {
+          "path": "briefing-offerbook.md",
+          "match": true
+        }
+      ],
+      "globs": [
+        "offerbook.md",
+        "offerbook-*.md",
+        "briefing-offerbook.md"
+      ]
+    },
+    {
+      "skill": "email-funil",
+      "primary": "emails",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "emails/index.html",
+          "match": true
+        },
+        {
+          "path": "emails/trilhas.md",
+          "match": true
+        },
+        {
+          "path": "emails/trilha-quente-email-1.html",
+          "match": true
+        },
+        {
+          "path": "emails/transacional-confirmacao.html",
+          "match": true
+        }
+      ],
+      "globs": [
+        "emails/index.html",
+        "emails/trilhas.md",
+        "emails/trilhas.html",
+        "emails/trilha-*-email-*.html",
+        "emails/transacional-*.html"
+      ]
+    },
+    {
+      "skill": "bonus-funil",
+      "primary": "bonuses",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "bonus/index.html",
+          "match": true
+        },
+        {
+          "path": "bonus/ebook-x/ebook.md",
+          "match": true
+        },
+        {
+          "path": "bonus/checklist-y/checklist.html",
+          "match": true
+        }
+      ],
+      "globs": [
+        "bonus/index.html",
+        "bonus/*/*.md",
+        "bonus/*/*.html",
+        "bonus/*/*.pdf"
+      ]
+    },
+    {
+      "skill": "backend-funil",
+      "primary": "backend",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "backend-funil.md",
+          "match": true
+        },
+        {
+          "path": "backend-funil.html",
+          "match": true
+        },
+        {
+          "path": "back-end.md",
+          "match": true
+        }
+      ],
+      "globs": [
+        "backend-funil.md",
+        "backend-funil.html",
+        "backend-funil.pdf",
+        "back-end.md",
+        "backend.md"
+      ]
+    },
+    {
+      "skill": "quiz-funil",
+      "primary": "quiz",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "quiz.md",
+          "match": true
+        },
+        {
+          "path": "quiz.html",
+          "match": true
+        },
+        {
+          "path": "pagina/quiz-app.html",
+          "match": true
+        }
+      ],
+      "globs": [
+        "quiz.md",
+        "quiz.html",
+        "quiz.pdf",
+        "pagina/quiz-app.html",
+        "pagina/quiz.html"
+      ]
+    },
+    {
+      "skill": "trend-hunting",
+      "primary": "trendReport",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "trends/index.html",
+          "match": true
+        },
+        {
+          "path": "trends/briefing-media-buyer.md",
+          "match": true
+        },
+        {
+          "path": "trends/trends-nicho-2026.md",
+          "match": true
+        },
+        {
+          "path": "trends-nicho-2026.md",
+          "match": true
+        }
+      ],
+      "globs": [
+        "trends/index.html",
+        "trends/briefing-media-buyer.md",
+        "trends/trends-*.md",
+        "trends/trends-*.html",
+        "trends/variacoes-teste-*.md",
+        "trends/variacoes-teste-*.html",
+        "trends-*.md",
+        "variacoes-teste-*.md"
+      ]
+    },
+    {
+      "skill": "swipe-file",
+      "primary": "swipeBrief",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "briefing-swipe-file.md",
+          "match": true
+        },
+        {
+          "path": "swipe-file-index.md",
+          "match": true
+        },
+        {
+          "path": "swipe/briefing-swipe-file.md",
+          "match": true
+        }
+      ],
+      "globs": [
+        "briefing-swipe-file.md",
+        "swipe-file-index.md",
+        "swipe/briefing-swipe-file.md"
+      ]
+    },
+    {
+      "skill": "espiao-do-concorrente",
+      "primary": "competitorDossier",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "espiao/dossie-hotmart.md",
+          "match": true
+        },
+        {
+          "path": "dossie-hotmart.md",
+          "match": true
+        },
+        {
+          "path": "espiao/dossie-hotmart.html",
+          "match": true
+        }
+      ],
+      "globs": [
+        "espiao/dossie-*.md",
+        "espiao/dossie-*.html",
+        "dossie-*.md"
+      ]
+    },
+    {
+      "skill": "avatar-funil",
+      "primary": "avatar",
+      "status": "MATCH",
+      "details": [
+        {
+          "path": "avatar.md",
+          "match": true
+        },
+        {
+          "path": "relatorio-avatar.md",
+          "match": true
+        },
+        {
+          "path": "pesquisa-avatar-curso/relatorio-avatar.md",
+          "match": true
+        }
+      ],
+      "globs": [
+        "avatar.md",
+        "relatorio-avatar.md",
+        "pesquisa-avatar-*/relatorio-avatar.md"
+      ]
+    }
+  ],
+  "summary": {
+    "all_match": true,
+    "catalog_priv_pub_aligned": true,
+    "globs_priv_pub_aligned": true
+  },
+  "notes": [
+    "SOT de escrita: SKILL.md + document-pack-contracts.json",
+    "SOT de reconhecimento: artifactGlobs em skill-unlock-rules (private + public)",
+    "Catálogo private e public alinhados para skills funil",
+    "Aliases preservados: back-end.md/backend.md; offerbook-*.md; dossie-*.md root; swipe/ prefix",
+    "Tráfego (W1.4) não tocado"
+  ]
+}
