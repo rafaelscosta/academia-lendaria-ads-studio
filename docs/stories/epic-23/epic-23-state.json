@@ -282,8 +282,8 @@
           "story_file": "docs/stories/epic-23/STORY-23.W1.5-gate-build-e-fail-soft-jornada.md",
           "qg": "PASS",
           "hill_phase": "done",
-          "last_updated": "2026-07-18T08:55:27Z",
-          "commit_sha": "7b8b0de9811ceba5648892d3cea046bb4595f1f3"
+          "last_updated": "2026-07-18T08:59:49Z",
+          "commit_sha": "ed85bcaaf5b97893f4a281e0908a7f5a4c9d51a2"
         }
       ]
     },
