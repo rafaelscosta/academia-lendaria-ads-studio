@@ -11,6 +11,14 @@ Progress**; remote push/PR/merge **NOT_DONE**).
 Evidence `W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md` +
 `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` (run `29610120499`).
 W2.2/W2.3 **Draft NOT STARTED**.
+**Epic 23 — Audit Hardening (pré-canário):** 2026-07-18 — **materializado**
+(@po Pax). Fonte: auditoria técnica 2026-07-18 + triagem em
+`docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md` (HEAD
+`dd325495802e0608f21d0d529321908aae0513f3`). Epic 23 é **hardening
+obrigatório de integridade operacional** antes de re-entry em piloto de
+Jornada (Epic 22 W3) e antes de integração npm/canário (Epic 22 W4/W5).
+**Não reabre Epic 20** (Meta Ads permanece manual/fail-closed). Stories:
+`docs/stories/epic-23/`. Histórico Epic 22 **preservado**.
 **Responsável pelo aceite operacional:** Pedro Valério
 **Objetivo:** sair do estado de teste local integrado para uma versão canária
 que os alunos consigam instalar, iniciar e usar com segurança, e então fechar
@@ -69,6 +77,11 @@ as pendências de produto, qualidade, direitos e operação.
    distribuição pública até os direitos estarem liberados.
 8. Não há deploy de produção ou ambiente hospedado de alunos validado. O
    estado atual é local-first.
+9. **Auditoria 2026-07-18 (Epic 23):** o fluxo principal ainda não é íntegro
+   no ambiente-alvo (Windows), recognition de artefatos/contratos, pasta de
+   projetos, isolamento e2e/campanhas e gaps de auth/CF. Ver triagem
+   `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md`. Canário e
+   re-piloto de Jornada **não** devem avançar sem o gate Epic 23.
 
 ## 2. Definição de conclusão
 
@@ -90,8 +103,42 @@ verdadeiros:
   canal de distribuição escolhido.
 - A Epic 19 foi encerrada como entregue ou explicitamente retirada do escopo
   com decisão do PO registrada.
+- **Epic 23 (Audit Hardening) em PASS mínimo** (W1 contratos/recognition, W2
+  Windows, W3 projects/intake, W4 journey/campaigns, W5 auth+CF mínimo, W7.2
+  GO piloto Windows Pedro) antes de re-entry Epic 22 W3/W4 e de qualquer
+  canário npm para alunos.
 
 ## 3. Plano por fases e stories
+
+### Fase P0.5 — Audit Hardening (Epic 23) — **obrigatório pré-canário**
+
+**Objetivo:** fechar os achados confirmados da auditoria 2026-07-18 que
+bloqueiam uso real no Windows e a integridade operacional (recognition,
+contratos, projetos, jornada, campanhas, auth/CF mínimo), **sem** reabrir a
+Epic 20 e **sem** apagar o histórico da Epic 22.
+
+**Fonte canônica:** `docs/stories/epic-23/EPIC-23-AUDIT-HARDENING.md` ·
+estado `docs/stories/epic-23/epic-23-state.json` · triagem
+`docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md`.
+
+| MP | Story Epic 23 | Escopo |
+|---|---|---|
+| **AH-01…AH-05** | 23.W1.1–W1.5 | Contracts & recognition (pin único, globs, build gate, fail-soft) |
+| **AH-06…AH-10** | 23.W2.1–W2.5 | Windows & launcher + secret guard (rotação Apify = gate humano) |
+| **AH-11…AH-14** | 23.W3.1–W3.4 | Projects root, intake tolerante, rescan, demo honesty |
+| **AH-15…AH-19** | 23.W4.1–W4.5 | Journey + campanhas + Meta **copy/estado** fail-closed (sem mutação API) |
+| **AH-20…AH-25** | 23.W5.1–W5.6 | Auth + CF doctor/likeness; carrossel/rich fields **POST_PILOTO** |
+| **AH-26…AH-30** | 23.W6.1–W6.5 | Modelability & hygiene |
+| **AH-31…AH-33** | 23.W7.1–W7.3 | QA cross-platform, piloto Windows Pedro, re-entry Epic 22 |
+
+**Gate P0.5 (PASS mínimo para re-entry):** W1 + W2.1–W2.4 + W3.1–W3.3 +
+W4.1–W4.5 + W5.1–W5.3 + W5.6 + W7.1 + **W7.2 GO humano**. W5.4/W5.5 e W6
+podem completar em paralelo/pós-piloto. **4.9 Meta spokes** fora até ADR.
+**Não** iniciar 22.W4 (npm integrate) nem 22.W5 (canário) sem este gate.
+Re-entry formal: story **23.W7.3**.
+
+*Status 2026-07-18: materializado; implementação NOT_STARTED; W1 stories
+Ready; W2+ Draft.*
 
 ### Fase P0 — Reconciliação do baseline
 
@@ -139,6 +186,12 @@ estado documentado.
 
 **Objetivo:** converter a implementação da W4 em aceite humano real.
 
+**Pré-requisito atualizado (2026-07-18):** re-executar o piloto humano da
+Jornada (MP-06 / 22.W3.x) **somente após** o PASS mínimo da Epic 23 (P0.5),
+em especial Windows (W2), projects/intake (W3) e journey/campaign integrity
+(W4). O histórico Epic 17/22 e as stories 22.W3.* permanecem; o re-entry é
+autorizado por **23.W7.3** após GO em **23.W7.2**.
+
 - **MP-06 — Reexecutar o piloto W3.2:** Pedro opera sem assistência, usando a
   interface real, e registra cada bloqueio ou conclusão.
 - **MP-07 — Validar W4.1/W4.2/W4.3/W4.5:** provisionamento, requisitos inline,
@@ -162,6 +215,11 @@ estado documentado.
 
 **Objetivo:** fazer o comando funcionar no registry, não somente em tarball
 local.
+
+**Pré-requisito atualizado (2026-07-18):** P3/P4 (npm + canário) exigem
+Epic 23 PASS mínimo (P0.5) além de P1/P2 aplicáveis — um pacote instalável
+que não roda no Windows do aluno ou não reconhece artefatos **não** é
+canário aceitável.
 
 - **MP-10 — Integrar Epic 21:** abrir PR da branch npm contra o `main` atual;
   incluir workflow, runtime empacotado, docs e stories.
@@ -250,13 +308,14 @@ local.
 ## 4. Dependências e caminho crítico
 
 ```text
-P0
- ├─> P1 (CI e privacy gate)
- └─> P2 (piloto humano da Jornada)
-       └─> P3 (integração e publicação npm)
-             ├─> P4 (canário de alunos)
+P0 (baseline Epic 22 W1 — histórico preservado)
+ ├─> P1 (CI e privacy gate — Epic 22 W2)
+ └─> P0.5 (Epic 23 Audit Hardening) ── obrigatório pré-canário
+       ├─> P2 (piloto humano da Jornada — Epic 22 W3 re-entry via 23.W7.3)
+       └─> (com P1) P3 (integração npm — Epic 22 W4)
+             ├─> P4 (canário de alunos — Epic 22 W5)
              │     └─> P5 (ambiente/auth definitivo)
-             └─> P6 (direitos para distribuição Creative Factory)
+             └─> P6 (direitos Creative Factory)
 
 P2 + P1 ──> P7 (Epic 19, em paralelo ao canário quando os dados forem aprovados)
 P4 + P5 + P6 + P7 ──> P8 (versão estável)
@@ -265,6 +324,10 @@ P4 + P5 + P6 + P7 ──> P8 (versão estável)
 ## 5. Critérios de decisão
 
 - **Não publicar `latest`** enquanto P1, P2 e P3 não estiverem verdes.
+- **Não avançar P3/P4 (npm/canário) nem re-entry P2** sem **P0.5 / Epic 23**
+  PASS mínimo (Windows + recognition + projects + journey/campaigns + piloto
+  Pedro GO). Histórico Epic 22 permanece; o gate é adicional.
+- **Não reabrir Epic 20** para mutação Meta Ads; 4.8 = copy/estado; 4.9 = ADR.
 - **Não distribuir Creative Factory** enquanto P6 estiver em HOLD.
 - **Não usar o modo demo** como prova de autenticação, tenancy ou segurança de
   uma turma.
@@ -273,18 +336,21 @@ P4 + P5 + P6 + P7 ──> P8 (versão estável)
   registrar o incidente até a recuperação do CI oficial.
 - **Não iniciar Epic 19 com dados reais** antes de P2 e da decisão formal de
   escopo.
+- **Não inventar** consentimento/outcome de gates humanos (rotação Apify,
+  piloto Windows, ADR Meta/hospedagem).
 
 ## 6. Próximas cinco ações
 
-1. Corrigir a disponibilidade de runners e obter uma execução observável do
-   workflow `quality`.
-2. Atualizar a branch da Epic 21 sobre o `main` atual e abrir o PR de
-   integração.
-3. Reexecutar o piloto humano da Jornada com Pedro e fechar W4.4/W4.5.
-4. Preparar a mudança de manifesto e publicar o primeiro canário npm com tag
-   `next` após P1–P3.
-5. Registrar a decisão de topologia dos alunos e abrir a autorização formal da
-   Epic 19.
+1. Despachar Epic 23 Wave W1 (contratos + recognition) supervised
+   story-by-story; manter W2+ em Draft até DoR.
+2. Corrigir a disponibilidade de runners e obter uma execução observável do
+   workflow `quality` (Epic 22 W2.1 — HB billing Pedro).
+3. Executar Epic 23 W2–W4 (Windows, projects, journey/campaigns) antes de
+   qualquer re-piloto de Jornada.
+4. Piloto Windows humano (23.W7.2) com Pedro; só então 23.W7.3 re-entry
+   Epic 22 W3/W4.
+5. Após P0.5 + P1 + P2 aplicáveis: integrar Epic 21, canário `next`, e
+   registrar topologia/auth (P5) e Epic 19 (P7).
 
 ## 7. Evidência mínima por fase
 

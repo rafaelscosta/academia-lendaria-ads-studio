@@ -1,0 +1,197 @@
+---
+epic_id: 23
+title: "Ads Studio — Audit Hardening (pré-canário)"
+state_file: "docs/stories/epic-23/epic-23-state.json"
+status: "Draft"
+owner: cohort-marketing
+accountable: "Pedro Valério"
+created: 2026-07-18
+source: "docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md"
+baseline_head: "dd325495802e0608f21d0d529321908aae0513f3"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+execution_readiness: "READY_FOR_SUPERVISED_STORY_BY_STORY"
+sinkra_executable: true
+implementation_authorized: true
+depends_on_epics: ["22"]
+blocks_epic_phases: ["22.W3 re-entry pilot","22.W4 npm integrate","22.W5 canary"]
+---
+
+# EPIC-23 — Audit Hardening (pré-canário)
+
+## Objetivo
+
+Materializar o relatório de auditoria técnica (2026-07-18) como **hardening
+obrigatório de integridade operacional** antes de qualquer re-entry em piloto
+humano de jornada (Epic 22 W3) e antes do canário npm (Epic 22 W4/W5).
+
+Este epic **não reabre a Epic 20**. A política Meta Ads permanece
+**manual / fail-closed**. Achado 4.8 vira correção de copy/estado (23.W4.5);
+**4.9 fica fora** até ADR.
+
+## Resultado esperado
+
+- Recognition de artefatos e contratos pinados coerentes (W1).
+- Fluxo principal executável em Windows (W2).
+- Pasta de projetos configurável + intake tolerante (W3).
+- Jornada e campanhas sem fantasma/mistura/overwrite cego (W4).
+- Auth recuperável + CF doctor/likeness mínimos (W5; extensões POST_PILOTO).
+- Modelabilidade e higiene (W6).
+- QA cross-platform + piloto Windows Pedro + re-entry Epic 22 (W7).
+
+## Fontes
+
+1. Relatório: auditoria Ads Studio v2 (2026-07-18)
+2. Triagem: `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md`
+3. Master plan: `docs/MASTER-PLAN-2026-STUDENT-RELEASE.md`
+4. Epic 22: `docs/stories/epic-22/**`
+5. HEAD baseline: `dd325495802e0608f21d0d529321908aae0513f3`
+
+## Decisões preservadas
+
+| Tema | Decisão |
+|---|---|
+| Meta Ads | Manual / fail-closed (Epic 20). Sem mutação API neste epic. |
+| 4.9 spokes | Fora do epic até ADR |
+| 1.1 / 2.5 / 5.9 | Falso positivo neste HEAD — sem story de código |
+| 5.8 | Resolvido — no-action código |
+| 9.1 | Árvore limpa; rotação histórica = HB humano |
+| 7.2 | Parcial — sem 4 cópias; higiene de espelho em W6 |
+| POST_PILOTO | 23.W5.4, 23.W5.5 |
+
+## Waves
+
+### Wave 1 — Contracts & Recognition
+
+**Status:** Ready (stories Draft/Ready conforme frontmatter; W1.x Ready)
+**Gate:** pin único + recognition por globs + globs funil/tráfego alinhados + build gate + fail-soft
+**Depende de:** nenhuma
+
+| Story | Título | Effort | Executor | QG | Status |
+|---|---|---|---|---|---|
+| 23.W1.1 | Pin/lock único | 6h | @dev | @architect | Ready |
+| 23.W1.2 | Recognition artifactGlobs | 8h | @dev | @qa | Ready |
+| 23.W1.3 | Globs/catálogo funil | 8h | @dev | @qa | Ready |
+| 23.W1.4 | Globs squad tráfego | 6h | @dev | @architect | Ready |
+| 23.W1.5 | Build gate + fail-soft | 6h | @dev | @qa | Ready |
+
+### Wave 2 — Windows & Launcher
+
+**Status:** Draft
+**Gate:** artefatos/skills/CF executam em Windows; secret guard + handoff rotação
+**Depende de:** W1 (exceto 23.W2.5 paralelizável)
+
+| Story | Título | Effort | Executor | QG | Status |
+|---|---|---|---|---|---|
+| 23.W2.1 | O_NOFOLLOW 3 sítios | 8h | @dev | @qa | Draft |
+| 23.W2.2 | Paths/spawn multi-OS | 7h | @dev | @qa | Draft |
+| 23.W2.3 | Python multi-OS | 4h | @dev | @qa | Draft |
+| 23.W2.4 | Preflight/env/tmp | 7h | @dev | @devops | Draft |
+| 23.W2.5 | Secret guard + rotação HB | 3h | @devops | @qa | Draft (human) |
+
+### Wave 3 — Projects & Intake
+
+**Status:** Draft · **Depende de:** W2.4
+
+| Story | Título | Effort | Executor | QG |
+|---|---|---|---|---|
+| 23.W3.1 | projectsRoot + discovery | 8h | @dev | @qa |
+| 23.W3.2 | tolerate + adopt | 7h | @dev | @qa |
+| 23.W3.3 | binding + rescan | 6h | @dev | @qa |
+| 23.W3.4 | demo/empty honesty | 3h | @dev | @qa |
+
+### Wave 4 — Journey & Campaign Integrity
+
+**Status:** Draft · **Depende de:** W1 + W3 (parcial)
+
+| Story | Título | Effort | Executor | QG |
+|---|---|---|---|---|
+| 23.W4.1 | Journey integrity | 8h | @dev | @qa |
+| 23.W4.2 | e2e isolation | 8h | @dev | @qa |
+| 23.W4.3 | campaignId scope | 4h | @dev | @qa |
+| 23.W4.4 | week/upsert/validation | 8h | @dev | @qa |
+| 23.W4.5 | Meta copy fail-closed | 3h | @dev | @po |
+
+### Wave 5 — Auth & Creative Factory
+
+**Status:** Draft · **POST_PILOTO:** W5.4, W5.5
+
+| Story | Título | Effort | Executor | QG | Notes |
+|---|---|---|---|---|---|
+| 23.W5.1 | Auth reset/first-run | 7h | @dev | @qa | |
+| 23.W5.2 | Doctor/deps | 5h | @dev | @qa | |
+| 23.W5.3 | Likeness | 7h | @dev | @qa | pré-piloto CF person |
+| 23.W5.4 | Rich fields/mechanisms | 7h | @dev | @qa | POST_PILOTO |
+| 23.W5.5 | Carousel | 6h | @dev | @qa | POST_PILOTO |
+| 23.W5.6 | onSave/gates UX | 3h | @dev | @qa | |
+
+### Wave 6 — Modelability & Hygiene
+
+**Status:** Draft
+
+| Story | Título | Effort | Executor | QG |
+|---|---|---|---|---|
+| 23.W6.1 | Capabilities | 7h | @architect | @dev |
+| 23.W6.2 | Product policy | 6h | @dev | @architect |
+| 23.W6.3 | Data-driven workflow | 7h | @dev | @architect |
+| 23.W6.4 | Verifier genérico | 4h | @dev | @qa |
+| 23.W6.5 | Docs/scripts/hygiene | 6h | @dev | @po |
+
+### Wave 7 — Pilot & release re-entry
+
+**Status:** Draft · **Gates humanos:** W7.2, W7.3
+
+| Story | Título | Effort | Executor | QG | Human |
+|---|---|---|---|---|---|
+| 23.W7.1 | QA cross-platform | 8h | @qa | @architect | no |
+| 23.W7.2 | Piloto Windows Pedro | 4h | @qa | @po | **yes** |
+| 23.W7.3 | Re-entry Epic 22 | 3h | @po | @architect | **yes** |
+
+## DAG (caminho crítico)
+
+```text
+W1.1 pin/lock
+ ├─> W1.2 recognition ──┐
+ └─> W1.3 globs funil ──┼─> W1.4 globs tráfego (após W1.3; shared data/*) ─> W1.5 gate/fail-soft
+                        │
+W1 ─────────────────────┴─> W2 (windows/launcher) ──> W3 (projects/intake) ──> W4.1 (journey)
+                                      ├─> W5 (auth/CF mín.) ──────────────────────────╗
+                                      └─> W4.2 (e2e) / W4.3–W4.5 (campaigns) ────────╬─> W7.1 ─> W7.2 ─> W7.3
+W1 ──> W6 (modelability/hygiene) ────────────────────────────────────────────────────╝              │
+                                                                                                   ▼
+                                                                                    re-entry Epic22 W3/W4 only if PASS
+W2.5 (secret guard) paralelo; rotação = HB humano
+POST_PILOTO: W5.4, W5.5 após W7.2 se necessário
+W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
+```
+
+## Critérios de PASS do epic (mínimo para re-entry)
+
+1. W1 completa (contratos + recognition + globs + gate).
+2. W2.1–W2.4 PASS (Windows showstoppers).
+3. W3.1–W3.3 PASS (projetos/intake).
+4. W4.1–W4.5 PASS (jornada/campanhas/Meta copy).
+5. W5.1–W5.3 e W5.6 PASS (auth + CF mínimo); W5.4/W5.5 opcionais POST_PILOTO.
+6. W7.1 matriz + **W7.2 GO humano Pedro**.
+7. W6 pode completar em paralelo; bloqueia polish de release mas não o GO Windows se P0 cobertos.
+
+## sinkra-wave-execute
+
+- Story IDs: `23.Wn.m` (ex. 23.W1.1)
+- `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
+- AUTH-1: agentes **não** fazem push/PR/merge
+- Unattended Grok wave: **PROHIBITED**
+- Execução: supervised story-by-story; só W1 Ready na materialização
+
+## Fora de escopo
+
+- Reabrir Epic 20 readiness gate (só preservar)
+- Implementar mutação Meta Ads / 4.9 spokes
+- Publicar npm / canário (Epic 22)
+- Inventar outcomes de gates humanos
+
+## Change Log
+
+| Data | Agente | Mudança |
+|---|---|---|
+| 2026-07-18 | @po (Pax / Grok) | Epic 23 materializado (SDD + sinkra); triagem + stories W1–W7. |
+| 2026-07-18 | @architect+@qa (QG) | Fix bloqueante: serializar 23.W1.4 após 23.W1.3 (shared `data/*`/espelho); expandir deps 23.W7.1 ao PASS mínimo; parallel_groups W1 atualizados. |

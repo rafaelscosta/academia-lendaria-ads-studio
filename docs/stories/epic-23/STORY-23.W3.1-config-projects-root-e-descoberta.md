@@ -1,0 +1,174 @@
+---
+status: Draft
+story_id: "23.W3.1"
+title: "Configuração de projectsRoot e descoberta de pastas"
+epic: 23
+wave: "W3"
+master_plan_ref: "AH-11"
+master_phase: "AUDIT-HARDENING"
+effort: "8h"
+deploy_type: none
+task_mode: EXECUTAR
+executor: "@dev"
+quality_gate: "@qa"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+depends_on: ["23.W2.4"]
+accountable: "Pedro Valério"
+human_gate: false
+file_scope: shared
+touched_paths:
+  - "apps/academia-lendaria-ads-studio/src/components/projects-home.tsx"
+  - "apps/academia-lendaria-ads-studio/server/**"
+  - "scripts/marketing-studio.mjs"
+  - "docs/stories/epic-23/**"
+audit_findings: ["1.2", "1.3", "1.4", "1.9"]
+post_pilot: false
+---
+
+# STORY-23.W3.1 — Configuração de projectsRoot e descoberta de pastas
+
+> **Status:** Draft
+> **Estimated effort:** 8h
+> **Depends on:** 23.W2.4
+> **Master plan:** AH-11 (AUDIT-HARDENING / Epic 23)
+> **Accountable:** Pedro Valério
+> **Audit findings:** 1.2, 1.3, 1.4, 1.9
+
+## Executor Assignment
+
+```yaml
+executor: "@dev"
+quality_gate: "@qa"
+repo_target: "rafaelscosta/academia-lendaria-ads-studio"
+quality_gate_tools: []
+```
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Effort** | 8h |
+| **Executor** | @dev |
+| **Quality Gate** | @qa |
+| **depends_on** | 23.W2.4 |
+| **repo_target** | rafaelscosta/academia-lendaria-ads-studio |
+| **Master plan** | AH-11 |
+| **Wave** | W3 |
+| **file_scope** | shared |
+| **human_gate** | False |
+
+## Objetivo
+
+Tornar a pasta de projetos configurável (env + preferência local), listar subpastas como candidatas e exibir caminho varrido em estados vazios; preflight não mascara raiz errada.
+
+## Contexto e reconciliação
+
+- Epic 23 materializa o relatório de auditoria 2026-07-18 como hardening **obrigatório pré-canário**.
+- HEAD de baseline: `dd325495802e0608f21d0d529321908aae0513f3`.
+- Classificações: `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md`.
+- **Não reabrir Epic 20.** Meta Ads permanece manual/fail-closed.
+- Epic 22 (Student Release) continua; re-entry em 22.W3/W4 só após gate Epic 23 (23.W7.3).
+- sinkra-wave-execute: story IDs `23.Wn.m`; AUTH-1 (sem push/PR/merge por agente).
+
+## Acceptance Criteria
+
+1. [ ] Usuário/dev pode definir raiz de projetos efetivamente usada pelo BFF (env e/ou config persistente).
+2. [ ] UI lista pastas candidatas do disco além dos registros Supabase (ou unifica fluxo de import).
+3. [ ] Empty states mostram absolute path varrido.
+4. [ ] Preflight mkdir não cria pasta 'sombra' desconectada da config.
+
+## Tasks
+
+- [ ] Persistir config projects root.
+- [ ] API list candidate folders.
+- [ ] UI empty path.
+- [ ] Ajustar preflight.
+
+## Dev Notes
+
+1.1 falso neste HEAD; focar configurabilidade real.
+
+### Fora de escopo
+
+- Adoção conflito (W3.2).
+- Watcher (W3.3).
+
+### Rollback
+
+Voltar listProjects só Supabase; remover config.
+
+## Testes requeridos
+
+- API/unit projects root.
+- Component empty state path.
+
+## Riscos
+
+- Permissões FS.
+- Não vazar paths de outros usuários em multi-tenant futuro.
+
+## Human Gate
+
+Nenhum bloqueio humano estrutural além de QG padrão. Accountable: **Pedro Valério**.
+
+## File List (planejada)
+
+Paths elegíveis (executor confirma File List real no Dev Agent Record):
+
+- `apps/academia-lendaria-ads-studio/src/components/projects-home.tsx`
+- `apps/academia-lendaria-ads-studio/server/**`
+- `scripts/marketing-studio.mjs`
+- `docs/stories/epic-23/**`
+
+## Dev Agent Record
+
+### Agent Model Used
+
+_Pendente — preencher na execução._
+
+### Debug Log References
+
+_Pendente._
+
+### Completion Notes List
+
+_Pendente._
+
+### File List
+
+_Pendente — listar arquivos realmente tocados._
+
+## QA Results
+
+```yaml
+qa_results:
+  story_id: "23.W3.1"
+  verdict: PENDING
+  score: null
+  findings: []
+  all_acs_verified: false
+  reviewed_by: "@qa"
+  reviewed_at: null
+```
+
+## Quality Gate Report
+
+```yaml
+quality_gate_report:
+  story_id: "23.W3.1"
+  verdict: PENDING
+  score: null
+  findings: []
+  all_acs_verified: false
+  dev_agent_record_complete: false
+  reviewed_by: "@qa"
+  reviewed_at: null
+  tools_executed: []
+```
+
+## Change Log
+
+| Data | Agente | Mudança |
+|---|---|---|
+| 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
