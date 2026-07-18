@@ -48,12 +48,14 @@
       "Epic 22 Done",
       "Remote CI green / npm publish / registry live proof this session",
       "Wave W2 full completion (W2.1 Blocked human billing; W2.2/W2.3 not started)",
-      "Remote CI green / quality steps with downloadable logs"
+      "Remote CI green / quality steps with downloadable logs",
+      "Human UI pilot PASS / GO/NO_GO (22.W3.1 session NOT_STARTED; PREP QG PASS_PREP_ONLY 2026-07-18; never Done)"
     ],
     "wave_1_status": "DONE_LOCAL — 22.W1.1 Done; 22.W1.2 Done (@po formal close 2026-07-18); remote push/PR/merge NOT_DONE; Epic 22 remains In Progress",
     "wave_2_status": "BLOCKED — 22.W2.1 Blocked HB-CI-RUNNER-BILLING (causa B) 2026-07-18; W2.2 not started; Epic 22 In Progress",
+    "wave_3_status": "AWAITING_HUMAN — 22.W3.1 PREP QG PASS_PREP_ONLY 2026-07-18 (@po Pax); human_session NOT_STARTED; HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN; W3.2+ not started; no GO/NO_GO",
     "epic_sinkra_executable": true,
-    "execution_mode": "W1_LOCAL_DONE_W2_1_BLOCKED_HUMAN_BILLING",
+    "execution_mode": "W1_LOCAL_DONE_W2_1_BLOCKED_HUMAN_BILLING_W3_AWAITING_PEDRO_PILOT",
     "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "readiness_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
     "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
@@ -325,7 +327,7 @@
       "wave_id": "W3",
       "name": "P2 — Encerrar a Jornada operacional",
       "master_phase": "P2",
-      "status": "planned",
+      "status": "Awaiting Human",
       "gate": "Jornada ponta a ponta concluída por operador real (Pedro), sem erro de snapshot público, sem salto confuso, recovery verificável e campanha bloqueada quando requisitos faltam.",
       "depends_on_waves": [
         "W1"
@@ -350,7 +352,8 @@
           "story_id": "22.W3.1",
           "title": "Reexecutar piloto humano W3.2 sem assistência",
           "master_plan_ref": "MP-06",
-          "status": "Draft",
+          "status": "Blocked Human Awaiting Pedro",
+          "status_detail": "PREP QG PASS_PREP_ONLY 2026-07-18 @po Pax after @qa prep — checklist+handoff ready; human_session NOT_STARTED; never Done/GO/NO_GO; all_acs_verified false; operator-pilot historical JSON untouched; HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -361,13 +364,40 @@
             "22.W1.2"
           ],
           "human_gate": true,
-          "human_blocker": "Somente Pedro Valério (ou operador designado por ele) opera a UI sem assistência. Agente prepara checklist/ambiente e registra; não simula o piloto."
+          "human_blocker": "HB-PILOT-HUMAN-PEDRO + HB-PILOT-ENV-BFF — Pedro opera UI sem assistência; BFF health deve estar up (ou stack single-process documentado) antes da sessão. Prep checklist/handoff ready; agente não simula o piloto. Continuity: HB-PEDRO-PILOT-17 OPEN.",
+          "prep_result": "PASS_PREP_ONLY",
+          "human_session": "NOT_STARTED",
+          "pilot_outcome": null,
+          "po_decision": "pending",
+          "executor_ran_at": "2026-07-18",
+          "executor_ran_by": "@qa (Quinn / Grok) PREP_ONLY supervised",
+          "consumer_head_start": "0514a4887653eb5bb68858f6edfa9ab0746a5470",
+          "evidence": [
+            "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+            "docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md",
+            "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
+          ],
+          "wave_dispatch_gate": "EXECUTED_SUPERVISED_PREP_ONLY",
+          "real_dispatch": "PREP_COMPLETE_AWAITING_HUMAN",
+          "next_story_blocked": "22.W3.2 not started — depends_on 22.W3.1 human session",
+          "po_prep_qg_verdict": "PASS_PREP_ONLY",
+          "po_prep_qg_score": 9.0,
+          "po_prep_qg_at": "2026-07-18",
+          "po_prep_qg_by": "@po (Pax / Grok)",
+          "po_prep_qg_evidence": "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md",
+          "all_acs_verified": false,
+          "human_blockers": [
+            "HB-PILOT-ENV-BFF",
+            "HB-PILOT-HUMAN-PEDRO"
+          ],
+          "never_done": true
         },
         {
           "story_id": "22.W3.2",
           "title": "Validar W4.1/W4.2/W4.3/W4.5 com checklist visual humano",
           "master_plan_ref": "MP-07",
           "status": "Draft",
+          "status_detail": "NOT STARTED — blocked by 22.W3.1 human pilot session",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -385,6 +415,7 @@
           "title": "Fechar 17.W4.4 com PASS independente de @qa",
           "master_plan_ref": "MP-08",
           "status": "Draft",
+          "status_detail": "NOT STARTED — depends_on 22.W3.1",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -402,6 +433,7 @@
           "title": "Atualizar estado da Epic 17 após sessão humana PASS",
           "master_plan_ref": "MP-09",
           "status": "Draft",
+          "status_detail": "NOT STARTED",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -421,6 +453,7 @@
           "title": "Revalidar gate de campanhas (Epic 20) pós-jornada",
           "master_plan_ref": "MP-09A",
           "status": "Draft",
+          "status_detail": "NOT STARTED",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -433,7 +466,12 @@
           "human_gate": false,
           "human_blocker": null
         }
-      ]
+      ],
+      "status_detail": "W3 Awaiting Human 2026-07-18 — 22.W3.1 PREP QG PASS_PREP_ONLY (@po); human_session NOT_STARTED; HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN; W3.2+ not started; no pilot GO/NO_GO; Epic 22 In Progress; W2 billing independent",
+      "blocked_by": "HB-PILOT-HUMAN-PEDRO+HB-PILOT-ENV-BFF",
+      "blocked_at": "2026-07-18",
+      "prep_evidence": "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+      "po_prep_qg_evidence": "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
     },
     {
       "wave_id": "W4",
@@ -986,13 +1024,75 @@
     },
     {
       "id": "HB-PEDRO-PILOT-17",
-      "description": "Piloto humano Epic 17 W3.2/W4.*",
+      "description": "OPEN (continuity): Piloto humano Epic 17 W3.2/W4.* — operational handoffs formalized 2026-07-18 as HB-PILOT-HUMAN-PEDRO + HB-PILOT-ENV-BFF; 22.W3.1 PREP QG PASS_PREP_ONLY; human_session NOT_STARTED; historical operator-pilot session-01 NO_GO preserved; never invent GO/NO_GO.",
       "owner": "Pedro Valério",
+      "status": "OPEN",
+      "opened_at": "2026-07-17",
+      "updated_at": "2026-07-18",
+      "updated_by": "@po (Pax / Grok) PREP QG",
       "stories": [
         "22.W3.1",
         "22.W3.2",
         "22.W3.4"
-      ]
+      ],
+      "wave_impacted": "W3",
+      "formalized_as": [
+        "HB-PILOT-HUMAN-PEDRO",
+        "HB-PILOT-ENV-BFF"
+      ],
+      "prep_evidence": [
+        "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+        "docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md",
+        "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
+      ],
+      "history_preserved": true
+    },
+    {
+      "id": "HB-PILOT-ENV-BFF",
+      "description": "OPEN: Full pilot runtime not proven — Studio :5187 HTTP 200 (Academia Lendária Ads Studio) but BFF health :3314 and :3324 DOWN at prep and @po re-check 2026-07-18. Do not declare ambiente ready until BFF health 200 (or documented single-process stack with verifiable health) before Pedro measures.",
+      "owner": "Pedro Valério",
+      "accountable_notify": "Pedro Valério",
+      "status": "OPEN",
+      "opened_at": "2026-07-18",
+      "opened_by": "@po (Pax / Grok) PREP QG after @qa prep honesty",
+      "stories": [
+        "22.W3.1"
+      ],
+      "wave_impacted": "W3",
+      "kind": "ENVIRONMENT_PRECONDITION",
+      "evidence": [
+        "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+        "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
+      ],
+      "unblock": "Prove BFF/API health for the day's stack (historically :3314 and/or :3324) or document single-process with health; fill checklist P5; then proceed to human session under HB-PILOT-HUMAN-PEDRO"
+    },
+    {
+      "id": "HB-PILOT-HUMAN-PEDRO",
+      "description": "OPEN: Pedro Valério (or designee) must run the independent UI pilot without agent assistance. Prep checklist+handoff ready (PASS_PREP_ONLY). Agent out of UI. Asking agent for help during measurement invalidates independence. Never invent consent/session/GO/NO_GO. Historical operator-pilot session-01 remains NO_GO and must not be overwritten.",
+      "owner": "Pedro Valério",
+      "accountable_notify": "Pedro Valério",
+      "status": "OPEN",
+      "opened_at": "2026-07-18",
+      "opened_by": "@po (Pax / Grok) PREP QG",
+      "stories": [
+        "22.W3.1",
+        "22.W3.2",
+        "22.W3.4"
+      ],
+      "wave_impacted": "W3",
+      "kind": "HUMAN_UI_PILOT",
+      "continues": "HB-PEDRO-PILOT-17",
+      "materials": [
+        "docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md",
+        "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+        "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/operator-pilot/session-runbook.md",
+        "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/operator-pilot/consent-script.md",
+        "apps/academia-lendaria-ads-studio/design-qa-evidence/epic-17/operator-pilot/observer-checklist.md"
+      ],
+      "evidence": [
+        "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
+      ],
+      "unblock": "Consented independent session (or honest blocked-ambiente) + filled checklist + sanitized evidence → @po product decision go|conditional-go|no-go"
     },
     {
       "id": "HB-CI-RUNNER-BILLING",
@@ -1074,12 +1174,13 @@
     "wave_1_dry_run_detail": "preflight=0 dag=0 launch_full_path_exit=0 with --engine grok --spawn-external auto --mux-root <executor> --repo-root <consumer> (225.W1.2 smoke 2026-07-17)",
     "wave_1_real_dispatch": "EXECUTED_LOCAL_DONE — 22.W1.1 Done (local); 22.W1.2 Done (@po formal close); remote_push_pr_merge NOT_DONE; Wave W1 local Done; Epic 22 In Progress",
     "wave_2_1_dispatch": "EXECUTED_DIAGNOSTIC_BLOCKED — 22.W2.1 Blocked formal close @po after @qa PASS_BLOCKED 9.1; HB-CI-RUNNER-BILLING OPEN; W2.2 not started",
+    "wave_3_1_dispatch": "PREP_COMPLETE_AWAITING_HUMAN — 22.W3.1 PASS_PREP_ONLY 9.0 @po after @qa prep; human_session NOT_STARTED; HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN; never Done",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "sinkra_wave_execute": "SUPERVISED_STORY_BY_STORY_ACTIVE",
     "manual_fallback_plans": "AVAILABLE",
     "wave_1_dispatch": "DONE_LOCAL_SUPERVISED",
     "story_validation": "PASS",
-    "reason": "22.W1.1 Done. 22.W1.2 Done. 22.W2.1 formal Block close 2026-07-18 (@qa PASS_BLOCKED 9.1; AC1 FAIL; AC2–4 PASS; never Done). HB-CI-RUNNER-BILLING OPEN → Pedro. Epic 22 In Progress. W2.2/W2.3 Draft NOT STARTED. Unattended Grok PROHIBITED. No push/PR/remote mutation by agent.",
+    "reason": "22.W1.1 Done. 22.W1.2 Done. 22.W2.1 formal Block close 2026-07-18 (@qa PASS_BLOCKED 9.1; AC1 FAIL; AC2–4 PASS; never Done). HB-CI-RUNNER-BILLING OPEN → Pedro. 22.W3.1 PREP QG PASS_PREP_ONLY 2026-07-18 (all_acs_verified false; never Done). HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN. Epic 22 In Progress. W2.2/W2.3 and W3.2+ Draft NOT STARTED. Unattended Grok PROHIBITED. No push/PR/remote mutation by agent.",
     "dry_run_exits": {
       "preflight": 0,
       "build_wave_dag": 0,
@@ -1120,7 +1221,10 @@
       "docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md",
       "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
       "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md",
-      "docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md"
+      "docs/stories/epic-22/evidence/W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
     ],
     "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "constraints": [
@@ -1129,7 +1233,12 @@
       "22.W1.2 status=Done — @po formal close 2026-07-18 after architect QG PASS 9.0",
       "22.W2.1 status=Blocked — HB-CI-RUNNER-BILLING causa B (2026-07-18); AC1 open; never Done",
       "Wave W2 status=Blocked on W2.1; 22.W2.2 and 22.W2.3 not started",
-      "HB-CI-RUNNER-BILLING=OPEN (billing/spending limit; evidence W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18)",
+      "HB-CI-RUNNER-BILLING=OPEN (billing/spending limit; evidence W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18) — independent of W3 pilot",
+      "22.W3.1 status=Blocked Human Awaiting Pedro — PREP QG PASS_PREP_ONLY 9.0; all_acs_verified false; never Done; human_session NOT_STARTED",
+      "Wave W3 status=Awaiting Human; 22.W3.2+ not started",
+      "HB-PILOT-ENV-BFF=OPEN (BFF :3314/:3324 DOWN; Studio :5187 200 alone insufficient)",
+      "HB-PILOT-HUMAN-PEDRO=OPEN (Pedro independent UI pilot; no agent assistance)",
+      "HB-PEDRO-PILOT-17=OPEN continuity formalized_as HB-PILOT-HUMAN-PEDRO+HB-PILOT-ENV-BFF",
       "HB-MUX-ADAPTER-PORTABILITY=RESOLVED (hub 225.W1.2 evidence)",
       "unattended_grok_wave=PROHIBITED_BY_ADR",
       "AUTH-1 no push/PR/merge/workflow_dispatch by pipeline (22.W2.1 remote read-only only)",
@@ -1137,9 +1246,10 @@
       "do not copy services/mux-adapter into ads-studio product",
       "do not invent product story for executor adapter portability",
       "Epic 224 operational_graduation remains BLOCKED for unattended graduation claims",
-      "do not invent remote CI green, npm publish, human pilot, license, topology, rights, Epic19 auth",
-      "human blockers preserved: pilot Epic17, CI billing/runner, npm credentials, license, topology, rights CF, Epic19, devops PR",
-      "active lifecycle path: execution_readiness + waves[W1] + story objects; w1_architect_gate is historical_snapshot only"
+      "do not invent remote CI green, npm publish, human pilot GO/NO_GO, consent, session, license, topology, rights, Epic19 auth",
+      "do not overwrite operator-pilot.json / po-decision.json historical session-01",
+      "human blockers preserved: pilot Epic17/W3, CI billing/runner, npm credentials, license, topology, rights CF, Epic19, devops PR",
+      "active lifecycle path: execution_readiness + waves[W1/W2/W3] + story objects; w1_architect_gate is historical_snapshot only"
     ],
     "human_ui_pilot_claim": false,
     "p2_stale_constraints_reconciled_at": "2026-07-18",
