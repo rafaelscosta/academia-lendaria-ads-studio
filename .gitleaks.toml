@@ -3,6 +3,14 @@ title = "Academia Lendaria Ads Studio secret scanning"
 [extend]
 useDefault = true
 
+# Story 23.W2.5 / audit finding 9.1 — explicit Apify token guard.
+# Placeholders (xxxx…, COLE_O_SEU_AQUI) are allowlisted below; real tokens fail.
+[[rules]]
+id = "apify-api-token"
+description = "Apify API token (APIFY_API_TOKEN / APIFY_API_KEY / bare apify_api_*)"
+regex = '''(?i)(?:APIFY_API_(?:TOKEN|KEY)\s*[=:]\s*["']?|["'\s=])(apify_api_[A-Za-z0-9]{16,})'''
+keywords = ["apify_api_", "APIFY_API_TOKEN", "APIFY_API_KEY"]
+
 [[allowlists]]
 description = "Literal CAPI status text in the traffic health checklist"
 regexTarget = "line"
@@ -24,6 +32,22 @@ regexTarget = "line"
 paths = ['''^apps/academia-lendaria-ads-studio/server/environment-bootstrap/service\.test\.ts$''']
 regexes = ['''apify_api_1234567890abcdefghijkl''']
 condition = "AND"
+
+[[allowlists]]
+description = "Synthetic Apify token used by the system-readiness UI test"
+regexTarget = "line"
+paths = ['''^apps/academia-lendaria-ads-studio/src/components/system-readiness\.test\.tsx$''']
+regexes = ['''apify_api_1234567890abcdefghijkl''']
+condition = "AND"
+
+[[allowlists]]
+description = "Documented Apify placeholders (xxxx / COLE_O_SEU) — not real credentials"
+regexTarget = "line"
+regexes = [
+  '''apify_api_x{8,}''',
+  '''apify_api_COLE_O_SEU_AQUI''',
+  '''apify_api_\.\.\.'''
+]
 
 [[allowlists]]
 description = "Synthetic Meta token used by the project intake rejection test"

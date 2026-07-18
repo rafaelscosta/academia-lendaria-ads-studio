@@ -86,7 +86,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | 23.W2.2 | Paths/spawn multi-OS | 7h | @dev | @qa | Done |
 | 23.W2.3 | Python multi-OS | 4h | @dev | @qa | Done |
 | 23.W2.4 | Preflight/env/tmp | 7h | @dev | @devops | Done |
-| 23.W2.5 | Secret guard + rotação HB | 3h | @devops | @qa | Ready (human_gate) |
+| 23.W2.5 | Secret guard + rotação HB | 3h | @devops | @qa | Done (HB-APIFY OPEN) |
 
 ### Wave 3 — Projects & Intake
 
@@ -195,3 +195,9 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Epic 23 materializado (SDD + sinkra); triagem + stories W1–W7. |
 | 2026-07-18 | @architect+@qa (QG) | Fix bloqueante: serializar 23.W1.4 após 23.W1.3 (shared `data/*`/espelho); expandir deps 23.W7.1 ao PASS mínimo; parallel_groups W1 atualizados. |
+
+## Development Log
+
+| Data | Story | Nota |
+|---|---|---|
+| 2026-07-18 | 23.W2.5 | Done — release secret guard + handoff; HB-APIFY-TOKEN-ROTATION permanece OPEN. |

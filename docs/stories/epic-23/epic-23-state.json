@@ -471,7 +471,7 @@
           "story_id": "23.W2.5",
           "title": "Release secret guard e handoff de rotação Apify",
           "master_plan_ref": "AH-10",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -492,10 +492,14 @@
             "scripts/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "CLOSED",
+          "real_dispatch": "DONE",
           "story_file": "docs/stories/epic-23/STORY-23.W2.5-release-secret-guard-rotacao-apify.md",
-          "last_updated": "2026-07-18T09:03:19Z"
+          "last_updated": "2026-07-18T10:39:49Z",
+          "notes": "Guard/handoff Done; HB-APIFY-TOKEN-ROTATION remains OPEN (human rotation not claimed)",
+          "commit_sha": "73ee391afac91dcd212d561ab063aed2cf60a10c",
+          "qg": "PASS",
+          "tip_sha": "4fb9c59712ddbf1080ed86f19ad8d5c4708f8e0f"
         }
       ]
     },

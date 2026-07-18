@@ -1,0 +1,10 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-18T09:34:12Z"
+story_id: "23.W2.5"
+verdict: completed
+chk8: SKIP
+chk11: PASS
+chk13: PASS
+notes: "deploy_type none; HB-APIFY-TOKEN-ROTATION OPEN; guard/handoff Done"
+commit_sha_pre_close: "919d171a085d2c30c6c3e0bac14571088a77f0a2"
