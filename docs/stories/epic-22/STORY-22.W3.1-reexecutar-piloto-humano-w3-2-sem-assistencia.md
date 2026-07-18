@@ -125,8 +125,10 @@ Grok 4.5 (@qa Quinn) — sinkra-wave-execute PREP_ONLY supervised
 
 ### Debug Log References
 
-- Preflight git: HEAD `0514a4887653eb5bb68858f6edfa9ab0746a5470`, branch `codex/epic-20-campaign-readiness`, tree limpa.
-- Env non-UI: Node v22.16.0; Chrome 150.0.7871.128; HTTP `:5187` title Academia Lendária Ads Studio 200; BFF `:3314`/`:3324` DOWN na prep.
+- Preflight git (prep): HEAD `0514a4887653eb5bb68858f6edfa9ab0746a5470`, branch `codex/epic-20-campaign-readiness`, tree limpa.
+- Preflight git (runtime follow-up): HEAD `5325bb50187862b6a4431aadf739757b1d81d873`, mesma branch, tracked tree limpa.
+- Env non-UI (prep histórica): Node v22.16.0; Chrome 150.0.7871.128; HTTP `:5187` title Ads Studio 200; BFF DOWN na prep.
+- Env non-UI (runtime 2026-07-18 re-check @qa): Web `http://127.0.0.1:5197/` **200** title Academia Lendária Ads Studio; BFF `http://127.0.0.1:3314/healthz` **200** + `/health` **200 ONLINE**; PIDs 89755 / 89754 / 89772; cwd `apps/academia-lendaria-ads-studio` desta worktree; Node 22.16.0; browser **não** aberto; instância **não** iniciada/parada por @qa.
 - Pacote operator-pilot histórico lido; JSON humanos **não** mutados.
 
 ### Completion Notes List
@@ -135,14 +137,16 @@ Grok 4.5 (@qa Quinn) — sinkra-wave-execute PREP_ONLY supervised
 2. Remediações R1–R5 (W4.1 provisionamento/invalid-artifact-index, W4.2 requisitos inline, W4.3 archive, W4.4 loader/residual, W4.5 desktop/mobile) embutidas no checklist.
 3. Status honesto: **Blocked Human Awaiting Pedro** — sessão NOT_STARTED; sem GO/NO_GO.
 4. Wave W3 marcada Awaiting Human; 22.W3.2+ not started; Epic 22 In Progress.
-5. Ambiente full pilot **não** declarado PASS (BFF health não provado).
-6. Sem stage/commit/push/PR/merge/deploy/publish.
+5. Runtime follow-up: **HB-PILOT-ENV-BFF → RESOLVED_RUNTIME_READY** (Studio `:5197` + BFF `:3314` provados); URLs canônicas da nova sessão **5197 / 3314**.
+6. **HB-PILOT-HUMAN-PEDRO** permanece OPEN; PASS_PREP_ONLY e all_acs_verified false preservados.
+7. Sem stage/commit/push/PR/merge/deploy/publish.
 
 ### File List
 
-- `docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md` (created @qa)
-- `docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md` (created @qa)
-- `docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md` (created @po QG)
+- `docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md` (created @qa; runtime note)
+- `docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md` (created @qa; URL canônica)
+- `docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md` (created @po QG; ENV resolved note)
+- `docs/stories/epic-22/evidence/W3.1-ENV-RUNTIME-READY-2026-07-18.md` (created @qa runtime follow-up)
 - `docs/stories/epic-22/STORY-22.W3.1-reexecutar-piloto-humano-w3-2-sem-assistencia.md` (modified)
 - `docs/stories/epic-22/epic-22-state.json` (modified — W3 mínimo + HBs)
 - `docs/stories/epic-22/RECONCILIATION.md` (modified — mínimo)
@@ -179,11 +183,16 @@ quality_gate_report:
   story_status: Blocked Human Awaiting Pedro
   never_done: true
   human_blockers_formalized:
-    - "HB-PILOT-ENV-BFF"
-    - "HB-PILOT-HUMAN-PEDRO"
+    - "HB-PILOT-ENV-BFF=RESOLVED_RUNTIME_READY"
+    - "HB-PILOT-HUMAN-PEDRO=OPEN"
+  canonical_runtime_urls:
+    studio: "http://127.0.0.1:5197/"
+    bff: "http://127.0.0.1:3314"
   wave_w2_billing_independent: "HB-CI-RUNNER-BILLING OPEN preserved"
-  evidence: "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
-  note: "QG cobre apenas PREP (checklist+handoff+honestidade ambiente). Piloto formal e GO/NO_GO permanecem PENDING até sessão de Pedro."
+  evidence:
+    - "docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md"
+    - "docs/stories/epic-22/evidence/W3.1-ENV-RUNTIME-READY-2026-07-18.md"
+  note: "QG prep PASS_PREP_ONLY permanece. Runtime ENV resolvido (5197/3314). Piloto formal e GO/NO_GO permanecem PENDING até sessão de Pedro."
 ```
 
 ## Change Log
@@ -193,3 +202,4 @@ quality_gate_report:
 | 2026-07-17 | @po (Grok PM bootstrap) | Story materializada a partir do master plan MP-06; status Draft. |
 | 2026-07-18 | @qa Quinn (Grok) PREP_ONLY | Checklist + handoff Pedro; status Blocked Human Awaiting Pedro; READY_FOR_QA_REVIEW_PREP; sem sessão humana; sem GO/NO_GO. |
 | 2026-07-18 | @po (Pax / Grok) PREP QG | quality_gate_report **PASS_PREP_ONLY** 9.0; all_acs_verified false; formaliza **HB-PILOT-ENV-BFF** + **HB-PILOT-HUMAN-PEDRO**; nunca Done; W2 billing independente preservado. |
+| 2026-07-18 | @qa Quinn (Grok) runtime-only | **HB-PILOT-ENV-BFF → RESOLVED_RUNTIME_READY**; URLs canônicas Studio `:5197` + BFF `:3314`; evidence `W3.1-ENV-RUNTIME-READY-2026-07-18.md`; PASS_PREP_ONLY / session NOT_STARTED / never Done preservados; no commit. |

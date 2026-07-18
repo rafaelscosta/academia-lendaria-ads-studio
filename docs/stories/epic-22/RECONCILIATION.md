@@ -1,6 +1,6 @@
 # Reconciliação Master Plan × estado real
 
-**Data:** 2026-07-18 (atualizado 22.W3.1 **PASS_PREP_ONLY** @po Pax — QG prep 9.0; HB-PILOT-ENV-BFF + HB-PILOT-HUMAN-PEDRO OPEN; human_session NOT_STARTED; never Done; Wave W3 **Awaiting Human**; prior: @qa PREP checklist+handoff; 22.W2.1 **Blocked** formal close @po após @qa PASS_BLOCKED 9.1; HB-CI-RUNNER-BILLING OPEN independente; 22.W1.2 **Done** + Wave W1 **local Done**)
+**Data:** 2026-07-18 (atualizado 22.W3.1 runtime ENV **RESOLVED_RUNTIME_READY** @qa — Studio `:5197` + BFF `:3314`; **HB-PILOT-ENV-BFF** resolved; **HB-PILOT-HUMAN-PEDRO** OPEN; PASS_PREP_ONLY preservado; human_session NOT_STARTED; never Done; Wave W3 **Awaiting Human**; prior: PREP QG 9.0 @po; 22.W2.1 **Blocked** HB-CI-RUNNER-BILLING OPEN independente; 22.W1.2 **Done** + Wave W1 **local Done**)
 **Accountable:** Pedro Valério
 **main / origin/main (ref local, no fetch):** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 **branch baseline (bootstrap):** `fd38a9972e9eba24c0d678b8ce4eb99551e6fa42`
@@ -10,8 +10,9 @@
 **consumer HEAD inventário (W1.2 START_HEAD):** `51d39e9d68b58a4767d08b04b3c726c8d266cce8`
 **consumer HEAD W2.1 diagnostic start:** `61e352dad624c664e3db3e85f6270634f64a0d01`
 **consumer HEAD W3.1 PREP start:** `0514a4887653eb5bb68858f6edfa9ab0746a5470`
+**consumer HEAD W3.1 runtime ENV ready:** `5325bb50187862b6a4431aadf739757b1d81d873`
 **branch:** `codex/epic-20-campaign-readiness`
-**ahead origin/main:** 21 · **ahead origin/branch:** 24 (medido 2026-07-18 W1.2; W2.1 docs-only uncommitted; W3.1 prep docs-only uncommitted)
+**ahead origin/main:** 21 · **ahead origin/branch:** 24 (medido 2026-07-18 W1.2; W2.1 docs-only uncommitted; W3.1 prep+runtime docs-only uncommitted)
 
 ## Done — não duplicar
 
@@ -34,7 +35,7 @@
 | Inventário documental pós-sync (W4.5 no tree; estados 17/20/21 ancorados) | **22.W1.2 Done** (@po formal close 2026-07-18; QG PASS 9.0; Wave W1 local Done; remote **NOT_DONE**) |
 | CI quality steps / runner org | **22.W2.1 Blocked** formal close (2026-07-18) — causa **B billing/spending limit**; **HB-CI-RUNNER-BILLING** OPEN → Pedro; QG **PASS_BLOCKED 9.1**; evidence diagnostic + `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md`; W2.2 **not started** |
 | Paridade CI/local | 22.W2.3 |
-| Epic 17 piloto NO_GO + W4 human | **22.W3.1** PREP QG **PASS_PREP_ONLY** 2026-07-18 (checklist+handoff; session NOT_STARTED; status **Blocked Human Awaiting Pedro**; never Done) → 22.W3.2–22.W3.4 + **HB-PILOT-ENV-BFF OPEN** + **HB-PILOT-HUMAN-PEDRO OPEN** (continuidade **HB-PEDRO-PILOT-17**) |
+| Epic 17 piloto NO_GO + W4 human | **22.W3.1** PREP QG **PASS_PREP_ONLY** 2026-07-18; runtime ENV **RESOLVED_RUNTIME_READY** (Studio `:5197` + BFF `:3314`); session NOT_STARTED; status **Blocked Human Awaiting Pedro**; never Done → 22.W3.2–22.W3.4 + **HB-PILOT-ENV-BFF RESOLVED_RUNTIME_READY** + **HB-PILOT-HUMAN-PEDRO OPEN** (continuidade **HB-PEDRO-PILOT-17**) |
 | 17.W4.4 InReview FAIL | 22.W3.3 (not started; residual revalidate in W3.1 checklist R4) |
 | npm private + publish/credencial | 22.W4.2, 22.W4.4, 22.W5.1 + **HB-NPM-CREDENTIAL** / **HB-LICENSE-DISTRIBUTION** |
 | Piloto Pedro install | 22.W5.2 |
@@ -86,8 +87,8 @@ Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18
 | Consumer Wave W1 | **Done (local P0 definition)** — remote push/PR/merge **NOT_DONE** |
 | Consumer 22.W2.1 | **Blocked** formal close — HB-CI-RUNNER-BILLING causa B; @qa PASS_BLOCKED 9.1; evidence diagnostic + `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` |
 | Consumer Wave W2 | **Blocked** on W2.1 — W2.2/W2.3 **Draft / NOT STARTED** |
-| Consumer 22.W3.1 | **Blocked Human Awaiting Pedro** — PREP QG **PASS_PREP_ONLY** 9.0 2026-07-18 (@po Pax após @qa); checklist+handoff; `human_session=NOT_STARTED`; **nunca** Done/GO/NO_GO; all_acs_verified **false** |
-| Consumer Wave W3 | **Awaiting Human** — W3.2+ **Draft / NOT STARTED**; blockers **HB-PILOT-ENV-BFF** + **HB-PILOT-HUMAN-PEDRO** |
+| Consumer 22.W3.1 | **Blocked Human Awaiting Pedro** — PREP QG **PASS_PREP_ONLY** 9.0; runtime ENV **RESOLVED_RUNTIME_READY** (5197/3314); `human_session=NOT_STARTED`; **nunca** Done/GO/NO_GO; all_acs_verified **false** |
+| Consumer Wave W3 | **Awaiting Human** — W3.2+ **Draft / NOT STARTED**; **HB-PILOT-ENV-BFF RESOLVED_RUNTIME_READY**; **HB-PILOT-HUMAN-PEDRO OPEN** |
 | Consumer Epic 22 | **In Progress** — **não** Done |
 
 - Executor legado v3.2/hub-only: **SUPERSEDED** por `sinkra-wave-execute` v8.7 no worktree
@@ -123,24 +124,25 @@ Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18
 - Evidência PREP piloto W3.1: `docs/stories/epic-22/evidence/W3.1-PILOT-PREP-AND-HUMAN-HANDOFF-2026-07-18.md`
 - Checklist humano W3.1: `docs/stories/epic-22/evidence/W3.1-HUMAN-PILOT-CHECKLIST-2026-07-18.md`
 - Evidência PO PREP QG + handoffs W3.1: `docs/stories/epic-22/evidence/W3.1-PO-PREP-QG-AND-HUMAN-HANDOFF-2026-07-18.md`
+- Evidência runtime ENV ready W3.1: `docs/stories/epic-22/evidence/W3.1-ENV-RUNTIME-READY-2026-07-18.md`
 
 Contrato de comandos atualizado: `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 
-### Explicitamente não inventado (pós-smoke + pós W1.1 + pós W1.2 formal close + pós W2.1 diagnostic + pós W3.1 PREP)
+### Explicitamente não inventado (pós-smoke + pós W1.1 + pós W1.2 formal close + pós W2.1 diagnostic + pós W3.1 PREP + runtime ENV)
 
 - Push/PR/merge remoto de 22.W1.1 (local Done only; AUTH-1 / HB-DEVOPS-PR-MERGE)
 - Epic 22 Done
 - 22.W2.2 / W2.3 start; Wave W2 complete
 - Unattended Grok / `--conduct` + grok
 - Cópia de `services/mux-adapter` para o ads-studio
-- Piloto UI humano PASS / GO / NO_GO (22.W3.1 **PREP only**; session NOT_STARTED)
+- Piloto UI humano PASS / GO / NO_GO (22.W3.1 session NOT_STARTED; ENV ready ≠ sessão)
 - Consentimento ou sessão humana fabricados; sobrescrita de `operator-pilot.json` histórico
 - 22.W3.2+ start; Wave W3 complete; fan-in Epic 17
 - Commit/push/PR automático remoto (W2.1/W3.1 também **não** commita)
 - CI remota green / npm publish / workflow_dispatch por agente
 - Fix de billing (só diagnóstico; OPEN para Pedro)
-- Ambiente full pilot PASS (BFF 3314/3324 DOWN na prep; só host/docs/Studio title em `:5187`)
+- Claim atual de BFF DOWN (superado: **RESOLVED_RUNTIME_READY** em `:5197`/`:3314`; snapshot prep DOWN preservado como histórico)
 
 ### Timeline W1 (auditável; notas prior não apagadas)
 
@@ -155,4 +157,5 @@ Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 | 2026-07-18 @devops W2.1 diagnostic | Done | Done | **22.W2.1 Blocked** HB-CI-RUNNER-BILLING causa B; Wave W2 Blocked; W2.2 not started; Epic 22 In Progress; no remote mutation |
 | 2026-07-18 @qa + @po W2.1 Block close | Done | Done | **22.W2.1** permanece **Blocked** (nunca Done); QG **PASS_BLOCKED 9.1**; P2-1/P3-1 remediated; HB-CI-RUNNER-BILLING OPEN → Pedro; W2.2/W2.3 Draft NOT STARTED; Epic 22 In Progress |
 | 2026-07-18 @qa Quinn W3.1 PREP_ONLY | Done | Done | **22.W3.1** **Blocked Human Awaiting Pedro**; PREP checklist+handoff; `READY_FOR_QA_REVIEW_PREP`; human_session NOT_STARTED; Wave W3 **Awaiting Human**; W3.2+ NOT STARTED; HB-PEDRO-PILOT-17 OPEN; sem GO/NO_GO; operator-pilot histórico intocado; no commit |
-| 2026-07-18 @po Pax W3.1 PREP QG | Done | Done | **22.W3.1** permanece **Blocked Human Awaiting Pedro** (nunca Done); QG **PASS_PREP_ONLY 9.0**; all_acs_verified false; formaliza **HB-PILOT-ENV-BFF** + **HB-PILOT-HUMAN-PEDRO**; BFF 3314/3324 DOWN honesto; W2 billing independente; W3.2+ NOT STARTED; Epic 22 In Progress; no commit |
+| 2026-07-18 @po Pax W3.1 PREP QG | Done | Done | **22.W3.1** permanece **Blocked Human Awaiting Pedro** (nunca Done); QG **PASS_PREP_ONLY 9.0**; all_acs_verified false; formaliza **HB-PILOT-ENV-BFF** + **HB-PILOT-HUMAN-PEDRO**; BFF 3314/3324 DOWN na prep (histórico); W2 billing independente; W3.2+ NOT STARTED; Epic 22 In Progress; no commit |
+| 2026-07-18 @qa Quinn W3.1 runtime ENV | Done | Done | **HB-PILOT-ENV-BFF → RESOLVED_RUNTIME_READY**; Studio `:5197` + BFF `:3314` 200 ONLINE (PIDs 89755/89754/89772; HEAD `5325bb50…`); **HB-PILOT-HUMAN-PEDRO OPEN**; PASS_PREP_ONLY / session NOT_STARTED / never Done preservados; evidence `W3.1-ENV-RUNTIME-READY-2026-07-18.md`; no commit |
