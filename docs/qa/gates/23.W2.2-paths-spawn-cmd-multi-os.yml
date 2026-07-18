@@ -1,0 +1,54 @@
+schema_version: "1.0"
+story_id: "23.W2.2"
+title: "Paths, spawn .cmd e normalização multi-OS"
+gate: PASS
+quality_score: 96
+reviewed_by: "@qa"
+reviewed_at: "2026-07-18T10:01:00Z"
+commit_sha: "080c3c989db8c30dfa355b7d3ead197088813d70"
+branch: "wave/23-2/story-23.W2.2"
+iterations: 1
+ds_gate: N/A
+involves_ui: false
+audit_findings: ["8.2", "8.3", "8.4", "8.8"]
+fan_in:
+  dependency: "23.W2.1"
+  merge: "git merge --ff-only wave/23-2/story-23.W2.1"
+  head_after_fan_in: "a885ce5e92acd9edf5a6e9b09f66823ad1f11642"
+  preserved: "openNoFollowSafe + W2.1 Done state"
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "isPathInsideRoot replaces startsWith(`${canonicalRoot}/`) in local-skill-runner; path.win32 matrix accepts C:\\...\\skills\\briefista\\SKILL.md and rejects skills-evil prefix."
+  - id: AC2
+    status: PASS
+    evidence: "resolvePlatformCommand resolves codex/npm/supabase .cmd/.exe without shell:true; formatSpawnFailure keeps ENOENT as 'CLI não instalado'; wired in defaultCodexExecutor + runtime-load-gate run()."
+  - id: AC3
+    status: PASS
+    evidence: "artifact-fs-worker identity checks use pathsEqual (case-tolerant on win32) for assertTrustedDirectory, reanchor, enterProjectRoot, enterBundleParent."
+  - id: AC4
+    status: PASS
+    evidence: "platform-path.test.ts (8) + resolve-platform-command.test.ts (7) with path.win32 mocks; 71 tests green including open-nofollow-safe + local-skill-runner regression."
+
+tools_executed:
+  - command: "npm ci"
+    cwd: "apps/academia-lendaria-ads-studio"
+    exit_code: 0
+    summary: "package-lock used; 0 vulnerabilities"
+  - command: "npx vitest run server/lib/platform-path.test.ts server/lib/resolve-platform-command.test.ts server/lib/open-nofollow-safe.test.ts server/__tests__/local-skill-runner.test.ts"
+    exit_code: 0
+    summary: "71 passed (4 files)"
+  - command: "npx tsc -p tsconfig.server.json --noEmit"
+    exit_code: 0
+  - command: "git diff --check a885ce5..HEAD"
+    exit_code: 0
+
+findings: []
+concerns:
+  - "resolve-platform-command.ts and .mjs share the same algorithm by design (TS runners vs plain-node gate). Drift risk residual; tests cover TS SOT."
+  - "Windows pilot still human-gated (23.W7.2); unit matrix uses path.win32 mocks only."
+scope_ok: true
+status_mutated: false
+l2_status_after_review: "InProgress"
+verdict_notes: "QG PASS real. Findings 8.2/8.3/8.4/8.8 closed in scope. Fan-in W2.1 preserved. AUTH-1 local only."

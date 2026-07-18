@@ -1,0 +1,19 @@
+{
+  "story_id": "23.W2.2",
+  "wave": "W2",
+  "epic": 23,
+  "branch": "wave/23-2/story-23.W2.2",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "080c3c989db8c30dfa355b7d3ead197088813d70",
+  "blocked": false,
+  "reason": null,
+  "updated_at": "2026-07-18T10:04:45Z",
+  "fan_in": {
+    "dependency": "23.W2.1",
+    "merged_sha": "a885ce5e92acd9edf5a6e9b09f66823ad1f11642",
+    "strategy": "ff-only"
+  },
+  "tests": "71 passed",
+  "impl_commit": "080c3c989db8c30dfa355b7d3ead197088813d70"
+}

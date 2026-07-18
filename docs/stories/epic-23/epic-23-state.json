@@ -353,7 +353,7 @@
           "story_id": "23.W2.2",
           "title": "Paths, spawn .cmd e normalização multi-OS",
           "master_plan_ref": "AH-07",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -379,10 +379,13 @@
             "apps/academia-lendaria-ads-studio/server/artifact-fs-worker.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W2.2-paths-spawn-cmd-multi-os.md",
-          "last_updated": "2026-07-18T09:03:19Z"
+          "last_updated": "2026-07-18T10:04:45Z",
+          "commit_sha": "080c3c989db8c30dfa355b7d3ead197088813d70",
+          "qg": "PASS",
+          "qg_score": 96
         },
         {
           "story_id": "23.W2.3",
