@@ -180,12 +180,14 @@ Grok 4.5 (supervised wave W2 · Mode 8 · no subagents) · executor @devops
 ```yaml
 qa_results:
   story_id: "23.W2.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-18T09:28:00Z"
+  gate_file: "docs/qa/gates/23.W2.5-release-secret-guard-rotacao-apify.yml"
+  notes: "AC1–AC4 verified with real commands; HB-APIFY-TOKEN-ROTATION OPEN; status not mutated by review"
 ```
 
 ## Quality Gate Report
@@ -193,14 +195,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W2.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-18T09:28:00Z"
+  tools_executed:
+    - "node --test scripts/release-secret-guard.test.mjs (7/7)"
+    - "node scripts/release-secret-guard.mjs --head (exit 0)"
+    - "node scripts/release-secret-guard.mjs --artifact fixture (exit 1 expected)"
+    - "git diff --check HEAD~1..HEAD (clean)"
+  hb_apify_token_rotation: OPEN
 ```
 
 ## Change Log
@@ -210,3 +217,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @po (Grok) | PO validate GO pós-W1 (HEAD f08db3f); promove Draft → Ready para wave W2. |
 | 2026-07-18 | @devops (Grok) | Implementação: release-secret-guard + testes + gitleaks + handoff HB OPEN; status InProgress. |
+| 2026-07-18 | @qa (Grok) | QG PASS (score 96); gate file escrito; HB permanece OPEN; status InProgress (L2). |
