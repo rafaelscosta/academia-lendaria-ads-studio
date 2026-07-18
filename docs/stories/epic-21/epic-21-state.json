@@ -11,5 +11,65 @@
     "21.W4.1": "done",
     "21.W5.1": "blocked"
   },
-  "accountable": "Pedro Valério"
+  "accountable": "Pedro Valério",
+  "inventory_snapshot": {
+    "inventory_at": "2026-07-18",
+    "inventory_by": "@po (Pax / Grok) Story 22.W1.2",
+    "inventory_evidence": "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+    "consumer_head": "51d39e9d68b58a4767d08b04b3c726c8d266cce8",
+    "origin_main_ref": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+    "w1_1_local_merge": "37aa302cbae485b198911e1c978b800bf7c28435",
+    "ahead_origin_main": 21,
+    "ahead_origin_branch": 24,
+    "status_confirmed": "blocked",
+    "verification_verdict_confirmed": "BLOCKED_HUMAN_PILOT",
+    "story_matrix_aligned_with_frontmatter": true,
+    "done_stories_reopened": false,
+    "story_statuses_preserved": {
+      "21.W1.1": "done",
+      "21.W2.1": "done",
+      "21.W2.2": "done",
+      "21.W3.1": "done",
+      "21.W3.2": "done",
+      "21.W4.1": "done",
+      "21.W5.1": "blocked"
+    },
+    "package": {
+      "name": "marketing-studio",
+      "version": "0.1.0-alpha.2",
+      "private": true,
+      "path": "packages/marketing-studio",
+      "present_on_head": true,
+      "present_on_origin_main": false
+    },
+    "w5_1_detail": {
+      "status": "blocked",
+      "technical_smoke_node22": "PASS_DOCUMENTED_IN_STORY",
+      "human_pedro_onboarding": "PENDING",
+      "quality_gate_note": "BLOCKED only by human pilot; automation Node 22 PASS per story QG Report",
+      "story_path": "docs/stories/epic-21/STORY-21.W5.1-clean-install-pilot.md"
+    },
+    "human_blockers": [
+      "HB-PEDRO-PILOT-21-W5",
+      "HB-LICENSE-DISTRIBUTION",
+      "HB-NPM-CREDENTIAL",
+      "HB-DEVOPS-PR-MERGE"
+    ],
+    "notes": [
+      "Schema/types restored to pre-W1.2 HEAD (epic_id number; flat stories map); enrichment only in inventory_snapshot",
+      "W1-W4 done local preserved (lowercase statuses as HEAD)",
+      "W5.1 blocked human pilot residual only",
+      "Technical tarball/Node22 smoke documented in story — not re-run in 22.W1.2",
+      "Registry live 404 not re-probed this session (no network invent)",
+      "packages/marketing-studio present on HEAD; absent on origin/main blob"
+    ],
+    "epic22_followups": [
+      "22.W4.1",
+      "22.W4.2",
+      "22.W4.3",
+      "22.W4.4",
+      "22.W5.1",
+      "22.W5.2"
+    ]
+  }
 }

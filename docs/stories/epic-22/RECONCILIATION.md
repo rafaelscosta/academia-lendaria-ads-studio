@@ -1,13 +1,15 @@
 # Reconciliação Master Plan × estado real
 
-**Data:** 2026-07-18 (atualizado W1.1 @po formal close Done; prior: @architect QG PASS + supervised sync @devops 2026-07-17 + P2 constraints @po pós 225.W1.2)
+**Data:** 2026-07-18 (atualizado 22.W1.2 **Done** + Wave W1 **local Done** @po formal close; prior: inventário InReview + QG PASS 9.0 + W1.1 Done + P2 constraints @po pós 225.W1.2)
 **Accountable:** Pedro Valério
-**main / origin/main (pós-fetch W1.1):** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
+**main / origin/main (ref local, no fetch):** `364f13c039f16e2e509da6525d4c12ca9042f6ed`
 **branch baseline (bootstrap):** `fd38a9972e9eba24c0d678b8ce4eb99551e6fa42`
 **consumer HEAD pre-sync (W1.1 START_HEAD):** `5659c710f0322ca19faf2723c716d5dfffd0d1ca`
 **consumer merge-commit local (W1.1):** `37aa302cbae485b198911e1c978b800bf7c28435`
 **consumer tip docs pós-sync (W1.1 executor tip):** `f9b08497cdb5200d594034f40cfffe98d59dc4c2`
+**consumer HEAD inventário (W1.2 START_HEAD):** `51d39e9d68b58a4767d08b04b3c726c8d266cce8`
 **branch:** `codex/epic-20-campaign-readiness`
+**ahead origin/main:** 21 · **ahead origin/branch:** 24 (medido 2026-07-18)
 
 ## Done — não duplicar
 
@@ -15,27 +17,28 @@
 |---|---|---|
 | Gate 0 + Jornada base em main | merge 364f13c | Pré-requisito; não reimplementar |
 | Epic 18 | PASS no master plan | Fora; runtime trust já em main |
-| Epic 20 campanhas | epic-20-state Done/PASS | Só revalidação 22.W3.5 |
-| Epic 21 W1–W4 implementação local | stories Done no branch | Integrar (W4), não reescrever CLI |
-| Smoke técnico 21.W5.1 Node 22 | tarball install PASS | Residual humano + registry em W5 |
+| Epic 20 campanhas | epic-20-state Done/PASS + inventory_snapshot 2026-07-18 | Só revalidação 22.W3.5 |
+| Epic 21 W1–W4 implementação local | stories Done no branch + inventory 2026-07-18 | Integrar (W4), não reescrever CLI |
+| Smoke técnico 21.W5.1 Node 22 | tarball install PASS (story) | Residual humano + registry em W5 |
 | Privacy gate source-aware | commit 82d1d85 em main | 22.W2.2 verifica residual |
 | Epic 224 executor bootstrap | Done 3/3 HEAD `2eb085a` | Desbloqueia trilho Sinkra v8.7 supervisionado |
+| 22.W1.1 sync local origin/main | merge 37aa302 + PO close | Remote PR ainda HB-DEVOPS-PR-MERGE |
 
 ## Pendências → stories
 
 | Pendência real | Story |
 |---|---|
 | Branch Epic 21 fora de main / commits locais (sync local Done @po; PR/merge remoto pendente) | 22.W1.1 Done (local), 22.W4.1 + HB-DEVOPS-PR-MERGE |
-| Inventário documental pós-sync (W4.5 agora no tree; fechar estados 17/20/21) | 22.W1.2 |
-| CI quality steps vazios / failure pré-runner | 22.W2.1 |
+| Inventário documental pós-sync (W4.5 no tree; estados 17/20/21 ancorados) | **22.W1.2 Done** (@po formal close 2026-07-18; QG PASS 9.0; Wave W1 local Done; remote **NOT_DONE**) |
+| CI quality steps / runner org | 22.W2.1 + **HB-CI-RUNNER-BILLING** |
 | Paridade CI/local | 22.W2.3 |
-| Epic 17 piloto NO_GO + W4 human | 22.W3.1–22.W3.4 |
+| Epic 17 piloto NO_GO + W4 human | 22.W3.1–22.W3.4 + **HB-PEDRO-PILOT-17** |
 | 17.W4.4 InReview FAIL | 22.W3.3 |
-| npm private + 404 registry | 22.W4.2, 22.W5.1 |
+| npm private + publish/credencial | 22.W4.2, 22.W4.4, 22.W5.1 + **HB-NPM-CREDENTIAL** / **HB-LICENSE-DISTRIBUTION** |
 | Piloto Pedro install | 22.W5.2 |
-| Topologia alunos | 22.W6.1 |
-| HOLD_RIGHTS CF | 22.W7.* |
-| Epic 19 não autorizada | 22.W8.1 (+ despacho 19.W*) |
+| Topologia alunos | 22.W6.1 + **HB-TOPOLOGY** |
+| HOLD_RIGHTS CF | 22.W7.* + **HB-RIGHTS-CF** |
+| Epic 19 não autorizada | 22.W8.1 (+ despacho 19.W*) + **HB-EPIC19-AUTH** |
 | Stable latest | 22.W9.* |
 
 ## Explicitamente não inventado
@@ -46,9 +49,24 @@
 - Resultado de piloto Pedro
 - Topologia de hospedagem da turma
 - Liberação HOLD_RIGHTS sem verificador
-- Push/PR remoto de 22.W1.1 e qualquer execução de 22.W1.2 (W1.1 Done local only; AUTH-1 / HB-DEVOPS-PR-MERGE)
+- Push/PR/merge remoto de 22.W1.1 (local Done only)
+- CI remota green / npm publish nesta sessão
+- Registry live 404 re-probe nesta sessão (claim documental master plan preservado)
+- Epic 22 Done
+- Wave W2 start / dispatch
 
-## Executor Sinkra (externo) — reconciliação 2026-07-17 (+ portability smoke)
+## Inventário 22.W1.2 (2026-07-18) — resumo
+
+| Epic | Status confirmado | verification | Notas |
+|------|-------------------|--------------|-------|
+| 17 | in_progress | FAIL | W3.2 NO_GO residual; W4.4 FAIL; W4.1/2/3/5 ReadyForHumanPilot; W4.5 present post-W1.1 |
+| 20 | Done | PASS | Evidence paths present; not re-run |
+| 21 | blocked | BLOCKED_HUMAN_PILOT | W1–W4 Done; W5.1 Blocked Pedro; private:true; off main |
+
+Fonte canônica do inventário: `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md`  
+Validação: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md`
+
+## Executor Sinkra (externo) — reconciliação 2026-07-17 (+ portability smoke + W1.1/W1.2 local)
 
 | Época | Estado |
 |-------|--------|
@@ -58,6 +76,10 @@
 | W1 architect gate (histórico 2026-07-17) | Stories **Ready** mantidas; Wave **BLOCKED_BY_ADAPTER_PORTABILITY** (época); `wave_1_real_dispatch=BLOCKED` — **SUPERSEDED** por 225.W1.2 |
 | Hub Epic 225 W1.1 | CONSUMER_ROOT vs MUX_ROOT split (commit `4b40322420`, RE-QG PASS 9.5) |
 | Hub Epic 225 W1.2 smoke | **PASS** dry-run exit 0 completo (executor HEAD `358e81c6…`, consumer `b498523…`) |
+| Consumer 22.W1.1 | **Done** local (@po close 2026-07-18) |
+| Consumer 22.W1.2 | **Done** local (@po formal close 2026-07-18; QG PASS 9.0; `EXECUTED_LOCAL_DONE`) |
+| Consumer Wave W1 | **Done (local P0 definition)** — remote push/PR/merge **NOT_DONE** |
+| Consumer Epic 22 | **In Progress** — **não** Done; W2 **not started** |
 
 - Executor legado v3.2/hub-only: **SUPERSEDED** por `sinkra-wave-execute` v8.7 no worktree
   `epic-224-grok-wave-bootstrap` (smoke HEAD `358e81c6…`).
@@ -68,37 +90,46 @@
   **Não** é story de produto; **não** copia mux-adapter.
 - `executor_compatibility = ROOT_AND_ADAPTER_OK`
 - `wave_1_dry_run = PASS` (preflight0 + dag0 + launch0 com grok + spawn-external auto)
-- Wave W1 = **IN_PROGRESS_SUPERVISED** (22.W1.1 Done; 22.W1.2 open — **nunca** Wave complete ainda)
+- Wave W1 = **Done (local)** — 22.W1.1 Done + 22.W1.2 Done; gate P0 satisfeito localmente
 - Story 22.W1.1 = **Done** (@po formal close 2026-07-18; merge `37aa302` + tip `f9b0849` + @architect QG PASS 9.2/10)
-- Story 22.W1.2 = **Ready** / `real_dispatch=NOT_STARTED` (próximo gate sequencial; **não** iniciada neste close)
-- `wave_1_real_dispatch = PARTIAL / WAITING_W1.2 — 22.W1.1 Done local; 22.W1.2 NOT_STARTED`
+- Story 22.W1.2 = **Done** (@po formal close 2026-07-18; `real_dispatch=EXECUTED_LOCAL_DONE` + @architect QG **PASS 9.0**)
+- `wave_1_real_dispatch = EXECUTED_LOCAL_DONE — 22.W1.1 Done local; 22.W1.2 Done local; remote_push_pr_merge NOT_DONE`
 - `unattended_grok_wave = PROHIBITED_BY_ADR`
 - Zero human UI pilot claim
 - Outros blockers humanos preservados (piloto Epic17, CI billing, npm, license, topologia, rights, Epic19, devops PR)
+- Path ativo lifecycle: `execution_readiness` + `waves[W1]` — `w1_architect_gate.superseded_by` é **historical_snapshot** only
 - Evidência PO readiness: `docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md`
 - Evidência architect (histórico readiness): `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md`
 - Evidência portabilidade PASS: `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md`
 - Evidência sync W1.1: `docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md`
 - Evidência QG W1.1: `docs/stories/epic-22/evidence/W1.1-ARCHITECT-QG-2026-07-18.md`
 - Evidência PO close W1.1: `docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md`
+- Evidência inventário W1.2: `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md`
+- Evidência validação W1.2: `docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md`
+- Evidência QG W1.2: `docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md`
+- Evidência PO close W1.2: `docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md`
 
 Contrato de comandos atualizado: `HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md`.
 Planos manuais em `.aiox/waves/epic-22/` permanecem fallback de planejamento.
 
-### Explicitamente não inventado (pós-smoke + pós W1.1 local)
+### Explicitamente não inventado (pós-smoke + pós W1.1 + pós W1.2 formal close)
 
 - Push/PR/merge remoto de 22.W1.1 (local Done only; AUTH-1 / HB-DEVOPS-PR-MERGE)
-- Real dispatch de 22.W1.2 (permanece NOT_STARTED / WAITING_W1.2)
+- Epic 22 Done
+- Wave W2 start / dispatch
 - Unattended Grok / `--conduct` + grok
 - Cópia de `services/mux-adapter` para o ads-studio
-- Wave W1 Done / Epic 22 Done (W1.1 Done **não** fecha a wave)
 - Piloto UI humano PASS
-- Commit/push/PR automático remoto
+- Commit/push/PR automático remoto (este close também **não** commita — @devops)
+- CI remota green / npm publish
 
-### Timeline W1.1 (auditável; notas prior não apagadas)
+### Timeline W1 (auditável; notas prior não apagadas)
 
-| Época | Status 22.W1.1 | Nota |
-|-------|----------------|------|
-| 2026-07-17 executor | InReview | merge local `37aa302`; evidence SYNC |
-| 2026-07-18 @architect QG | Ready for Commit / Ready for PO Close | PASS 9.2; **não** Done pelo QG |
-| 2026-07-18 @po formal close | **Done** | evidence `W1.1-PO-CLOSE-2026-07-18.md`; remote still NOT_DONE |
+| Época | Status 22.W1.1 | Status 22.W1.2 | Nota |
+|-------|----------------|----------------|------|
+| 2026-07-17 executor W1.1 | InReview | Ready / NOT_STARTED | merge local `37aa302` |
+| 2026-07-18 @architect QG W1.1 | Ready for Commit / PO Close | Ready | PASS 9.2; **não** Done pelo QG |
+| 2026-07-18 @po formal close W1.1 | **Done** | Ready / NOT_STARTED | remote still NOT_DONE |
+| 2026-07-18 @po supervised W1.2 | Done | **InReview** | inventário local; QG architect PENDING; unattended PROHIBITED |
+| 2026-07-18 @architect QG W1.2 | Done | **Ready for PO Close** | PASS 9.0; evidence `W1.2-ARCHITECT-QG-2026-07-18.md`; **nunca** Done pelo QG; Wave W1 ainda aberta |
+| 2026-07-18 @po formal close W1.2 | **Done** | **Done** | Wave W1 **local Done**; Epic 22 In Progress; remote NOT_DONE; W2 not started; P2/P3 remediated |

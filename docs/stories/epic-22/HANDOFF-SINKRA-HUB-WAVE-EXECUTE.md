@@ -3,14 +3,14 @@
 **Tipo:** contrato de executor externo (Sinkra Hub) para o repositório consumidor
 `academia-lendaria-ads-studio`.
 
-**Atualizado:** 2026-07-17/18 (@dev Grok 4.5 — hub Story 225.W1.2 external smoke PASS)
+**Atualizado:** 2026-07-18 (@po Pax / Grok — consumer 22.W1.2 formal close + Wave W1 local Done; prior: hub 225.W1.2 portability smoke PASS)
 **Accountable produto (notify):** Pedro Valério
 **Repo consumidor:** `rafaelscosta/academia-lendaria-ads-studio`
 **Epic:** Epic 22 Wave 1
 
 ---
 
-## Status atual (2026-07-17/18 — pós 225.W1.2 portability smoke PASS)
+## Status atual (2026-07-18 — pós 22.W1.2 PO close / Wave W1 local Done)
 
 | Campo | Valor |
 |-------|-------|
@@ -20,28 +20,46 @@
 | Functional commits | `697f3fa0…` (ROOT), `308327d0…` (engine grok), `4b40322420…` (MUX_ROOT split 225.W1.1) |
 | Epic 224 | Done 3/3 (reference) |
 | Epic 225 W1.1 | **Done** (MUX_ROOT/CONSUMER_ROOT split) |
-| Epic 225 W1.2 | **InReview** smoke **PASS** (não Done) |
-| Consumer stories 22.W1.1 / 22.W1.2 | **Ready** (ATM-WE-002 PASS 9.7 / 9.5) — **não** InProgress/Done |
-| Consumer Wave W1 | **READY_FOR_SUPERVISED_STORY_BY_STORY** |
-| Story validation gate | **PASS** (separado do dispatch real) |
+| Epic 225 W1.2 | smoke **PASS** (hub evidence; consumer pointer present) |
+| Consumer story 22.W1.1 | **Done** local (@po close 2026-07-18; merge `37aa302`) — **remote push/PR/merge NOT_DONE** |
+| Consumer story 22.W1.2 | **Done** local (@po formal close 2026-07-18; QG PASS 9.0) — inventário 17/20/21 |
+| Consumer Wave W1 | **Done (local P0 definition only)** — gate: states 17/20/21 alinhados + plano integração |
+| Consumer Epic 22 | **In Progress** — **não** Done |
+| Wave W2+ | **NOT STARTED** (planned/Draft) |
+| Story validation gate | **PASS** (ATM-WE-002 W1.1 9.7 / W1.2 9.5) |
 | `executor_compatibility` | **ROOT_AND_ADAPTER_OK** |
 | `wave_1_dry_run` | **PASS** (preflight0 + dag0 + launch0 completo) |
-| `wave_1_real_dispatch` | **NOT_STARTED** |
-| `wave_1_dispatch` | **READY_FOR_SUPERVISED_STORY_BY_STORY** |
+| `wave_1_real_dispatch` | **EXECUTED_LOCAL_DONE** (W1.1+W1.2 local Done) — **não** remote complete |
+| `remote_push_pr_merge` | **NOT_DONE** (HB-DEVOPS-PR-MERGE; AUTH-1) |
+| `wave_1_dispatch` | **DONE_LOCAL_SUPERVISED** |
 | `unattended_grok_wave` | **PROHIBITED_BY_ADR** |
 | Human UI pilot claim | **none** |
 | HB-SINKRA-HUB-EXECUTOR | **RESOLVED_SUPERSEDED** (BUG-1/2/3) |
 | HB-MUX-ADAPTER-PORTABILITY | **RESOLVED** por evidence hub **225.W1.2** |
 
-**AUTH-1 intacto:** builder/launcher **nunca** faz push/tag/PR/merge. Sem remotos nesta
-sessão de smoke.
+**AUTH-1 intacto:** builder/launcher **nunca** faz push/tag/PR/merge. Remote push/PR/merge
+de 22.W1.1 permanece **humano @devops** (HB-DEVOPS-PR-MERGE).
 
 **Questão central (architect):** dispatch real supervisionado de story externa com
 `wave-launch` do executor + `--repo-root` do consumidor **sem copiar** mux-adapter?
 
-**Resposta (pós 225.W1.2):** dry-run path **SIM** (exit 0 completo com `--mux-root`
-executor). **Real product dispatch permanece NOT_STARTED** — requer autorização
-humana story-by-story. Unattended Grok **PROHIBITED**.
+**Resposta (pós 225.W1.2 + consumer W1 local Done):** dry-run path **SIM** (exit 0 com
+`--mux-root` executor). Product stories 22.W1.1/W1.2 foram executadas **supervisionadas
+story-by-story** (local Done). **Remote** permanece **NOT_DONE**. Unattended Grok
+**PROHIBITED**. Wave W2 **não** autorizada por este handoff.
+
+### Histórico (snapshot 2026-07-17/18 pós 225.W1.2 — não apagar)
+
+Na resolução do adapter portability, consumer ainda estava:
+
+| Campo (época) | Valor histórico |
+|---------------|-----------------|
+| 22.W1.1 / 22.W1.2 | Ready (ATM-WE-002) — **não** InProgress/Done |
+| Wave W1 | READY_FOR_SUPERVISED_STORY_BY_STORY |
+| `wave_1_real_dispatch` | **NOT_STARTED** |
+
+Esse snapshot permanece no audit trail (`epic-22-state.w1_architect_gate.superseded_by`,
+`historical_snapshot: true`). Path ativo: `execution_readiness`.
 
 ---
 
@@ -247,20 +265,23 @@ grok --prompt-file "<prompt>" -m grok-4.5 --permission-mode dontAsk \
 
 Sinkra Hub `@dev` / maintainers de `sinkra-wave-execute` · QG `@architect` hub.
 
-### Após o fix (225.W1.1 + 225.W1.2) — estado atual
+### Após o fix (225.W1.1 + 225.W1.2) + consumer W1 local Done — estado atual
 
 - Full dry-run exit **0** comprovado (smoke 225.W1.2).
 - `HB-MUX-ADAPTER-PORTABILITY` = **RESOLVED**.
-- Wave W1 = **READY_FOR_SUPERVISED_STORY_BY_STORY**.
-- `wave_1_real_dispatch` = **NOT_STARTED** (ainda exige autorização humana story-by-story).
+- Consumer Wave W1 = **Done (local P0)** após 22.W1.1 + 22.W1.2 formal close.
+- `wave_1_real_dispatch` = **EXECUTED_LOCAL_DONE** (local only).
+- `remote_push_pr_merge` = **NOT_DONE**.
+- Epic 22 = **In Progress**; Wave W2 = **NOT STARTED**.
 - Unattended Grok continua **PROHIBITED**.
 
 ---
 
 ## O que NÃO fazer
 
-- Declarar execução real de 22.W1.* como Done/InProgress sem autorização humana.
-- Tratar dry-run exit 0 como real dispatch STARTED.
+- Declarar Epic 22 Done ou Wave W2 iniciada sem autorização humana story-by-story.
+- Tratar dry-run exit 0 como remote complete / CI green / npm publish.
+- Confundir Wave W1 **local Done** com remote push/PR/merge Done.
 - Unattended Grok wave (`PROHIBITED_BY_ADR`).
 - `--conduct nyx|cnvs` com `--engine grok`.
 - `bypassPermissions` / `always-approve` / `--resume` inventados.
@@ -312,7 +333,7 @@ IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 | Plano com 22.W1.1/22.W1.2 + executor/QG/depends_on | PASS |
 | AUTH-1 intacto | PASS |
 | Full wave-launch Grok+spawn-external dry-run exit 0 | **PASS** (hub **225.W1.2**; era FAIL pre-MUX_ROOT split) |
-| Dispatch real | **NOT_STARTED** (dry-run PASS ≠ autorização de execução de produto) |
+| Dispatch real (consumer W1 product stories) | **EXECUTED_LOCAL_DONE** (22.W1.1 + 22.W1.2 supervised; remote **NOT_DONE**) |
 
 ---
 
@@ -324,6 +345,8 @@ IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 | Architect gate (histórico P0 2026-07-17) | `docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md` |
 | Architect exits / path proof | `docs/stories/epic-22/evidence/w1-architect-*.txt` |
 | Portability smoke PASS pointer | `docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md` |
+| W1.1 sync / QG / PO close | `docs/stories/epic-22/evidence/W1.1-*-2026-07-1*.md` |
+| W1.2 inventory / QG / PO close | `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md`, `W1.2-*-2026-07-18.md` |
 | State | `docs/stories/epic-22/epic-22-state.json` |
 | Outputs dry-run PO | `outputs/verification/epic-22/w1-readiness/` |
 | Outputs dry-run architect | `outputs/verification/epic-22/w1-architect-gate/` |
@@ -333,8 +356,9 @@ IDs `22.W1.1` / `22.W1.2` parseados e listados no DAG após Ready.
 
 ## Contato / autoridade
 
-- Aceite de dispatch real Wave 1: **somente após** QG `@architect` + **ack humano (Pedro)** story-by-story. Portability dry-run **PASS** (hub **225.W1.2**) e `HB-MUX-ADAPTER-PORTABILITY` **RESOLVED** — **não** autorizam sozinhos o dispatch real (`wave_1_real_dispatch` permanece **NOT_STARTED**). Unattended Grok **PROHIBITED**.
+- Wave W1 **local** está **Done** (22.W1.1 + 22.W1.2 formal close). **Remote** push/PR/merge e Wave **W2** exigem autorização humana story-by-story / `@devops`. Unattended Grok **PROHIBITED**.
+- Path ativo de lifecycle: `execution_readiness` + `waves[W1]` no `epic-22-state.json` (não o snapshot histórico `w1_architect_gate.superseded_by`).
 - Merge de correções no Hub: donos Sinkra Hub / `@devops` do Hub
-- Implementação 22.W1.1: **@devops** · 22.W1.2: **@po** · QG ambos: **@architect**
-- Fallback se urgente: execução **manual** supervisionada fora do wave-launch — **não** conta como wave dispatch real STARTED
+- Implementação 22.W1.1: **@devops** · 22.W1.2: **@po** · QG ambos: **@architect** · close: **@po**
+- Fallback se urgente: execução **manual** supervisionada fora do wave-launch
 - Operacional: preferir `cwd = consumer` (não cwd dentro de `.claude/worktrees/*` no executor) para evitar HALT Invariant 2

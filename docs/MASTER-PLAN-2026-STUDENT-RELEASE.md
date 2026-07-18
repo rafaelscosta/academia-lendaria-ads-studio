@@ -1,6 +1,11 @@
 # Master Plan — conclusão do Marketing Studio
 
 **Data de baseline:** 2026-07-17
+**Inventário P0 (MP-02 / 22.W1.2):** 2026-07-18 — **Done** local (@po formal
+close; QG PASS 9.0). Ver `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md`
++ `docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md` (HEAD inventário
+`51d39e9`; status 17/20/21 ancorados; Wave W1 **local Done**; Epic 22 **In
+Progress**; remote push/PR/merge **NOT_DONE**; W2 **not started**).
 **Responsável pelo aceite operacional:** Pedro Valério
 **Objetivo:** sair do estado de teste local integrado para uma versão canária
 que os alunos consigam instalar, iniciar e usar com segurança, e então fechar
@@ -24,8 +29,11 @@ as pendências de produto, qualidade, direitos e operação.
 ### Implementado, mas ainda fora do `main`
 
 - A Epic 21 (distribuição npm) está no branch
-  `codex/epic-20-campaign-readiness`, com 13 commits locais ainda não
-  publicados nesse branch remoto.
+  `codex/epic-20-campaign-readiness`. Medição local 2026-07-18 (sem fetch):
+  **21** commits ahead de `origin/main` (`364f13c`) e **24** ahead de
+  `origin/codex/epic-20-campaign-readiness` — sync local de main feito em
+  22.W1.1 (merge `37aa302`); push/PR/merge remoto ainda **não** feitos
+  (contagem anterior “13 commits” está supersedida pelo inventário MP-02).
 - O pacote local `marketing-studio@0.1.0-alpha.2` possui CLI, runtime portátil,
   `init`, `doctor`, `status`, `start` e `stop`.
 - A suíte local do pacote passa (11 testes) e o tarball instala em um projeto
@@ -87,10 +95,17 @@ estado documentado.
 
 - **MP-01 — Sincronizar branch da Epic 21:** atualizar a branch com o `main`
   atual, resolver conflitos e preservar apenas o runtime npm intencional.
+  *(22.W1.1: Done local 2026-07-18; remote PR/merge ainda HB-DEVOPS-PR-MERGE.)*
 - **MP-02 — Fechar inventário:** atualizar estados de Epic 17, Epic 20 e Epic
   21 com HEAD, evidências e bloqueios reproduzíveis.
+  *(22.W1.2: **Done** local 2026-07-18 @po formal close após QG PASS 9.0; ver
+  `docs/stories/epic-22/evidence/BASELINE-INVENTORY.md` +
+  `docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md`. Wave W1 local
+  Done; Epic 22 permanece In Progress; remote push/PR/merge NOT_DONE.)*
 - **Gate P0:** `git diff` revisado, sem arquivos gerados indevidos, e um único
   plano de integração aprovado por @architect/@po.
+  *(P0 local satisfeito 2026-07-18 — Wave W1 Done local; não autoriza W2 nem
+  remote merge.)*
 
 ### Fase P1 — Recuperar o gate de qualidade
 

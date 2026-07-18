@@ -43,15 +43,15 @@
     ],
     "not_proven": [
       "22.W1.1 remote push/PR/merge (story Done local only; AUTH-1 / HB-DEVOPS-PR-MERGE)",
-      "Real story-by-story dispatch of 22.W1.2 (NOT_STARTED / WAITING_W1.2)",
       "Unattended Grok wave (PROHIBITED)",
       "Human UI pilot / product Done claims",
-      "Wave W1 complete (WAITING_W1.2)",
-      "Epic 22 Done"
+      "Epic 22 Done",
+      "Remote CI green / npm publish / registry live proof this session",
+      "Wave W2+ execution (not started)"
     ],
-    "wave_1_status": "IN_PROGRESS_SUPERVISED — 22.W1.1 Done; 22.W1.2 Ready/NOT_STARTED; real_dispatch PARTIAL/WAITING_W1.2",
+    "wave_1_status": "DONE_LOCAL — 22.W1.1 Done; 22.W1.2 Done (@po formal close 2026-07-18); remote push/PR/merge NOT_DONE; Epic 22 remains In Progress",
     "epic_sinkra_executable": true,
-    "execution_mode": "STORY_VALIDATION_PASS_W1_1_DONE_W1_2_NOT_STARTED_PARTIAL_WAITING_W1_2",
+    "execution_mode": "STORY_VALIDATION_PASS_W1_LOCAL_DONE_REMOTE_NOT_DONE",
     "hub_fix_contract": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "readiness_evidence": "docs/stories/epic-22/evidence/W1-READINESS-VALIDATION-2026-07-17.md",
     "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
@@ -73,7 +73,7 @@
       "wave_id": "W1",
       "name": "P0 — Reconciliação do baseline",
       "master_phase": "P0",
-      "status": "IN_PROGRESS_SUPERVISED",
+      "status": "Done",
       "gate": "git diff revisado sem artefatos gerados indevidos; plano único de integração aprovado por @architect/@po; estados de Epic 17/20/21 alinhados a HEAD/evidência.",
       "depends_on_waves": [],
       "parallel_groups": [
@@ -125,7 +125,7 @@
           "story_id": "22.W1.2",
           "title": "Fechar inventário Epic 17, 20 e 21 com HEAD e bloqueios",
           "master_plan_ref": "MP-02",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "VALIDAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -141,20 +141,57 @@
           "validated_by": "@po (Grok)",
           "validated_at": "2026-07-17",
           "story_validation_gate": "PASS",
-          "wave_dispatch_gate": "READY_FOR_SUPERVISED_STORY_BY_STORY",
-          "real_dispatch": "NOT_STARTED",
-          "eligible_next_gate": true,
-          "note": "depends_on 22.W1.1 now Done; remaining Ready/NOT_STARTED — not started by W1.1 close"
+          "wave_dispatch_gate": "EXECUTED_SUPERVISED",
+          "real_dispatch": "EXECUTED_LOCAL_DONE",
+          "note": "Local inventory EXECUTED_LOCAL_DONE; @architect QG PASS 9.0 (0 P0/0 P1); @po formal close 2026-07-18. Wave W1 local definition satisfied. Epic 22 not Done. W2 not started. Unattended Grok PROHIBITED. Human blockers preserved. No push/PR by PO agent.",
+          "status_detail": "Done by @po formal close 2026-07-18 — inventory AC1–AC5 + architect QG PASS 9.0/10; P2/P3 remediated at close; Wave W1 local Done; Epic 22 remains In Progress; remote NOT_DONE",
+          "executor_ran_at": "2026-07-18",
+          "executor_ran_by": "@po (Pax / Grok) supervised",
+          "consumer_head_start": "51d39e9d68b58a4767d08b04b3c726c8d266cce8",
+          "origin_main_ref": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+          "evidence": [
+            "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+            "docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md",
+            "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
+            "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md"
+          ],
+          "architect_qg_verdict": "PASS",
+          "ready_for_architect_review": false,
+          "architect_qg_score": 9.0,
+          "architect_qg_at": "2026-07-18",
+          "architect_qg_by": "@architect (Grok independent)",
+          "architect_qg_evidence": "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
+          "ready_for_po_close": false,
+          "po_close_at": "2026-07-18",
+          "po_close_by": "@po (Pax / Grok)",
+          "po_close_evidence": "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md",
+          "findings_at_close": {
+            "p0": 0,
+            "p1": 0,
+            "p2_resolved": [
+              "P2-1 nested w1_architect_gate.superseded_by marked historical_snapshot + active_path pointer",
+              "P2-2 HANDOFF updated for W1 local Done; remote NOT_DONE explicit"
+            ],
+            "p3_resolved": [
+              "P3-1 epic-20-state restored compact HEAD format + inventory_snapshot only",
+              "P3-2 epic-21-state restored pre-W1.2 schema/types (epic_id number) + inventory_snapshot only"
+            ]
+          }
         }
       ],
-      "readiness_note": "22.W1.1 Done (@po formal close 2026-07-18): merge 37aa302 + tip f9b0849 + architect QG PASS 9.2/10; remote push/PR/merge NOT_DONE. 22.W1.2 remains Ready / real_dispatch NOT_STARTED (next sequential gate; not started). Wave W1 IN_PROGRESS_SUPERVISED — never complete while W1.2 open. real_dispatch PARTIAL/WAITING_W1.2. Unattended Grok PROHIBITED. Human blockers preserved. NO PUSH/PR by close agent.",
+      "readiness_note": "Wave W1 LOCAL Done 2026-07-18 after @po formal close of 22.W1.2 (QG PASS 9.0). W1.1 Done (local merge). Remote PR/merge still NOT_DONE. Epic 22 In Progress. W2 not started. Unattended Grok PROHIBITED. Human blockers preserved.",
       "prior_blocked_reason": "Sinkra Wave Execute canonical builder preflight FAIL (v3.2 hub-only BUG-1/2/3) — SUPERSEDED by Epic 224 W1 Done",
       "prior_blocked_by": "SINKRA_HUB_BUILD_WAVE_DAG",
       "blocked_reason": null,
       "blocked_by": null,
       "unblock_evidence": "hub: docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md; consumer pointer: docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md",
       "architect_gate_evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
-      "prior_blocked_by_adapter": "MUX_ADAPTER_PORTABILITY"
+      "prior_blocked_by_adapter": "MUX_ADAPTER_PORTABILITY",
+      "status_detail": "Done/Completed local definition 2026-07-18: gate P0 satisfied (states 17/20/21 aligned to HEAD/evidence; integration plan present; git diff docs-only allowlist). 22.W1.1 Done + 22.W1.2 Done. Remote push/PR/merge NOT_DONE (HB-DEVOPS-PR-MERGE). Does NOT authorize W2 or Epic 22 Done.",
+      "completed_at": "2026-07-18",
+      "completed_by": "@po (Pax / Grok) formal close 22.W1.2",
+      "completion_scope": "LOCAL_WAVE_DEFINITION_ONLY",
+      "remote_push_pr_merge": "NOT_DONE"
     },
     {
       "wave_id": "W2",
@@ -968,13 +1005,13 @@
     "executor_compatibility": "ROOT_AND_ADAPTER_OK",
     "wave_1_dry_run": "PASS",
     "wave_1_dry_run_detail": "preflight=0 dag=0 launch_full_path_exit=0 with --engine grok --spawn-external auto --mux-root <executor> --repo-root <consumer> (225.W1.2 smoke 2026-07-17)",
-    "wave_1_real_dispatch": "PARTIAL / WAITING_W1.2 — 22.W1.1 Done (local); 22.W1.2 NOT_STARTED",
+    "wave_1_real_dispatch": "EXECUTED_LOCAL_DONE — 22.W1.1 Done (local); 22.W1.2 Done (@po formal close); remote_push_pr_merge NOT_DONE; Wave W1 local Done; Epic 22 In Progress; W2 not started",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "sinkra_wave_execute": "SUPERVISED_STORY_BY_STORY_ACTIVE",
     "manual_fallback_plans": "AVAILABLE",
-    "wave_1_dispatch": "IN_PROGRESS_SUPERVISED",
+    "wave_1_dispatch": "DONE_LOCAL_SUPERVISED",
     "story_validation": "PASS",
-    "reason": "22.W1.1 formal close Done by @po 2026-07-18 (merge 37aa302, tip f9b0849, architect QG PASS 9.2 evidence W1.1-ARCHITECT-QG + W1.1-PO-CLOSE). 22.W1.2 remains Ready / NOT_STARTED — next sequential gate only. Wave W1 not complete. Unattended Grok PROHIBITED. Zero human UI pilot claim. Other human blockers preserved. No push/PR/remote merge.",
+    "reason": "22.W1.1 Done. 22.W1.2 inventory + QG PASS 9.0 + @po formal close 2026-07-18 (evidence W1.2-PO-CLOSE-2026-07-18). Wave W1 LOCAL Done (P0 gate). Epic 22 In Progress. W2 not started. Unattended Grok PROHIBITED. Human blockers preserved. No push/PR/remote merge.",
     "dry_run_exits": {
       "preflight": 0,
       "build_wave_dag": 0,
@@ -1010,12 +1047,18 @@
       "hub:docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
       "docs/stories/epic-22/evidence/W1.1-SYNC-ORIGIN-MAIN-2026-07-17.md",
       "docs/stories/epic-22/evidence/W1.1-ARCHITECT-QG-2026-07-18.md",
-      "docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md"
+      "docs/stories/epic-22/evidence/W1.1-PO-CLOSE-2026-07-18.md",
+      "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+      "docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md"
     ],
     "hub_fix_handoff": "docs/stories/epic-22/HANDOFF-SINKRA-HUB-WAVE-EXECUTE.md",
     "constraints": [
-      "wave_1_real_dispatch=PARTIAL/WAITING_W1.2 (22.W1.1 Done local; 22.W1.2 NOT_STARTED) — never complete until W1.2",
-      "wave_1_dispatch=IN_PROGRESS_SUPERVISED",
+      "wave_1_real_dispatch=EXECUTED_LOCAL_DONE (22.W1.1 Done local; 22.W1.2 Done local) — Wave W1 local Done; Epic 22 not Done; remote_push_pr_merge NOT_DONE",
+      "wave_1_dispatch=DONE_LOCAL_SUPERVISED",
+      "22.W1.2 status=Done — @po formal close 2026-07-18 after architect QG PASS 9.0",
+      "Wave W1 status=Done (local definition only); does not authorize W2 start without human story-by-story authorization",
       "HB-MUX-ADAPTER-PORTABILITY=RESOLVED (hub 225.W1.2 evidence)",
       "unattended_grok_wave=PROHIBITED_BY_ADR",
       "AUTH-1 no push/PR/merge by pipeline (22.W1.1 local merge only; remote remains HB-DEVOPS-PR-MERGE)",
@@ -1023,7 +1066,9 @@
       "do not copy services/mux-adapter into ads-studio product",
       "do not invent product story for executor adapter portability",
       "Epic 224 operational_graduation remains BLOCKED for unattended graduation claims",
-      "22.W1.1 Done by @po formal close 2026-07-18; 22.W1.2 Ready/NOT_STARTED next sequential gate only; do not mark Wave W1 or Epic 22 Done; never push/PR by agents"
+      "do not invent remote CI green, npm publish, human pilot, license, topology, rights, Epic19 auth",
+      "human blockers preserved: pilot Epic17, CI billing/runner, npm credentials, license, topology, rights CF, Epic19, devops PR",
+      "active lifecycle path: execution_readiness + waves[W1] + story objects; w1_architect_gate is historical_snapshot only"
     ],
     "human_ui_pilot_claim": false,
     "p2_stale_constraints_reconciled_at": "2026-07-18",
@@ -1055,7 +1100,7 @@
       "story_validation": "PASS",
       "wave_dispatch": "BLOCKED",
       "evidence": "docs/stories/epic-22/evidence/W1-READINESS-ARCHITECT-REVIEW-2026-07-17.md",
-      "superseded_by": "hub 225.W1.2 smoke PASS + consumer docs reconciliation 2026-07-18; current wave READY_FOR_SUPERVISED_STORY_BY_STORY; real_dispatch NOT_STARTED"
+      "superseded_by": "hub 225.W1.2 smoke PASS + consumer docs reconciliation 2026-07-18; historical at resolution: wave READY_FOR_SUPERVISED_STORY_BY_STORY with real_dispatch NOT_STARTED; LIVE after 22.W1.2 PO close 2026-07-18: see execution_readiness (EXECUTED_LOCAL_DONE); this object remains historical_snapshot"
     }
   },
   "w1_readiness_validation": {
@@ -1103,17 +1148,66 @@
     "superseded_by": {
       "at": "2026-07-17/18",
       "by": "hub Story 225.W1.2 external smoke PASS + @po docs-only P2 reconciliation",
+      "historical_snapshot": true,
+      "snapshot_scope": "hub_225_w1_2_resolution_only",
+      "snapshot_note": "Values below are the supersession snapshot when hub 225.W1.2 resolved adapter portability (2026-07-17/18), when consumer real product dispatch was still NOT_STARTED and stories were Ready. They are audit trail only. LIVE wave/story status: execution_readiness + waves[W1] + story objects (post 2026-07-18: W1.1/W1.2 Done local; Wave W1 local Done; remote NOT_DONE).",
       "hb_mux_adapter_portability": "RESOLVED",
-      "wave_status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
-      "wave_1_real_dispatch": "NOT_STARTED",
+      "wave_status_at_resolution": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "wave_1_real_dispatch_at_resolution": "NOT_STARTED",
       "unattended_grok_wave": "PROHIBITED_BY_ADR",
-      "stories_status": "Ready (22.W1.1 / 22.W1.2 — not InProgress/Done)",
+      "stories_status_at_resolution": "Ready (22.W1.1 / 22.W1.2 — not InProgress/Done)",
       "evidence": [
         "hub docs/stories/epic-225/evidence/W1.2-SMOKE-2026-07-17.md",
         "hub docs/stories/epic-225/evidence/W1.2-ARCHITECT-QG-2026-07-17.md",
         "consumer docs/stories/epic-22/evidence/W1.2-HUB-PORTABILITY-SMOKE-PASS-2026-07-17.md"
       ],
-      "central_answer_current": "YES for dry-run supervised path (exit 0 with --mux-root executor). Real product dispatch remains NOT_STARTED until human story-by-story authorization."
+      "central_answer_at_resolution": "YES for dry-run supervised path (exit 0 with --mux-root executor). Real product dispatch remains NOT_STARTED until human story-by-story authorization.",
+      "wave_status": "READY_FOR_SUPERVISED_STORY_BY_STORY",
+      "wave_1_real_dispatch": "NOT_STARTED",
+      "stories_status": "Ready (22.W1.1 / 22.W1.2 — not InProgress/Done)",
+      "central_answer_current": "HISTORICAL at hub 225.W1.2 resolution: YES for dry-run supervised path. LIVE (2026-07-18 PO close): see execution_readiness.wave_1_real_dispatch = EXECUTED_LOCAL_DONE; Wave W1 local Done; remote_push_pr_merge NOT_DONE; unattended Grok still PROHIBITED.",
+      "active_path": "execution_readiness",
+      "active_wave_status_path": "waves[wave_id=W1].status",
+      "active_wave_1_real_dispatch_path": "execution_readiness.wave_1_real_dispatch",
+      "po_close_reconciled_at": "2026-07-18",
+      "po_close_reconciled_by": "@po (Pax / Grok) Story 22.W1.2 formal close P2-1"
     }
+  },
+  "w1_2_inventory": {
+    "date": "2026-07-18",
+    "executor": "@po (Pax / Grok) supervised",
+    "status": "Done",
+    "real_dispatch": "EXECUTED_LOCAL_DONE",
+    "consumer_head_start": "51d39e9d68b58a4767d08b04b3c726c8d266cce8",
+    "origin_main_ref": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+    "evidence": [
+      "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+      "docs/stories/epic-22/evidence/W1.2-INVENTORY-VALIDATION-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
+      "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md"
+    ],
+    "epics_confirmed": {
+      "17": "in_progress / FAIL",
+      "20": "Done / PASS",
+      "21": "blocked (W5.1 human pilot; private; off main)"
+    },
+    "done_stories_reopened": false,
+    "wave_w1_done": true,
+    "epic_22_done": false,
+    "unattended_grok": "PROHIBITED",
+    "architect_qg_verdict": "PASS",
+    "architect_qg_score": 9.0,
+    "architect_qg_evidence": "docs/stories/epic-22/evidence/W1.2-ARCHITECT-QG-2026-07-18.md",
+    "p0": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "wave_w1_done_scope": "LOCAL_DEFINITION_ONLY",
+    "po_close_at": "2026-07-18",
+    "po_close_by": "@po (Pax / Grok)",
+    "po_close_evidence": "docs/stories/epic-22/evidence/W1.2-PO-CLOSE-2026-07-18.md",
+    "findings_resolved_at_close": true,
+    "remote_push_pr_merge": "NOT_DONE",
+    "w2_started": false
   }
 }

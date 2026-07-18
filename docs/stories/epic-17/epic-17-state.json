@@ -299,5 +299,35 @@
         }
       ]
     }
-  ]
+  ],
+  "inventory_snapshot": {
+    "inventory_at": "2026-07-18",
+    "inventory_by": "@po (Pax / Grok) Story 22.W1.2",
+    "inventory_evidence": "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+    "consumer_head": "51d39e9d68b58a4767d08b04b3c726c8d266cce8",
+    "origin_main_ref": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+    "w1_1_local_merge": "37aa302cbae485b198911e1c978b800bf7c28435",
+    "pre_sync_head": "5659c710f0322ca19faf2723c716d5dfffd0d1ca",
+    "status_confirmed": "in_progress",
+    "verification_verdict_confirmed": "FAIL",
+    "story_matrix_aligned_with_frontmatter": true,
+    "done_stories_reopened": false,
+    "notes": [
+      "W3.2 Done lifecycle with po_decision NO_GO residual — not journey PASS",
+      "W4.1/W4.2/W4.3/W4.5 ReadyForHumanPilot human_session NOT_STARTED",
+      "W4.4 InReview quality_gate_verdict FAIL",
+      "17.W4.5 absent on pre-sync 5659c71; present on merge/HEAD/origin/main after 22.W1.1",
+      "No story Done reopened"
+    ],
+    "human_blockers": [
+      "HB-PEDRO-PILOT-17"
+    ],
+    "epic22_followups": [
+      "22.W3.1",
+      "22.W3.2",
+      "22.W3.3",
+      "22.W3.4",
+      "22.W3.5"
+    ]
+  }
 }

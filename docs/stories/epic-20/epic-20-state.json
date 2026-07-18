@@ -26,5 +26,30 @@
     "release_gate": "docs/qa/epic-20-release-gate.yaml"
   },
   "verification_verdict": "PASS",
-  "blockers": []
+  "blockers": [],
+  "inventory_snapshot": {
+    "inventory_at": "2026-07-18",
+    "inventory_by": "@po (Pax / Grok) Story 22.W1.2",
+    "inventory_evidence": "docs/stories/epic-22/evidence/BASELINE-INVENTORY.md",
+    "consumer_head": "51d39e9d68b58a4767d08b04b3c726c8d266cce8",
+    "origin_main_ref": "364f13c039f16e2e509da6525d4c12ca9042f6ed",
+    "status_confirmed": "Done",
+    "verification_verdict_confirmed": "PASS",
+    "story_matrix_aligned_with_frontmatter": true,
+    "done_stories_reopened": false,
+    "evidence_paths_verified_present": [
+      "docs/qa/epic-20-release-gate.yaml",
+      "docs/qa/epic-20-campaign-readiness.md",
+      "docs/qa/evidence/epic-20-campaign-readiness.json",
+      "docs/qa/epic-20-deliverable-manifest.yaml"
+    ],
+    "notes": [
+      "Epic 20 remains Done/PASS; no reopen",
+      "Epic 22 only revalidates via 22.W3.5 (MP-09A) after journey human session",
+      "Release gate YAML verdict PASS not re-executed in 22.W1.2"
+    ],
+    "epic22_followups": [
+      "22.W3.5"
+    ]
+  }
 }
