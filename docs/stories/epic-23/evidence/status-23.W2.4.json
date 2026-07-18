@@ -5,7 +5,7 @@
   "branch": "wave/23-2/story-23.W2.4",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "eb43c2ce657455d081e1b751f8966ddab977d4c1",
+  "commit_sha": "cfc81252fe5b0283c16f17ec899e7c7a23a62d78",
   "blocked": false,
   "reason": null,
   "fan_in": {
@@ -13,5 +13,5 @@
     "23.W2.3": "5b7780ae4cd035a2828881c310cdd3b53aa08e4d"
   },
   "hb_apify_token_rotation": "OPEN",
-  "updated_at": "2026-07-18T10:37:15Z"
+  "updated_at": "2026-07-18T10:37:16Z"
 }
