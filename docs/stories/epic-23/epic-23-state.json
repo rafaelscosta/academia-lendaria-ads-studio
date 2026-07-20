@@ -2,11 +2,11 @@
   "schema_version": "epic-state-v1",
   "epic_id": "23",
   "namespace": "APP",
-  "title": "Ads Studio \u2014 Audit Hardening (pr\u00e9-can\u00e1rio)",
+  "title": "Ads Studio — Audit Hardening (pré-canário)",
   "status": "In Progress",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-18",
-  "accountable": "Pedro Val\u00e9rio",
+  "accountable": "Pedro Valério",
   "source": "docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md",
   "baseline_head": "dd325495802e0608f21d0d529321908aae0513f3",
   "implementation_authorized": true,
@@ -29,29 +29,34 @@
     "proven": [
       "Story IDs N.Wn.M parse (Epic 22 pattern)",
       "ROOT portable via --repo-root",
-      "AUTH-1 no push/PR/merge by agent"
+      "AUTH-1 no push/PR/merge by agent",
+      "Epic 23 W1–W3 local wave integration (AUTH-1)",
+      "W3 cumulative intake/adopt/binding/rescan/demo honesty"
     ],
     "not_proven": [
-      "Epic 23 implementation",
+      "Epic 23 W4–W7 implementation",
       "Windows pilot GO",
-      "Unattended Grok wave (PROHIBITED)"
+      "Unattended Grok wave (PROHIBITED)",
+      "Remote push/PR/merge"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_W2_DONE_LOCAL_W3PLUS_DRAFT",
+    "execution_mode": "MATERIALIZED_W1_W2_W3_DONE_LOCAL_W4PLUS_DRAFT",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
-    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5"
+    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
+    "w3_integration_base_sha": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
+    "w3_integrated_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
   },
   "human_blockers": [
     {
       "id": "HB-APIFY-TOKEN-ROTATION",
       "status": "OPEN",
-      "owner": "Pedro Val\u00e9rio",
+      "owner": "Pedro Valério",
       "story": "23.W2.5"
     },
     {
       "id": "HB-WINDOWS-PILOT-PEDRO",
       "status": "OPEN",
-      "owner": "Pedro Val\u00e9rio",
+      "owner": "Pedro Valério",
       "story": "23.W7.2"
     },
     {
@@ -64,7 +69,7 @@
     {
       "id": "HB-REENTRY-EPIC22",
       "status": "BLOCKED_UNTIL_W7_2_GO",
-      "owner": "Pedro Val\u00e9rio",
+      "owner": "Pedro Valério",
       "story": "23.W7.3"
     }
   ],
@@ -78,7 +83,7 @@
       "name": "Contracts & Recognition",
       "master_phase": "AUDIT-HARDENING",
       "status": "Done",
-      "gate": "pin \u00fanico; recognition por globs; globs funil+tr\u00e1fego; build gate; fail-soft jornada",
+      "gate": "pin único; recognition por globs; globs funil+tráfego; build gate; fail-soft jornada",
       "depends_on_waves": [],
       "parallel_groups": [
         [
@@ -98,7 +103,7 @@
       "stories": [
         {
           "story_id": "23.W1.1",
-          "title": "Unificar pin/lock de contratos p\u00fablicos da jornada",
+          "title": "Unificar pin/lock de contratos públicos da jornada",
           "master_plan_ref": "AH-01",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -170,7 +175,7 @@
         },
         {
           "story_id": "23.W1.3",
-          "title": "Alinhar outputs, globs e cat\u00e1logo das skills de funil",
+          "title": "Alinhar outputs, globs e catálogo das skills de funil",
           "master_plan_ref": "AH-03",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -207,7 +212,7 @@
         },
         {
           "story_id": "23.W1.4",
-          "title": "Alinhar globs e fonte de verdade do squad de tr\u00e1fego",
+          "title": "Alinhar globs e fonte de verdade do squad de tráfego",
           "master_plan_ref": "AH-04",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -250,7 +255,7 @@
         },
         {
           "story_id": "23.W1.5",
-          "title": "Gate de build outputs\u00d7globs e fail-soft de contrato na jornada",
+          "title": "Gate de build outputs×globs e fail-soft de contrato na jornada",
           "master_plan_ref": "AH-05",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -318,7 +323,7 @@
       "stories": [
         {
           "story_id": "23.W2.1",
-          "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 s\u00edtios)",
+          "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)",
           "master_plan_ref": "AH-06",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -355,7 +360,7 @@
         },
         {
           "story_id": "23.W2.2",
-          "title": "Paths, spawn .cmd e normaliza\u00e7\u00e3o multi-OS",
+          "title": "Paths, spawn .cmd e normalização multi-OS",
           "master_plan_ref": "AH-07",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -393,7 +398,7 @@
         },
         {
           "story_id": "23.W2.3",
-          "title": "Resolu\u00e7\u00e3o Python multi-OS injetada no wiring da Creative Factory",
+          "title": "Resolução Python multi-OS injetada no wiring da Creative Factory",
           "master_plan_ref": "AH-08",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -473,7 +478,7 @@
         },
         {
           "story_id": "23.W2.5",
-          "title": "Release secret guard e handoff de rota\u00e7\u00e3o Apify",
+          "title": "Release secret guard e handoff de rotação Apify",
           "master_plan_ref": "AH-10",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -514,7 +519,7 @@
       "wave_id": "W3",
       "name": "Projects & Intake",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Done",
       "gate": "projectsRoot config; discovery; adopt; rescan; demo honesty",
       "depends_on_waves": [
         "W2"
@@ -534,7 +539,7 @@
       "stories": [
         {
           "story_id": "23.W3.1",
-          "title": "Configura\u00e7\u00e3o de projectsRoot e descoberta de pastas",
+          "title": "Configuração de projectsRoot e descoberta de pastas",
           "master_plan_ref": "AH-11",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -562,17 +567,17 @@
             "scripts/marketing-studio.mjs",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md",
-          "last_updated": "2026-07-20T00:54:10Z",
+          "last_updated": "2026-07-20T02:19:39Z",
           "qg": "PASS",
-          "commit_sha": "62aae5e0262e8c9ad6813c528339cdb1c14a77ff",
+          "commit_sha": "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce",
           "notes": "projectsRoot config+discovery; preference under external cohortRepoRoot; AUTH-1 local"
         },
         {
           "story_id": "23.W3.2",
-          "title": "Intake tolerante e ado\u00e7\u00e3o de pasta existente",
+          "title": "Intake tolerante e adoção de pasta existente",
           "master_plan_ref": "AH-12",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -598,17 +603,17 @@
             "apps/academia-lendaria-ads-studio/src/components/projects-home.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.2-intake-tolerante-e-adocao-pasta.md",
-          "last_updated": "2026-07-20T01:26:25Z",
+          "last_updated": "2026-07-20T02:19:39Z",
           "hill_phase": "done",
-          "commit_sha": "52a7159b858ffdd25956efa8cc26f8a39ab99281",
+          "commit_sha": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
           "qg": "PASS"
         },
         {
           "story_id": "23.W3.3",
-          "title": "V\u00ednculo pasta\u2194projeto e re-scan sob demanda",
+          "title": "Vínculo pasta↔projeto e re-scan sob demanda",
           "master_plan_ref": "AH-13",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -634,13 +639,13 @@
             "apps/academia-lendaria-ads-studio/supabase/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.3-vinculo-pasta-e-rescan.md",
-          "last_updated": "2026-07-20T02:05:54Z",
+          "last_updated": "2026-07-20T02:19:39Z",
           "qg": "PASS",
           "closed_at": "2026-07-20T02:05:54Z",
-          "commit_sha": "44b450492a70ac3e385bbe1cb2b8f5d96b52ba06"
+          "commit_sha": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a"
         },
         {
           "story_id": "23.W3.4",
@@ -672,13 +677,17 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.4-estados-vazios-e-modo-demo.md",
-          "last_updated": "2026-07-20T01:16:00Z",
+          "last_updated": "2026-07-20T02:19:39Z",
           "qg": "PASS",
-          "commit_sha": "66c226a5f6b7ec26078d8cd061c1a308d0ba1b5f",
+          "commit_sha": "28096f972424f94a8adb2f9906283afc5616f495",
           "hill_phase": "done",
           "notes": "demo honesty banner+README; intake off when VITE_DEMO_AUTH; AUTH-1 local; fan-in W3.1@5bf2b5f"
         }
-      ]
+      ],
+      "integrated_at": "2026-07-20T02:19:39Z",
+      "integration_branch": "wave/23-3/integration",
+      "integration_base": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
+      "notes": "LOCAL_WAVE_DEFINITION_ONLY; AUTH-1; HB-APIFY remains OPEN"
     },
     {
       "wave_id": "W4",
@@ -710,7 +719,7 @@
       "stories": [
         {
           "story_id": "23.W4.1",
-          "title": "Integridade da Jornada: fonte \u00fanica, pending/batch e timeline",
+          "title": "Integridade da Jornada: fonte única, pending/batch e timeline",
           "master_plan_ref": "AH-15",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -779,7 +788,7 @@
         },
         {
           "story_id": "23.W4.3",
-          "title": "Escopo de campaignId no contexto do painel de tr\u00e1fego",
+          "title": "Escopo de campaignId no contexto do painel de tráfego",
           "master_plan_ref": "AH-17",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -811,7 +820,7 @@
         },
         {
           "story_id": "23.W4.4",
-          "title": "Painel semanal: seletor, upsert, valida\u00e7\u00e3o, decis\u00e3o, timezone e cache",
+          "title": "Painel semanal: seletor, upsert, validação, decisão, timezone e cache",
           "master_plan_ref": "AH-18",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -852,7 +861,7 @@
         },
         {
           "story_id": "23.W4.5",
-          "title": "Meta Ads: copy e estado manual fail-closed (sem muta\u00e7\u00e3o)",
+          "title": "Meta Ads: copy e estado manual fail-closed (sem mutação)",
           "master_plan_ref": "AH-19",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -912,7 +921,7 @@
       "stories": [
         {
           "story_id": "23.W5.1",
-          "title": "Auth: reset de senha, first-run e sess\u00e3o",
+          "title": "Auth: reset de senha, first-run e sessão",
           "master_plan_ref": "AH-20",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1012,7 +1021,7 @@
         },
         {
           "story_id": "23.W5.4",
-          "title": "Campos ricos por esp\u00e9cie e mecanismos do cat\u00e1logo",
+          "title": "Campos ricos por espécie e mecanismos do catálogo",
           "master_plan_ref": "AH-23",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1128,7 +1137,7 @@
       "stories": [
         {
           "story_id": "23.W6.1",
-          "title": "Capabilities no cat\u00e1logo em vez de listas de IDs",
+          "title": "Capabilities no catálogo em vez de listas de IDs",
           "master_plan_ref": "AH-26",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1225,7 +1234,7 @@
         },
         {
           "story_id": "23.W6.4",
-          "title": "Verifier gen\u00e9rico skill\u00d7artefato por cat\u00e1logo",
+          "title": "Verifier genérico skill×artefato por catálogo",
           "master_plan_ref": "AH-29",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1329,7 +1338,7 @@
       "stories": [
         {
           "story_id": "23.W7.1",
-          "title": "Su\u00edtes QA cross-platform de regress\u00e3o do hardening",
+          "title": "Suítes QA cross-platform de regressão do hardening",
           "master_plan_ref": "AH-31",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1391,7 +1400,7 @@
         },
         {
           "story_id": "23.W7.3",
-          "title": "Re-entry Epic 22 W3/W4 somente ap\u00f3s PASS do hardening",
+          "title": "Re-entry Epic 22 W3/W4 somente após PASS do hardening",
           "master_plan_ref": "AH-33",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1421,23 +1430,32 @@
     }
   ],
   "progress": {
-    "stories_done": 10,
+    "stories_done": 14,
     "stories_total": 33,
-    "ratio": "10/33",
+    "ratio": "14/33",
     "waves_done": [
       "W1",
-      "W2"
+      "W2",
+      "W3"
     ],
     "waves_remaining": [
-      "W3",
       "W4",
       "W5",
       "W6",
       "W7"
     ],
-    "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-18T10:44:32Z",
-    "note": "W1+W2 local Done; epic In Progress; W3+ Draft; HB-APIFY OPEN"
+    "w3_integration_branch": "wave/23-3/integration",
+    "w3_integration_base": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
+    "story_tips": {
+      "23.W3.1": "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce",
+      "23.W3.2": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
+      "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
+      "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495"
+    },
+    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
+    "updated_at": "2026-07-20T02:26:53Z",
+    "note": "W1+W2+W3 local Done (14/33); epic In Progress; W4+ Draft; HB-APIFY OPEN",
+    "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1452,5 +1470,26 @@
     },
     "auth1": "no push/PR/remote merge/deploy",
     "human_blockers_unchanged": true
+  },
+  "milestone_w3": {
+    "status": "PROMOTED_LOCAL",
+    "integration_branch": "wave/23-3/integration",
+    "base_sha": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
+    "story_tips": {
+      "23.W3.1": "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce",
+      "23.W3.2": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
+      "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
+      "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495"
+    },
+    "merge_order": [
+      "W3.3@49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a (includes W3.1+W3.2)",
+      "W3.4@28096f972424f94a8adb2f9906283afc5616f495"
+    ],
+    "promoted_at": "2026-07-20T02:19:39Z",
+    "auth1": "no push/PR/remote merge/deploy",
+    "human_blockers_unchanged": true,
+    "hb_apify_token_rotation": "OPEN",
+    "integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
+    "code_tip": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
   }
 }
