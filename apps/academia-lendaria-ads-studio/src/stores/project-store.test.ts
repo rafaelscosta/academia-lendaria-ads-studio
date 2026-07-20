@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProjectStore, DEMO_PROJECT_ID, latestCampaignPlans } from '@/stores/project-store';
 import { getPath } from '@/lib/project-domain';
-import type { CampaignPlanRevision, MarketingProject, ProjectArtifact, ProjectBriefRevision } from '@/lib/project-domain';
+import type { CampaignPlanRevision, MarketingProject, ProjectArtifact, ProjectBriefRevision, WeeklyPanel } from '@/lib/project-domain';
 
 describe('project store — modo demo (fixtures locais)', () => {
   // Storage local isolado por teste: o store demo persiste em `localStorage`
@@ -329,6 +329,57 @@ describe('project store — modo real (cache de hidratação)', () => {
     expect(store.getState().artifacts[0]?.title).toBe('Offerbook revisado');
     expect(store.getState().artifacts[0]?.hash).toBe('sha-2');
   });
+
+  it('upsertArtifact deduplica por projectId+path+artifactType (STORY-23.W4.4 / finding 4.6)', () => {
+    const store = realStore();
+    const path = 'generated/squad-trafego/c1/2026-07-06/metric-reading.yaml';
+    const first: ProjectArtifact = {
+      id: 'art-local-1',
+      workspaceId: 'ws1',
+      projectId: 'p1',
+      artifactType: 'trafficMetricReading',
+      title: 'Leitura 2026-07-06',
+      path,
+      format: 'yaml',
+      state: 'confirmed',
+      verification: 'confirmed',
+      source: 'skill_run',
+      content: 'v1',
+      createdAt: '2026-07-10T00:00:00.000Z',
+      updatedAt: '2026-07-10T00:00:00.000Z',
+    };
+    store.getState().upsertArtifact(first);
+    store.getState().upsertArtifact({
+      ...first,
+      id: 'art-local-2',
+      content: 'v2',
+      updatedAt: '2026-07-10T01:00:00.000Z',
+    });
+    expect(store.getState().artifacts).toHaveLength(1);
+    expect(store.getState().artifacts[0]?.content).toBe('v2');
+  });
+
+  it('upsertWeeklyPanel deduplica por campaignId+weekStart (STORY-23.W4.4)', () => {
+    const store = realStore();
+    const base = {
+      schemaVersion: '1.0.0' as const,
+      projectId: 'p1',
+      campaignId: 'c1',
+      weekStart: '2026-07-06',
+      revision: 1,
+      status: 'draft' as const,
+      metrics: [] as WeeklyPanel['metrics'],
+      reader: { literalOnly: true as const, sampleSufficientForCpa: false, note: '' },
+      diagnosis: null,
+      decision: { status: 'pending' as const },
+      events: [] as WeeklyPanel['events'],
+    };
+    store.getState().upsertWeeklyPanel({ ...base, id: 'week-c1-2026-07-06' }, false);
+    store.getState().upsertWeeklyPanel({ ...base, id: 'week-c1-2026-07-06', revision: 2, status: 'reading_ready' }, false);
+    expect(store.getState().weeklyPanels).toHaveLength(1);
+    expect(store.getState().weeklyPanels[0]?.revision).toBe(2);
+  });
+
 
   it('mantém somente a revisão mais recente de cada plano de campanha', () => {
     const base = {

@@ -1,0 +1,78 @@
+# Quality Gate — STORY-23.W4.4
+schema: qa-gate-v1
+story_id: "23.W4.4"
+title: "Painel semanal: seletor, upsert, validação, decisão, timezone e cache"
+wave: "W4"
+epic: 23
+verdict: PASS
+score: 94
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T03:02:30Z"
+commit_sha: "a3f0c113b20ef480c753b06978415f54aaff36aa"
+fan_in:
+  base_w3: "380000b8ab18d9c94e16638869330a907b17eeea"
+  w4_3: "163576c83e891931d378c797848b4d77e148bed0"
+deploy_type: none
+human_gate: false
+meta_api_mutation: false
+hb_preserved:
+  - HB-META-ADS-ADR: OPEN
+  - HB-APIFY-TOKEN-ROTATION: OPEN
+  - HB-WINDOWS-PILOT-PEDRO: OPEN
+  - HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+acceptance_criteria:
+  - id: AC1
+    finding: "4.2"
+    status: PASS
+    evidence: "project-weeks week-start-selector + overwrite-week-confirm; findPanelByCampaignWeek"
+  - id: AC2
+    finding: "4.6"
+    status: PASS
+    evidence: "weeklyArtifactPath + upsertArtifact/upsertWeeklyPanel dedupe; store tests"
+  - id: AC3
+    finding: "4.5,4.7"
+    status: PASS
+    evidence: "canConfirmLiteralReading; Real requires source; CPA Real sample≥8 safeguard"
+  - id: AC4
+    finding: "4.11"
+    status: PASS
+    evidence: "decideWeeklyLever lock + reopenWeeklyDecision; test second decision"
+  - id: AC5
+    finding: "4.10"
+    status: PASS
+    evidence: "mondayOf America/Sao_Paulo; night fixture 2026-07-07T00:00Z → 2026-07-06"
+  - id: AC6
+    finding: "4.4"
+    status: PASS
+    evidence: "campaign-store shared by dashboard, project-campaigns, project-weeks"
+  - id: AC7
+    finding: "4.12"
+    status: PASS
+    evidence: "assertImportedPanelCampaign rejects orphan campaignId"
+
+gates:
+  ac_validation: PASS
+  tests_real: PASS
+  typecheck: PASS
+  scope_respected: PASS
+  no_meta_api_write: PASS
+  hb_intact: PASS
+  l2_status_not_done: PASS
+
+tools_executed:
+  - command: "npm test -- weekly-panel campaign-store project-store traffic-panel dashboard project-campaigns monitor-alerts"
+    result: "58 passed"
+  - command: "npm run typecheck"
+    result: "PASS"
+  - command: "git merge --ff-only 163576c… (W4.3)"
+    result: "PASS ancestor"
+
+findings: []
+concerns: []
+all_acs_verified: true
+notes: |
+  Implementation matches audit findings mapped to 23.W4.4.
+  project-repository.ts untouched (import/upsert handled in UI+store) — within
+  eligible scope, no gap for ACs.
+  Status remains InProgress until sinkra-close (L2 PASS).

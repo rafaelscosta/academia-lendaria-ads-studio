@@ -38,6 +38,7 @@ vi.mock('@/lib/use-create-campaign', () => ({
 
 import { ProjectCampaigns } from '@/components/project-campaigns';
 import { ProjectOverview } from '@/components/project-overview';
+import { useCampaignStore } from '@/stores/campaign-store';
 
 const PROJECT_ID = 'project-1';
 
@@ -88,6 +89,7 @@ beforeEach(() => {
   selectThen.mockReset().mockReturnValue({ data: [], error: null });
   createCampaignMock.mockReset();
   useProjectStore.getState().resetDemo();
+  useCampaignStore.getState().reset();
 });
 
 describe('ProjectCampaigns — gate de criação (AC4)', () => {

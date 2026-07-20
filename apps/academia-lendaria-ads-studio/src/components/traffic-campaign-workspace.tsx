@@ -381,9 +381,9 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     />
   ) : currentStage === 'submission' ? (
     <section className="cms-campaign-stage">
-      <div className="cms-stage-intro"><span className="cms-kicker">Ação exclusiva do operador</span><h2>Subida manual</h2><p>Revise a estrutura, replique no Gerenciador de Anúncios e confirme somente depois de clicar em Publicar.</p></div>
-      <div className="cms-manual-checklist"><span><Icon name="check" size={13} /> Estrutura aprovada</span><span><Icon name="check" size={13} /> Tracking confirmado</span><span><Icon name="check" size={13} /> Pacote criativo promovido</span><span><Icon name="lock" size={13} /> Nenhuma publicação automática disponível</span></div>
-      <Button onClick={() => save({ manualSubmission: { status: 'confirmed_by_human', confirmedAt: new Date().toISOString(), confirmedBy: 'operador' } })} disabled={plan.manualSubmission.status === 'confirmed_by_human'}><Icon name="check" size={13} /> {plan.manualSubmission.status === 'confirmed_by_human' ? 'Publicação humana registrada' : 'Confirmar que publiquei na Meta'}</Button>
+      <div className="cms-stage-intro"><span className="cms-kicker">Ação exclusiva do operador</span><h2>Subida manual</h2><p>Revise a estrutura, exporte o consolidado e replique no Gerenciador de Anúncios. A Marketing API write permanece fail-closed — nenhuma createCampaign/Adset/Ad é enviada daqui.</p></div>
+      <div className="cms-manual-checklist" data-testid="manual-submission-checklist"><span><Icon name="check" size={13} /> Estrutura aprovada</span><span><Icon name="check" size={13} /> Tracking confirmado</span><span><Icon name="check" size={13} /> Pacote criativo promovido</span><span><Icon name="lock" size={13} /> Nenhuma publicação automática na Meta</span><span><Icon name="task-list" size={13} /> Export + checklist no Ads Manager</span></div>
+      <Button onClick={() => save({ manualSubmission: { status: 'confirmed_by_human', confirmedAt: new Date().toISOString(), confirmedBy: 'operador' } })} disabled={plan.manualSubmission.status === 'confirmed_by_human'}><Icon name="check" size={13} /> {plan.manualSubmission.status === 'confirmed_by_human' ? 'Subida manual registrada' : 'Confirmar subida manual no Ads Manager'}</Button>
     </section>
   ) : (
     <section className="cms-campaign-stage">

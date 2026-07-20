@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Done
 story_id: "23.W4.3"
 title: "Escopo de campaignId no contexto do painel de tráfego"
 epic: 23
@@ -15,6 +15,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 depends_on: ["23.W1.4"]
 accountable: "Pedro Valério"
 human_gate: false
+hill_phase: done
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/traffic-panel.ts"
@@ -28,7 +29,7 @@ post_pilot: false
 
 # STORY-23.W4.3 — Escopo de campaignId no contexto do painel de tráfego
 
-> **Status:** Ready
+> **Status:** Done
 > **Estimated effort:** 4h
 > **Depends on:** 23.W1.4
 > **Master plan:** AH-17 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | Done |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -74,15 +75,15 @@ Filtrar buildTrafficPanelContext por campaignId (padrão monitor-alerts path.inc
 
 ## Acceptance Criteria
 
-1. [ ] buildTrafficPanelContext aceita campaignId e filtra artefatos.
-2. [ ] Diagnosticador e jornada de skill de tráfego passam campaignId.
-3. [ ] Teste com 2 campanhas prova ausência de merge cruzado.
+1. [x] buildTrafficPanelContext aceita campaignId e filtra artefatos.
+2. [x] Diagnosticador e jornada de skill de tráfego passam campaignId.
+3. [x] Teste com 2 campanhas prova ausência de merge cruzado.
 
 ## Tasks
 
-- [ ] API filter.
-- [ ] Wire callers.
-- [ ] Tests.
+- [x] API filter.
+- [x] Wire callers.
+- [x] Tests.
 
 ## Dev Notes
 
@@ -122,31 +123,54 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised sinkra-full-cycle / wave-execute W4 · AUTH-1 local)
 
 ### Debug Log References
 
-_Pendente._
+- `npx vitest run src/lib/traffic-panel.test.ts src/lib/monitor-alerts.test.ts src/lib/traffic-workflow.test.ts` → 12/12 PASS
+- `npx tsc -b` → exit 0
+- `git merge-base --is-ancestor 380000b8ab18d9c94e16638869330a907b17eeea HEAD` → BASE_OK
+- Fan-in dep: `23.W1.4` Done no `epic-23-state.json`
 
 ### Completion Notes List
 
-_Pendente._
+- `buildTrafficPanelContext(artifacts, campaignId?)` filtra com o padrão `path.includes(\`/${campaignId}/\`)` (espelho de monitor-alerts).
+- Helper compartilhado `artifactPathBelongsToCampaign` usado por traffic-panel e monitor-alerts.
+- `project-weeks` (Diagnosticador) passa `selected.campaignId`.
+- `project-journey` resolve campaignId via path `generated/squad-trafego/{id}/…` ou plan do projeto e passa para panel + workflow scope.
+- Teste two-campaign prova ausência de merge cruzado (AC3).
+- HB-META-ADS-ADR / demais HBs intactos; sem push/PR/deploy.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `apps/academia-lendaria-ads-studio/src/lib/traffic-panel.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/traffic-panel.test.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/monitor-alerts.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/project-weeks.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/project-journey.tsx` | MODIFY |
+| `docs/stories/epic-23/STORY-23.W4.3-campaignid-scope-painel-trafego.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W4.3 only, no close) |
+| `docs/qa/gates/23.W4.3-campaignid-scope-painel-trafego.yml` | ADD (no review) |
 
 ## QA Results
 
 ```yaml
 qa_results:
   story_id: "23.W4.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T02:50:00Z"
+  gate_file: "docs/qa/gates/23.W4.3-campaignid-scope-painel-trafego.yml"
+  commit_sha: "2982a1f46dc3eba6dfffd15d7cef2e004901631f"
+  notes: >
+    AC1–AC3 verified on disk. Two-campaign unit isolation PASS.
+    OBS-1 low: traffic-workflow remains unscoped API (out of file_scope);
+    journey pre-filters. L2 status InProgress (not Done). HBs intact.
 ```
 
 ## Quality Gate Report
@@ -154,14 +178,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T02:50:00Z"
+  tools_executed:
+    - "npm ci"
+    - "vitest traffic-panel + monitor-alerts + traffic-workflow"
+    - "tsc -b"
+    - "git diff --check"
 ```
 
 ## Change Log
@@ -170,3 +198,6 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
+| 2026-07-20 | @dev (Grok) | Implement campaignId scope on traffic panel + wire weeks/journey; two-campaign unit test; status InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS (95) — AC1–AC3 verified; gate file written; L2 status remains InProgress. |
+| 2026-07-20 | @po (Grok) | Close: status→Done, hill_phase→done; CHK-8 SKIP (deploy none); CHK-13 PASS; HBs preserved OPEN. |

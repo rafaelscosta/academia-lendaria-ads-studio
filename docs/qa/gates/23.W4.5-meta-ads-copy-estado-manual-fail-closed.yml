@@ -1,0 +1,64 @@
+# Quality Gate — STORY-23.W4.5
+schema: qa-gate-v1
+story_id: "23.W4.5"
+title: "Meta Ads: copy e estado manual fail-closed (sem mutação)"
+wave: "W4"
+epic: 23
+verdict: PASS
+score: 96
+reviewed_by: "@po"
+reviewed_at: "2026-07-20T03:10:30Z"
+commit_sha: "6fafee8cf615186f2e10623aac460404888039a8"
+fan_in:
+  base_w3: "380000b8ab18d9c94e16638869330a907b17eeea"
+  w4_4: "5142f2d44bb976a37918d63e1643c89e469800cc"
+deploy_type: none
+human_gate: false
+meta_api_mutation: false
+hb_preserved:
+  - HB-META-ADS-ADR: OPEN
+  - HB-APIFY-TOKEN-ROTATION: OPEN
+  - HB-WINDOWS-PILOT-PEDRO: OPEN
+  - HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+acceptance_criteria:
+  - id: AC1
+    finding: "4.8"
+    status: PASS
+    evidence: "NotImplementedInSkeleton + META_WRITE_FAIL_CLOSED_MESSAGE; UI/logs sem 'Publicar via agente' / 'Campanha publicada' / 'Árvore confirmada pela Meta'; claimsRealMetaMutation guards"
+  - id: AC2
+    finding: "4.8"
+    status: PASS
+    evidence: "PUBLICATION_COPY modeTitle/primaryCta export+checklist; traffic-campaign-workspace manual submission checklist + Ads Manager CTA"
+  - id: AC3
+    finding: "4.8"
+    status: PASS
+    evidence: "createCampaign/Adset/Creative/Ad/confirm all throw NotImplementedInSkeleton; no graph.facebook write paths; ad-publisher.test.ts"
+  - id: AC4
+    finding: "4.9"
+    status: PASS
+    evidence: "No spokes unlock; message cites 4.9 ADR out of scope; HB-META-ADS-ADR remains OPEN"
+
+gates:
+  ac_validation: PASS
+  tests_real: PASS
+  typecheck: PASS
+  scope_respected: PASS
+  no_meta_api_write: PASS
+  hb_intact: PASS
+  l2_status_not_done: PASS
+
+tools_executed:
+  - command: "npm test -- campaign-publication campaign-operation-steps ad-publisher campaign-publication-step"
+    result: "18 passed"
+  - command: "npm run typecheck"
+    result: "PASS"
+  - command: "git merge --ff-only 5142f2d… (W4.4 tip)"
+    result: "PASS"
+
+findings: []
+concerns: []
+all_acs_verified: true
+notes: |
+  Quality gate @po (story-assigned). Copy/estado only; Meta Marketing API writes remain fail-closed.
+  Status remains InProgress until sinkra-close (L2 PASS).

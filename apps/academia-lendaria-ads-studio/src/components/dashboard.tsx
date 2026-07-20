@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Button, Alert } from '@/lib/lendaria-ds';
-import { DEMO_AUTH_ENABLED, getDemoCampaigns } from '@/lib/demo-mode';
-import { supabase } from '@/lib/supabase';
 import { useSpokeStore } from '@/stores/spoke-store';
 import { useCreateCampaign } from '@/lib/use-create-campaign';
 import { CampaignCard } from '@/components/campaign-card';
@@ -10,7 +8,10 @@ import type { AdsCampaign } from '@/lib/types';
 import { projectMonitorAlerts } from '@/lib/monitor-alerts';
 import { resolveUnifiedProjectsHref } from '@/lib/legacy-cutover';
 import { useProjectStore } from '@/stores/project-store';
+import { useCampaignStore } from '@/stores/campaign-store';
 import { evaluateCampaignReadiness } from '@/lib/campaign-readiness';
+
+const EMPTY_CAMPAIGNS: AdsCampaign[] = [];
 
 /**
  * Dashboard / Home — Tela 0 (STORY-AL-ADS-1.4).
@@ -57,46 +58,23 @@ export function Dashboard({ onNavigateToWizard }: DashboardProps) {
   const projects = useProjectStore((s) => s.projects);
   const weeklyPanels = useProjectStore((s) => s.weeklyPanels);
   const artifacts = useProjectStore((s) => s.artifacts);
-  const [campaigns, setCampaigns] = useState<AdsCampaign[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const ensureWorkspaceCampaigns = useCampaignStore((s) => s.ensureWorkspaceCampaigns);
+  const upsertCampaignCache = useCampaignStore((s) => s.upsertCampaign);
+  const campaigns = useCampaignStore((s) => (
+    activeSpokeId ? (s.byWorkspace[activeSpokeId] ?? EMPTY_CAMPAIGNS) : EMPTY_CAMPAIGNS
+  ));
+  const loading = useCampaignStore((s) => Boolean(
+    activeSpokeId && s.loadingByWorkspace[activeSpokeId] && s.byWorkspace[activeSpokeId] === undefined,
+  ));
+  const error = useCampaignStore((s) => (
+    activeSpokeId ? (s.errorByWorkspace[activeSpokeId] ?? null) : null
+  ));
   const { creating, error: createError, createCampaign } = useCreateCampaign();
 
   useEffect(() => {
-    if (!activeSpokeId) {
-      setCampaigns([]);
-      return;
-    }
-    if (DEMO_AUTH_ENABLED) {
-      setCampaigns(getDemoCampaigns(activeSpokeId));
-      setLoading(false);
-      setError(null);
-      return;
-    }
-    let mounted = true;
-    setLoading(true);
-    setError(null);
-
-    supabase
-      .from('ads_campaigns')
-      .select('id, workspace_id, project_id, name, status, step_current, created_at')
-      .eq('workspace_id', activeSpokeId)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: err }) => {
-        if (!mounted) return;
-        if (err) {
-          setError(err.message);
-          setCampaigns([]);
-        } else {
-          setCampaigns((data ?? []) as AdsCampaign[]);
-        }
-        setLoading(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [activeSpokeId]);
+    if (!activeSpokeId) return;
+    void ensureWorkspaceCampaigns(activeSpokeId);
+  }, [activeSpokeId, ensureWorkspaceCampaigns]);
 
   const monitorAlerts = useMemo(
     () => projectMonitorAlerts({ panels: weeklyPanels, campaigns, artifacts }),
@@ -133,7 +111,7 @@ export function Dashboard({ onNavigateToWizard }: DashboardProps) {
     // Nome provisório; o wizard (1.5+) deixa o usuário renomear no passo 1.
     const draft = await createCampaign(activeSpokeId, 'Nova campanha', targetProject.id);
     if (draft) {
-      setCampaigns((prev) => [draft, ...prev]);
+      upsertCampaignCache(draft);
       onNavigateToWizard?.(draft);
     }
   }

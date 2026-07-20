@@ -1,0 +1,21 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T03:02:30Z"
+story_id: "23.W4.4"
+verdict: completed
+chk:
+  CHK-0: PASS
+  CHK-8: SKIP
+  CHK-9: SKIP
+  CHK-10: SKIP
+  CHK-11: PASS
+  CHK-12: PASS
+  CHK-13: PASS
+notes: |
+  deploy_type none → CHK-8 SKIP.
+  hill_phase → done; status → Done.
+  Deliverables exist+tracked for File List paths (project-repository untouched by design).
+  HBs preserved OPEN / BLOCKED_UNTIL_W7_2_GO.
+  AUTH-1: no push/PR/remote merge/deploy.
+  Fan-in W4.3 163576c ff-only preserved.
+outcome: completed

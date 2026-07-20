@@ -27,7 +27,7 @@ import {
   type BriefJsonSchema,
 } from '@/lib/briefing-fields';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import { buildTrafficPanelContext } from '@/lib/traffic-panel';
+import { artifactPathBelongsToCampaign, buildTrafficPanelContext } from '@/lib/traffic-panel';
 import { trafficApprovalBlockReason, trafficWorkflowBlockReason } from '@/lib/traffic-workflow';
 import { TrafficSimulationBanner } from '@/components/traffic-simulation-banner';
 import type { ProjectArtifact, ProjectBriefRevision, SkillRun } from '@/lib/project-domain';
@@ -65,6 +65,39 @@ import {
 function jobIdOf(run: SkillRun): string | undefined {
   const value = (run.inputSnapshot as { jobId?: unknown } | undefined)?.jobId;
   return typeof value === 'string' ? value : undefined;
+}
+
+/** Extract campaignId from generated/squad-trafego/{campaignId}/… paths (W1.4 SoT). */
+function campaignIdFromTrafficPath(path: string | undefined): string | undefined {
+  if (!path) return undefined;
+  const match = path.match(/(?:^|\/)generated\/squad-trafego\/([^/]+)\//);
+  return match?.[1];
+}
+
+/**
+ * Resolve campaign scope for traffic panel / workflow gates on the journey.
+ * Prefers the most recent traffic artifact path; falls back to campaign plans.
+ */
+function resolveTrafficCampaignId(
+  artifacts: ReadonlyArray<{ path?: string; updatedAt?: string }>,
+  planCampaignIds: readonly string[],
+): string | undefined {
+  const sorted = [...artifacts]
+    .filter((artifact) => artifact.path?.includes('squad-trafego/'))
+    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+  for (const artifact of sorted) {
+    const id = campaignIdFromTrafficPath(artifact.path);
+    if (id) return id;
+  }
+  return planCampaignIds[0];
+}
+
+function artifactsScopedToCampaign<T extends { path?: string }>(
+  artifacts: readonly T[],
+  campaignId: string | undefined,
+): T[] {
+  if (!campaignId) return [...artifacts];
+  return artifacts.filter((artifact) => artifactPathBelongsToCampaign(artifact.path, campaignId));
 }
 
 /** The step currently in flight (or the latest reported), for the progress line. */
@@ -423,8 +456,13 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   const brief = activeBriefFor(projectId, revisions);
   const allArtifacts = useProjectStore((state) => state.artifacts);
   const allRuns = useProjectStore((state) => state.skillRuns);
+  const allCampaignPlans = useProjectStore((state) => state.campaignPlans);
   const artifacts = useMemo(() => allArtifacts.filter((artifact) => artifact.projectId === projectId), [allArtifacts, projectId]);
   const runs = useMemo(() => allRuns.filter((run) => run.projectId === projectId), [allRuns, projectId]);
+  const planCampaignIds = useMemo(
+    () => allCampaignPlans.filter((plan) => plan.projectId === projectId).map((plan) => plan.campaignId),
+    [allCampaignPlans, projectId],
+  );
   const updateBriefField = useProjectStore((state) => state.updateBriefField);
   const startRun = useProjectStore((state) => state.startSkillRun);
   const updateRun = useProjectStore((state) => state.updateSkillRun);
@@ -886,12 +924,14 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
           content: artifact.content,
         })) : []),
       ].filter((artifact, index, collection) => collection.findIndex((candidate) => candidate.artifactType === artifact.artifactType && candidate.path === artifact.path) === index);
-      const workflowBlock = trafficWorkflowBlockReason(selectedEvaluation.skillId, confirmedArtifacts);
+      const trafficCampaignId = resolveTrafficCampaignId(confirmedArtifacts, planCampaignIds);
+      const trafficScopedArtifacts = artifactsScopedToCampaign(confirmedArtifacts, trafficCampaignId);
+      const workflowBlock = trafficWorkflowBlockReason(selectedEvaluation.skillId, trafficScopedArtifacts);
       if (workflowBlock) {
         setRuntimeError(workflowBlock);
         return;
       }
-      const trafficPanel = buildTrafficPanelContext(confirmedArtifacts);
+      const trafficPanel = buildTrafficPanelContext(confirmedArtifacts, trafficCampaignId);
       const shouldCollectExternalResearch = isExternalResearchSelected && !elicitationParentRunId;
       if (shouldCollectExternalResearch && researchMode !== 'offline' && !researchTarget.trim()) {
         setRuntimeError('Informe o alvo da coleta externa.');
@@ -1105,7 +1145,12 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   async function approveProposal() {
     const run = latestRun;
     if (!run || !reviewProposal || reviewArtifacts.length === 0) return;
-    const workflowBlock = trafficApprovalBlockReason(run.skillId, [...artifacts, ...reviewArtifacts]);
+    const approvalArtifacts = [...artifacts, ...reviewArtifacts];
+    const trafficCampaignId = resolveTrafficCampaignId(approvalArtifacts, planCampaignIds);
+    const workflowBlock = trafficApprovalBlockReason(
+      run.skillId,
+      artifactsScopedToCampaign(approvalArtifacts, trafficCampaignId),
+    );
     if (workflowBlock) {
       setApprovalError(workflowBlock);
       return;

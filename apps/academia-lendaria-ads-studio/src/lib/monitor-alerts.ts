@@ -1,5 +1,6 @@
 import type { AdsCampaign } from '@/lib/types';
 import type { ProjectArtifact, WeeklyPanel } from '@/lib/project-domain';
+import { artifactPathBelongsToCampaign } from '@/lib/traffic-panel';
 
 export type MonitorAlertSeverity = 'critical' | 'attention';
 
@@ -65,7 +66,7 @@ function artifactEvidence(
     .filter((artifact) => (
       artifact.projectId === panel.projectId
       && artifact.verification === 'confirmed'
-      && artifact.path.includes(`/${panel.campaignId}/`)
+      && artifactPathBelongsToCampaign(artifact.path, panel.campaignId)
     ))
     .slice(0, 2)
     .map((artifact) => ({

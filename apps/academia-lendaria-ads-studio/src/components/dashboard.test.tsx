@@ -88,11 +88,13 @@ vi.mock('@/lib/project-repository', () => ({
 
 import { Dashboard } from '@/components/dashboard';
 import { resolveUnifiedProjectsHref } from '@/lib/legacy-cutover';
+import { useCampaignStore } from '@/stores/campaign-store';
 
 beforeEach(() => {
   rpcSpy.mockReset();
   selectThen.mockReset();
   mockProjects = [];
+  useCampaignStore.getState().reset();
 });
 
 describe('Dashboard (Tela 0)', () => {

@@ -558,8 +558,14 @@ export function createProjectStore(
           if (persist) get().persistenceSink?.onCampaignPlanChange?.(plan, immediate);
         },
         upsertWeeklyPanel: (panel, persist = true) => {
+          // Upsert estável por id (= week-{campaignId}-{weekStart}) e também por
+          // campaignId+weekStart (finding 4.6 / W4.4 — reconfirmar não duplica).
           set((state) => ({
-            weeklyPanels: [...state.weeklyPanels.filter((candidate) => candidate.id !== panel.id), panel],
+            weeklyPanels: [
+              ...state.weeklyPanels.filter((candidate) => candidate.id !== panel.id
+                && !(candidate.campaignId === panel.campaignId && candidate.weekStart === panel.weekStart)),
+              panel,
+            ],
           }));
           if (persist) get().persistenceSink?.onWeeklyPanelChange?.(panel);
         },
