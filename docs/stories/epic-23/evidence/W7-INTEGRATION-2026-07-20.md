@@ -104,7 +104,7 @@ Story-level full matrix (36 cmds) permanece em `W7.1-regression-logs/` e **não*
 | Merge commit (product integration tip) | `d560330527278905d6e930ab700e98dd5c2ff863` |
 | Docs consolidation commit | `1062a35a37bf616bcdb3da579b5d0a3fc94744bb` |
 | `milestone_w7.integration_sha` (last field stamp) | `06efe497f7320c9424f3f0751460cb4f0ce11a22` |
-| **Branch tip real (git HEAD)** | **`47658e8e7b5ba0fb97f9da17a6c08ef344845c81`** |
+| **Branch tip real (git HEAD)** | **`a56d12e4d41e46620653a74e478fa588e3c4abff`** |
 | Note | Field stamp lags tip by 1 docs-only pin commit (self-ref); product merge is `d560330` |
 | Progress | **31/33** |
 | Wave W7 | **In Progress** (partial — W7.1 only) |
