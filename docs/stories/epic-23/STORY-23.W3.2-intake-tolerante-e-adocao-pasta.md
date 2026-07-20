@@ -159,12 +159,13 @@ Grok 4.5 (supervised Sinkra wave execute · story 23.W3.2 · recovery)
 ```yaml
 qa_results:
   story_id: "23.W3.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T01:26:00Z"
+  gate_file: "docs/qa/gates/23.W3.2-intake-tolerante-e-adocao-pasta.yml"
 ```
 
 ## Quality Gate Report
@@ -172,14 +173,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W3.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T01:26:00Z"
+  tools_executed:
+    - "vitest intake+provisioning+projects-home (37/37)"
+    - "vitest client project-provisioning (2/2)"
+    - "tsc -b (exit 0)"
+    - "eslint scoped (exit 0)"
+  notes: "L2 status not Done at review time; AUTH-1 honored; HB-APIFY OPEN"
 ```
 
 ## Change Log
@@ -189,3 +195,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok supervised) | Validate GO: depends_on 23.W3.1 Done; ACs testáveis; Draft→Ready; fan-in base+W3.1 tip. |
 | 2026-07-20 | @dev (Grok) | Soft-skip intake + adopt provisioning + UI; testes 37/37; status InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS score 94; ACs 1–4 verificados; findings none; L2 status InProgress OK. |

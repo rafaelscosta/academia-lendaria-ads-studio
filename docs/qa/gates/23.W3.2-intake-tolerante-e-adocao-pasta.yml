@@ -1,0 +1,40 @@
+schema: qa-gate-v1
+story_id: "23.W3.2"
+title: "Intake tolerante e adoção de pasta existente"
+wave: "W3"
+epic: 23
+verdict: PASS
+score: 94
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T01:26:00Z"
+commit_sha: "32f1ab84182fff771e0a6e163385a9e10d88958c"
+all_acs_verified: true
+findings: []
+acs:
+  - id: 1
+    text: "Adopt offer instead of generic root-ownership-conflict"
+    status: PASS
+    evidence: "project-provisioning root-adopt-available + adoptExisting path; HTTP 409; UI project-adopt-confirm"
+  - id: 2
+    text: "Mixed folder soft-skip keeps valid preview; UI lists skipped"
+    status: PASS
+    evidence: "collectFiles soft-skip; preview.skipped; intake-skipped-list UI"
+  - id: 3
+    text: "Message identifies problematic file"
+    status: PASS
+    evidence: "skipped.message includes path; UI renders message"
+  - id: 4
+    text: "Tests cover mixed folder and adopt path"
+    status: PASS
+    evidence: "project-intake mixed test; project-provisioning adopt tests; projects-home UI tests"
+tools_executed:
+  - "vitest server/project-intake + project-provisioning + projects-home (37/37)"
+  - "vitest src/lib/project-provisioning (2/2)"
+  - "tsc -b (exit 0)"
+  - "eslint scoped (exit 0)"
+  - "git diff --check (clean)"
+notes:
+  - "L2: story status remains InProgress (not Done) at review time"
+  - "HB-APIFY-TOKEN-ROTATION remains OPEN"
+  - "AUTH-1: local commits only"
+  - "Wiring beyond primary touched_paths (routes/client/workspace) required for end-to-end adopt; documented in File List"
