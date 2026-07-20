@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W4.3"
 title: "Escopo de campaignId no contexto do painel de tráfego"
 epic: 23
@@ -15,7 +15,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 depends_on: ["23.W1.4"]
 accountable: "Pedro Valério"
 human_gate: false
-hill_phase: executing
+hill_phase: done
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/traffic-panel.ts"
@@ -29,7 +29,7 @@ post_pilot: false
 
 # STORY-23.W4.3 — Escopo de campaignId no contexto do painel de tráfego
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 4h
 > **Depends on:** 23.W1.4
 > **Master plan:** AH-17 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -200,3 +200,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Implement campaignId scope on traffic panel + wire weeks/journey; two-campaign unit test; status InProgress. |
 | 2026-07-20 | @qa (Grok) | QG PASS (95) — AC1–AC3 verified; gate file written; L2 status remains InProgress. |
+| 2026-07-20 | @po (Grok) | Close: status→Done, hill_phase→done; CHK-8 SKIP (deploy none); CHK-13 PASS; HBs preserved OPEN. |
