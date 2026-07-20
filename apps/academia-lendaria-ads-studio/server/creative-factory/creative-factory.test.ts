@@ -249,8 +249,57 @@ describe('CreativeFactoryLocalRunner', () => {
     personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
     personInput.context.creativeFactory.personas = ['persona-alpha'];
     await expect(runner.run('ads-creative-factory', personInput, { jobId: '0123456789abcdef' }))
-      .rejects.toThrow('exige foto e autorização explícita');
+      .rejects.toThrow(/photoSha256|autorização explícita|consentimento/i);
     expect(executed).toBe(false);
+  });
+
+  it('recusa person_authority com personas vazias (fail-closed sem consentimento) (STORY-23.W5.3)', async () => {
+    let executed = false;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async () => { executed = true; },
+    });
+    const personInput = input();
+    personInput.context.creativeFactory.archetypes = ['person_authority'];
+    personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
+    personInput.context.creativeFactory.personas = [];
+    personInput.context.creativeFactory.likeness_authorizations = [];
+    await expect(runner.run('ads-creative-factory', personInput, { jobId: '0123456789abcdef' }))
+      .rejects.toThrow(/Sem consentimento de likeness|persona autorizada/i);
+    expect(executed).toBe(false);
+  });
+
+  it('aceita person_authority com likeness_authorizations válidos e não falha por arrays vazios (STORY-23.W5.3)', async () => {
+    let executed = false;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        executed = true;
+        const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string };
+        };
+        await stageBatch(String(execution.env.ACF_OUT_DIR), campaign.params.catalog_hash_expected);
+      },
+    });
+    const personInput = input();
+    personInput.context.creativeFactory.archetypes = ['person_authority'];
+    personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
+    personInput.context.creativeFactory.personas = ['persona-alpha'];
+    personInput.context.creativeFactory.likeness_authorizations = [{
+      persona: 'persona-alpha',
+      photoSha256: 'ab'.repeat(32),
+      consentReference: 'termo-consentimento-2026-07-20',
+    }];
+    const result = await runner.run('ads-creative-factory', personInput, {
+      jobId: '0123456789abcdef',
+      attempt: 1,
+    });
+    expect(executed).toBe(true);
+    expect(result.proposal.artifacts[0]?.content).toBeTruthy();
   });
 
   it('usa somente o brand pack explícito e o confina por batch', async () => {

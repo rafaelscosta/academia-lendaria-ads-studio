@@ -149,11 +149,32 @@ function assertLikenessAuthorizations(
 ): void {
   const requiresPerson = archetypes.some((archetype) => archetype.needsPersona);
   if (!requiresPerson) return;
-  if (!context.persona_pack) throw new Error('Arquétipo com pessoa exige persona_pack explícito. Selecione um pack de persona e tente novamente.');
-  if (context.personas.length === 0) throw new Error('Arquétipo com pessoa exige ao menos uma persona autorizada.');
+  if (!context.persona_pack) {
+    throw new Error('Arquétipo com pessoa exige persona_pack explícito. Selecione um pack de persona e tente novamente.');
+  }
+  if (context.personas.length === 0) {
+    throw new Error(
+      'Sem consentimento de likeness: arquétipo com pessoa exige ao menos uma persona autorizada com photoSha256 e consentReference.',
+    );
+  }
   for (const persona of context.personas) {
     const authorization = context.likeness_authorizations.find((candidate) => candidate.persona === persona);
-    if (!authorization) throw new Error(`Persona ${persona} exige foto e autorização explícita.`);
+    if (!authorization) {
+      throw new Error(
+        `Persona ${persona} exige foto (photoSha256) e autorização explícita (consentReference). Sem consentimento, a geração fica bloqueada.`,
+      );
+    }
+    // Fail-closed defensivo: contrato runner.ts:38-42 (também validado pelo zod no parse).
+    if (!/^[a-f0-9]{64}$/.test(authorization.photoSha256)) {
+      throw new Error(
+        `Persona ${persona}: photoSha256 inválido. Informe o SHA-256 (64 hex) da foto autorizada.`,
+      );
+    }
+    if (authorization.consentReference.trim().length < 8) {
+      throw new Error(
+        `Persona ${persona}: consentReference inválido. Informe a referência de consentimento (mín. 8 caracteres).`,
+      );
+    }
   }
 }
 

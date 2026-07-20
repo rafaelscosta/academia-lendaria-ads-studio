@@ -40,6 +40,26 @@ type PersistedFactorySelection = {
 };
 type SavedFactorySelection = PersistedFactorySelection & { brandPackId: string; outputRoot: string };
 
+const PHOTO_SHA256_RE = /^[a-f0-9]{64}$/;
+
+/** SHA-256 hex da foto de likeness (apenas hash — nunca envia/versiona a imagem). */
+async function hashLikenessPhoto(file: File): Promise<string> {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    throw new Error('Use uma foto PNG, JPEG ou WebP para o hash de likeness.');
+  }
+  if (file.size > 8_000_000) throw new Error('A foto de likeness deve ter no máximo 8 MB.');
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function isLikenessConsentComplete(photoSha256: string, consentReference: string): boolean {
+  return PHOTO_SHA256_RE.test(photoSha256.trim().toLowerCase())
+    && consentReference.trim().length >= 8;
+}
+
 export function RealCreativeFactory(props: {
   projectId: string;
   workspaceId: string;
@@ -57,6 +77,9 @@ export function RealCreativeFactory(props: {
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
   const [brandPackPath, setBrandPackPath] = useState(persistedSelection.brandPackPath ?? '');
   const [personaPackId, setPersonaPackId] = useState(persistedSelection.personaPackId ?? '');
+  const [photoSha256, setPhotoSha256] = useState('');
+  const [consentReference, setConsentReference] = useState('');
+  const [likenessHashBusy, setLikenessHashBusy] = useState(false);
   const [brandPacks, setBrandPacks] = useState<CreativePackOption[]>([]);
   const [personaPacks, setPersonaPacks] = useState<CreativePackOption[]>([]);
   const [catalog, setCatalog] = useState<CreativeCatalogSnapshot | null>(null);
@@ -90,6 +113,11 @@ export function RealCreativeFactory(props: {
     () => archetypeOptions.filter((entity) => archetypes.includes(entity.id)),
     [archetypeOptions, archetypes],
   );
+  const requiresPersonaConsent = useMemo(
+    () => selectedArchetypes.some((archetype) => archetype.needsPersona),
+    [selectedArchetypes],
+  );
+  const likenessConsentReady = isLikenessConsentComplete(photoSha256, consentReference);
 
   useEffect(() => {
     factoryRef.current = factory;
@@ -257,7 +285,25 @@ export function RealCreativeFactory(props: {
 
   function selectPersonaPack(id: string) {
     setPersonaPackId(id);
+    if (!id) {
+      setPhotoSha256('');
+      setConsentReference('');
+    }
     props.onSave({ creativeFactorySelection: selectionPatch({ personaPackId: id || undefined }) });
+  }
+
+  async function onLikenessPhotoSelected(file: File | null) {
+    if (!file) return;
+    setLikenessHashBusy(true);
+    setError(null);
+    try {
+      const hash = await hashLikenessPhoto(file);
+      setPhotoSha256(hash);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Não foi possível calcular o hash da foto.');
+    } finally {
+      setLikenessHashBusy(false);
+    }
   }
 
   async function brandPackInput(): Promise<BrandPackBuildInput> {
@@ -334,6 +380,29 @@ export function RealCreativeFactory(props: {
         ?? 'Corrija os blockers do doctor da Creative Factory antes de gerar o lote.');
       return;
     }
+    // STORY-23.W5.3 — fail-closed no cliente: sem consentimento real não envia arrays vazios.
+    if (requiresPersonaPack) {
+      if (!personaPackId) {
+        setError('Arquétipo com pessoa exige um Persona pack selecionado.');
+        return;
+      }
+      if (!likenessConsentReady) {
+        setError(
+          'Sem consentimento de likeness: informe o SHA-256 da foto autorizada (photoSha256) e a referência de consentimento (mín. 8 caracteres). A geração permanece bloqueada.',
+        );
+        return;
+      }
+    }
+    const normalizedPhotoSha = photoSha256.trim().toLowerCase();
+    const normalizedConsent = consentReference.trim();
+    const personas = requiresPersonaPack && personaPackId ? [personaPackId] : [];
+    const likeness_authorizations = requiresPersonaPack && personaPackId && likenessConsentReady
+      ? [{
+          persona: personaPackId,
+          photoSha256: normalizedPhotoSha,
+          consentReference: normalizedConsent,
+        }]
+      : [];
     setBusy(true);
     setError(null);
     try {
@@ -360,8 +429,8 @@ export function RealCreativeFactory(props: {
             formats,
             archetypes,
             variants,
-            personas: [],
-            likeness_authorizations: [],
+            personas,
+            likeness_authorizations,
             cta: cta.trim(),
             ...(linkDescription.trim() ? { link_description: linkDescription.trim() } : {}),
             finalists: props.plan.finalists,
@@ -434,7 +503,73 @@ export function RealCreativeFactory(props: {
             <label><span>Brand pack</span><select className="al-input" aria-label="Brand pack" value={brandPackId} onChange={(event) => selectBrandPack(event.target.value)}><option value="">Selecione um pack</option>{brandPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : pack.source === 'project' ? ' (projeto)' : ''}</option>)}</select></label>
             <Button type="button" variant="outline" onClick={() => setBuilderOpen((current) => !current)}><Icon name={builderOpen ? 'xmark' : 'plus'} size={13} /> {builderOpen ? 'Fechar' : 'Criar pack'}</Button>
           </fieldset>
-          <fieldset><legend>Persona (opcional)</legend><label><span>Persona pack</span><select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => selectPersonaPack(event.target.value)}><option value="">Nenhum — sem likeness</option>{personaPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}</option>)}</select></label><small>Arquétipos com pessoa exigem pack, foto e autorização explícita.</small></fieldset>
+          <fieldset>
+            <legend>Persona (opcional)</legend>
+            <label>
+              <span>Persona pack</span>
+              <select className="al-input" aria-label="Persona pack" value={personaPackId} onChange={(event) => selectPersonaPack(event.target.value)}>
+                <option value="">Nenhum — sem likeness</option>
+                {personaPacks.map((pack) => (
+                  <option key={pack.id} value={pack.id}>
+                    {pack.label}{pack.source === 'fixture' ? ' (fixture)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>Arquétipos com pessoa exigem pack, foto (hash) e autorização explícita — fail-closed sem consentimento.</small>
+          </fieldset>
+          {personaPackId ? (
+            <fieldset data-testid="likeness-consent-form" className="cms-likeness-consent">
+              <legend>Consentimento de likeness</legend>
+              <p className="cms-visual-consent-note">
+                <Icon name="lock" size={12} /> Apenas o SHA-256 da foto e a referência de consentimento são enviados. A imagem não é versionada nem reenviada.
+              </p>
+              <label>
+                <span>Foto autorizada (calcula photoSha256)</span>
+                <input
+                  aria-label="Foto autorizada para likeness"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={likenessHashBusy}
+                  onChange={(event) => {
+                    void onLikenessPhotoSelected(event.target.files?.[0] ?? null);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              <label>
+                <span>photoSha256</span>
+                <input
+                  className="al-input"
+                  aria-label="photoSha256"
+                  value={photoSha256}
+                  maxLength={64}
+                  spellCheck={false}
+                  placeholder="64 caracteres hex (SHA-256 da foto)"
+                  onChange={(event) => setPhotoSha256(event.target.value.trim().toLowerCase())}
+                />
+              </label>
+              <label>
+                <span>consentReference</span>
+                <input
+                  className="al-input"
+                  aria-label="consentReference"
+                  value={consentReference}
+                  maxLength={500}
+                  placeholder="Referência do termo/autorização (mín. 8 caracteres)"
+                  onChange={(event) => setConsentReference(event.target.value)}
+                />
+              </label>
+              <small>
+                {requiresPersonaConsent
+                  ? (likenessConsentReady
+                    ? 'Consentimento completo — personas e likeness_authorizations serão enviados ao runner.'
+                    : 'Obrigatório para arquétipos com pessoa (ex.: person_authority). Sem estes campos a geração fica bloqueada.')
+                  : 'Preencha se for usar arquétipos com pessoa. Sem consentimento o servidor recusa com fail-closed.'}
+                {likenessHashBusy ? ' Calculando hash…' : ''}
+              </small>
+            </fieldset>
+          ) : null}
           <label><span>Raiz de saída</span><input className="al-input" value={outputRoot} readOnly aria-label="Raiz de saída" /></label>
           <div role="status" aria-live="polite" className="cms-catalog-status">
             {catalogBusy ? 'Carregando catálogo criativo...' : catalog
@@ -506,7 +641,7 @@ export function RealCreativeFactory(props: {
         {steps.length > 0 ? <div className="cms-factory-progress">{steps.map((step) => <span key={step.id} className={`is-${step.status}`}><Icon name={step.status === 'done' ? 'check' : 'refresh'} size={13} /> {step.label}</span>)}</div> : null}
         {error ? <div className="cms-inline-error">{error}</div> : null}
         <div className="cms-factory-actions">
-          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy || doctorBlocksGenerate}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || doctorBlocksGenerate || !catalog || !brandPackId || (selectedArchetypes.some((archetype) => archetype.needsPersona) && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={doctorBlocksGenerate ? 'Corrija os blockers do doctor da Creative Factory antes de gerar.' : !brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
+          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy || doctorBlocksGenerate}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || doctorBlocksGenerate || !catalog || !brandPackId || (requiresPersonaConsent && (!personaPackId || !likenessConsentReady)) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={doctorBlocksGenerate ? 'Corrija os blockers do doctor da Creative Factory antes de gerar.' : requiresPersonaConsent && (!personaPackId || !likenessConsentReady) ? 'Informe photoSha256 e consentReference para arquétipos com pessoa.' : !brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
           {busy && factory?.jobId ? <Button variant="outline" onClick={() => void cancel()}>Cancelar</Button> : null}
         </div>
       </section>

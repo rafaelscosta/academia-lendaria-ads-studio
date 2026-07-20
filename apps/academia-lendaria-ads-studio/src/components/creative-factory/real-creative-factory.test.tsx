@@ -286,4 +286,101 @@ Marca aprovada.` })]}
       } },
     });
   });
+
+  it('bloqueia person_authority sem consentimento e não envia arrays vazios (STORY-23.W5.3)', async () => {
+    vi.mocked(readCreativeCatalog).mockResolvedValue({
+      schemaVersion: '1.0.0', factoryVersion: '2.2.0', catalogHash: 'e'.repeat(64), packs: [],
+      entities: [
+        {
+          id: 'person_authority', entityType: 'archetypes', label: 'Pessoa autoridade',
+          origin: 'builtin', packId: 'builtin', packVersion: '2.2.0',
+          rendererMode: 'person', theme: 'dark', formats: ['feed', 'story'],
+          requiredFields: ['headline'], compatibleMechanisms: ['*'], compatibleArchetypes: [],
+          internalVariants: ['material'], gateProfile: 'builtin.default-dark',
+          needsPersona: true, availability: 'requires_authorization',
+          blockedReason: 'Exige Persona Pack, foto com hash e consentimento verificável.',
+        },
+      ],
+    });
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={vi.fn()}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Personas externas' })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.change(screen.getByLabelText('Persona pack'), { target: { value: 'academia-lendaria' } });
+
+    await waitFor(() => expect(screen.getByTestId('likeness-consent-form')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('checkbox', { name: /Pessoa autoridade/i }));
+
+    const generate = screen.getByRole('button', { name: 'Gerar lote real' });
+    expect(generate).toBeDisabled();
+    expect(generate).toHaveAttribute('title', expect.stringMatching(/photoSha256|consentReference|pessoa/i));
+    expect(startSkillRun).not.toHaveBeenCalled();
+  });
+
+  it('envia personas e likeness_authorizations reais com consentimento válido (STORY-23.W5.3)', async () => {
+    vi.mocked(readCreativeCatalog).mockResolvedValue({
+      schemaVersion: '1.0.0', factoryVersion: '2.2.0', catalogHash: 'f'.repeat(64), packs: [],
+      entities: [
+        {
+          id: 'person_authority', entityType: 'archetypes', label: 'Pessoa autoridade',
+          origin: 'builtin', packId: 'builtin', packVersion: '2.2.0',
+          rendererMode: 'person', theme: 'dark', formats: ['feed', 'story'],
+          requiredFields: ['headline'], compatibleMechanisms: ['*'], compatibleArchetypes: [],
+          internalVariants: ['material'], gateProfile: 'builtin.default-dark',
+          needsPersona: true, availability: 'requires_authorization',
+          blockedReason: 'Exige Persona Pack, foto com hash e consentimento verificável.',
+        },
+      ],
+    });
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={vi.fn()}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Personas externas' })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.change(screen.getByLabelText('Persona pack'), { target: { value: 'academia-lendaria' } });
+    await waitFor(() => expect(screen.getByTestId('likeness-consent-form')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Pessoa autoridade/i }));
+    fireEvent.change(screen.getByLabelText('photoSha256'), { target: { value: 'ab'.repeat(32) } });
+    fireEvent.change(screen.getByLabelText('consentReference'), {
+      target: { value: 'termo-consentimento-2026-07-20' },
+    });
+
+    const generate = screen.getByRole('button', { name: 'Gerar lote real' });
+    expect(generate).not.toBeDisabled();
+    fireEvent.click(generate);
+
+    await waitFor(() => expect(startSkillRun).toHaveBeenCalledOnce());
+    expect(vi.mocked(startSkillRun).mock.calls[0]?.[1]).toMatchObject({
+      context: {
+        creativeFactory: {
+          archetypes: ['person_authority'],
+          persona_pack: { id: 'academia-lendaria' },
+          personas: ['academia-lendaria'],
+          likeness_authorizations: [{
+            persona: 'academia-lendaria',
+            photoSha256: 'ab'.repeat(32),
+            consentReference: 'termo-consentimento-2026-07-20',
+          }],
+        },
+      },
+    });
+  });
 });
