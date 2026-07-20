@@ -5,7 +5,7 @@ gate: PASS
 quality_score: 96
 reviewed_by: "@qa"
 reviewed_at: "2026-07-20T04:47:00Z"
-commit_sha: "f6531e4f9adc731de022f46d1fa1284d6fdbdba9"
+commit_sha: "5d9ff1c22374f5d62bfb5aca637466b80d08caf4"
 branch: "wave/23-6/story-23.W6.4"
 iterations: 1
 ds_gate: N/A

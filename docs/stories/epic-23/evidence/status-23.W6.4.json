@@ -5,9 +5,9 @@
   "branch": "wave/23-6/story-23.W6.4",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "PENDING_CLOSE_COMMIT",
+  "commit_sha": "5d9ff1c22374f5d62bfb5aca637466b80d08caf4",
   "blocked": false,
   "reason": null,
   "fan_in_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
-  "updated_at": "2026-07-20T04:48:46Z"
+  "updated_at": "2026-07-20T04:49:18Z"
 }
