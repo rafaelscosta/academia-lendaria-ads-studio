@@ -196,12 +196,14 @@ Grok 4.5 (Mode 8, supervised, no subagents) — sinkra-full-cycle yolo.
 ```yaml
 qa_results:
   story_id: "23.W6.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@po"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T05:10:00Z"
+  gate_file: "docs/qa/gates/23.W6.5-docs-scripts-vercel-cli-higiene.yml"
+  notes: "8/8 ACs PASS; smoke+mirror+26 unit tests PASS; HBs intact; AUTH-1"
 ```
 
 ## Quality Gate Report
@@ -209,14 +211,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   dev_agent_record_complete: true
   reviewed_by: "@po"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T05:10:00Z"
+  tools_executed:
+    - "node scripts/smoke-docs-links.mjs"
+    - "node scripts/check-skills-mirror.mjs"
+    - "npm test -- campaign-card/skill-cli/dashboard (26 PASS)"
+    - "git diff --check (advisory: trailing ws preexistente fan-in)"
 ```
 
 ## Change Log
@@ -227,3 +233,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | @po (Grok) | PO validate GO — fan-in W6.3+W6.4; HBs OPEN; AUTH-1. |
 | 2026-07-20 | @dev (Grok) | Implement hygiene ACs 1–8; tests 26 PASS; status Ready→InProgress. |
+| 2026-07-20 | @po (Grok) | QG PASS 94 — 8/8 ACs; smoke+mirror+26 unit; HBs OPEN; AUTH-1. |
