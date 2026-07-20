@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W3.1"
 title: "Configuração de projectsRoot e descoberta de pastas"
 epic: 23
@@ -23,11 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["1.2", "1.3", "1.4", "1.9"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W3.1 — Configuração de projectsRoot e descoberta de pastas
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W2.4
 > **Master plan:** AH-11 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -202,3 +203,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok supervised) | Validate GO: depends_on 23.W2.4 Done; ACs testáveis; Draft→Ready; fan-in base 7319248. |
 | 2026-07-20 | @dev (Grok) | Implementação: config persistente em cohortRepoRoot externo, API candidatos, empty path, preflight anti-sombra; status InProgress. |
 | 2026-07-20 | @qa (Grok) | QG PASS score 93; ACs 1–4 verificados; decisão PREF-COHORT-EXTERNAL documentada; findings none. |
+| 2026-07-20 | @po (Grok) | Close: status Done; QG PASS; deploy skipped; HB-APIFY OPEN; AUTH-1 local only. |
