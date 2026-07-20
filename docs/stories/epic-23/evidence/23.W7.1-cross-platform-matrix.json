@@ -1,0 +1,722 @@
+{
+  "schema": "epic23-w7.1-cross-platform-matrix-v1",
+  "story_id": "23.W7.1",
+  "generated_at": "2026-07-20T05:39:41Z",
+  "fan_in_base": "9909e34af8bd6e10ed144c1468e5b353b010b57b",
+  "branch": "wave/23-7/story-23.W7.1",
+  "auth1": "local_only_no_push_no_pr",
+  "pilot_pedro_claim": false,
+  "windows_go_claim": false,
+  "w7_2_go_claim": false,
+  "w7_3_claim": false,
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "environment": {
+    "macos": {
+      "os": "macOS",
+      "kernel": "Darwin",
+      "version": "27.0",
+      "arch": "arm64",
+      "node": "v25.9.0",
+      "python": "Python 3.14.5",
+      "host_class": "real",
+      "execution": "executed"
+    },
+    "windows": {
+      "os": "Windows",
+      "host_class": "not_available",
+      "execution": "deferred",
+      "defer_to": "23.W7.2",
+      "human_blocker": "HB-WINDOWS-PILOT-PEDRO",
+      "simulation": "Unit tests encode multi-OS path/spawn/python resolution (platform-path, resolve-platform-command, resolve-python) and run on macOS; no claim of real Windows host execution.",
+      "note": "No Windows host in this worktree/session. Real pilot is human-only in 23.W7.2. No GO/NO_GO invented."
+    },
+    "started": "2026-07-20T05:29:19Z",
+    "ended": "2026-07-20T05:37:36Z",
+    "head_at_run": "9909e34af8bd6e10ed144c1468e5b353b010b57b"
+  },
+  "summary": {
+    "commands_total": 36,
+    "commands_exit_0": 35,
+    "commands_exit_nonzero": 1,
+    "mirror_first_fail_then_pass": true,
+    "windows_real_host": false,
+    "overall_macos_automatable": "PASS",
+    "overall_windows": "DEFERRED_TO_23.W7.2",
+    "overall_story_verdict_candidate": "PASS",
+    "notes": [
+      "QG-MIRROR-01 first fail caused by CF-generated __pycache__ under .claude/skills (gitignored); cleaned; re-run PASS (214 files).",
+      "P0-PANEL-05 isolation-smoke SKIP-DB when local Supabase unavailable; unit isolation tests PASS.",
+      "Node engine warn: package requires 22.x; host runs v25.9.0 — not introduced by this story.",
+      "No product source changes required for this story; deliverable is matrix + evidence + QG.",
+      "P0-CF-UI-02 covers W5.3 likeness consent + W5.6 onSave/gates (15/15)."
+    ]
+  },
+  "flows": [
+    {
+      "flow_id": "FS_ARTIFACTS",
+      "title": "FS artifacts / nofollow / platform path",
+      "depends_on_stories": [
+        "23.W2.1",
+        "23.W2.2"
+      ],
+      "audit_findings": [
+        "8.1",
+        "8.2",
+        "8.8"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-FS-01",
+            "label": "open-nofollow-safe unit",
+            "command": "npx vitest run server/lib/open-nofollow-safe.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 11,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-FS-02",
+            "label": "platform-path unit",
+            "command": "npx vitest run server/lib/platform-path.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 8,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-FS-03",
+            "label": "media-intake nofollow paths",
+            "command": "npx vitest run server/external-research/media-intake.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 34,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "SKILL_RUN",
+      "title": "Skill run path / spawn multi-OS",
+      "depends_on_stories": [
+        "23.W2.2"
+      ],
+      "audit_findings": [
+        "8.2",
+        "8.3",
+        "8.4"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-SKILL-01",
+            "label": "resolve-platform-command",
+            "command": "npx vitest run server/lib/resolve-platform-command.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 7,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-SKILL-02",
+            "label": "local-skill-runner",
+            "command": "npx vitest run server/__tests__/local-skill-runner.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 46,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-SKILL-03",
+            "label": "routed-skill-runner",
+            "command": "npx vitest run server/routed-skill-runner.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 2,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-SKILL-04",
+            "label": "skill-run-worker",
+            "command": "npx vitest run server/jobs/skill-run-worker.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 24,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "PYTHON_CF",
+      "title": "Python Creative Factory multi-OS",
+      "depends_on_stories": [
+        "23.W2.3",
+        "23.W5.3",
+        "23.W5.6"
+      ],
+      "audit_findings": [
+        "5.1",
+        "5.5",
+        "5.10",
+        "5.11"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-PY-01",
+            "label": "resolve-python multi-os",
+            "command": "npx vitest run server/creative-factory/resolve-python.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 11,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PY-02",
+            "label": "creative-factory unit",
+            "command": "npx vitest run server/creative-factory/creative-factory.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 35,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PY-03",
+            "label": "cf catalog",
+            "command": "npx vitest run server/creative-factory/catalog.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 2,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-CF-UI-01",
+            "label": "cf runtime + brand-pack",
+            "command": "npx vitest run server/creative-factory/brand-pack-builder.test.ts src/lib/creative-brief.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 8,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-CF-UI-02",
+            "label": "real-creative-factory UI residual",
+            "command": "npx vitest run src/components/creative-factory/real-creative-factory.test.tsx",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 15,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "RECOGNITION",
+      "title": "Recognition / globs / contracts",
+      "depends_on_stories": [
+        "23.W1.2",
+        "23.W1.5",
+        "23.W1.4"
+      ],
+      "audit_findings": [
+        "2.1",
+        "2.2",
+        "2.6",
+        "2.7",
+        "3.6"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-REC-01",
+            "label": "artifact-glob-match",
+            "command": "npx vitest run shared/artifact-glob-match.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 9,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-REC-02",
+            "label": "public-skill-contract",
+            "command": "npx vitest run shared/public-skill-contract.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 2,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-REC-03",
+            "label": "readiness recognition",
+            "command": "npx vitest run src/lib/readiness.test.ts server/readiness.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 14,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-REC-04",
+            "label": "traffic-artifact-globs",
+            "command": "npx vitest run server/project-status/traffic-artifact-globs.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 5,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-REC-05",
+            "label": "outputs-globs gate scripts",
+            "command": "node --test ../../scripts/generate-skill-catalog.outputs-globs.test.mjs ../../scripts/generate-skill-catalog.contract-lock.test.mjs",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "node_tests": 5,
+              "node_pass": 5,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "INTAKE",
+      "title": "Intake / projects root / provisioning",
+      "depends_on_stories": [
+        "23.W2.4",
+        "23.W3.1",
+        "23.W3.2",
+        "23.W3.3"
+      ],
+      "audit_findings": [
+        "1.2",
+        "1.5",
+        "1.6",
+        "1.7",
+        "1.8"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-INT-01",
+            "label": "project-intake",
+            "command": "npx vitest run server/project-intake.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 19,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-INT-02",
+            "label": "projects-root + provisioning",
+            "command": "npx vitest run server/projects-root.test.ts server/project-root-provisioning.test.ts server/project-provisioning.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 20,
+              "vitest_files": 3,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-INT-03",
+            "label": "project-repository",
+            "command": "npx vitest run src/lib/project-repository.test.ts src/lib/project-provisioning.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 30,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "PAINEL",
+      "title": "Painel / journey / meta fail-closed / e2e isolation",
+      "depends_on_stories": [
+        "23.W4.1",
+        "23.W4.2",
+        "23.W4.5"
+      ],
+      "audit_findings": [
+        "3.1",
+        "4.1",
+        "4.8"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-PANEL-01",
+            "label": "traffic-panel + weekly-panel",
+            "command": "npx vitest run src/lib/traffic-panel.test.ts src/lib/weekly-panel.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 19,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PANEL-02",
+            "label": "campaign readiness panel",
+            "command": "npx vitest run src/components/campaign-readiness-panel.test.tsx src/lib/campaign-readiness.test.ts shared/campaign-readiness.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 31,
+              "vitest_files": 3,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PANEL-03",
+            "label": "journey + artifacts batch",
+            "command": "npx vitest run src/components/project-journey.test.tsx src/components/project-artifacts.test.tsx src/lib/project-status.test.ts server/project-status/service.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 56,
+              "vitest_files": 4,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PANEL-04",
+            "label": "meta ads fail-closed publisher",
+            "command": "npx vitest run server/publisher/ad-publisher.test.ts src/lib/campaign-publication.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 12,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-PANEL-05",
+            "label": "e2e fixture isolation",
+            "command": "npm run test:e2e:isolation",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "node_tests": 9,
+              "node_pass": 9,
+              "exit_code": 0
+            },
+            "notes": [
+              "isolation unit PASS (9/9); isolation-smoke SKIP-DB (local Supabase unavailable) — gate proof only"
+            ]
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "AUTH_RESET",
+      "title": "Auth reset / first-run / session smoke",
+      "depends_on_stories": [
+        "23.W5.1"
+      ],
+      "audit_findings": [
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.4",
+        "6.5"
+      ],
+      "macos": {
+        "status": "PASS",
+        "commands": [
+          {
+            "id": "P0-AUTH-01",
+            "label": "use-auth session/reset",
+            "command": "npx vitest run src/hooks/use-auth.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 3,
+              "vitest_files": 1,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-AUTH-02",
+            "label": "local-bootstrap + local-first-run",
+            "command": "npx vitest run src/lib/local-bootstrap.test.ts src/components/local-first-run.test.tsx server/local-bootstrap.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 13,
+              "vitest_files": 3,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "P0-AUTH-03",
+            "label": "demo-mode guards",
+            "command": "npx vitest run src/lib/demo-mode.test.ts src/lib/demo-mode.production-guard.test.ts --reporter=verbose",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "vitest_tests": 6,
+              "vitest_files": 2,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    },
+    {
+      "flow_id": "QG_HYGIENE",
+      "title": "Catalog / typecheck / lint / mirror / guards",
+      "depends_on_stories": [
+        "23.W6.5",
+        "23.W2.5",
+        "23.W1.1"
+      ],
+      "audit_findings": [
+        "7.1",
+        "7.2",
+        "9.1"
+      ],
+      "macos": {
+        "status": "PASS_WITH_TRANSIENT",
+        "commands": [
+          {
+            "id": "QG-CAT-01",
+            "label": "catalog generate+validate",
+            "command": "npm run catalog:generate && npm run catalog:validate",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "QG-TYPE-01",
+            "label": "typecheck",
+            "command": "npm run typecheck",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "QG-LINT-01",
+            "label": "lint",
+            "command": "npm run lint",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "QG-MIRROR-01",
+            "label": "skills mirror check",
+            "command": "npm run skills:mirror-check",
+            "exit_code": 1,
+            "status": "FAIL_TRANSIENT",
+            "detail": {
+              "exit_code": 1
+            },
+            "notes": [
+              "pycache pollution from CF tests; cleaned; see QG-MIRROR-01-rerun PASS"
+            ]
+          },
+          {
+            "id": "QG-MIRROR-01-rerun",
+            "label": "skills mirror check after pycache cleanup",
+            "command": "npm run skills:mirror-check",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "exit_code": 0
+            },
+            "notes": [
+              "214 files identical after pycache cleanup"
+            ]
+          },
+          {
+            "id": "QG-SECRET-01",
+            "label": "release secret guard unit",
+            "command": "node --test ../../scripts/release-secret-guard.test.mjs",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "node_tests": 7,
+              "node_pass": 7,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "QG-VERIFY-01",
+            "label": "verify-skill-contracts unit",
+            "command": "node --test ../../scripts/verify-skill-contracts.test.mjs",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "node_tests": 11,
+              "node_pass": 11,
+              "exit_code": 0
+            },
+            "notes": []
+          },
+          {
+            "id": "QG-LAUNCH-01",
+            "label": "marketing-studio launcher tests",
+            "command": "node --test ../../scripts/marketing-studio.test.mjs",
+            "exit_code": 0,
+            "status": "PASS",
+            "detail": {
+              "node_tests": 18,
+              "node_pass": 18,
+              "exit_code": 0
+            },
+            "notes": []
+          }
+        ]
+      },
+      "windows": {
+        "status": "DEFERRED_W7_2",
+        "reason": "No real Windows host; multi-OS unit simulation only where applicable",
+        "pilot_claim": false
+      }
+    }
+  ],
+  "raw_results_tsv": "docs/stories/epic-23/evidence/W7.1-regression-logs/results.tsv",
+  "logs_dir": "docs/stories/epic-23/evidence/W7.1-regression-logs/"
+}

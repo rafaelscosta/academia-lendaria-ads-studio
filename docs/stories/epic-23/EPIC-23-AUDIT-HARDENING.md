@@ -177,16 +177,16 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 7 — Pilot & release re-entry
 
-**Status:** Ready (parcial) · **Base W6 promovida:** `b65f4facacc35f3b523bea2ce4aaab9f790c2530` · **PO:** GO_PARTIAL · **Launch real:** NOT_STARTED  
+**Status:** In Progress (parcial) · **Base promovida W7:** `9909e34af8bd6e10ed144c1468e5b353b010b57b` (sobre W6 tip `b65f4fa`) · **PO:** GO_PARTIAL · **Dispatch real:** 23.W7.1 only  
 **Gates humanos:** W7.2 (HB-WINDOWS OPEN), W7.3 (BLOCKED_UNTIL_W7_2_GO)
 
 | Story | Título | Effort | Executor | QG | Human | Status |
 |---|---|---|---|---|---|---|
-| 23.W7.1 | QA cross-platform | 8h | @qa | @architect | no | **Ready** (único no plan executável) |
+| 23.W7.1 | QA cross-platform | 8h | @qa | @architect | no | **InProgress** (matriz + macOS automatable; Windows DEFERRED) |
 | 23.W7.2 | Piloto Windows Pedro | 4h | @qa | @po | **yes** | Draft · pacote MATERIALIZED · sessão NOT_STARTED · HB OPEN |
 | 23.W7.3 | Re-entry Epic 22 | 3h | @po | @architect | **yes** | Draft · **BLOCKED_UNTIL_W7_2_GO** |
 
-**DAG executável (prep):** Batch 0 serial `23.W7.1` only. Prompt: `evidence/W7-GROK-EXECUTION-PROMPT.md`. Pacote Pedro: `evidence/W7.2-WINDOWS-PILOT-*.md`.
+**DAG executável:** Batch 0 serial `23.W7.1` only. Prompt: `evidence/W7-GROK-EXECUTION-PROMPT.md`. Pacote Pedro: `evidence/W7.2-WINDOWS-PILOT-*.md`. Evidence W7.1: `evidence/23.W7.1-cross-platform-matrix.md`.
 
 ## DAG (caminho crítico)
 
@@ -235,6 +235,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @qa+@architect (Grok) | 23.W7.1 execução: matriz cross-platform + regressão macOS automatable PASS; Windows gaps defer 23.W7.2; sem claim piloto/GO; HBs OPEN; AUTH-1 local. |
 | 2026-07-20 | @po (Grok) | W7 PO validate GO_PARTIAL: 23.W7.1 Draft→Ready; plan/prompt só W7.1; W7.2 pacote/runbook materializado (HB-WINDOWS OPEN, sem GO); W7.3 BLOCKED_UNTIL_W7_2_GO; base `b65f4fa`; preflight+dry-run only (AUTH-1, no launch). |
 | 2026-07-20 | @devops (Grok) | W6 merge-back local: W6.5@694e4de + W6.3-status@2881a9f → `wave/23-6/integration`; wave W6 Done (30/33); capabilities/policy/workflow/verifier/hygiene preserved; HBs intactos; AUTH-1. |
 | 2026-07-20 | @po (Grok) | Close 23.W6.5 Done local — docs/scripts/vercel/CLI hygiene; QG PASS 94; wave W6 Done local (30/33); HBs OPEN; AUTH-1. |
@@ -253,6 +254,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-20 | 23.W7.1 | InProgress/close path — matriz OS×fluxo; macOS P0 automatable PASS; Windows DEFERRED W7.2; QG PASS 96; sem piloto Pedro; HBs OPEN; AUTH-1. |
 | 2026-07-20 | 23.W6.5 | Done local — docs/scripts/vercel/CLI hygiene; campaign-card weeklyPanels; mirror check; QG PASS 94; fan-in W6.3+W6.4; HBs OPEN; AUTH-1. |
 | 2026-07-20 | 23.W6.4 | Done local — verifier genérico skill×artefato (`--project` + catálogo); QG PASS 96; tip branch `wave/23-6/story-23.W6.4`; fan-in `c39d2ba`; HBs OPEN; AUTH-1. |
 | 2026-07-20 | 23.W6.3 | Done local — campaign workflow YAML data-driven; QG PASS 95; fan-in W6.1+W6.2; AUTH-1. |

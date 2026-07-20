@@ -1,0 +1,37 @@
+id	exit	label	cmd
+P0-FS-01	0	open-nofollow-safe unit	npx vitest run server/lib/open-nofollow-safe.test.ts --reporter=verbose
+P0-FS-02	0	platform-path unit	npx vitest run server/lib/platform-path.test.ts --reporter=verbose
+P0-FS-03	0	media-intake nofollow paths	npx vitest run server/external-research/media-intake.test.ts --reporter=verbose
+P0-SKILL-01	0	resolve-platform-command	npx vitest run server/lib/resolve-platform-command.test.ts --reporter=verbose
+P0-SKILL-02	0	local-skill-runner	npx vitest run server/__tests__/local-skill-runner.test.ts --reporter=verbose
+P0-SKILL-03	0	routed-skill-runner	npx vitest run server/routed-skill-runner.test.ts --reporter=verbose
+P0-SKILL-04	0	skill-run-worker	npx vitest run server/jobs/skill-run-worker.test.ts --reporter=verbose
+P0-PY-01	0	resolve-python multi-os	npx vitest run server/creative-factory/resolve-python.test.ts --reporter=verbose
+P0-PY-02	0	creative-factory unit	npx vitest run server/creative-factory/creative-factory.test.ts --reporter=verbose
+P0-PY-03	0	cf catalog	npx vitest run server/creative-factory/catalog.test.ts --reporter=verbose
+P0-REC-01	0	artifact-glob-match	npx vitest run shared/artifact-glob-match.test.ts --reporter=verbose
+P0-REC-02	0	public-skill-contract	npx vitest run shared/public-skill-contract.test.ts --reporter=verbose
+P0-REC-03	0	readiness recognition	npx vitest run src/lib/readiness.test.ts server/readiness.test.ts --reporter=verbose
+P0-REC-04	0	traffic-artifact-globs	npx vitest run server/project-status/traffic-artifact-globs.test.ts --reporter=verbose
+P0-REC-05	0	outputs-globs gate scripts	node --test ../../scripts/generate-skill-catalog.outputs-globs.test.mjs ../../scripts/generate-skill-catalog.contract-lock.test.mjs
+P0-INT-01	0	project-intake	npx vitest run server/project-intake.test.ts --reporter=verbose
+P0-INT-02	0	projects-root + provisioning	npx vitest run server/projects-root.test.ts server/project-root-provisioning.test.ts server/project-provisioning.test.ts --reporter=verbose
+P0-INT-03	0	project-repository	npx vitest run src/lib/project-repository.test.ts src/lib/project-provisioning.test.ts --reporter=verbose
+P0-PANEL-01	0	traffic-panel + weekly-panel	npx vitest run src/lib/traffic-panel.test.ts src/lib/weekly-panel.test.ts --reporter=verbose
+P0-PANEL-02	0	campaign readiness panel	npx vitest run src/components/campaign-readiness-panel.test.tsx src/lib/campaign-readiness.test.ts shared/campaign-readiness.test.ts --reporter=verbose
+P0-PANEL-03	0	journey + artifacts batch	npx vitest run src/components/project-journey.test.tsx src/components/project-artifacts.test.tsx src/lib/project-status.test.ts server/project-status/service.test.ts --reporter=verbose
+P0-PANEL-04	0	meta ads fail-closed publisher	npx vitest run server/publisher/ad-publisher.test.ts src/lib/campaign-publication.test.ts --reporter=verbose
+P0-PANEL-05	0	e2e fixture isolation	npm run test:e2e:isolation
+P0-AUTH-01	0	use-auth session/reset	npx vitest run src/hooks/use-auth.test.ts --reporter=verbose
+P0-AUTH-02	0	local-bootstrap + local-first-run	npx vitest run src/lib/local-bootstrap.test.ts src/components/local-first-run.test.tsx server/local-bootstrap.test.ts --reporter=verbose
+P0-AUTH-03	0	demo-mode guards	npx vitest run src/lib/demo-mode.test.ts src/lib/demo-mode.production-guard.test.ts --reporter=verbose
+P0-CF-UI-01	0	cf runtime + brand-pack	npx vitest run server/creative-factory/brand-pack-builder.test.ts src/lib/creative-brief.test.ts --reporter=verbose
+QG-CAT-01	0	catalog generate+validate	npm run catalog:generate && npm run catalog:validate
+QG-TYPE-01	0	typecheck	npm run typecheck
+QG-LINT-01	0	lint	npm run lint
+QG-MIRROR-01	1	skills mirror check	npm run skills:mirror-check
+QG-SECRET-01	0	release secret guard unit	node --test ../../scripts/release-secret-guard.test.mjs
+QG-VERIFY-01	0	verify-skill-contracts unit	node --test ../../scripts/verify-skill-contracts.test.mjs
+QG-LAUNCH-01	0	marketing-studio launcher tests	node --test ../../scripts/marketing-studio.test.mjs
+QG-MIRROR-01-rerun	0	skills mirror check after pycache cleanup	npm run skills:mirror-check
+P0-CF-UI-02	0	real-creative-factory UI residual	npx vitest run src/components/creative-factory/real-creative-factory.test.tsx

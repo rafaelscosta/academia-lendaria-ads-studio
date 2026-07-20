@@ -1,0 +1,33 @@
+{
+  "story_id": "23.W7.1",
+  "wave": "W7",
+  "epic": 23,
+  "branch": "wave/23-7/story-23.W7.1",
+  "status": "passed",
+  "qg": "PASS",
+  "qg_score": 96,
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "9909e34af8bd6e10ed144c1468e5b353b010b57b",
+  "w6_promoted_tip": "b65f4facacc35f3b523bea2ce4aaab9f790c2530",
+  "macos_automatable": "PASS",
+  "windows_real": false,
+  "windows_status": "DEFERRED_TO_23.W7.2",
+  "pilot_pedro_claim": false,
+  "w7_2_go_claim": false,
+  "w7_3_claim": false,
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "matrix": "docs/stories/epic-23/evidence/23.W7.1-cross-platform-matrix.md",
+  "matrix_json": "docs/stories/epic-23/evidence/23.W7.1-cross-platform-matrix.json",
+  "logs_dir": "docs/stories/epic-23/evidence/W7.1-regression-logs/",
+  "commands_total": 36,
+  "commands_exit_0": 35,
+  "commands_exit_nonzero_transient": 1,
+  "auth1": "local_only",
+  "updated_at": "2026-07-20T05:40:00Z"
+}

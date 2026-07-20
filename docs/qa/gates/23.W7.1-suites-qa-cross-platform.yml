@@ -1,0 +1,77 @@
+# Quality Gate — 23.W7.1 Suítes QA cross-platform
+schema: sinkra-qg-gate-v1
+story_id: "23.W7.1"
+title: "Suítes QA cross-platform de regressão do hardening"
+wave: "W7"
+epic: 23
+reviewed_by: "@architect"
+reviewed_at: "2026-07-20T05:42:00Z"
+executor: "@qa"
+verdict: PASS
+score: 96
+all_acs_verified: true
+deploy_type: none
+auth1: local_only
+human_blockers_intact: true
+windows_real_host: false
+pilot_pedro_claim: false
+w7_2_go_claim: false
+w7_3_claim: false
+
+acceptance_criteria:
+  - id: AC1
+    text: "Matriz de testes documentada com OS × fluxo × resultado"
+    result: PASS
+    evidence: "docs/stories/epic-23/evidence/23.W7.1-cross-platform-matrix.md + .json"
+  - id: AC2
+    text: "P0 do triage CONFIRMADO com story Done têm prova PASS ou residual explícito"
+    result: PASS
+    evidence: "matrix §3–§4; deps W1.5/W2.4/W3.3/W4.1/W4.2/W4.5/W5.1/W5.3/W5.6 cobertos; residual isolation-smoke SKIP-DB e Windows DEFERRED"
+  - id: AC3
+    text: "Nenhum claim de piloto humano Pedro nesta story"
+    result: PASS
+    evidence: "matrix pilot_pedro_claim=false; status-23.W7.1.json; HBs OPEN"
+  - id: AC4
+    text: "Evidence anexada sob docs/stories/epic-23/evidence/"
+    result: PASS
+    evidence: "23.W7.1-cross-platform-matrix.{md,json}; W7.1-regression-logs/; status-23.W7.1.json"
+
+tests:
+  - name: p0-fs-skill-python-recognition-intake-panel-auth
+    result: PASS
+    detail: "34+ command groups; vitest ~427+ unit; CF UI 15/15; isolation unit 9/9"
+  - name: catalog-typecheck-lint
+    command: "npm run catalog:generate && catalog:validate; typecheck; lint"
+    result: PASS
+  - name: skills-mirror
+    command: "npm run skills:mirror-check"
+    result: PASS
+    detail: "first run FAIL_TRANSIENT (CF __pycache__); cleanup + re-run 214 files OK"
+  - name: e2e-isolation
+    command: "npm run test:e2e:isolation"
+    result: PASS
+    detail: "unit PASS; smoke SKIP-DB (Supabase local unavailable) — residual explicit"
+
+findings: []
+advisories:
+  - "Windows real host absent — DEFERRED to 23.W7.2; multi-OS unit simulation is not a Windows pilot claim"
+  - "isolation-smoke SKIP-DB when local Supabase unavailable — not claimed as live DB isolation"
+  - "Node engine warn 25.x vs required 22.x — pre-existing environment, not introduced by this story"
+  - "QG-MIRROR-01 transient fail from gitignored __pycache__ after CF tests — cleaned; re-run PASS"
+
+hbs:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+fan_in:
+  base: "9909e34af8bd6e10ed144c1468e5b353b010b57b"
+  w6_tip: "b65f4facacc35f3b523bea2ce4aaab9f790c2530"
+
+scope_guard:
+  only_story: "23.W7.1"
+  not_executed:
+    - "23.W7.2"
+    - "23.W7.3"
+  no_remote_mutations: true
