@@ -262,6 +262,28 @@ function validateEvidence(
   }
 }
 
+/**
+ * Product policy for primaryDone (23.W4.1 / audit 3.3):
+ * - On-disk: ArtifactIndex entries with confirmed OR pending_confirmation.
+ * - Missing: not present in the index (never invents existence).
+ * - Pending remains visually distinct from confirmed in the UI.
+ * - Alternative policy path (batch/auto-hash confirm) lives in the artifacts UI.
+ */
+export const PRIMARY_DONE_POLICY = {
+  schemaVersion: 'primary-done-policy-v1' as const,
+  mode: 'on_disk_includes_pending' as const,
+  onDiskStatuses: ['confirmed', 'pending_confirmation'] as const,
+  note: 'primaryDone treats pending_confirmation as present on disk; confirmed is still required only for satisfiesCriticalRequirement evidence.',
+}
+
+export function onDiskArtifactTypes(artifactIndex: PublicArtifactIndex | null | undefined): Set<string> {
+  return new Set(
+    artifactIndex?.entries
+      .filter((entry) => PRIMARY_DONE_POLICY.onDiskStatuses.includes(entry.confirmationStatus))
+      .map((entry) => entry.artifactType) ?? [],
+  )
+}
+
 export function evaluatePublicSkills(input: {
   catalog: PublicSkillCatalog; rules: PublicSkillUnlockRules; projectBrief: PublicProjectBrief | null;
   artifactIndex: PublicArtifactIndex | null; projectSlug?: string
@@ -270,7 +292,10 @@ export function evaluatePublicSkills(input: {
   const refs = createReadinessContractRefs(input.rules)
   validateEvidence(input.projectBrief, input.artifactIndex, refs, input.rules, input.projectSlug)
   const data = input.projectBrief?.data ?? {}
-  const artifacts = new Set(input.artifactIndex?.entries.filter((entry) => entry.confirmationStatus === 'confirmed').map((entry) => entry.artifactType) ?? [])
+  // 23.W4.1 / audit 3.3 — PRIMARY_DONE_POLICY: on-disk = any index entry
+  // (confirmed OR pending_confirmation). Missing files are absent from the index.
+  // Visual pending vs confirmed remains distinct in UI; this only drives primaryDone.
+  const artifacts = onDiskArtifactTypes(input.artifactIndex)
   const conditionMatches = (condition: PublicCondition) => {
     const value = getPath(data, condition.field)
     return Object.hasOwn(condition, 'equals') ? value === condition.equals : Array.isArray(condition.in) && condition.in.includes(value)

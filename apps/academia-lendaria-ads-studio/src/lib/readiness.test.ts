@@ -61,20 +61,51 @@ describe('readiness semantics', () => {
     expect(isProvided(revision, 'offer.backendOffer')).toBe(true);
   });
 
-  it('ignores example and unverified artifacts', () => {
+  it('ignores example and missing artifacts (not on disk)', () => {
     const revision = brief({ project: { slug: 'demo' } });
     const evaluation = evaluateSkill('status-funil', revision, [
       artifact('offerbook', { state: 'example' }),
-      artifact('funnel', { verification: 'pending' }),
+      artifact('funnel', { verification: 'missing', state: 'proposal' }),
     ], []);
     expect(evaluation.lifecycle).toBe('idle');
   });
 
-  it('marks a skill done only with a confirmed real primary artifact', () => {
+  it('marks a skill done with a confirmed real primary artifact', () => {
     const revision = brief({ project: { slug: 'demo' } });
     const evaluation = evaluateSkill('offerbook', revision, [artifact('offerbook')], []);
     expect(evaluation.lifecycle).toBe('done');
     expect(evaluation.action).toBe('open_result');
+  });
+
+  it('treats pending primary artifacts as on-disk for primaryDone (23.W4.1 policy)', () => {
+    const revision = brief({ project: { slug: 'demo' } });
+    const evaluation = evaluateSkill('offerbook', revision, [
+      artifact('offerbook', { verification: 'pending', state: 'proposal' }),
+    ], []);
+    expect(evaluation.lifecycle).toBe('done');
+    expect(evaluation.action).toBe('open_result');
+  });
+
+  it('does not mask a successful run as idle when primary is on disk (23.W4.1 / 3.1)', () => {
+    const revision = brief({ project: { slug: 'demo' } });
+    const runs: SkillRun[] = [{
+      id: 'run-done',
+      workspaceId: 'workspace-1',
+      projectId: 'project-1',
+      skillId: 'offerbook',
+      status: 'done',
+      skillHash: 'hash',
+      inputSnapshot: {},
+      createdAt: '2026-07-09T00:00:00.000Z',
+      updatedAt: '2026-07-09T00:00:00.000Z',
+    }];
+    const evaluation = evaluateSkill(
+      'offerbook',
+      revision,
+      [artifact('offerbook', { verification: 'pending', state: 'proposal' })],
+      runs,
+    );
+    expect(evaluation.lifecycle).toBe('done');
   });
 
   it('prioritizes human review over another ready skill', () => {

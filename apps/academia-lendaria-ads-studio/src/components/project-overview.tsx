@@ -45,8 +45,14 @@ function studentMissingLabel(value: string | undefined) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/**
+ * 23.W4.1 / audit 3.2 — Overview single source of truth:
+ * When the server journey snapshot is available, counters and next-step come from it.
+ * Local store evaluations are only a soft fallback while the snapshot loads.
+ */
 export function ProjectOverview({ projectId }: { projectId: string }) {
-  const [filesystemStatus, setFilesystemStatus] = useState<ProjectStatusView | null>(null);
+  const [journeyStatus, setJourneyStatus] = useState<ProjectStatusView | null>(null);
+  const [journeyLoadState, setJourneyLoadState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const project = useProjectStore((state) => state.projects.find((candidate) => candidate.id === projectId));
   const projects = useProjectStore((state) => state.projects);
   const revisions = useProjectStore((state) => state.briefRevisions);
@@ -57,7 +63,20 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
   const brief = activeBriefFor(projectId, revisions);
   useEffect(() => {
     const controller = new AbortController();
-    void fetchProjectStatus(projectId, controller.signal).then(setFilesystemStatus).catch(() => undefined);
+    setJourneyStatus(null);
+    setJourneyLoadState('loading');
+    void fetchProjectStatus(projectId, controller.signal)
+      .then((snapshot) => {
+        if (controller.signal.aborted) return;
+        setJourneyStatus(snapshot);
+        setJourneyLoadState('ready');
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (controller.signal.aborted) return;
+        setJourneyStatus(null);
+        setJourneyLoadState('unavailable');
+      });
     return () => controller.abort();
   }, [projectId]);
   if (!project || !brief) return null;
@@ -72,19 +91,37 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
     }),
   );
 
-  const evaluations = evaluateProjectSkills(brief, artifacts, runs);
-  const next = nextProjectAction(evaluations);
-  const reconciledSkillId = filesystemStatus?.nextCommand.replace(/^\//, '');
-  const nextSkill = skillCatalog.skills.find((skill) => skill.id === (reconciledSkillId || next?.skillId));
-  const done = evaluations.filter((evaluation) => evaluation.lifecycle === 'done').length;
-  const ready = evaluations.filter((evaluation) => ['ready', 'recommended'].includes(evaluation.readiness) && evaluation.lifecycle === 'idle').length;
-  const pendingReview = evaluations.filter((evaluation) => evaluation.lifecycle === 'needs_review').length;
+  // Soft fallback only while snapshot is loading/unavailable — never mixed with server counts.
+  const localEvaluations = evaluateProjectSkills(brief, artifacts, runs);
+  const localNext = nextProjectAction(localEvaluations);
+  const snapshotDone = journeyStatus?.skills.filter((skill) => skill.state === 'done').length;
+  const snapshotReady = journeyStatus?.skills.filter((skill) => (
+    skill.state === 'available' || skill.state === 'recommended'
+  )).length;
+  const snapshotPending = journeyStatus?.pending.open;
+  const done = journeyStatus ? (snapshotDone ?? 0) : localEvaluations.filter((evaluation) => evaluation.lifecycle === 'done').length;
+  const ready = journeyStatus
+    ? (snapshotReady ?? 0)
+    : localEvaluations.filter((evaluation) => ['ready', 'recommended'].includes(evaluation.readiness) && evaluation.lifecycle === 'idle').length;
+  const pendingReview = journeyStatus
+    ? (snapshotPending ?? 0)
+    : localEvaluations.filter((evaluation) => evaluation.lifecycle === 'needs_review').length;
+  const reconciledSkillId = journeyStatus?.nextCommand.replace(/^\//, '')
+    || journeyStatus?.decision.nextSkill?.id
+    || localNext?.skillId;
+  const nextSkill = skillCatalog.skills.find((skill) => skill.id === reconciledSkillId);
   const campaigns = getDemoCampaigns(project.workspaceId).filter((campaign) => !campaign.project_id || campaign.project_id === projectId);
   const recentArtifacts = [...artifacts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
-  const missingLabel = studentMissingLabel(next?.missingFields[0] ?? next?.missingArtifacts[0] ?? next?.missingAlternatives[0]);
+  const missingLabel = studentMissingLabel(
+    journeyStatus?.decision.missingRequirements.fields[0]
+      ?? journeyStatus?.decision.missingRequirements.artifacts[0]
+      ?? localNext?.missingFields[0]
+      ?? localNext?.missingArtifacts[0]
+      ?? localNext?.missingAlternatives[0],
+  );
 
-  const sectionId = next?.missingFields[0]?.split('.')[0] ?? 'project';
-  const actionLink = filesystemStatus ? (
+  const sectionId = (journeyStatus?.decision.missingRequirements.fields[0] ?? localNext?.missingFields[0])?.split('.')[0] ?? 'project';
+  const actionLink = journeyStatus ? (
     <Link
       to="/projects/$projectId/journey"
       params={{ projectId }}
@@ -93,22 +130,22 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
       Continuar no painel
       <Icon name="nav-arrow-right" size={14} />
     </Link>
-  ) : !next ? null : next.action === 'fill_field' ? (
+  ) : !localNext ? null : localNext.action === 'fill_field' ? (
     <Link
       to="/projects/$projectId/briefing/$sectionId"
       params={{ projectId, sectionId }}
       className="al-btn al-btn--primary cms-action-link"
     >
-      {actionCopy(next)}
+      {actionCopy(localNext)}
       <Icon name="nav-arrow-right" size={14} />
     </Link>
-  ) : next.action === 'open_result' || next.action === 'open_artifact' ? (
+  ) : localNext.action === 'open_result' || localNext.action === 'open_artifact' ? (
     <Link
       to="/projects/$projectId/artifacts"
       params={{ projectId }}
       className="al-btn al-btn--primary cms-action-link"
     >
-      {actionCopy(next)}
+      {actionCopy(localNext)}
       <Icon name="nav-arrow-right" size={14} />
     </Link>
   ) : (
@@ -117,13 +154,50 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
       params={{ projectId }}
       className="al-btn al-btn--primary cms-action-link"
     >
-      {actionCopy(next)}
+      {actionCopy(localNext)}
       <Icon name="nav-arrow-right" size={14} />
     </Link>
   );
 
+  const journeyRows = journeyStatus
+    ? journeyStatus.skills
+      .filter((skill) => skill.state !== 'done' && skill.state !== 'not_applicable')
+      .slice(0, 5)
+      .map((skill) => {
+        const catalogSkill = skillCatalog.skills.find((candidate) => candidate.id === skill.skillId);
+        const label = skill.state === 'available' || skill.state === 'recommended' || skill.state === 'almost' || skill.state === 'blocked'
+          ? READINESS_LABELS[
+            skill.state === 'available' ? 'ready'
+              : skill.state === 'blocked' ? 'locked'
+                : skill.state
+          ]
+          : skill.state.replace('_', ' ');
+        return {
+          skillId: skill.skillId,
+          title: catalogSkill?.title,
+          phase: catalogSkill?.phase,
+          dot: skill.state === 'blocked' ? 'locked' : skill.state === 'available' ? 'ready' : skill.state,
+          label,
+        };
+      })
+    : localEvaluations
+      .filter((item) => item.lifecycle !== 'done' && item.readiness !== 'not_applicable')
+      .slice(0, 5)
+      .map((evaluation) => {
+        const catalogSkill = skillCatalog.skills.find((candidate) => candidate.id === evaluation.skillId);
+        return {
+          skillId: evaluation.skillId,
+          title: catalogSkill?.title,
+          phase: catalogSkill?.phase,
+          dot: evaluation.lifecycle === 'idle' ? evaluation.readiness : evaluation.lifecycle,
+          label: evaluation.lifecycle === 'idle'
+            ? READINESS_LABELS[evaluation.readiness]
+            : evaluation.lifecycle.replace('_', ' '),
+        };
+      });
+
   return (
-    <div className="asx-page cms-page">
+    <div className="asx-page cms-page" data-overview-source={journeyStatus ? 'server-journey' : 'local-fallback'} data-overview-load={journeyLoadState}>
       <div className="asx-page-head">
         <div>
           <div className="asx-page-head__eyebrow">Visão geral · {project.slug}</div>
@@ -138,17 +212,19 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
           <span className="cms-kicker">Ação recomendada</span>
           <h2>{nextSkill?.title ?? 'Tudo em dia'}</h2>
           <p>{studentDescription(nextSkill?.id, nextSkill?.description) ?? 'Não há pendências abertas neste projeto.'}</p>
-          {filesystemStatus ? (
-            <span className="cms-next-action__reason">
-              {filesystemStatus.completed}/{filesystemStatus.total} peças no disco · {filesystemStatus.pending.open} pendências · {filesystemStatus.divergences.length} divergências
+          {journeyStatus ? (
+            <span className="cms-next-action__reason" data-testid="overview-server-counts">
+              {journeyStatus.completed}/{journeyStatus.total} peças no disco · {journeyStatus.pending.open} pendências · {journeyStatus.divergences.length} divergências
             </span>
+          ) : journeyLoadState === 'loading' ? (
+            <span className="cms-next-action__reason">Carregando snapshot do servidor…</span>
           ) : null}
           {missingLabel ? <span className="cms-next-action__reason">Falta resolver: {missingLabel}</span> : null}
         </div>
         {actionLink}
       </section>
 
-      <section className="cms-stat-strip" aria-label="Resumo do projeto">
+      <section className="cms-stat-strip" aria-label="Resumo do projeto" data-testid="overview-stat-strip" data-source={journeyStatus ? 'server-journey' : 'local-fallback'}>
         <div><strong>{done}</strong><span>etapas concluídas</span></div>
         <div><strong>{ready}</strong><span>prontas para começar</span></div>
         <div><strong>{pendingReview}</strong><span>aguardando revisão</span></div>
@@ -165,16 +241,13 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
             <Link to="/projects/$projectId/journey" params={{ projectId }}>Ver jornada</Link>
           </div>
           <div className="cms-compact-list">
-            {evaluations.filter((item) => item.lifecycle !== 'done' && item.readiness !== 'not_applicable').slice(0, 5).map((evaluation) => {
-              const skill = skillCatalog.skills.find((candidate) => candidate.id === evaluation.skillId);
-              return (
-                <div key={evaluation.skillId} className="cms-compact-row">
-                  <span className={`cms-state-dot is-${evaluation.lifecycle === 'idle' ? evaluation.readiness : evaluation.lifecycle}`} />
-                  <div><strong>{skill?.title}</strong><span>{skill?.phase}</span></div>
-                  <span>{evaluation.lifecycle === 'idle' ? READINESS_LABELS[evaluation.readiness] : evaluation.lifecycle.replace('_', ' ')}</span>
-                </div>
-              );
-            })}
+            {journeyRows.map((row) => (
+              <div key={row.skillId} className="cms-compact-row">
+                <span className={`cms-state-dot is-${row.dot}`} />
+                <div><strong>{row.title}</strong><span>{row.phase}</span></div>
+                <span>{row.label}</span>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -188,10 +261,12 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
           </div>
           <div className="cms-compact-list">
             {recentArtifacts.map((artifact) => (
-              <div key={artifact.id} className="cms-compact-row">
+              <div key={artifact.id} className="cms-compact-row" data-verification={artifact.verification}>
                 <span className="cms-file-icon"><Icon name="page" size={14} /></span>
                 <div><strong>{artifact.title}</strong><span>{artifact.path || 'Aguardando caminho'}</span></div>
-                <span>{artifact.verification === 'confirmed' ? 'Verificado' : 'Pendente'}</span>
+                <span className={`cms-verification is-${artifact.verification}`}>
+                  {artifact.verification === 'confirmed' ? 'Verificado' : artifact.verification === 'pending' ? 'Pendente (no disco)' : 'Ausente'}
+                </span>
               </div>
             ))}
           </div>

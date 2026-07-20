@@ -187,9 +187,13 @@ function evaluationsFromSnapshot(snapshot: ProjectStatusView, runs: SkillRun[]):
   return snapshot.skills.map((projected) => {
     const latest = runs.filter((run) => run.skillId === projected.skillId)
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+    // 23.W4.1 / audit 3.1: a successful run must not fall through to idle when the
+    // server already marks the skill done (on-disk primary) or the run finished.
     const runtimeLifecycle = latest?.status === 'running' || latest?.status === 'queued' ? 'running'
       : latest?.status === 'needs_review' ? 'needs_review'
-        : latest?.status === 'failed' ? 'failed' : null;
+        : latest?.status === 'failed' ? 'failed'
+          : latest?.status === 'done' || projected.state === 'done' ? 'done'
+            : null;
     const activeLifecycle: SkillEvaluation['lifecycle'] = runtimeLifecycle
       ? runtimeLifecycle
       : projected.state === 'done' ? 'done' : 'idle';
@@ -615,7 +619,9 @@ export function ProjectJourney({ projectId, selectedRunId }: { projectId: string
   }, []);
 
   const loadJourneySnapshot = useCallback(async (signal?: AbortSignal, generation?: number): Promise<ProjectStatusView> => {
+    // 23.W4.1 / audit 3.7 — AbortSignal on project switch: never apply a stale response.
     const snapshot = await fetchProjectStatus(projectId, signal);
+    if (signal?.aborted) return snapshot;
     if (generation !== undefined && inlineSaveGenerationRef.current !== generation) return snapshot;
     setJourneySnapshot(snapshot);
     setJourneyLoadState('ready');

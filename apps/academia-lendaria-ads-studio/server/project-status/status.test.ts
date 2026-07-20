@@ -165,4 +165,42 @@ describe('public project-journey contract', () => {
       artifactIndex: fullIndex('cliente-sintetico', 'arbitrary.md') as never, contract: PUBLIC_PROJECT_JOURNEY_CONTRACT,
     })).toThrowError(expect.objectContaining({ code: 'INVALID_ARTIFACT_INDEX' }))
   })
+
+  it('primaryDone conta pending_confirmation como no disco (23.W4.1 / audit 3.3)', () => {
+    const rulesWithPrimary = {
+      ...rules,
+      skills: {
+        ...rules.skills,
+        alpha: rule(10, {
+          command: '/alpha',
+          primaryArtifacts: ['avatar'],
+          requiredFields: [],
+          requiredArtifacts: [],
+        }),
+      },
+    } as unknown as PublicSkillUnlockRules
+    const pendingIndex: PublicArtifactIndex = {
+      schemaVersion: 'artifact-index-v1',
+      project: { slug: 'cliente-sintetico' },
+      rules: { schemaVersion: '0.1.0', confirmationRequiredByDefault: true },
+      entries: [{
+        artifactType: 'avatar',
+        path: 'avatar.md',
+        sha256: 'b'.repeat(64),
+        sizeBytes: 12,
+        origin: { kind: 'declared_glob', rule: 'artifactGlobs.avatar', patterns: ['avatar.md'] },
+        confirmationStatus: 'pending_confirmation',
+        satisfiesCriticalRequirement: false,
+      }],
+      summary: { total: 1, confirmed: 0, pendingConfirmation: 1 },
+    }
+    const evaluated = evaluatePublicSkills({
+      catalog,
+      rules: rulesWithPrimary,
+      projectBrief: brief,
+      artifactIndex: pendingIndex,
+      projectSlug: 'cliente-sintetico',
+    })
+    expect(evaluated.find((item) => item.skillId === 'alpha')?.state).toBe('done')
+  })
 })

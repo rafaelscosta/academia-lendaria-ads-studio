@@ -1,0 +1,55 @@
+# Quality Gate — 23.W4.1 Journey Integrity
+schema_version: "1.0"
+story_id: "23.W4.1"
+title: "Integridade da Jornada: fonte única, pending/batch e timeline"
+reviewed_by: "@qa"
+reviewed_at: "2026-07-19T03:05:00Z"
+verdict: PASS
+score: 92
+all_acs_verified: true
+qg_iterations: 1
+ds_gate: N/A
+tools_executed:
+  - command: "npx vitest run readiness/overview/activity/artifacts/journey/project-status"
+    exit_code: 0
+    result: "68 passed"
+  - command: "npx vitest run src/lib/traffic-panel.test.ts"
+    exit_code: 0
+    result: "5 passed (W4.3 preserved)"
+  - command: "git diff --check"
+    exit_code: 0
+    result: "clean"
+findings: []
+ac_matrix:
+  - id: AC1
+    finding: "3.2"
+    result: PASS
+    evidence: "project-overview uses server journey snapshot for counts; data-overview-source=server-journey"
+  - id: AC2
+    finding: "3.3"
+    result: PASS
+    evidence: "PRIMARY_DONE_POLICY on_disk_includes_pending; pending visual distinct from missing"
+  - id: AC3
+    finding: "3.4"
+    result: PASS
+    evidence: "batch confirm + auto-hash helpers/UI; unit tests"
+  - id: AC4
+    finding: "3.5"
+    result: PASS
+    evidence: "explanatory unavailable/empty + intake timeline events"
+  - id: AC5
+    finding: "3.1"
+    result: PASS
+    evidence: "lifecycle done from projected/run done; pending on-disk primaryDone"
+  - id: AC_abort
+    finding: "3.7"
+    result: PASS
+    evidence: "loadJourneySnapshot respects AbortSignal.aborted"
+constraints:
+  auth1: no remote push/PR/merge/deploy
+  hb_meta_ads_adr: OPEN
+  w4_3_preserved: true
+  fan_in_w4_3: "163576c83e891931d378c797848b4d77e148bed0"
+notes: |
+  No CONCERNS. Scope respected (journey integrity only). Meta Marketing API untouched.
+  file_scope shared paths + readiness client mirror of status.ts policy.
