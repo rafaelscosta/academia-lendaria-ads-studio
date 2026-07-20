@@ -1265,7 +1265,7 @@
       "wave_id": "W6",
       "name": "Modelability & Hygiene",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Ready",
+      "status": "Done",
       "gate": "capabilities; policy; workflow; verifier; docs hygiene",
       "depends_on_waves": [
         "W1"
@@ -1442,7 +1442,7 @@
           "story_id": "23.W6.5",
           "title": "Docs, scripts, vercel, CLI polish e higiene residual",
           "master_plan_ref": "AH-30",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1486,16 +1486,20 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W6.5-docs-scripts-vercel-cli-higiene.md",
-          "last_updated": "2026-07-20T04:35:32Z",
+          "last_updated": "2026-07-20T05:07:59Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
-          "po_verdict": "GO"
+          "po_verdict": "GO",
+          "close_commit_sha": "5ead07a21415b54e1f11a47a54b6cb793b2b8e9d",
+          "qg_verdict": "PASS",
+          "qg_score": 94,
+          "branch": "wave/23-6/story-23.W6.5"
         }
       ],
       "po_verdict": "GO",
       "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
       "branch_convention": "wave/23-6/story-23.W6.N",
       "phase": "preflight-ready-no-launch",
-      "last_updated": "2026-07-20T04:35:32Z"
+      "last_updated": "2026-07-20T05:07:59Z"
     },
     {
       "wave_id": "W7",
@@ -1615,18 +1619,18 @@
     }
   ],
   "progress": {
-    "stories_done": 25,
+    "stories_done": 30,
     "stories_total": 33,
-    "ratio": "25/33",
+    "ratio": "30/33",
     "waves_done": [
       "W1",
       "W2",
       "W3",
       "W4",
-      "W5"
+      "W5",
+      "W6"
     ],
     "waves_remaining": [
-      "W6",
       "W7"
     ],
     "w3_integration_branch": "wave/23-3/integration",
@@ -1759,7 +1763,7 @@
     "integration_sha": "523d5ce09422569365914b111d907fbfb0e57913"
   },
   "milestone_w6": {
-    "status": "PREFLIGHT_READY_NO_LAUNCH",
+    "status": "DONE_LOCAL",
     "po_verdict": "GO",
     "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
     "branch_convention": "wave/23-6/story-23.W6.N",
@@ -1793,6 +1797,7 @@
     "prepared_at": "2026-07-20T04:35:32Z",
     "launcher_dry_run": "PASS",
     "launcher_dry_run_at": "2026-07-20T04:39:01Z",
-    "worktrees_provisioned": true
+    "worktrees_provisioned": true,
+    "last_updated": "2026-07-20T05:07:59Z"
   }
 }

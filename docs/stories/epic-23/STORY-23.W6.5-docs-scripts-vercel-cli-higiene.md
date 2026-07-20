@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W6.5"
 title: "Docs, scripts, vercel, CLI polish e higiene residual"
 epic: 23
@@ -33,7 +33,7 @@ post_pilot: false
 
 # STORY-23.W6.5 — Docs, scripts, vercel, CLI polish e higiene residual
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** 23.W6.4
 > **Master plan:** AH-30 (AUDIT-HARDENING / Epic 23)
@@ -53,7 +53,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -234,3 +234,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | PO validate GO — fan-in W6.3+W6.4; HBs OPEN; AUTH-1. |
 | 2026-07-20 | @dev (Grok) | Implement hygiene ACs 1–8; tests 26 PASS; status Ready→InProgress. |
 | 2026-07-20 | @po (Grok) | QG PASS 94 — 8/8 ACs; smoke+mirror+26 unit; HBs OPEN; AUTH-1. |
+| 2026-07-20 | @po (Grok) | Close Done local — deploy skipped; HBs OPEN; AUTH-1; sdc-complete. |
