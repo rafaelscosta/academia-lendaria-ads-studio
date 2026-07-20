@@ -12,6 +12,8 @@ export interface ProvisionProjectInput {
   name: string
   briefData: ProjectBriefData
   fieldSources: Record<string, FieldSourceMeta>
+  /** Confirma adoção de pasta física existente (STORY-23.W3.2). */
+  adoptExisting?: boolean
 }
 
 export interface ProvisionProjectResult {
@@ -181,6 +183,7 @@ export async function provisionProjectWorkspace(
       name: durableInput.name,
       briefData: durableInput.briefData,
       fieldSources: durableInput.fieldSources,
+      ...(durableInput.adoptExisting ? { adoptExisting: true } : {}),
     }),
   }
   let response: Response | null = null

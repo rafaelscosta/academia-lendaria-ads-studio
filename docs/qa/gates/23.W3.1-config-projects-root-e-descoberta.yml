@@ -1,0 +1,55 @@
+schema_version: "1.0"
+story_id: "23.W3.1"
+title: "Configuração de projectsRoot e descoberta de pastas"
+gate: PASS
+quality_score: 93
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T00:50:00Z"
+commit_sha: "dcdfd7bfc22f8570d394101fa4fbe1fe8856c4ad"
+executor: "@dev"
+quality_gate: "@qa"
+deploy_type: none
+findings: []
+acs:
+  - id: 1
+    status: PASS
+    note: "BFF resolve option > env PROJECTS_ROOT > preferência em {cohortRepoRoot}/.marketing-studio/config.json > default; PUT /api/local/projects-root persiste preferência"
+  - id: 2
+    status: PASS
+    note: "GET /api/local/projects-root/candidates + UI projects-disk-candidates lista subpastas do disco com path absoluto, independente de marketing_projects Supabase"
+  - id: 3
+    status: PASS
+    note: "Empty state projects-empty-scanned-path e intake-empty-scanned-path exibem absolute path varrido; component test cobre empty path"
+  - id: 4
+    status: PASS
+    note: "Preflight/launcher mkdir apenas no projectsRoot efetivo; testes de preference garantem path != default sombra"
+tests:
+  - cmd: "node --test scripts/marketing-studio.test.mjs"
+    result: "18/18 pass"
+  - cmd: "npx vitest run server/projects-root.test.ts src/components/projects-home.test.tsx server/composition/runtime-composition.test.ts"
+    result: "21/21 pass"
+  - cmd: "npx tsc -p tsconfig.json --noEmit"
+    result: "exit 0"
+  - cmd: "npx eslint (scoped changed files)"
+    result: "exit 0"
+fan_in:
+  base: "73192485a91921b7ace3bbefe0941327d76c64cb"
+  depends_on_23_W2_4: Done
+  w3_siblings: none
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+decisions:
+  - id: PREF-COHORT-EXTERNAL
+    summary: "Preferência local de projectsRoot vive em {cohortRepoRoot}/.marketing-studio/config.json (cohort do operador / monorepo externo ao pacote app)."
+    rationale: |
+      file_scope da story proíbe editar .gitignore. A preferência NÃO é colocada sob
+      apps/academia-lendaria-ads-studio/ — fica no cohortRepoRoot externo (mesmo root
+      usado por COHORT_REPO_ROOT / launcher). Quando o operador aponta COHORT_REPO_ROOT
+      para um diretório fora do clone versionado, o arquivo de preferência nunca entra
+      no git do app. Env PROJECTS_ROOT continua a ter precedência sobre a preferência
+      para overrides efêmeros sem gravar disco.
+    impact: "Operadores que usam o monorepo como cohort devem tratar .marketing-studio/ como estado local (não versionar); env PROJECTS_ROOT cobre CI/one-shot."
+notes: |
+  QG @qa PASS. AUTH-1: sem push/PR/merge/tag/deploy. Escopo W3.1 preservado
+  (projectsRoot/discovery); W3.2 adopt e W3.3 binding/rescan intocados.
+  shared path projects-home.tsx: apenas discovery/empty path/config — sem intake soft-skip.

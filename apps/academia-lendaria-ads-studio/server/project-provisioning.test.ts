@@ -175,6 +175,56 @@ describe('project provisioning saga', () => {
     expect(provisionRoot).not.toHaveBeenCalled()
   })
 
+  it('oferece adoção quando a pasta já existe em vez de ownership-conflict genérico (STORY-23.W3.2)', async () => {
+    const base = store()
+    const prepare = vi.fn(base.prepare)
+    const provisionRoot = vi.fn()
+    const service = createProjectProvisioningService({
+      store: { ...base, prepare },
+      inspectRoot: async () => true,
+      provisionRoot,
+    })
+
+    await expect(service.provision(request)).rejects.toMatchObject({
+      code: 'root-adopt-available',
+      message: expect.stringContaining('projeto-novo'),
+      cause: { code: 'root-adopt-available', slug: 'projeto-novo' },
+    } satisfies Partial<ProjectProvisioningError>)
+    expect(prepare).not.toHaveBeenCalled()
+    expect(provisionRoot).not.toHaveBeenCalled()
+  })
+
+  it('adota pasta existente com confirmação explícita e não aborta { created: false } (STORY-23.W3.2)', async () => {
+    const base = store()
+    const abort = vi.fn(base.abort)
+    const calls: string[] = []
+    const service = createProjectProvisioningService({
+      store: {
+        ...base,
+        abort,
+        async prepare(input) {
+          calls.push('prepare')
+          return base.prepare(input)
+        },
+        async complete(input) {
+          calls.push('complete')
+          return base.complete(input)
+        },
+      },
+      inspectRoot: async () => true,
+      provisionRoot: async (slug) => {
+        calls.push(`root:${slug}`)
+        return { created: false }
+      },
+    })
+
+    const result = await service.provision({ ...request, adoptExisting: true })
+    expect(result.project.slug).toBe('projeto-novo')
+    expect(result.project.activeBriefRevisionId).toBe(IDS.briefId)
+    expect(abort).not.toHaveBeenCalled()
+    expect(calls).toEqual(['prepare', 'root:projeto-novo', 'complete'])
+  })
+
   it('rejeita resposta completa incoerente e não a promove', async () => {
     const base = store()
     const service = createProjectProvisioningService({
@@ -264,6 +314,14 @@ describe('project provisioning HTTP boundary', () => {
 
       provision.mockRejectedValueOnce(new ProjectProvisioningError('conflict', 'slug ocupado'))
       expect((await app.inject({ method: 'POST', url: '/api/local/projects/provision', headers, payload: httpPayload() })).statusCode).toBe(409)
+      provision.mockRejectedValueOnce(new ProjectProvisioningError(
+        'root-adopt-available',
+        'Já existe a pasta "projeto-novo". Confirme a adoção para reutilizar a pasta existente.',
+        { code: 'root-adopt-available', slug: 'projeto-novo' },
+      ))
+      const adoptOffer = await app.inject({ method: 'POST', url: '/api/local/projects/provision', headers, payload: httpPayload() })
+      expect(adoptOffer.statusCode).toBe(409)
+      expect(adoptOffer.json().code).toBe('root-adopt-available')
       provision.mockRejectedValueOnce(new ProjectProvisioningError('root-provision-failed', 'arquivo ocupado', { code: 'not-a-directory' }))
       expect((await app.inject({ method: 'POST', url: '/api/local/projects/provision', headers, payload: httpPayload() })).statusCode).toBe(422)
       provision.mockRejectedValueOnce(new ProjectProvisioningError('root-provision-failed', 'worker caiu', { code: 'write-failed' }))

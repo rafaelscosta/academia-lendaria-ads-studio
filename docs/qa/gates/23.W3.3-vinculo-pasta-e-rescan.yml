@@ -1,0 +1,51 @@
+schema: qa-gate-v1
+story_id: "23.W3.3"
+title: "Vínculo pasta↔projeto e re-scan sob demanda"
+wave: "W3"
+epic: 23
+verdict: PASS
+score: 96
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T02:02:00Z"
+commit_sha: "84cca00f6832c515597281ee6e8db45d23481db5"
+all_acs_verified: true
+findings: []
+acs:
+  - id: 1
+    text: "Binding pasta (path/slug) persiste com o projeto"
+    status: PASS
+    evidence: "confirm/bind → source_folder_slug + source_folder_bound_at; GET binding; unit tests bind + confirm.binding"
+  - id: 2
+    text: "Re-scan detecta arquivos novos/alterados na pasta bound"
+    status: PASS
+    evidence: "rescan uses bound slug only; summary new/changed/unchanged; unit + HTTP + UI tests (31/31)"
+  - id: 3
+    text: "Sem watcher obrigatório (on-demand OK)"
+    status: PASS
+    evidence: "POST /rescan on-demand; no chokidar/fs.watch; UI 'Verificar novos materiais'"
+  - id: 4
+    text: "RLS/migrations com rollback"
+    status: PASS
+    evidence: |
+      REAL execution (not file presence):
+      - supabase migration up --local applied 20260720014000
+      - npm run test:db → PASS 15 files / 240 tests (project_source_folder_binding.sql ok)
+      - npm run lint:db → No schema errors
+      - rollback down: columns removed (count 0); re-apply up restores columns+constraint
+      - INSERT '../evil' → check_violation on marketing_projects_source_folder_slug_format
+      - evidence: docs/stories/epic-23/evidence/23.W3.3-db-validation.md
+tools_executed:
+  - "vitest server/project-intake + projects-home (31/31)"
+  - "tsc -b (exit 0)"
+  - "eslint scoped (exit 0)"
+  - "supabase migration up --local (exit 0)"
+  - "npm run test:db (PASS 240, exit 0) x2 including post-rollback roundtrip"
+  - "npm run lint:db (exit 0)"
+  - "docker exec psql rollback down + re-up (exit 0)"
+  - "git diff --check (clean)"
+notes:
+  - "Supervised QG: AC4 required real migration/rollback/test:db — not presence-only"
+  - "L2: story status must remain InProgress until close"
+  - "HB-APIFY-TOKEN-ROTATION remains OPEN"
+  - "AUTH-1: local commits only"
+  - "W3.1/W3.2 Done preserved; W3.4 not integrated"

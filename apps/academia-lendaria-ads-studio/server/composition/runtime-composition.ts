@@ -76,6 +76,12 @@ import { registerProjectRoutes } from './routes/project-routes.js'
 import { registerArtifactApprovalRoutes } from './routes/artifact-approval-routes.js'
 import { registerCreativeFactoryRoutes } from './routes/creative-factory-routes.js'
 import { registerSkillRunRoutes } from './routes/skill-run-routes.js'
+import {
+  createProjectsRootService,
+  resolveEffectiveProjectsRoot,
+  type ProjectsRootService,
+  type ProjectsRootSource,
+} from '../projects-root.js'
 
 export { RUNTIME_COMPOSITION_GRAPH, validateRuntimeCompositionGraph }
 
@@ -150,10 +156,13 @@ export interface BuildAppOptions {
   /** Raiz do monorepo (para resolver `projetos/`). Default: env/`../..`. */
   cohortRepoRoot?: string
   /**
-   * STORY-23.W2.4 — pasta de projetos. Precedência:
-   * option > env PROJECTS_ROOT > `<cohortRepoRoot>/projetos`.
+   * STORY-23.W2.4 + 23.W3.1 — pasta de projetos. Precedência:
+   * option > env PROJECTS_ROOT > preferência local (`.marketing-studio/config.json`)
+   * > `<cohortRepoRoot>/projetos`.
    */
   projectsRoot?: string
+  /** Override do serviço de config/descoberta (testes). */
+  projectsRootService?: ProjectsRootService | null
   /** Snapshot sanitizado produzido pelo launcher local (STORY-8.W3.3). */
   readinessFile?: string
   /** Bootstrap one-shot do operador local; injetável para testes. */
@@ -195,11 +204,24 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     ...options.observability,
   })
   const skillRunStream = resolveSkillRunStreamConfig(options.skillRunStream)
-  // STORY-23.W2.4 — precedência env do operador > default; TMP via os.tmpdir() (sem '/tmp' fixo).
+  // STORY-23.W2.4 + 23.W3.1 — option/env/preferência local > default; TMP via os.tmpdir().
   const cohortRepoRoot = options.cohortRepoRoot
     ?? (process.env.COHORT_REPO_ROOT?.trim() || resolvePath(process.cwd(), '../..'))
-  const projectsRoot = options.projectsRoot
-    ?? (process.env.PROJECTS_ROOT?.trim() || resolvePath(cohortRepoRoot, 'projetos'))
+  const resolvedProjectsRoot = await resolveEffectiveProjectsRoot({
+    cohortRepoRoot,
+    optionProjectsRoot: options.projectsRoot,
+    env: process.env,
+  })
+  const projectsRoot = resolvedProjectsRoot.absolutePath
+  const projectsRootSource: ProjectsRootSource = resolvedProjectsRoot.source
+  const projectsRootService = options.projectsRootService !== undefined
+    ? options.projectsRootService
+    : createProjectsRootService({
+      cohortRepoRoot,
+      effectiveProjectsRoot: projectsRoot,
+      effectiveSource: projectsRootSource,
+      configPath: resolvedProjectsRoot.configPath,
+    })
   const creativeFactoryRuntimeRoot = options.creativeFactoryRuntimeRoot
     ?? process.env.MARKETING_STUDIO_CREATIVE_ROOT
     ?? resolvePath(process.env.TMPDIR || process.env.TEMP || tmpdir(), 'marketing-studio-creative-factory')
@@ -263,6 +285,8 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
       projectStatus: { enabled: Boolean(projectStatusService), loopbackCode: 'PROJECT_STATUS_LOOPBACK_ONLY', disabledCode: 'PROJECT_STATUS_DISABLED', disabledMessage: 'Status local do projeto indisponível.' },
       humanReviewTimeline: { enabled: Boolean(humanReviewTimelineService), loopbackCode: 'HUMAN_REVIEW_TIMELINE_LOOPBACK_ONLY', disabledCode: 'HUMAN_REVIEW_TIMELINE_DISABLED', disabledMessage: 'Histórico de revisão indisponível.' },
       environment: { enabled: Boolean(environmentBootstrapService), loopbackCode: 'ENVIRONMENT_BOOTSTRAP_LOOPBACK_ONLY', disabledCode: 'ENVIRONMENT_BOOTSTRAP_DISABLED', disabledMessage: 'Diagnóstico do ambiente indisponível.' },
+      // STORY-23.W3.1 — config/descoberta de projectsRoot (FS local; não exige Supabase).
+      projectsRoot: { enabled: Boolean(projectsRootService), loopbackCode: 'PROJECTS_ROOT_LOOPBACK_ONLY', disabledCode: 'PROJECTS_ROOT_DISABLED', disabledMessage: 'Configuração da pasta de projetos indisponível.' },
     },
   })
 
@@ -393,6 +417,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     projectStatusService,
     humanReviewTimelineService,
     environmentBootstrapService,
+    projectsRootService,
     deriveProjectWorkspaceId,
     logFailure: logRuntimeFailure,
   })

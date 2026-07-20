@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 import {
   aggregateReadiness,
@@ -11,11 +11,14 @@ import {
   imageMagickPreflightRecovery,
   isOwnedCommand,
   loadRepoEnvironment,
+  marketingStudioConfigPath,
   parseCli,
   pythonPreflightRecovery,
+  readProjectsRootPreferenceSync,
   redact,
   resolveCohortRepoRoot,
   resolveProjectsRoot,
+  resolveProjectsRootDetailed,
   runtimePaths,
   supabaseCliRecovery,
   withManagedRuntimeChecks,
@@ -143,6 +146,31 @@ test('resolveProjectsRoot prefers PROJECTS_ROOT then cohort/projetos', () => {
   );
 });
 
+test('resolveProjectsRootDetailed honors local preference after env (STORY-23.W3.1)', async () => {
+  const cohort = await mkdtemp(join(tmpdir(), 'ms-pref-'));
+  try {
+    const configPath = marketingStudioConfigPath(cohort);
+    await mkdir(resolve(cohort, '.marketing-studio'), { recursive: true });
+    await writeFile(configPath, JSON.stringify({
+      schemaVersion: 'marketing-studio-local-config.v1',
+      projectsRoot: resolve(cohort, 'custom-from-pref'),
+    }));
+    assert.equal(readProjectsRootPreferenceSync(cohort), resolve(cohort, 'custom-from-pref'));
+    assert.deepEqual(resolveProjectsRootDetailed({}, cohort), {
+      projectsRoot: resolve(cohort, 'custom-from-pref'),
+      source: 'preference',
+    });
+    assert.deepEqual(resolveProjectsRootDetailed({ PROJECTS_ROOT: '/env-wins' }, cohort), {
+      projectsRoot: '/env-wins',
+      source: 'env',
+    });
+    // Preference path is NOT the default — preflight must not target the default shadow.
+    assert.notEqual(resolveProjectsRootDetailed({}, cohort).projectsRoot, resolve(cohort, 'projetos'));
+  } finally {
+    await rm(cohort, { recursive: true, force: true });
+  }
+});
+
 test('buildLauncherServiceEnv preserves user COHORT_REPO_ROOT and PROJECTS_ROOT (no silent overwrite)', () => {
   const { env, cohortRepoRoot, projectsRoot, precedence } = buildLauncherServiceEnv({
     baseEnv: {
@@ -187,6 +215,33 @@ test('buildLauncherServiceEnv defaults COHORT_REPO_ROOT without inventing PROJEC
   assert.equal(cohortRepoRoot, '/default/repo');
   assert.equal(projectsRoot, resolve('/default/repo', 'projetos'));
   assert.deepEqual(precedence, { cohort: 'default', projects: 'default' });
+});
+
+test('buildLauncherServiceEnv uses preference without inventing PROJECTS_ROOT env', async () => {
+  const cohort = await mkdtemp(join(tmpdir(), 'ms-launcher-pref-'));
+  try {
+    await mkdir(resolve(cohort, '.marketing-studio'), { recursive: true });
+    await writeFile(marketingStudioConfigPath(cohort), JSON.stringify({
+      schemaVersion: 'marketing-studio-local-config.v1',
+      projectsRoot: resolve(cohort, 'pref-projects'),
+    }));
+    const { env, projectsRoot, precedence } = buildLauncherServiceEnv({
+      baseEnv: { PATH: '/bin', COHORT_REPO_ROOT: cohort },
+      repoRoot: '/default/repo',
+      codexBin: 'codex',
+      supabaseEnv: { API_URL: 'http://x', SERVICE_ROLE_KEY: 'k' },
+      creativeRoot: '/c',
+      readinessFile: '/r',
+      token: 't',
+      bffPort: 3002,
+      webPort: 5177,
+    });
+    assert.equal(projectsRoot, resolve(cohort, 'pref-projects'));
+    assert.equal(env.PROJECTS_ROOT, undefined);
+    assert.equal(precedence.projects, 'preference');
+  } finally {
+    await rm(cohort, { recursive: true, force: true });
+  }
 });
 
 test('runtime paths use os.tmpdir and stay outside the repo checkout', () => {

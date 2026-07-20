@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { constants as fsConstants, existsSync, openSync } from 'node:fs';
+import { constants as fsConstants, existsSync, openSync, readFileSync } from 'node:fs';
 import { access, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -95,26 +95,57 @@ export function windowsTaskkillArgs(pid, force = false) {
 }
 
 /**
- * STORY-23.W2.4 — precedência de roots do launcher/BFF.
- * env do usuário (COHORT_REPO_ROOT / PROJECTS_ROOT) > default do repositório.
- * Nunca sobrescreve silenciosamente um override explícito do operador.
+ * STORY-23.W2.4 + 23.W3.1 — precedência de roots do launcher/BFF.
+ * env do usuário (COHORT_REPO_ROOT / PROJECTS_ROOT) > preferência local >
+ * default do repositório. Nunca sobrescreve silenciosamente um override explícito.
  */
 export function resolveCohortRepoRoot(env = process.env, defaultRoot = repoRoot) {
   const fromEnv = String(env.COHORT_REPO_ROOT ?? '').trim();
   return fromEnv || defaultRoot;
 }
 
+/** Path canônico da preferência local (STORY-23.W3.1). */
+export function marketingStudioConfigPath(cohortRepoRoot) {
+  return resolve(cohortRepoRoot, '.marketing-studio', 'config.json');
+}
+
 /**
- * PROJECTS_ROOT explícito do operador, senão `<cohort>/projetos`.
+ * Lê projectsRoot da preferência local (`.marketing-studio/config.json`).
+ * Síncrono para o launcher; o BFF usa o módulo TypeScript assíncrono.
+ */
+export function readProjectsRootPreferenceSync(cohortRepoRoot) {
+  const configPath = marketingStudioConfigPath(cohortRepoRoot);
+  try {
+    const parsed = JSON.parse(readFileSync(configPath, 'utf8'));
+    if (parsed?.schemaVersion !== 'marketing-studio-local-config.v1') return null;
+    const value = typeof parsed.projectsRoot === 'string' ? parsed.projectsRoot.trim() : '';
+    return value || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * PROJECTS_ROOT explícito > preferência local > `<cohort>/projetos`.
  */
 export function resolveProjectsRoot(env = process.env, cohortRepoRoot = resolveCohortRepoRoot(env)) {
+  return resolveProjectsRootDetailed(env, cohortRepoRoot).projectsRoot;
+}
+
+/**
+ * @returns {{ projectsRoot: string, source: 'env'|'preference'|'default' }}
+ */
+export function resolveProjectsRootDetailed(env = process.env, cohortRepoRoot = resolveCohortRepoRoot(env)) {
   const fromEnv = String(env.PROJECTS_ROOT ?? '').trim();
-  return fromEnv || resolve(cohortRepoRoot, 'projetos');
+  if (fromEnv) return { projectsRoot: fromEnv, source: 'env' };
+  const preference = readProjectsRootPreferenceSync(cohortRepoRoot);
+  if (preference) return { projectsRoot: preference, source: 'preference' };
+  return { projectsRoot: resolve(cohortRepoRoot, 'projetos'), source: 'default' };
 }
 
 /**
  * Merge de env do BFF/web no start: preserva overrides do usuário e só aplica defaults.
- * @returns {{ env: Record<string, string>, cohortRepoRoot: string, projectsRoot: string, precedence: { cohort: 'user'|'default', projects: 'user'|'default' } }}
+ * @returns {{ env: Record<string, string>, cohortRepoRoot: string, projectsRoot: string, precedence: { cohort: 'user'|'default', projects: 'user'|'preference'|'default' } }}
  */
 export function buildLauncherServiceEnv({
   baseEnv = process.env,
@@ -133,7 +164,9 @@ export function buildLauncherServiceEnv({
   const userCohort = String(env.COHORT_REPO_ROOT ?? '').trim();
   const userProjects = String(env.PROJECTS_ROOT ?? '').trim();
   const cohortRepoRoot = userCohort || defaultRepoRoot;
-  const projectsRoot = userProjects || resolve(cohortRepoRoot, 'projetos');
+  const preferenceProjects = userProjects ? null : readProjectsRootPreferenceSync(cohortRepoRoot);
+  const projectsRoot = userProjects || preferenceProjects || resolve(cohortRepoRoot, 'projetos');
+  const projectsPrecedence = userProjects ? 'user' : preferenceProjects ? 'preference' : 'default';
 
   // Defaults explícitos — NUNCA sobrescrevem COHORT_REPO_ROOT/PROJECTS_ROOT já presentes no env do usuário.
   const assigned = {
@@ -148,7 +181,7 @@ export function buildLauncherServiceEnv({
     LOCAL_SKILL_RUNNER_TOKEN: token,
   };
   if (!userCohort) assigned.COHORT_REPO_ROOT = cohortRepoRoot;
-  // PROJECTS_ROOT: só propaga se o usuário já definiu; caso contrário o BFF deriva de cohort/projetos.
+  // PROJECTS_ROOT: propaga env do usuário; se só há preferência local, o BFF lê o arquivo (source=preference).
   if (userProjects) assigned.PROJECTS_ROOT = userProjects;
   if (forceLocalSkillRunner && !String(env.LOCAL_SKILL_RUNNER_ENABLED ?? '').trim()) {
     assigned.LOCAL_SKILL_RUNNER_ENABLED = 'true';
@@ -167,7 +200,7 @@ export function buildLauncherServiceEnv({
     projectsRoot,
     precedence: {
       cohort: userCohort ? 'user' : 'default',
-      projects: userProjects ? 'user' : 'default',
+      projects: projectsPrecedence,
     },
   };
 }
@@ -370,16 +403,27 @@ async function preflight(options) {
       : check('codex', 'Codex CLI', 'blocked', 'O Codex CLI ainda não está autenticado.', 'Rode codex login e conclua a autenticação no navegador.'));
   }
 
-  // STORY-23.W2.4 — respeita COHORT_REPO_ROOT / PROJECTS_ROOT do operador.
+  // STORY-23.W2.4 + 23.W3.1 — mkdir só no projectsRoot efetivo (env|preferência|default).
+  // Nunca cria pasta sombra em cohort/projetos quando a config aponta para outro caminho.
   const cohortRoot = resolveCohortRepoRoot(process.env, repoRoot);
-  const projectsRoot = resolveProjectsRoot(process.env, cohortRoot);
+  const { projectsRoot, source: projectsRootSource } = resolveProjectsRootDetailed(process.env, cohortRoot);
+  const defaultProjects = resolve(cohortRoot, 'projetos');
   try {
     await access(cohortRoot, fsConstants.R_OK | fsConstants.W_OK);
     await mkdir(projectsRoot, { recursive: true });
     await access(projectsRoot, fsConstants.W_OK);
-    const rootNote = cohortRoot === repoRoot && projectsRoot === resolve(repoRoot, 'projetos')
-      ? 'A pasta de projetos pode receber artefatos.'
-      : `Roots do operador: COHORT_REPO_ROOT=${cohortRoot}; PROJECTS_ROOT=${projectsRoot}.`;
+    const sourceLabel = projectsRootSource === 'env'
+      ? 'env PROJECTS_ROOT'
+      : projectsRootSource === 'preference'
+        ? 'preferência local (.marketing-studio/config.json)'
+        : 'default <cohort>/projetos';
+    const rootNote = projectsRootSource === 'default' && cohortRoot === repoRoot
+      ? `Pasta de projetos: ${projectsRoot} (varrida pelo Studio).`
+      : `Pasta de projetos efetiva: ${projectsRoot} (fonte: ${sourceLabel}).`;
+    // Sanity: se a config não é o default, o default NÃO deve ser o alvo do mkdir.
+    if (projectsRootSource !== 'default' && projectsRoot !== defaultProjects) {
+      // no-op intentional — documenta o contrato anti-sombra para leitores do código
+    }
     checks.push(check('filesystem', 'Arquivos do projeto', 'ready', rootNote));
   } catch {
     checks.push(check(
@@ -387,7 +431,7 @@ async function preflight(options) {
       'Arquivos do projeto',
       'blocked',
       `Sem permissão para gravar artefatos em ${projectsRoot}.`,
-      'Ajuste COHORT_REPO_ROOT/PROJECTS_ROOT para pastas com permissão de escrita, ou mova o projeto.',
+      'Ajuste PROJECTS_ROOT, a preferência local em .marketing-studio/config.json, ou permissões da pasta.',
     ));
   }
 

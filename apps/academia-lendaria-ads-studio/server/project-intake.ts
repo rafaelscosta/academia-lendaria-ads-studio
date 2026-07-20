@@ -79,6 +79,33 @@ export interface ProjectIntakeProject {
   workspaceId: string
   slug: string
   name: string
+  /** Pasta sob projectsRoot vinculada (pode diferir do slug do projeto). STORY-23.W3.3 */
+  sourceFolderSlug?: string | null
+  sourceFolderBoundAt?: string | null
+}
+
+/** Binding pasta↔projeto persistido (audit 1.8). */
+export interface ProjectIntakeBinding {
+  projectId: string
+  projectSlug: string
+  sourceFolderSlug: string | null
+  sourcePath: string | null
+  boundAt: string | null
+}
+
+/** Resultado de re-scan on-demand na pasta bound (audit 1.5 — sem watcher). */
+export interface ProjectIntakeRescanResult {
+  projectId: string
+  projectSlug: string
+  binding: ProjectIntakeBinding
+  preview: ProjectIntakePreview
+  summary: {
+    newCount: number
+    changedCount: number
+    unchangedCount: number
+    skippedCount: number
+  }
+  privacy: EvidencePrivacyMetadata
 }
 
 export interface ProjectIntakeArtifactRecord {
@@ -109,6 +136,15 @@ export interface ProjectIntakeUnknownArtifact {
   reason: 'no-glob-match'
 }
 
+/** Soft-skip reasons for files that do not abort the whole folder preview (23.W3.2 / audit 1.7). */
+export type ProjectIntakeSkipReason = 'allowlist-violation' | 'symlink-rejected' | 'secret-rejected'
+
+export interface ProjectIntakeSkippedFile {
+  path: string
+  reason: ProjectIntakeSkipReason
+  message: string
+}
+
 export interface ProjectIntakeManifest {
   schemaVersion: typeof PROJECT_INTAKE_MANIFEST_VERSION
   allowlistVersion: typeof PROJECT_INTAKE_ALLOWLIST_VERSION
@@ -136,6 +172,8 @@ export interface ProjectIntakePreview {
   conflicts: Array<{ path: string; existingHash: string; incomingHash: string }>
   /** Paths that did not match public/artifact globs — reported instead of silent invent (23.W1.2). */
   unknownArtifacts: ProjectIntakeUnknownArtifact[]
+  /** Soft-skipped files (docx/symlink/secret/etc.) — preview of valid files continues (23.W3.2). */
+  skipped: ProjectIntakeSkippedFile[]
   privacy: EvidencePrivacyMetadata
 }
 
@@ -144,6 +182,8 @@ export interface ProjectIntakeConfirmation {
   projectSlug: string
   manifestHash: string
   sourcePath: string
+  /** Binding pasta↔projeto gravado no confirm (STORY-23.W3.3). */
+  binding: ProjectIntakeBinding
   imported: number
   unchanged: number
   files: Array<{
@@ -168,12 +208,23 @@ export interface ProjectIntakeStore {
     format: IntakeFormat
     hash: string
   }): Promise<ProjectIntakeArtifactRecord>
+  /** Persiste vínculo pasta↔projeto. Opcional em fakes de teste sem binding. */
+  bindSourceFolder?(projectId: string, sourceFolderSlug: string): Promise<ProjectIntakeProject>
 }
 
 export interface ProjectIntakeService {
   listSources(): Promise<ProjectIntakeSource[]>
   preview(input: { projectId: string; sourceSlug: string }): Promise<ProjectIntakePreview>
   confirm(input: { projectId: string; sourceSlug: string; expectedManifestHash: string }): Promise<ProjectIntakeConfirmation>
+  /** Lê o binding persistido (path/slug) do projeto. */
+  getBinding(projectId: string): Promise<ProjectIntakeBinding>
+  /** Vincula pasta sem importar arquivos (re-bind explícito). */
+  bind(input: { projectId: string; sourceSlug: string }): Promise<ProjectIntakeBinding>
+  /**
+   * Re-scan on-demand da pasta bound: detecta new/changed/unchanged
+   * sem re-selecionar pasta e sem watcher (STORY-23.W3.3 / audit 1.5).
+   */
+  rescan(input: { projectId: string }): Promise<ProjectIntakeRescanResult>
 }
 
 export type ProjectIntakeErrorCode =
@@ -185,6 +236,7 @@ export type ProjectIntakeErrorCode =
   | 'allowlist-violation'
   | 'manifest-stale'
   | 'persist-failed'
+  | 'binding-missing'
 
 export class ProjectIntakeError extends Error {
   readonly code: ProjectIntakeErrorCode
@@ -296,10 +348,25 @@ async function resolveConfinedPath(root: string, relativePath: string): Promise<
   return real
 }
 
+function pushSkipped(
+  skipped: ProjectIntakeSkippedFile[],
+  path: string,
+  reason: ProjectIntakeSkipReason,
+  message: string,
+): void {
+  skipped.push({ path, reason, message })
+}
+
+/**
+ * Walks the source tree collecting allowlisted files.
+ * Soft-skips invalid items (allowlist/symlink/secret) so a mixed folder still
+ * yields a preview of the valid files (STORY-23.W3.2 / audit 1.7).
+ */
 async function collectFiles(
   root: string,
   current: string,
   output: ProjectIntakeManifest['entries'],
+  skipped: ProjectIntakeSkippedFile[],
   globs: ArtifactGlobMap,
 ): Promise<void> {
   const entries = await readdir(current, { withFileTypes: true })
@@ -307,25 +374,49 @@ async function collectFiles(
     const absolutePath = join(current, entry.name)
     const relativePath = normalizeRelativePath(toPosixPath(relative(root, absolutePath)))
     if (entry.isSymbolicLink()) {
-      throw new ProjectIntakeError('symlink-rejected', `Symlink não permitido no intake: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'symlink-rejected',
+        `Symlink ignorado no intake: ${relativePath}`,
+      )
+      continue
     }
     if (entry.isDirectory()) {
       if (entry.name.startsWith('.') || FORBIDDEN_DIRECTORY_NAMES.has(entry.name)) {
         continue
       }
-      await collectFiles(root, absolutePath, output, globs)
+      await collectFiles(root, absolutePath, output, skipped, globs)
       continue
     }
     if (!entry.isFile()) continue
     if (FORBIDDEN_FILE_NAMES.some((pattern) => pattern.test(basename(relativePath)))) {
-      throw new ProjectIntakeError('secret-rejected', `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'secret-rejected',
+        `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`,
+      )
+      continue
     }
     if (!isAllowlisted(relativePath)) {
-      throw new ProjectIntakeError('allowlist-violation', `Arquivo fora da allowlist: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'allowlist-violation',
+        `Arquivo fora da allowlist: ${relativePath}`,
+      )
+      continue
     }
     const content = await readFile(absolutePath)
     if (looksLikeKnownSecret(relativePath, content)) {
-      throw new ProjectIntakeError('secret-rejected', `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'secret-rejected',
+        `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`,
+      )
+      continue
     }
     const safePath = redactEvidence(relativePath, { category: 'input' }).value
     output.push({
@@ -335,6 +426,17 @@ async function collectFiles(
       hash: sha256(content),
       sizeBytes: content.byteLength,
     })
+  }
+}
+
+function toBinding(project: ProjectIntakeProject): ProjectIntakeBinding {
+  const sourceFolderSlug = project.sourceFolderSlug?.trim() || null
+  return {
+    projectId: project.id,
+    projectSlug: project.slug,
+    sourceFolderSlug,
+    sourcePath: sourceFolderSlug ? `projetos/${sourceFolderSlug}` : null,
+    boundAt: project.sourceFolderBoundAt ?? null,
   }
 }
 
@@ -356,6 +458,28 @@ export function createProjectIntakeService({
     return loadArtifactGlobs(root).catch(() => ({}))
   }
 
+  async function persistBinding(projectId: string, sourceSlug: string): Promise<ProjectIntakeProject> {
+    const slug = ensureSourceSlug(sourceSlug)
+    if (!store.bindSourceFolder) {
+      // Test fakes may omit persistence; still return a projected binding.
+      const project = await store.getProject(projectId)
+      if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${projectId} não encontrado.`)
+      return {
+        ...project,
+        sourceFolderSlug: slug,
+        sourceFolderBoundAt: new Date().toISOString(),
+      }
+    }
+    try {
+      return await store.bindSourceFolder(projectId, slug)
+    } catch (error) {
+      throw new ProjectIntakeError(
+        'persist-failed',
+        error instanceof Error ? error.message : 'Falha ao gravar o vínculo pasta↔projeto.',
+      )
+    }
+  }
+
   async function readPreview(input: { projectId: string; sourceSlug: string }): Promise<ProjectIntakePreview> {
     const project = await store.getProject(input.projectId)
     if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${input.projectId} não encontrado.`)
@@ -365,8 +489,10 @@ export function createProjectIntakeService({
     const sourceSlug = ensureSourceSlug(input.sourceSlug)
     const sourceDirectory = await resolveConfinedPath(root, sourceSlug)
     const manifestEntries: ProjectIntakeManifest['entries'] = []
-    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries, globs)
+    const skipped: ProjectIntakeSkippedFile[] = []
+    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries, skipped, globs)
     manifestEntries.sort((left, right) => left.path.localeCompare(right.path))
+    skipped.sort((left, right) => left.path.localeCompare(right.path))
 
     const artifacts = await store.listArtifacts(project.id)
     const artifactsByPath = pickNewestByPath(artifacts)
@@ -405,6 +531,7 @@ export function createProjectIntakeService({
             format: file.format,
             hash: file.hash,
           })),
+          skipped: skipped.map((item) => ({ path: item.path, reason: item.reason })),
         }),
       ),
     } satisfies ProjectIntakeManifest
@@ -416,6 +543,7 @@ export function createProjectIntakeService({
       files,
       conflicts,
       unknownArtifacts,
+      skipped,
     }, { category: 'input' })
     return { ...privacy.value, privacy: privacy.metadata }
   }
@@ -433,6 +561,62 @@ export function createProjectIntakeService({
     },
 
     preview: readPreview,
+
+    async getBinding(projectId) {
+      const project = await store.getProject(projectId)
+      if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${projectId} não encontrado.`)
+      return toBinding(project)
+    },
+
+    async bind(input) {
+      const project = await store.getProject(input.projectId)
+      if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${input.projectId} não encontrado.`)
+      const sourceSlug = ensureSourceSlug(input.sourceSlug)
+      // Validate folder exists before binding.
+      const root = await realpath(projectsRoot).catch(() => resolve(projectsRoot))
+      await resolveConfinedPath(root, sourceSlug)
+      const bound = await persistBinding(project.id, sourceSlug)
+      return toBinding(bound)
+    },
+
+    async rescan(input) {
+      const project = await store.getProject(input.projectId)
+      if (!project) throw new ProjectIntakeError('project-not-found', `Projeto ${input.projectId} não encontrado.`)
+      const sourceFolderSlug = project.sourceFolderSlug?.trim() || null
+      if (!sourceFolderSlug) {
+        throw new ProjectIntakeError(
+          'binding-missing',
+          'Este projeto ainda não tem pasta vinculada. Faça o intake inicial ou vincule uma pasta antes de verificar novos materiais.',
+        )
+      }
+      const preview = await readPreview({ projectId: project.id, sourceSlug: sourceFolderSlug })
+      const summary = {
+        newCount: preview.files.filter((file) => file.conflict === 'new').length,
+        changedCount: preview.files.filter((file) => file.conflict === 'conflict').length,
+        unchangedCount: preview.files.filter((file) => file.conflict === 'unchanged').length,
+        skippedCount: preview.skipped?.length ?? 0,
+      }
+      const binding = toBinding({
+        ...project,
+        sourceFolderSlug,
+        sourceFolderBoundAt: project.sourceFolderBoundAt ?? null,
+      })
+      const privacy = redactEvidence({
+        projectId: project.id,
+        projectSlug: project.slug,
+        binding,
+        preview,
+        summary,
+      }, { category: 'input' })
+      return {
+        projectId: privacy.value.projectId,
+        projectSlug: privacy.value.projectSlug,
+        binding: privacy.value.binding,
+        preview: privacy.value.preview,
+        summary: privacy.value.summary,
+        privacy: privacy.metadata,
+      }
+    },
 
     async confirm(input) {
       const preview = await readPreview(input)
@@ -475,11 +659,16 @@ export function createProjectIntakeService({
         })
       }
 
+      // Persist folder↔project binding on successful confirm (audit 1.8).
+      const boundProject = await persistBinding(project.id, input.sourceSlug)
+      const binding = toBinding(boundProject)
+
       const privacy = redactEvidence({
         projectId: project.id,
         projectSlug: project.slug,
         manifestHash: preview.manifest.hash,
         sourcePath: preview.manifest.sourcePath,
+        binding,
         imported,
         unchanged,
         files: results,
@@ -494,7 +683,7 @@ export function createSupabaseProjectIntakeStore(client: SupabaseClient): Projec
     async getProject(projectId) {
       const { data, error } = await client
         .from('marketing_projects')
-        .select('id, workspace_id, slug, name')
+        .select('id, workspace_id, slug, name, source_folder_slug, source_folder_bound_at')
         .eq('id', projectId)
         .maybeSingle()
       if (error) throw new Error(`Falha ao consultar o projeto do intake: ${error.message}`)
@@ -504,6 +693,31 @@ export function createSupabaseProjectIntakeStore(client: SupabaseClient): Projec
         workspaceId: data.workspace_id as string,
         slug: data.slug as string,
         name: data.name as string,
+        sourceFolderSlug: (data.source_folder_slug as string | null | undefined) ?? null,
+        sourceFolderBoundAt: (data.source_folder_bound_at as string | null | undefined) ?? null,
+      }
+    },
+
+    async bindSourceFolder(projectId, sourceFolderSlug) {
+      const boundAt = new Date().toISOString()
+      const { data, error } = await client
+        .from('marketing_projects')
+        .update({
+          source_folder_slug: sourceFolderSlug,
+          source_folder_bound_at: boundAt,
+          updated_at: boundAt,
+        })
+        .eq('id', projectId)
+        .select('id, workspace_id, slug, name, source_folder_slug, source_folder_bound_at')
+        .single()
+      if (error) throw new Error(`Falha ao gravar vínculo pasta↔projeto: ${error.message}`)
+      return {
+        id: data.id as string,
+        workspaceId: data.workspace_id as string,
+        slug: data.slug as string,
+        name: data.name as string,
+        sourceFolderSlug: (data.source_folder_slug as string | null | undefined) ?? null,
+        sourceFolderBoundAt: (data.source_folder_bound_at as string | null | undefined) ?? null,
       }
     },
 

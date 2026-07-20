@@ -1,0 +1,16 @@
+{
+  "story_id": "23.W3.1",
+  "wave": "W3",
+  "epic": 23,
+  "branch": "wave/23-3/story-23.W3.1",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "62aae5e0262e8c9ad6813c528339cdb1c14a77ff",
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "73192485a91921b7ace3bbefe0941327d76c64cb",
+  "updated_at": "2026-07-20T00:54:10Z",
+  "decisions": [
+    "PREF-COHORT-EXTERNAL"
+  ]
+}
