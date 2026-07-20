@@ -71,10 +71,26 @@ export function isProvided(brief: ProjectBriefRevision, path: string): boolean {
   return false;
 }
 
-function confirmedArtifactTypes(artifacts: ProjectArtifact[]): Set<string> {
+/**
+ * Product policy for primaryDone (23.W4.1 / audit 3.3):
+ * on-disk = confirmed OR pending (not missing/example/stale).
+ * Pending stays visually distinct from confirmed; missing is separate.
+ */
+export const PRIMARY_DONE_POLICY = {
+  schemaVersion: 'primary-done-policy-v1' as const,
+  mode: 'on_disk_includes_pending' as const,
+  note: 'primaryDone treats pending verification as present on disk.',
+} as const;
+
+/** Artifact types present on disk (confirmed or pending — not missing/example/stale). */
+export function onDiskArtifactTypes(artifacts: ProjectArtifact[]): Set<string> {
   return new Set(
     artifacts
-      .filter((artifact) => artifact.verification === 'confirmed' && artifact.state !== 'example' && artifact.state !== 'stale')
+      .filter((artifact) => (
+        artifact.verification !== 'missing'
+        && artifact.state !== 'example'
+        && artifact.state !== 'stale'
+      ))
       .map((artifact) => artifact.artifactType),
   );
 }
@@ -86,7 +102,10 @@ function lifecycleFromRuns(skillId: string, runs: SkillRun[], primaryDone: boole
   if (latest?.status === 'running' || latest?.status === 'queued') return 'running';
   if (latest?.status === 'needs_review') return 'needs_review';
   if (latest?.status === 'failed') return 'failed';
-  if (primaryDone || (latest?.status === 'done' && !hasPrimaryArtifacts)) return 'done';
+  // 23.W4.1 / audit 3.1: successful run must not mask as idle when primary is on disk
+  // (or when the skill has no primary artifacts and the run finished).
+  if (primaryDone) return 'done';
+  if (latest?.status === 'done' && !hasPrimaryArtifacts) return 'done';
   return 'idle';
 }
 
@@ -112,7 +131,7 @@ export function evaluateSkill(
 ): SkillEvaluation {
   const rule = skillUnlockRules.skills[skillId as keyof typeof skillUnlockRules.skills] as UnlockRule | undefined;
   if (!rule) throw new Error(`Skill sem regra de prontidão: ${skillId}`);
-  const artifactTypes = confirmedArtifactTypes(artifacts);
+  const artifactTypes = onDiskArtifactTypes(artifacts);
   const notApplicable = ('notApplicableWhen' in rule ? rule.notApplicableWhen : undefined)
     ?.find((condition) => conditionMatches(brief, condition));
   if (notApplicable) {

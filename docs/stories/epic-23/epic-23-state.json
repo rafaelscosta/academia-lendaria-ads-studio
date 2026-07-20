@@ -720,7 +720,7 @@
           "story_id": "23.W4.1",
           "title": "Integridade da Jornada: fonte única, pending/batch e timeline",
           "master_plan_ref": "AH-15",
-          "status": "Ready",
+          "status": "InProgress",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -755,7 +755,12 @@
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W4.1-integridade-jornada-fonte-unica-batch-timeline.md",
           "po_validated": true,
-          "po_validated_at": "2026-07-20T02:35:00Z"
+          "po_validated_at": "2026-07-20T02:35:00Z",
+          "last_updated": "2026-07-20T03:00:58Z",
+          "fan_in": {
+            "base": "380000b8ab18d9c94e16638869330a907b17eeea",
+            "w4_3_tip": "163576c83e891931d378c797848b4d77e148bed0"
+          }
         },
         {
           "story_id": "23.W4.2",

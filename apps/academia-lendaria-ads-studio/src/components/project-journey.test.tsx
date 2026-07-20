@@ -157,8 +157,9 @@ describe('ProjectJourney — durable async runs (AC6)', () => {
     }));
     render(<ProjectJourney projectId={DEMO_PROJECT_ID} />);
     expect(await screen.findByRole('heading', { name: /Mapa do/i })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: /Histórico de decisões/i })).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma decisão humana registrada.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Histórico do projeto/i })).toBeInTheDocument();
+    // 23.W4.1: empty human-review still surfaces intake/on-disk events for imported/demo material
+    expect(screen.getByTestId('project-activity')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: /Jornada indisponível/i })).not.toBeInTheDocument();
   });
 

@@ -15,6 +15,34 @@ const FORMAT_ICONS: Record<ProjectArtifact['format'], string> = {
   other: 'page',
 };
 
+/** Pending artifacts eligible for batch confirm (23.W4.1 / audit 3.4). */
+export function selectPendingArtifactIds(artifacts: ProjectArtifact[], projectId: string): string[] {
+  return artifacts
+    .filter((artifact) => artifact.projectId === projectId && artifact.verification === 'pending')
+    .map((artifact) => artifact.id);
+}
+
+/**
+ * Auto-hash confirm candidates: pending items that already carry a stable hash
+ * (batch can promote them as confirmed without re-probing the filesystem).
+ */
+export function selectAutoHashConfirmIds(artifacts: ProjectArtifact[], projectId: string): string[] {
+  return artifacts
+    .filter((artifact) => (
+      artifact.projectId === projectId
+      && artifact.verification === 'pending'
+      && typeof artifact.hash === 'string'
+      && artifact.hash.length > 0
+    ))
+    .map((artifact) => artifact.id);
+}
+
+export function verificationLabel(verification: ProjectArtifact['verification']): string {
+  if (verification === 'confirmed') return 'Verificado';
+  if (verification === 'pending') return 'Pendente (no disco)';
+  return 'Ausente';
+}
+
 export function ProjectArtifacts({ projectId }: { projectId: string }) {
   const allArtifacts = useProjectStore((state) => state.artifacts);
   const artifacts = useMemo(() => allArtifacts.filter((artifact) => artifact.projectId === projectId), [allArtifacts, projectId]);
@@ -26,12 +54,15 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(artifacts[0]?.id ?? null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ title: '', path: '', artifactType: '', format: 'markdown' as ProjectArtifact['format'] });
+  const [batchMessage, setBatchMessage] = useState<string | null>(null);
   const filtered = useMemo(() => artifacts.filter((artifact) => {
     const matchesFilter = filter === 'all' || artifact.verification === filter;
     const matchesQuery = !query.trim() || `${artifact.title} ${artifact.path} ${artifact.artifactType}`.toLowerCase().includes(query.trim().toLowerCase());
     return matchesFilter && matchesQuery;
   }), [artifacts, filter, query]);
   const selected = artifacts.find((artifact) => artifact.id === selectedId) ?? filtered[0];
+  const pendingIds = useMemo(() => selectPendingArtifactIds(artifacts, projectId), [artifacts, projectId]);
+  const autoHashIds = useMemo(() => selectAutoHashConfirmIds(artifacts, projectId), [artifacts, projectId]);
 
   if (!project) return null;
   const workspaceId = project.workspaceId;
@@ -53,6 +84,25 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
     setSelectedId(artifactId);
     setAdding(false);
     setDraft({ title: '', path: '', artifactType: '', format: 'markdown' });
+  }
+
+  function confirmArtifact(artifactId: string) {
+    updateArtifact(artifactId, { verification: 'confirmed', state: 'confirmed' });
+  }
+
+  /** Batch confirm all pending (or only auto-hash when mode=hash). */
+  function confirmBatch(mode: 'all-pending' | 'auto-hash' = 'all-pending') {
+    const ids = mode === 'auto-hash' ? autoHashIds : pendingIds;
+    for (const id of ids) confirmArtifact(id);
+    setBatchMessage(
+      ids.length === 0
+        ? mode === 'auto-hash'
+          ? 'Nenhum pendente com hash estável para auto-confirmação.'
+          : 'Nenhum artefato pendente para confirmar.'
+        : mode === 'auto-hash'
+          ? `${ids.length} artefato(s) confirmado(s) por hash.`
+          : `${ids.length} artefato(s) pendente(s) confirmado(s) em lote.`,
+    );
   }
 
   const producer = selected?.skillRunId
@@ -78,10 +128,34 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
           <div className="asx-page-head__eyebrow">Registro de fontes</div>
           <h1 className="asx-page-head__title">Artefatos do <em>projeto</em></h1>
         </div>
-        <Button onClick={() => setAdding((value) => !value)}>
-          <Icon name={adding ? 'xmark' : 'plus'} size={13} /> {adding ? 'Cancelar' : 'Registrar artefato'}
-        </Button>
+        <div className="cms-artifact-head-actions">
+          {pendingIds.length > 0 ? (
+            <Button
+              variant="outline"
+              data-testid="batch-confirm-pending"
+              onClick={() => confirmBatch('all-pending')}
+            >
+              <Icon name="check" size={13} /> Confirmar pendentes ({pendingIds.length})
+            </Button>
+          ) : null}
+          {autoHashIds.length > 0 ? (
+            <Button
+              variant="outline"
+              data-testid="batch-confirm-auto-hash"
+              onClick={() => confirmBatch('auto-hash')}
+            >
+              <Icon name="check-circle" size={13} /> Auto-hash ({autoHashIds.length})
+            </Button>
+          ) : null}
+          <Button onClick={() => setAdding((value) => !value)}>
+            <Icon name={adding ? 'xmark' : 'plus'} size={13} /> {adding ? 'Cancelar' : 'Registrar artefato'}
+          </Button>
+        </div>
       </div>
+
+      {batchMessage ? (
+        <p className="cms-batch-confirm-status" role="status" data-testid="batch-confirm-status">{batchMessage}</p>
+      ) : null}
 
       {adding ? (
         <form className="cms-artifact-form" onSubmit={registerArtifact}>
@@ -98,7 +172,7 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
         <select className="al-input" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filtrar verificação">
           <option value="all">Todos</option>
           <option value="confirmed">Verificados</option>
-          <option value="pending">Pendentes</option>
+          <option value="pending">Pendentes (no disco)</option>
           <option value="missing">Ausentes</option>
         </select>
       </div>
@@ -106,10 +180,16 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
       <div className="cms-artifact-layout">
         <section className="cms-artifact-list" aria-label="Artefatos">
           {filtered.length ? filtered.map((artifact) => (
-            <button key={artifact.id} type="button" className={`cms-artifact-row ${selected?.id === artifact.id ? 'is-selected' : ''}`} onClick={() => setSelectedId(artifact.id)}>
+            <button
+              key={artifact.id}
+              type="button"
+              className={`cms-artifact-row ${selected?.id === artifact.id ? 'is-selected' : ''}`}
+              data-verification={artifact.verification}
+              onClick={() => setSelectedId(artifact.id)}
+            >
               <span className="cms-file-icon"><Icon name={FORMAT_ICONS[artifact.format]} size={14} /></span>
               <span className="cms-artifact-row__copy"><strong>{artifact.title}</strong><small>{artifact.path || 'Caminho pendente'}</small></span>
-              <span className={`cms-verification is-${artifact.verification}`}>{artifact.verification === 'confirmed' ? 'Verificado' : artifact.verification === 'pending' ? 'Pendente' : 'Ausente'}</span>
+              <span className={`cms-verification is-${artifact.verification}`}>{verificationLabel(artifact.verification)}</span>
             </button>
           )) : <div className="cms-empty-state">Nenhum artefato corresponde aos filtros.</div>}
         </section>
@@ -131,6 +211,7 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
               <dl>
                 <div><dt>Caminho</dt><dd>{selected.path || 'Não informado'}</dd></div>
                 <div><dt>Estado</dt><dd>{selected.state}</dd></div>
+                <div><dt>Verificação</dt><dd className={`cms-verification is-${selected.verification}`}>{verificationLabel(selected.verification)}</dd></div>
                 <div><dt>Origem</dt><dd>{selected.source}</dd></div>
                 <div><dt>Produzido por</dt><dd>{producer?.title ?? 'Registro manual'}</dd></div>
                 <div><dt>Hash</dt><dd>{selected.hash ?? 'Será calculado na verificação'}</dd></div>
@@ -142,7 +223,7 @@ export function ProjectArtifacts({ projectId }: { projectId: string }) {
                   </Button>
                 ) : null}
                 {selected.verification !== 'confirmed' ? (
-                  <Button onClick={() => updateArtifact(selected.id, { verification: 'confirmed', state: 'confirmed' })}>
+                  <Button onClick={() => confirmArtifact(selected.id)}>
                     <Icon name="check" size={13} /> Confirmar existência
                   </Button>
                 ) : (
