@@ -60,6 +60,24 @@
               "mode": { "enum": ["local_skill", "deterministic"] },
               "requiresHumanReview": { "type": "boolean" }
             }
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "Typed server capabilities that drive adapter/routing resolution (finding 7.3). Empty means default local_skill path only.",
+            "uniqueItems": true,
+            "default": [],
+            "items": {
+              "type": "string",
+              "enum": [
+                "external_research",
+                "media_intake",
+                "brand_design",
+                "visual_production",
+                "creative_factory",
+                "traffic_panel",
+                "traffic_diagnostics"
+              ]
+            }
           }
         }
       }
