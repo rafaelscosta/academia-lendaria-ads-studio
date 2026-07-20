@@ -152,12 +152,17 @@ Grok 4.5 (Mode 8 · sinkra-full-cycle · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W5.6"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:01:00Z"
+  gate_file: "docs/qa/gates/23.W5.6-cf-onsave-e-feedback-gates.yml"
+  summary: >
+    AC1–AC3 verificados: onSave fora do setState updater; feedback de no-ops
+    (<2 finalistas); catálogo divergente desabilita gerar com razão;
+    11/11 testes; typecheck limpo. HBs intactos. AUTH-1.
 ```
 
 ## Quality Gate Report
@@ -165,14 +170,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W5.6"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:01:00Z"
+  tools_executed:
+    - "vitest real-creative-factory.test.tsx (11/11 PASS)"
+    - "tsc -b (exit 0)"
+    - "git diff --check (clean)"
+    - "on-disk AC evidence review (toggleArchetype + generateBlockReason + catalogDiverged)"
+  gate_file: "docs/qa/gates/23.W5.6-cf-onsave-e-feedback-gates.yml"
 ```
 
 ## Change Log
@@ -182,3 +192,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |
 | 2026-07-20 | @dev (Grok 4.5) | Fan-in W5.2+W5.3 tip `4fdfe5f`; onSave puro + generateBlockReason + catalogDiverged; testes 11/11; Ready → InProgress. |
+| 2026-07-20 | @qa (Grok 4.5) | QG PASS (96). Gate file escrito. status permanece InProgress até close. |
