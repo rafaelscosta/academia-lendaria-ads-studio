@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W6.5"
 title: "Docs, scripts, vercel, CLI polish e higiene residual"
 epic: 23
@@ -33,7 +33,7 @@ post_pilot: false
 
 # STORY-23.W6.5 — Docs, scripts, vercel, CLI polish e higiene residual
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 6h
 > **Depends on:** 23.W6.4
 > **Master plan:** AH-30 (AUDIT-HARDENING / Epic 23)
@@ -53,7 +53,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -72,6 +72,7 @@ Polimento de docs/scripts/CLI; card de métricas honestas; remover código morto
 
 - Epic 23 materializa o relatório de auditoria 2026-07-18 como hardening **obrigatório pré-canário**.
 - HEAD de baseline: `dd325495802e0608f21d0d529321908aae0513f3`.
+- Fan-in W6: base `db01a5b` + W6.3 `c2182d72` (inclui W6.1+W6.2) + W6.4 `7b972b04`.
 - Classificações: `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md`.
 - **Não reabrir Epic 20.** Meta Ads permanece manual/fail-closed.
 - Epic 22 (Student Release) continua; re-entry em 22.W3/W4 só após gate Epic 23 (23.W7.3).
@@ -79,22 +80,22 @@ Polimento de docs/scripts/CLI; card de métricas honestas; remover código morto
 
 ## Acceptance Criteria
 
-1. [ ] README paths batem com a árvore real.
-2. [ ] mapa-skills instrui HTTP e contagem coerente com 31 skills (ou documenta subset).
-3. [ ] Scripts internos marcados; sem /var/folders hardcoded.
-4. [ ] campaign-card usa weeklyPanels quando existirem.
-5. [ ] Código morto app-shell/campaigns-list removido ou arquivado explicitamente.
-6. [ ] vercel.json removido ou com disclaimer; 9.6 não implementa hosting.
-7. [ ] Espelho .agents = .claude verificado.
-8. [ ] finalizeRejection/parseArgs pontuais corrigidos se ainda válidos.
+1. [x] README paths batem com a árvore real.
+2. [x] mapa-skills instrui HTTP e contagem coerente com 31 skills (ou documenta subset).
+3. [x] Scripts internos marcados; sem /var/folders hardcoded.
+4. [x] campaign-card usa weeklyPanels quando existirem.
+5. [x] Código morto app-shell/campaigns-list removido ou arquivado explicitamente.
+6. [x] vercel.json removido ou com disclaimer; 9.6 não implementa hosting.
+7. [x] Espelho .agents = .claude verificado.
+8. [x] finalizeRejection/parseArgs pontuais corrigidos se ainda válidos.
 
 ## Tasks
 
-- [ ] Doc pass.
-- [ ] Hygiene scripts.
-- [ ] UI polish campaigns.
-- [ ] CLI fixes.
-- [ ] Mirror check.
+- [x] Doc pass.
+- [x] Hygiene scripts.
+- [x] UI polish campaigns.
+- [x] CLI fixes.
+- [x] Mirror check.
 
 ## Dev Notes
 
@@ -104,6 +105,7 @@ Polimento de docs/scripts/CLI; card de métricas honestas; remover código morto
 
 - ADR Meta 4.9.
 - Hosting production.
+- Cosmético catálogo 2.10 big-bang (deferido; não bloqueante).
 
 ### Rollback
 
@@ -111,9 +113,9 @@ Reverter docs/UI pontuais.
 
 ## Testes requeridos
 
-- Smoke docs links.
-- campaign-card unit.
-- CLI unit se tocado.
+- Smoke docs links. → `node scripts/smoke-docs-links.mjs` PASS
+- campaign-card unit. → 4 tests PASS
+- CLI unit se tocado. → parseArgs + skill-cli suite PASS (26 total com dashboard)
 
 ## Riscos
 
@@ -142,19 +144,52 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (Mode 8, supervised, no subagents) — sinkra-full-cycle yolo.
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in merge: W6.3 `c2182d72` clean; W6.4 `7b972b04` conflict only in `EPIC-23-AUDIT-HARDENING.md` (combined Done nodes).
+- `npm ci` em `apps/academia-lendaria-ads-studio` (Node 25 warn engine 22.x — não bloqueante).
+- Tests: 3 files / 26 passed (campaign-card, skill-cli, dashboard).
 
 ### Completion Notes List
 
-_Pendente._
+1. README raiz + app README: paths reais, HTTP mapa, CLI-first catalog, hosting disclaimer, sem vercel.
+2. mapa-skills: banner file:// → HTTP; 31 skills.
+3. scripts validate-mapa: INTERNAL + `tmpdir()`; smoke + mirror-check scripts.
+4. campaign-card + dashboard: weeklyPanels honestos; unit tests.
+5. app-shell + campaigns-list arquivados em `_archived/`.
+6. vercel.json removido.
+7. parseArgs: boolean `--approve` + wiring CLI; unit tests.
+8. Apify DEPENDÊNCIAS em 4 skills + espelho .agents.
+9. HBs preservados; AUTH-1 (local only).
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `README.md` | MODIFY |
+| `mapa-skills.html` | MODIFY |
+| `scripts/validate-mapa-wiring.mjs` | MODIFY |
+| `scripts/validate-mapa-preview.mjs` | MODIFY |
+| `scripts/check-skills-mirror.mjs` | ADD |
+| `scripts/smoke-docs-links.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/vercel.json` | DELETE |
+| `apps/academia-lendaria-ads-studio/README.md` | MODIFY |
+| `apps/academia-lendaria-ads-studio/design-qa.md` | MODIFY |
+| `apps/academia-lendaria-ads-studio/package.json` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/campaign-card.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/campaign-card.test.tsx` | ADD |
+| `apps/academia-lendaria-ads-studio/src/components/dashboard.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/_archived/app-shell.tsx` | MOVE |
+| `apps/academia-lendaria-ads-studio/src/components/_archived/campaigns-list.tsx` | MOVE |
+| `apps/academia-lendaria-ads-studio/src/components/_archived/README.md` | ADD |
+| `apps/academia-lendaria-ads-studio/server/skill-cli.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/skill-cli.test.ts` | MODIFY |
+| `.claude/skills/{espiao-do-concorrente,trend-hunting,conteudo-funil,criativos-funil}/SKILL.md` | MODIFY |
+| `.agents/skills/{espiao-do-concorrente,trend-hunting,conteudo-funil,criativos-funil}/SKILL.md` | MODIFY |
+| `docs/stories/epic-23/STORY-23.W6.5-docs-scripts-vercel-cli-higiene.md` | MODIFY |
+| `docs/stories/epic-23/evidence/23.W6.5-hygiene-checklist.md` | ADD |
 
 ## QA Results
 
@@ -178,7 +213,7 @@ quality_gate_report:
   score: null
   findings: []
   all_acs_verified: false
-  dev_agent_record_complete: false
+  dev_agent_record_complete: true
   reviewed_by: "@po"
   reviewed_at: null
   tools_executed: []
@@ -190,3 +225,5 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
+| 2026-07-20 | @po (Grok) | PO validate GO — fan-in W6.3+W6.4; HBs OPEN; AUTH-1. |
+| 2026-07-20 | @dev (Grok) | Implement hygiene ACs 1–8; tests 26 PASS; status Ready→InProgress. |

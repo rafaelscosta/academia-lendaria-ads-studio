@@ -57,6 +57,22 @@
     </div>
   </header>
 
+  <div id="http-only-banner" role="note" style="display:none;margin:0;padding:0.65rem 1rem;background:#1e293b;color:#f8fafc;font:14px/1.4 system-ui,sans-serif;border-bottom:1px solid #334155">
+    <strong>Abra via HTTP</strong> — este mapa carrega CSS/JS/samples locais e não funciona de forma confiável com <code>file://</code>.
+    Na raiz do repositório: <code>python3 -m http.server 8765 --bind 127.0.0.1</code> e acesse
+    <code>http://127.0.0.1:8765/mapa-skills.html</code>. Contagem: <strong>31 skills</strong> (N12 + Tráfego Aula 3; espelho <code>.claude/skills</code> ↔ <code>.agents/skills</code>).
+  </div>
+  <script>
+    (function () {
+      try {
+        if (location.protocol === 'file:') {
+          var b = document.getElementById('http-only-banner');
+          if (b) b.style.display = 'block';
+        }
+      } catch (_) { /* ignore */ }
+    })();
+  </script>
+
   <main class="hub-shell">
     <div class="hub-filters">
       <div class="hub-search">

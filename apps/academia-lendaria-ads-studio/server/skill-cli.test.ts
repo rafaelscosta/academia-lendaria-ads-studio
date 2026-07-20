@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { approveSkillRunFromCli, cancelSkillFromCli, executeSkillFromCli, readEnvironmentBootstrapFromCli, readProjectStatusFromCli, rejectSkillRunFromCli, retrySkillFromCli, type SkillCliBackend, type SkillCliDatabase } from './skill-cli.js';
+import { approveSkillRunFromCli, cancelSkillFromCli, executeSkillFromCli, parseArgs, readEnvironmentBootstrapFromCli, readProjectStatusFromCli, rejectSkillRunFromCli, retrySkillFromCli, type SkillCliBackend, type SkillCliDatabase } from './skill-cli.js';
 
 const payload = { workspaceId: 'workspace-1', projectId: 'project-1', brief: { project: { slug: 'prova' } } };
 const proposal = {
@@ -167,5 +167,28 @@ describe('skill CLI orchestration', () => {
     }), { status: 200 }));
     const result = await readEnvironmentBootstrapFromCli({ baseUrl: 'http://127.0.0.1:5178', token: 'local-token', fetchImpl });
     expect(result).toMatchObject({ surface: 'cli', skillId: 'comecar', status: 'done', result: { status: 'ready' } });
+  });
+});
+
+
+describe('skill CLI parseArgs (23.W6.5 / 9.7)', () => {
+  it('aceita --approve booleano sem valor e preserva skill/input', () => {
+    const args = parseArgs(['--skill', 'copy-funil', '--input', 'in.json', '--approve']);
+    expect(args).toEqual({
+      command: 'run',
+      skillId: 'copy-funil',
+      inputPath: 'in.json',
+      outputPath: undefined,
+      approve: true,
+    });
+  });
+
+  it('defaults approve=false quando flag ausente', () => {
+    const args = parseArgs(['--skill', 'copy-funil', '--input', 'in.json', '--output', 'out.json']);
+    expect(args).toMatchObject({ command: 'run', approve: false, outputPath: 'out.json' });
+  });
+
+  it('falha com mensagem clara se valor de flag nomeada estiver ausente', () => {
+    expect(() => parseArgs(['--skill'])).toThrow(/valor ausente|Argumento inválido/);
   });
 });

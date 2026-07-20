@@ -1,14 +1,18 @@
 #!/usr/bin/env node
-/** Wiring: arquivos, sampleUrl, coleta→md, HTTP, tour (sem preview visual). */
+/**
+ * INTERNAL — script de validação local do mapa; não é API de produto.
+ * Wiring: arquivos, sampleUrl, coleta→md, HTTP, tour (sem preview visual). */
 import { readFileSync, existsSync, readdirSync, statSync, mkdirSync, writeFileSync, unlinkSync } from 'fs';
 import { join, dirname } from 'path';
+import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { runInNewContext } from 'vm';
 import { spawn } from 'child_process';
 import { parseColetaEntries } from './lib/coleta-utils.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SCRATCH = process.env.MAP_SCRATCH || '/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/grok-goal-69c8d840b7c7/implementer';
+// Scratch portátil: MAP_SCRATCH env, senão tmp do SO (sem path hardcoded de autor).
+const SCRATCH = process.env.MAP_SCRATCH || join(tmpdir(), 'mapa-skills-scratch');
 mkdirSync(SCRATCH, { recursive: true });
 const PROJ = join(ROOT, 'projetos/academia-fit');
 const SAMPLES = join(ROOT, 'mapa-skills-samples/academia-fit');

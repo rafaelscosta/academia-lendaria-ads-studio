@@ -20,6 +20,8 @@
     "catalog:generate": "node ../../scripts/generate-skill-catalog.mjs",
     "contracts:release": "node ../../scripts/generate-skill-catalog.mjs --repin",
     "catalog:validate": "node ../../scripts/validate-skill-catalog.mjs",
+    "skills:mirror-check": "node ../../scripts/check-skills-mirror.mjs",
+    "smoke:docs": "node ../../scripts/smoke-docs-links.mjs",
     "prebuild": "npm run catalog:generate && npm run catalog:validate",
     "pretypecheck": "npm run catalog:generate && npm run catalog:validate",
     "build": "vite build",

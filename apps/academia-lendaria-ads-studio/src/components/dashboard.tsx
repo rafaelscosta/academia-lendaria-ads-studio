@@ -199,7 +199,12 @@ export function Dashboard({ onNavigateToWizard }: DashboardProps) {
           }}
         >
           {campaigns.map((c) => (
-            <CampaignCard key={c.id} campaign={c} onOpen={onNavigateToWizard} />
+            <CampaignCard
+              key={c.id}
+              campaign={c}
+              weeklyPanels={weeklyPanels}
+              onOpen={onNavigateToWizard}
+            />
           ))}
         </div>
       )}

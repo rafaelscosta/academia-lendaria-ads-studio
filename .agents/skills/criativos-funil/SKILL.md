@@ -6,6 +6,16 @@ user_invocable: true
 
 # Espião de Ads → Criativos Modelados
 
+
+## Dependências (runtime)
+
+| Dep | Obrigatório | Como configurar |
+|---|---|---|
+| **Apify API token** | Sim para coleta automatizada | Conta em [apify.com](https://apify.com) → Settings → API tokens → salve no `.env` do projeto como `APIFY_API_TOKEN` (ou `APIFY_API_KEY`). Sem token: **PARE** e oriente o aluno (não invente dados). Fallback manual/WebSearch só se cota mensal estourar. |
+
+Ver também `/comecar` (setup inicial) e `.claude/skills/_shared/nunca-travar.md`.
+
+
 Pipeline que vai de "modelar os ads de um concorrente" até "roteiros de ad prontos, na SUA voz, na sua pasta de entrega".
 
 Método baseado no **método do Alan Nicolas**: o concorrente já validou o que funciona (com o dinheiro dele). Você espiona o que está no ar há mais tempo, extrai a estrutura por trás do sucesso e remodela na sua própria voz — sem copiar, e sem reinventar a roda do zero.

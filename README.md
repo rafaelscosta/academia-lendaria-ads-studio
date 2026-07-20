@@ -6,13 +6,32 @@ O produto unifica briefing, mapa de skills, jornada de campanha, squad de trafeg
 
 ## Estrutura
 
-- `apps/academia-lendaria-ads-studio/`: interface, BFF, Supabase, testes e evidencias.
-- `.claude/skills/`: fonte canonica das skills.
-- `.agents/skills/`: espelho literal para Codex.
+- `apps/academia-lendaria-ads-studio/`: interface, BFF, Supabase, testes e evidencias (raiz do produto).
+- `.claude/skills/`: fonte canonica das **31 skills** (+ utilitarios).
+- `.agents/skills/`: espelho literal para Codex — deve ser byte-idêntico a `.claude/skills` (`npm run skills:mirror-check` quando disponivel, ou `diff -rq`).
 - `data/`: catalogo, contratos, regras de desbloqueio e fixtures controladas.
-- `scripts/`: launcher local e validadores.
-- `docs/stories/epic-8` a `epic-11`: historias e evidencias de implementacao.
+- `scripts/`: launcher local e validadores **internos** (nao sao API de produto; nao usam paths absolutos de autor).
+- `docs/stories/epic-8` … `epic-23`: historias e evidencias (Waves por epic).
 - `briefing.html` e `mapa-skills.html`: interfaces standalone integradas ao produto.
+
+### Mapa de skills (HTTP)
+
+`mapa-skills.html` deve ser aberto via servidor HTTP (nao `file://`):
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1
+# http://127.0.0.1:8765/mapa-skills.html
+```
+
+A contagem exibida e **31 skills** (N12 + Tráfego Aula 3), alinhada ao catalogo em `data/`.
+
+### Catalogo e autoria (CLI-first)
+
+O catalogo publico e pinado/validado por scripts CLI (`npm run catalog:validate`, `catalog:generate`, `catalog:repin`). Nao ha UI de edicao de catalogo — fronteira deliberada (CLI-first). Ver tambem `apps/academia-lendaria-ads-studio/README.md`.
+
+### Hospedagem / Vercel
+
+**Nao ha deploy Vercel de producao neste repositorio.** Qualquer `vercel.json` residual foi removido (23.W6.5). Topologia de hosting fica em ADR separado (Epic 22 W6 / HB-HOSTING-ADR) — fora do escopo de higiene.
 
 ## Requisitos
 

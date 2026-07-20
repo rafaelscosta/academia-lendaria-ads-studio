@@ -4,7 +4,7 @@
 
 ### Alvos da comparação
 
-- Fonte visual: `/Users/rafaelcosta/Downloads/Ads Studio.html`.
+- Fonte visual: `docs/design/mocks (Ads Studio mock local)`.
 - Implementação: `http://127.0.0.1:5177/campaigns/demo-campaign-1783610736025/1`.
 - Estado: tema escuro, produto `Mentoria Tráfego Lendário`, saúde verde e
   LTV:CAC 3,38.
@@ -93,7 +93,7 @@ Não restam diferenças P0, P1 ou P2 no escopo da Tela 1.
 
 ### Alvos da comparação
 
-- Fonte visual: `/Users/rafaelcosta/Downloads/Ads Studio.html`.
+- Fonte visual: `docs/design/mocks (Ads Studio mock local)`.
 - Implementação: `http://127.0.0.1:5177/campaigns/demo-campaign-1783610736025/2`.
 - Estado: tema escuro, ticket herdado de R$ 650,59, público frio, produto e
   backend validados, recomendação Funil R$1 com 82% de confiança.
@@ -173,7 +173,7 @@ Não restam diferenças P0, P1 ou P2 no escopo da Tela 2.
 
 ### Alvos da comparação
 
-- Fonte visual: `/Users/rafaelcosta/Downloads/Ads Studio.html`.
+- Fonte visual: `docs/design/mocks (Ads Studio mock local)`.
 - Implementação: `http://127.0.0.1:5177/campaigns/demo-campaign-1783610736025/3`.
 - Estado: tema escuro, objetivo Teste, budget total R$ 20.000, budget diário
   R$ 670, CBO, três adsets e quatro slots vazios.
@@ -243,7 +243,7 @@ Não restam diferenças P0, P1 ou P2 no escopo da Tela 3.
 
 ## Tela 4 - Briefing
 
-- Fonte: `/Users/rafaelcosta/Downloads/Ads Studio.html`.
+- Fonte: `docs/design/mocks (Ads Studio mock local)`.
 - Implementação: `http://127.0.0.1:5177/campaigns/design-qa-briefing/4`.
 - Evidências: `design-qa-evidence/compare-desktop-final.png` e
   `design-qa-evidence/compare-mobile-final.png`.
@@ -252,7 +252,7 @@ Não restam diferenças P0, P1 ou P2 no escopo da Tela 3.
 
 ## Tela 5 - Fábrica de criativos
 
-- Fonte: `/Users/rafaelcosta/Downloads/Ads Studio.html`.
+- Fonte: `docs/design/mocks (Ads Studio mock local)`.
 - Implementação: `http://127.0.0.1:5177/campaigns/design-qa-operations/5`.
 - Evidências desktop: `design-qa-evidence/source-screen5-desktop-final.png`,
   `design-qa-evidence/app-screen5-desktop-final.png` e

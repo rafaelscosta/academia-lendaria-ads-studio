@@ -6,6 +6,16 @@ user_invocable: true
 
 # Criação de Conteúdo Modelado (referência → a SUA voz)
 
+
+## Dependências (runtime)
+
+| Dep | Obrigatório | Como configurar |
+|---|---|---|
+| **Apify API token** | Sim para coleta automatizada | Conta em [apify.com](https://apify.com) → Settings → API tokens → salve no `.env` do projeto como `APIFY_API_TOKEN` (ou `APIFY_API_KEY`). Sem token: **PARE** e oriente o aluno (não invente dados). Fallback manual/WebSearch só se cota mensal estourar. |
+
+Ver também `/comecar` (setup inicial) e `.claude/skills/_shared/nunca-travar.md`.
+
+
 Pega os Reels virais de um criador de referência e gera roteiros de conteúdo na SUA voz (ou na voz da sua marca), para o seu negócio.
 
 > **Skill irmã:** `/criativos-funil` é para ADS pagos (Biblioteca de Anúncios). Esta é para CONTEÚDO ORGÂNICO (Reels de criador → conteúdo na sua voz).
