@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W5.2"
 title: "Creative Factory doctor completo e deps declaradas"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W5.2 — Creative Factory doctor completo e deps declaradas
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 5h
 > **Depends on:** 23.W2.3, 23.W2.4
 > **Master plan:** AH-21 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 5h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -166,12 +166,17 @@ Grok 4.5 (Mode 8 · sinkra-full-cycle · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W5.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T03:43:00Z"
+  gate_file: "docs/qa/gates/23.W5.2-creative-factory-doctor-deps.yml"
+  summary: >
+    AC1–AC3 verificados em disco: doctor full (sem --pack-only) no runner e API,
+    UI desabilita Gerar lote com blockers acionáveis, docs/requirements declaram
+    ImageMagick/Codex/Python. 24/24 testes, typecheck limpo. HBs intactos. AUTH-1.
 ```
 
 ## Quality Gate Report
@@ -179,14 +184,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W5.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T03:43:00Z"
+  tools_executed:
+    - "vitest creative-factory + real-creative-factory (24/24 PASS)"
+    - "tsc tsconfig.json + tsconfig.server.json (exit 0)"
+    - "git diff --check (clean)"
+    - "on-disk AC evidence review"
+  gate_file: "docs/qa/gates/23.W5.2-creative-factory-doctor-deps.yml"
 ```
 
 ## Change Log
@@ -196,3 +206,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |
 | 2026-07-20 | @dev (Grok 4.5) | Implementação full doctor + UI blockers + docs; testes 24/24; Ready → InProgress. |
+| 2026-07-20 | @qa (Grok 4.5) | QG PASS (96). Gate file escrito. status permanece InProgress até close. |
+| 2026-07-20 | @po (Grok 4.5) | Close: status → Done; epic-23-state nó 23.W5.2 Done; CHK-8 skip (deploy none); HBs intactos; AUTH-1. |

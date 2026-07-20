@@ -1041,7 +1041,7 @@
           "story_id": "23.W5.2",
           "title": "Creative Factory doctor completo e deps declaradas",
           "master_plan_ref": "AH-21",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1068,11 +1068,16 @@
             "docs/stories/epic-23/**"
           ],
           "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.2-creative-factory-doctor-deps.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T03:43:05Z",
+          "completed_at": "2026-07-20T03:43:05Z",
+          "implementation_sha": "292d20f3c6386df44bd0819b968fa4221392a11b",
+          "qg_verdict": "PASS",
+          "qg_score": 96,
+          "close_agent": "@po (Grok 4.5 sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.3",

@@ -1,0 +1,16 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T03:43:10Z"
+story_id: "23.W5.2"
+outcome: completed
+checks:
+  CHK-0: PASS  # phase5 lockfile present
+  CHK-8: SKIP  # deploy_type: none
+  CHK-9: SKIP  # advisory
+  CHK-10: SKIP # advisory
+  CHK-11: PASS # status Done (hill_phase N/A for epic-23 story schema)
+  CHK-12: SKIP # advisory epic table
+  CHK-13: PASS # deliverable manifest paths exist and committed
+notes: |
+  Local close only (AUTH-1). HBs preserved OPEN/BLOCKED_UNTIL_W7_2_GO.
+  Implementation commit 292d20f3c6386df44bd0819b968fa4221392a11b.
