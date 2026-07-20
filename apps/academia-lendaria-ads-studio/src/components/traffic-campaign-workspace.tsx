@@ -5,6 +5,11 @@ import { DEMO_AUTH_ENABLED, getDemoCampaign } from '@/lib/demo-mode';
 import { supabase } from '@/lib/supabase';
 import type { AdsCampaign } from '@/lib/types';
 import { canStructureCampaign, createInitialCampaignPlan, TRACKING_CHECKS, updateTrackingCheck } from '@/lib/campaign-plan';
+import {
+  budgetBelowFloorMessage,
+  getProductPolicy,
+  meetsMinDailyBudget,
+} from '@/lib/product-policy';
 import { getPath, type CampaignPlanRevision } from '@/lib/project-domain';
 import { startSkillRun, type SkillRunDonePayload } from '@/lib/skill-runtime';
 import {
@@ -72,7 +77,7 @@ function persistJobId(campaignId: string, skillId: 'briefista' | 'estruturador',
 
 function stageAvailable(stage: StageId, plan: CampaignPlanRevision): boolean {
   if (stage === 'foundations') return true;
-  if (stage === 'tracking') return plan.budget.daily >= 20;
+  if (stage === 'tracking') return meetsMinDailyBudget(plan.budget.daily);
   if (stage === 'briefista') return ['OK', 'PARCIAL'].includes(plan.tracking.status);
   if (stage === 'curation') return ['OK', 'PARCIAL'].includes(plan.tracking.status);
   if (stage === 'structure') return canStructureCampaign(plan);
@@ -310,10 +315,10 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
       </div>
       <div className="cms-campaign-form-grid">
         <label><span>Objetivo</span><select className="al-input" value={plan.objective} onChange={(event) => save({ objective: event.target.value as 'sales' | 'leads' })}><option value="sales">Vendas</option><option value="leads">Cadastro</option></select></label>
-        <label><span>Verba diária</span><input className="al-input" type="number" min={20} value={plan.budget.daily} onChange={(event) => save({ budget: { ...plan.budget, daily: Number(event.target.value) } })} /></label>
+        <label><span>Verba diária</span><input className="al-input" type="number" min={getProductPolicy().budget.minDailyReais} value={plan.budget.daily} onChange={(event) => save({ budget: { ...plan.budget, daily: Number(event.target.value) } })} /></label>
         <label><span>Período</span><input className="al-input" type="number" min={1} value={plan.budget.periodDays} onChange={(event) => save({ budget: { ...plan.budget, periodDays: Number(event.target.value) } })} /></label>
       </div>
-      {plan.budget.daily < 20 ? <div className="cms-inline-error">O Estruturador bloqueia campanhas abaixo de R$20 por dia.</div> : null}
+      {!meetsMinDailyBudget(plan.budget.daily) ? <div className="cms-inline-error">{budgetBelowFloorMessage()}</div> : null}
     </section>
   ) : currentStage === 'tracking' ? (
     <section className="cms-campaign-stage">
@@ -349,15 +354,15 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     </section>
   ) : currentStage === 'curation' ? (
     <section className="cms-campaign-stage">
-      <div className="cms-stage-intro"><span className="cms-kicker">Decisão humana</span><h2>Curadoria de finalistas</h2><p>Escolha de dois a três criativos. O Estruturador não recebe itens fora desta lista.</p></div>
+      <div className="cms-stage-intro"><span className="cms-kicker">Decisão humana</span><h2>Curadoria de finalistas</h2><p>{getProductPolicy().messages.finalistsCurationHint}</p></div>
       <div className="cms-finalist-list">{plan.finalists.map((finalist, index) => <div key={finalist.id}><span>{index + 1}</span><div><strong>{finalist.hook}</strong><small>{finalist.format}</small></div><button type="button" className="asx-square-action" onClick={() => save({ finalists: plan.finalists.filter((item) => item.id !== finalist.id) })} title="Remover" aria-label="Remover"><Icon name="trash" size={13} /></button></div>)}</div>
-      <form className="cms-finalist-form" onSubmit={addFinalist}><label><span>Hook</span><input className="al-input" value={draftFinalist.hook} onChange={(event) => setDraftFinalist({ ...draftFinalist, hook: event.target.value })} /></label><label><span>Copy</span><textarea className="al-input" value={draftFinalist.copy} onChange={(event) => setDraftFinalist({ ...draftFinalist, copy: event.target.value })} /></label><label><span>Formato</span><select className="al-input" value={draftFinalist.format} onChange={(event) => setDraftFinalist({ ...draftFinalist, format: event.target.value as typeof draftFinalist.format })}><option value="reels-9x16">Reels 9:16</option><option value="feed">Feed</option></select></label><Button type="submit" disabled={plan.finalists.length >= 3 || !draftFinalist.hook || !draftFinalist.copy}>Adicionar finalista</Button></form>
-      <div className={`cms-gate-status ${plan.finalists.length >= 2 ? 'is-ok' : 'is-pending'}`}><span>Curadoria</span><strong>{plan.finalists.length}/3 finalistas</strong></div>
+      <form className="cms-finalist-form" onSubmit={addFinalist}><label><span>Hook</span><input className="al-input" value={draftFinalist.hook} onChange={(event) => setDraftFinalist({ ...draftFinalist, hook: event.target.value })} /></label><label><span>Copy</span><textarea className="al-input" value={draftFinalist.copy} onChange={(event) => setDraftFinalist({ ...draftFinalist, copy: event.target.value })} /></label><label><span>Formato</span><select className="al-input" value={draftFinalist.format} onChange={(event) => setDraftFinalist({ ...draftFinalist, format: event.target.value as typeof draftFinalist.format })}><option value="reels-9x16">Reels 9:16</option><option value="feed">Feed</option></select></label><Button type="submit" disabled={plan.finalists.length >= getProductPolicy().finalists.maxCount || !draftFinalist.hook || !draftFinalist.copy}>Adicionar finalista</Button></form>
+      <div className={`cms-gate-status ${plan.finalists.length >= getProductPolicy().finalists.minCount ? 'is-ok' : 'is-pending'}`}><span>Curadoria</span><strong>{plan.finalists.length}/{getProductPolicy().finalists.maxCount} finalistas</strong></div>
     </section>
   ) : currentStage === 'structure' ? (
     <section className="cms-campaign-stage">
       <div className="cms-stage-intro"><span className="cms-kicker">Default sagrado</span><h2>Estrutura da campanha</h2><p>Uma campanha, um conjunto e os finalistas curados. Nenhuma publicação será executada.</p></div>
-      <div className="cms-structure-summary"><div><span>Tipo</span><strong>{plan.objective === 'sales' ? 'Vendas' : 'Cadastro'}</strong></div><div><span>Público</span><strong>Amplo/frio + Advantage+</strong></div><div><span>Criativos</span><strong>{plan.finalists.length}</strong></div><div><span>Verba</span><strong>R$ {plan.budget.daily}/dia</strong></div></div>
+      <div className="cms-structure-summary"><div><span>Tipo</span><strong>{plan.objective === 'sales' ? 'Vendas' : 'Cadastro'}</strong></div><div><span>Público</span><strong>{getProductPolicy().audience.defaultLabel}</strong></div><div><span>Criativos</span><strong>{plan.finalists.length}</strong></div><div><span>Verba</span><strong>R$ {plan.budget.daily}/dia</strong></div></div>
       <Button onClick={() => void runSkill('estruturador')} disabled={running || Boolean(runJobIds.estruturador) || !canStructureCampaign(plan)}><Icon name="network" size={13} /> {running ? 'Estruturando...' : 'Gerar plano campo a campo'}</Button>
       <CampaignRunStatus
         jobId={runJobIds.estruturador}

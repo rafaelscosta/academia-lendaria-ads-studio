@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W6.2"
 title: "Camada de product policy versionada"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W6.2 — Camada de product policy versionada
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-27 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -74,15 +74,15 @@ Extrair verba mínima, público default, nº finalistas e literais de negócio p
 
 ## Acceptance Criteria
 
-1. [ ] Uma única fonte de product policy para R$20/dia e literais 4.13.
-2. [ ] UI e campaign-plan leem a mesma policy.
-3. [ ] Documentado como evoluir a policy sem editar 3 arquivos.
+1. [x] Uma única fonte de product policy para R$20/dia e literais 4.13.
+2. [x] UI e campaign-plan leem a mesma policy.
+3. [x] Documentado como evoluir a policy sem editar 3 arquivos.
 
 ## Tasks
 
-- [ ] Criar policy yaml/json+schema.
-- [ ] Substituir literais.
-- [ ] Tests.
+- [x] Criar policy yaml/json+schema.
+- [x] Substituir literais.
+- [x] Tests.
 
 ## Dev Notes
 
@@ -123,19 +123,34 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (sinkra-wave-execute · Mode 8 · no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in base: `c39d2baa9721158afebcaaf7dcfba8a28437e88d` (W6 PO validate tip; supersedes W5 `db01a5b` on branch)
+- `npm test -- src/lib/product-policy.test.ts src/lib/campaign-plan.test.ts src/lib/traffic-workflow.test.ts` → 13 passed
+- `npx tsc -p tsconfig.app.json --noEmit` → exit 0
+- `git diff --check` → clean
 
 ### Completion Notes List
 
-_Pendente._
+- Created versioned product policy YAML + JSON Schema under `apps/.../data/` (runtime-governance pattern).
+- Loader `src/lib/product-policy.ts` fail-closed parse; `PRODUCT_POLICY` shared by UI + campaign-plan + traffic-workflow.
+- Replaced hardcoded R$20/day, finalist 2–3 window, audience "Amplo/frio + Advantage+", and related messages.
+- Evolution documented in YAML header (edit one file; do not re-hardcode in 3 consumers).
+- HBs preserved OPEN / BLOCKED_UNTIL_W7_2_GO. AUTH-1: no remote mutations.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `apps/academia-lendaria-ads-studio/data/product-policy.yaml` (ADD)
+- `apps/academia-lendaria-ads-studio/data/product-policy.schema.json` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/product-policy.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/product-policy.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-plan.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-plan.test.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/lib/traffic-workflow.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/components/traffic-campaign-workspace.tsx` (MODIFY)
+- `docs/stories/epic-23/STORY-23.W6.2-product-policy-versionada.md` (MODIFY)
 
 ## QA Results
 
@@ -171,3 +186,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
+| 2026-07-20 | @dev (Grok) | Product policy YAML+schema+loader; literals replaced; unit tests 13/13; status InProgress. |

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://academia-lendaria.local/product-policy.schema.json",
+  "title": "Product policy (campaign gates and business defaults)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "budget", "finalists", "audience", "messages"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minDailyReais", "currency"],
+      "properties": {
+        "minDailyReais": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000 },
+        "currency": { "const": "BRL" }
+      }
+    },
+    "finalists": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minCount", "maxCount"],
+      "properties": {
+        "minCount": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maxCount": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "audience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultLabel", "kind"],
+      "properties": {
+        "defaultLabel": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "const": "broad_cold_advantage_plus" }
+      }
+    },
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["budgetBelowFloor", "finalistsCurationHint", "finalistsWorkflowBlock"],
+      "properties": {
+        "budgetBelowFloor": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "finalistsCurationHint": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "finalistsWorkflowBlock": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    }
+  }
+}

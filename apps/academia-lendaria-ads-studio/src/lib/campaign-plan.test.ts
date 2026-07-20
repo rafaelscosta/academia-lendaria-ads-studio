@@ -83,4 +83,20 @@ describe('campaign plan', () => {
       ],
     })).toBe(false);
   });
+
+  it('uses product-policy minDaily floor (not a local literal)', async () => {
+    const { getProductPolicy } = await import('@/lib/product-policy');
+    const plan = createInitialCampaignPlan('project-1', 'campaign-1', brief);
+    const min = getProductPolicy().budget.minDailyReais;
+    const withFinalists = {
+      ...plan,
+      tracking: { ...plan.tracking, status: 'OK' as const, criticalItemsConfirmed: true },
+      finalists: [
+        { id: '1', angleId: 'angle-1', hook: 'A', copy: 'A', format: 'feed' as const, selectedByHuman: true as const },
+        { id: '2', angleId: 'angle-1', hook: 'B', copy: 'B', format: 'feed' as const, selectedByHuman: true as const },
+      ],
+    };
+    expect(canStructureCampaign({ ...withFinalists, budget: { ...plan.budget, daily: min - 1 } })).toBe(false);
+    expect(canStructureCampaign({ ...withFinalists, budget: { ...plan.budget, daily: min } })).toBe(true);
+  });
 });

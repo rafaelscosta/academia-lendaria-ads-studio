@@ -1,0 +1,24 @@
+# Product policy (Epic 23 · W6.2 · findings 7.5 + 4.13)
+#
+# SINGLE SOURCE of product defaults for campaign gates and UI copy.
+# How to evolve without editing 3 files:
+#   1. Change values HERE (and schema only if the shape changes).
+#   2. Consumers import via src/lib/product-policy.ts — never re-hardcode R$ floors,
+#      finalist counts, or audience defaults in UI/libs.
+#   3. Run: npm test -- src/lib/product-policy.test.ts src/lib/campaign-plan.test.ts
+#
+schemaVersion: 1
+budget:
+  minDailyReais: 20
+  currency: BRL
+finalists:
+  minCount: 2
+  maxCount: 3
+audience:
+  # Default sagrado — público frio amplo + Advantage+ (Meta)
+  defaultLabel: "Amplo/frio + Advantage+"
+  kind: broad_cold_advantage_plus
+messages:
+  budgetBelowFloor: "O Estruturador bloqueia campanhas abaixo de R${minDailyReais} por dia."
+  finalistsCurationHint: "Escolha de dois a três criativos. O Estruturador não recebe itens fora desta lista."
+  finalistsWorkflowBlock: "Faça a curadoria humana de 2 a 3 finalistas no resultado do Briefista antes de estruturar a campanha."
