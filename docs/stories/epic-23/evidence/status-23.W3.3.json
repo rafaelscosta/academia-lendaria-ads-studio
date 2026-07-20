@@ -1,0 +1,22 @@
+{
+  "story_id": "23.W3.3",
+  "wave": "W3",
+  "epic": 23,
+  "branch": "wave/23-3/story-23.W3.3",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "pending-close-commit",
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "73192485a91921b7ace3bbefe0941327d76c64cb",
+  "fan_in_dep": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
+  "updated_at": "2026-07-20T02:05:54Z",
+  "ac4_db": {
+    "test_db": "PASS 240",
+    "lint_db": "PASS",
+    "migration_up": true,
+    "rollback_roundtrip": true,
+    "evidence": "docs/stories/epic-23/evidence/23.W3.3-db-validation.md"
+  },
+  "hb_apify": "OPEN"
+}

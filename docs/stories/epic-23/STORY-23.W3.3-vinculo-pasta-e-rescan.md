@@ -1,8 +1,8 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W3.3"
 title: "Vínculo pasta↔projeto e re-scan sob demanda"
-hill_phase: executing
+hill_phase: done
 epic: 23
 wave: "W3"
 master_plan_ref: "AH-13"
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W3.3 — Vínculo pasta↔projeto e re-scan sob demanda
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** 23.W3.2
 > **Master plan:** AH-13 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -159,12 +159,18 @@ Grok 4.5 (sinkra-full-cycle / Mode 8, sem subagentes)
 ```yaml
 qa_results:
   story_id: "23.W3.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T02:02:00Z"
+  gate_file: "docs/qa/gates/23.W3.3-vinculo-pasta-e-rescan.yml"
+  commit_sha: "84cca00f6832c515597281ee6e8db45d23481db5"
+  ac4_db_evidence: "docs/stories/epic-23/evidence/23.W3.3-db-validation.md"
+  ac4_notes: |
+    Supervised: AC4 PASS only after real migration up, test:db 240 PASS,
+    lint:db clean, rollback down+re-up roundtrip, check_violation on '../evil'.
 ```
 
 ## Quality Gate Report
@@ -172,14 +178,27 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W3.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T02:02:00Z"
+  tools_executed:
+    - "vitest server/project-intake + projects-home (31/31)"
+    - "tsc -b (exit 0)"
+    - "eslint scoped (exit 0)"
+    - "supabase migration up --local (exit 0)"
+    - "npm run test:db (PASS 240) x2 post-rollback"
+    - "npm run lint:db (exit 0)"
+    - "rollback down + re-up via docker exec psql (exit 0)"
+    - "git diff --check (clean)"
+  notes:
+    - "AC4 real DB validation required (supervised review)"
+    - "L2 status InProgress at review"
+    - "HB-APIFY OPEN"
+    - "AUTH-1 local only"
 ```
 
 ## Change Log
@@ -189,3 +208,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok / sinkra-full-cycle) | Validate GO 9/10; Draft→Ready; deps 23.W3.2 Done; fan-in 0d6cb5a; HB-APIFY OPEN. |
 | 2026-07-20 | @dev (Grok / sinkra-full-cycle) | Implement binding + rescan + UI + migration; testes 31/31; typecheck/lint verdes; status InProgress. |
+| 2026-07-20 | @qa (Grok / sinkra-full-cycle) | QG PASS 96; AC4 com test:db/lint:db/rollback real; gate + evidence DB. |
+| 2026-07-20 | @po (Grok / sinkra-close) | Close: status Done, hill_phase done; epic-23-state só nó 23.W3.3; HB-APIFY OPEN; AUTH-1. |
