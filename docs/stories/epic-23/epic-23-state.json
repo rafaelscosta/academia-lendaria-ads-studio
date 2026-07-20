@@ -76,7 +76,7 @@
     "w7_integration_branch": "wave/23-7/automation-integration",
     "w7_integration_base": "9909e34af8bd6e10ed144c1468e5b353b010b57b",
     "w7_story_tip": "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1",
-    "w7_integrated_sha": "d560330527278905d6e930ab700e98dd5c2ff863"
+    "w7_integrated_sha": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb"
   },
   "human_blockers": [
     {
@@ -1606,7 +1606,8 @@
             "original": "FAIL_TRANSIENT (__pycache__ from CF unit tests)",
             "rerun": "PASS (214 files identical after cleanup)",
             "classification": "not_product_divergence"
-          }
+          },
+          "integration_docs_tip": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb"
         },
         {
           "story_id": "23.W7.2",
@@ -1698,7 +1699,9 @@
       "integration_story_tip": "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1",
       "integration_merge_sha": "d560330527278905d6e930ab700e98dd5c2ff863",
       "integration_at": "2026-07-20T05:50:30Z",
-      "notes": "LOCAL partial: 23.W7.1 Done+integrated; 23.W7.2 Draft/HB OPEN; 23.W7.3 BLOCKED_UNTIL_W7_2_GO; AUTH-1"
+      "notes": "LOCAL partial: 23.W7.1 Done+integrated; 23.W7.2 Draft/HB OPEN; 23.W7.3 BLOCKED_UNTIL_W7_2_GO; AUTH-1",
+      "integration_sha": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb",
+      "integration_product_tip": "d560330527278905d6e930ab700e98dd5c2ff863"
     }
   ],
   "progress": {
@@ -1747,7 +1750,7 @@
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T05:50:30Z",
+    "updated_at": "2026-07-20T05:51:30Z",
     "note": "W1–W6 Done local + 23.W7.1 Done/integrated (31/33); W7 In Progress partial — W7.2 Draft package MATERIALIZED (HB-WINDOWS OPEN, session NOT_STARTED); W7.3 Draft BLOCKED_UNTIL_W7_2_GO; all HBs intact; AUTH-1",
     "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
     "w4_integration_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894",
@@ -1776,7 +1779,10 @@
     "w7_remaining": [
       "23.W7.2",
       "23.W7.3"
-    ]
+    ],
+    "w7_integration_sha": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb",
+    "w7_integration_product_tip": "d560330527278905d6e930ab700e98dd5c2ff863",
+    "w7_integration_docs_tip": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1969,7 +1975,7 @@
       "integration_regression_logs": "docs/stories/epic-23/evidence/W7-integration-regression-logs/"
     },
     "launcher_dry_run_at": "2026-07-20T05:24:26Z",
-    "last_updated": "2026-07-20T05:50:30Z",
+    "last_updated": "2026-07-20T05:51:30Z",
     "integration_branch": "wave/23-7/automation-integration",
     "integration_base": "9909e34af8bd6e10ed144c1468e5b353b010b57b",
     "story_tips": {
@@ -1979,7 +1985,7 @@
       "W7.1@0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1 (QA matrix + macOS evidence; docs-only product delta)"
     ],
     "code_tip": "d560330527278905d6e930ab700e98dd5c2ff863",
-    "integration_sha": "d560330527278905d6e930ab700e98dd5c2ff863",
+    "integration_sha": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb",
     "promoted_at": "2026-07-20T05:50:30Z",
     "mirror_check_treatment": {
       "story_original": "QG-MIRROR-01 FAIL_TRANSIENT due to CF __pycache__ pollution",
