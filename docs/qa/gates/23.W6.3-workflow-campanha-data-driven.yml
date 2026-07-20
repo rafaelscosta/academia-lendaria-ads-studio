@@ -73,3 +73,4 @@ notes: |
   Legacy wizard step validity derived from legacySteps in SOT.
   HBs OPEN / BLOCKED_UNTIL_W7_2_GO untouched. deploy_type none. AUTH-1 local only.
   W6.4 integration deferred to @devops.
+close_commit_sha: "90539cd64435ebdd89eb23471413ce5e8690c739"
