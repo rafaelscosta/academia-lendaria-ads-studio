@@ -1,0 +1,38 @@
+=== RUN P0-SKILL-04: skill-run-worker ===
+cmd: npx vitest run server/jobs/skill-run-worker.test.ts --reporter=verbose
+started: 2026-07-20T05:29:47Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > redacts generic job fields, skill step labels and cancellation attempt reasons before storage 21ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > runs a job to success, persisting the proposal and emitting done (AC1/AC3) 1ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > redacts a runner failure before both durable storage and the bus/SSE export 1ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > abandons proposal and terminal events when a callback finds the lease expired 1ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > does not publish a terminal event when pre-terminal journal validation fails 1ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > cancels an in-flight run, aborting the child and recording terminal (AC4) 9ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > cancels a queued job that never started (AC4) 1ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > cancela de forma durável e não conclui um runner que ignora o abort 5ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não conclui um job cujo lease foi reivindicado por outro owner (conclusão tardia) 15ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > um cancel repetido em voo produz exatamente UM evento terminal 14ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não publica cancelled quando o cancel perde o CAS para uma transição terminal (em voo) 8ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não publica cancelled quando o store devolve um terminal diferente (em voo) 9ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não publica cancelled quando o cancel de um job em fila perde o CAS 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > uma falha de persistência no cancel libera o marcador e permite nova tentativa 10ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > cancels concorrentes esperam a MESMA operação durável: um store.cancel, um evento 13ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > em CAS loss, TODOS os cancels concorrentes recebem ok:false e nenhum evento sai 18ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > quando a persistência estoura, TODOS os cancels concorrentes rejeitam e uma nova tentativa executa 7ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > retry creates a new auditable attempt after failure (AC4) 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > classifica timeout do Codex separadamente de falha genérica 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > classifica falha do runner como runner_error 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não publica cancelamento quando um abort autônomo perde o CAS terminal 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > não republica cancelled quando outro worker já venceu o cancelamento do abort autônomo 0ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > store in-memory informa se este chamador realizou o CAS de cancelamento 7ms
+ ✓ |server| server/jobs/skill-run-worker.test.ts > skill-run worker > recovery reclaims an expired lease as a fresh attempt without duplicating (AC5) 0ms
+
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Start at  02:29:49
+   Duration  3.88s (transform 1.76s, setup 0ms, import 3.09s, tests 144ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:53Z

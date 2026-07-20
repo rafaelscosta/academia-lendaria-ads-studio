@@ -1,0 +1,24 @@
+=== RUN P0-AUTH-03: demo-mode guards ===
+cmd: npx vitest run src/lib/demo-mode.test.ts src/lib/demo-mode.production-guard.test.ts --reporter=verbose
+started: 2026-07-20T05:36:52Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:4803) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4804) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/demo-mode.production-guard.test.ts > demo password production guard (finding 6.4) > disables DEMO_AUTH_ENABLED on production builds 1ms
+ ✓ |client| src/lib/demo-mode.production-guard.test.ts > demo password production guard (finding 6.4) > empties DEMO_PASSWORD when production 0ms
+ ✓ |client| src/lib/demo-mode.production-guard.test.ts > demo password production guard (finding 6.4) > login-form never shows demo credentials in PROD 1ms
+ ✓ |client| src/lib/demo-mode.test.ts > demo campaign metadata > loads and renames a campaign draft 2ms
+ ✓ |client| src/lib/demo-mode.test.ts > demo campaign metadata > resumes a missing demo campaign during rename 1ms
+ ✓ |client| src/lib/demo-mode.test.ts > demo mode limitation honesty (STORY-23.W3.4) > exposes copy that intake is off and demo is not cohort proof 0ms
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  02:36:54
+   Duration  1.54s (transform 339ms, setup 389ms, import 363ms, tests 10ms, environment 1.09s)
+
+exit_code: 0
+ended: 2026-07-20T05:36:55Z

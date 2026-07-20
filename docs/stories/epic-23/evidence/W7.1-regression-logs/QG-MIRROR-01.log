@@ -1,0 +1,12 @@
+=== RUN QG-MIRROR-01: skills mirror check ===
+cmd: npm run skills:mirror-check
+started: 2026-07-20T05:37:35Z
+
+> academia-lendaria-ads-studio@0.0.0 skills:mirror-check
+> node ../../scripts/check-skills-mirror.mjs
+
+✗ Espelho divergente:
+  só em .claude: ads-creative-factory/scripts/__pycache__/build_brand_pack.cpython-314.pyc, ads-creative-factory/scripts/__pycache__/build_persona_pack.cpython-314.pyc, ads-creative-factory/scripts/__pycache__/catalog_authoring.cpython-314.pyc, ads-creative-factory/scripts/__pycache__/catalog_loader.cpython-314.pyc, ads-creative-factory/scripts/__pycache__/pack_loader.cpython-314.pyc
+exit_code: 1
+ended: 2026-07-20T05:37:36Z
+RERUN_AFTER_CLEANUP: exit 0 — see QG-MIRROR-01-rerun.log

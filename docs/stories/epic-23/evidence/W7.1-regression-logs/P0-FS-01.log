@@ -1,0 +1,25 @@
+=== RUN P0-FS-01: open-nofollow-safe unit ===
+cmd: npx vitest run server/lib/open-nofollow-safe.test.ts --reporter=verbose
+started: 2026-07-20T05:29:19Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > withNoFollowFlag — pure flag composition > *nix: OR O_NOFOLLOW when constant is a number 2ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > withNoFollowFlag — pure flag composition > win32-sim: leaves flags unchanged when O_NOFOLLOW is missing 0ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > withNoFollowFlag — pure flag composition > win32-sim: O_NOFOLLOW undefined is treated as unsupported 0ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — native path (runtime constants) > reads a regular file without throwing O_NOFOLLOW unsupported 17ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — native path (runtime constants) > rejects a symlink leaf (fail-closed escape) 12ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — native path (runtime constants) > creates a new file with O_CREAT|O_EXCL without requiring O_NOFOLLOW gate throw 52ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — win32-sim (no O_NOFOLLOW constant) > reads a regular file via lstat+open+fstat fallback 22ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — win32-sim (no O_NOFOLLOW constant) > rejects symlink leaf on win32-sim (does not follow to outside root) 10ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — win32-sim (no O_NOFOLLOW constant) > creates exclusive temp leaf on win32-sim without "O_NOFOLLOW não é suportado" 25ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — win32-sim (no O_NOFOLLOW constant) > rejects opening a directory as if it were a leaf file 50ms
+ ✓ |server| server/lib/open-nofollow-safe.test.ts > openNoFollowSafe — confinement regression (AC2) > symlink escape to outside projectsRoot remains blocked on both modes 140ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:29:21
+   Duration  976ms (transform 79ms, setup 0ms, import 111ms, tests 332ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:22Z

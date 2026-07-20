@@ -1,0 +1,19 @@
+=== RUN P0-AUTH-01: use-auth session/reset ===
+cmd: npx vitest run src/hooks/use-auth.test.ts --reporter=verbose
+started: 2026-07-20T05:36:45Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:4318) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/hooks/use-auth.test.ts > useAuth session notices (finding 6.5) > sessionNoticeMessage maps expired sessions 3ms
+ ✓ |client| src/hooks/use-auth.test.ts > useAuth session notices (finding 6.5) > records session_expired on SIGNED_OUT after an active session 65ms
+ ✓ |client| src/hooks/use-auth.test.ts > useAuth session notices (finding 6.5) > sets passwordRecovery and hides session on PASSWORD_RECOVERY 55ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  02:36:46
+   Duration  1.27s (transform 51ms, setup 185ms, import 51ms, tests 126ms, environment 708ms)
+
+exit_code: 0
+ended: 2026-07-20T05:36:47Z

@@ -1542,7 +1542,7 @@
           "story_id": "23.W7.1",
           "title": "Suítes QA cross-platform de regressão do hardening",
           "master_plan_ref": "AH-31",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1570,9 +1570,9 @@
             "apps/academia-lendaria-ads-studio/**"
           ],
           "wave_dispatch_gate": "READY_SUPERVISED",
-          "real_dispatch": "IN_PROGRESS",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W7.1-suites-qa-cross-platform.md",
-          "last_updated": "2026-07-20T05:41:08Z",
+          "last_updated": "2026-07-20T05:42:20Z",
           "po_validate": "GO",
           "branch": "wave/23-7/story-23.W7.1",
           "evidence": {
@@ -1585,7 +1585,12 @@
           "macos_automatable": "PASS",
           "windows_real": false,
           "windows_status": "DEFERRED_TO_23.W7.2",
-          "pilot_pedro_claim": false
+          "pilot_pedro_claim": false,
+          "qg": "PASS",
+          "qg_score": 96,
+          "hill_phase": "done",
+          "close_notes": "23.W7.1 closed local: macOS automatable PASS; Windows DEFERRED W7.2; no pilot claim; HBs intact; AUTH-1",
+          "gate_file": "docs/qa/gates/23.W7.1-suites-qa-cross-platform.yml"
         },
         {
           "story_id": "23.W7.2",

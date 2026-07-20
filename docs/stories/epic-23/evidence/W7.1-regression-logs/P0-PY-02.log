@@ -1,0 +1,53 @@
+=== RUN P0-PY-02: creative-factory unit ===
+cmd: npx vitest run server/creative-factory/creative-factory.test.ts --reporter=verbose
+started: 2026-07-20T05:29:56Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory doctor flags (STORY-23.W5.2) > buildCreativeFactoryDoctorArgs omite --pack-only no doctor full 17ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory doctor flags (STORY-23.W5.2) > buildCreativeFactoryDoctorArgs inclui --pack-only só quando pedido 23ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory doctor flags (STORY-23.W5.2) > bloqueia geração quando doctor full falha e não executa factory 40ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > lista packs externos e fixtures sem expor paths absolutos 221ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > normaliza o manifesto e não expõe paths absolutos 1340ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > recusa likeness sem foto e autorização explícita antes de gerar 938ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > recusa person_authority com personas vazias (fail-closed sem consentimento) (STORY-23.W5.3) 638ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > aceita person_authority com likeness_authorizations válidos e não falha por arrays vazios (STORY-23.W5.3) 898ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > usa somente o brand pack explícito e o confina por batch 872ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > mantém brand packs distintos isolados entre execuções 1192ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > recusa pack ausente e não deixa rastro de batch 41ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > recusa path explícito fora dos roots autorizados 33ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > CreativeFactoryLocalRunner > stages extension packs, verifies catalog hash and persists id plus version 1227ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > promove PNG e legendas de modo idempotente 1066ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > recusa manifesto vinculado a outro projeto sem publicar nem vazar o manifesto 47ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > bloqueia gate sinalizado e detecta adulteração do PNG 46ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > conflito no segundo asset não publica o primeiro asset nem o manifesto 830ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > conflito em legendas.md não publica assets nem manifesto 661ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory storage > promoções idênticas concorrentes publicam um bundle e reconhecem o outro como idempotente 1229ms
+{"level":30,"time":1784525417622,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/batches/:batchId/assets/:assetId","outcome":"ok","durationMs":33},"correlation":{"request":"corr_request_f5457efca0ed0b300e5665c1","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_7df1da1ff9612340ead1e718","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525418608,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/batches/:batchId/promote","outcome":"ok","durationMs":985},"correlation":{"request":"corr_request_391be4527a422b5414d053dd","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory HTTP boundary > serve o asset autenticado e promove o lote vinculado ao projeto 1344ms
+{"level":50,"time":1784525418762,"reqId":"req-1","telemetry":{"event":"creative-batch-promotion-failed","errorClass":"Error","message":"O lote criativo não pertence ao projeto autoritativo do journal."},"correlation":{"request":"corr_request_17adb45be5de7e54d46627ed","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"creative-batch-promotion-failed"}
+{"level":30,"time":1784525418764,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/batches/:batchId/promote","outcome":"ok","durationMs":10},"correlation":{"request":"corr_request_17adb45be5de7e54d46627ed","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+ ✓ |server| server/creative-factory/creative-factory.test.ts > Creative Factory HTTP boundary > recusa promoção quando o manifesto aponta para outro projeto que o journal 153ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > resolveMechanismPool: seleção ∩ catálogo vence; catálogo vence fallback index%6 6ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > propaga native_text (ugc) e compare (didactic) no hook do campaign.yaml 23ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > propaga chat e tweet quando presentes no finalista rico 8ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > usa visual_mechanism_id explícito; senão rotaciona o pool selecionado (não só index%6 fixo) 6ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > defaults de espécie quando rendererModes incluem ugc/didactic e finalista sem campos 30ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > preserva single-image default: hooks sem mode carousel nem slides (AC3) 41ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — species + mechanisms (STORY-23.W5.4) > runner grava campaign.yaml com mecanismos do catálogo e campos de espécie (integração) 788ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > clampCarouselSlideCount limita a 3–10 e default 5 10ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > buildCarouselSlides: 3–10 slides, primeiro hook e último cta (fixture motor) 8ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > adaptFinalist emite mode:carousel + slides[] consumíveis (AC1/AC2) 0ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > buildCampaignHooks repassa mode/slideCount a todos os finalistas 13ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > single-image default: sem mode/slides quando mode omitido ou single (AC3) 8ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > resolveCampaignFormats filtra story no carrossel; single preserva 1ms
+ ✓ |server| server/creative-factory/creative-factory.test.ts > campaign.yaml adapter — carousel mode (STORY-23.W5.5) > runner grava campaign.yaml carousel com params.mode e slides[] (integração) 766ms
+
+ Test Files  1 passed (1)
+      Tests  35 passed (35)
+   Start at  02:29:58
+   Duration  21.79s (transform 4.64s, setup 0ms, import 6.61s, tests 14.57s, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:30:20Z

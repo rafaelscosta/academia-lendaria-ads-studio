@@ -1,0 +1,38 @@
+=== RUN P0-INT-01: project-intake ===
+cmd: npx vitest run server/project-intake.test.ts --reporter=verbose
+started: 2026-07-20T05:30:40Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/project-intake.test.ts > project intake service > lists only real directories confined to projetos/ 32ms
+ ✓ |server| server/project-intake.test.ts > project intake service > builds a preview manifest with paths, types, hashes and conflicts 29ms
+ ✓ |server| server/project-intake.test.ts > project intake service > recognizes offerbook slug, DESIGN.md and emails/trilhas via globs (audit path matrix) 48ms
+ ✓ |server| server/project-intake.test.ts > project intake service > does not invent camelCase types for unmatched paths 6ms
+ ✓ |server| server/project-intake.test.ts > project intake service > rejects traversal attempts in the source slug 2ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips symlinks and still previews valid siblings (STORY-23.W3.2) 42ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips known secret filenames and continues with valid files 8ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips an embedded secret in allowlisted LOCAL_SKILL_RUNNER_TOKEN: runner-secret-value-that-must-not-leak file without aborting siblings 7ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips an embedded secret in allowlisted META_ACCESS_TOKEN=EAAB012345678901234567890123456789 file without aborting siblings 11ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips an embedded secret in allowlisted {"token":"sb_secret_012345678901234567890123456789"} file without aborting siblings 31ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips an embedded secret in allowlisted APIFY_API_TOKEN=apify_api_012345678901234567890123456789 file without aborting siblings 59ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips files outside the allowlist without aborting the folder 108ms
+ ✓ |server| server/project-intake.test.ts > project intake service > soft-skips mixed allowlist folder: .docx + symlink + secret keep valid preview (STORY-23.W3.2) 52ms
+ ✓ |server| server/project-intake.test.ts > project intake service > persists confirmed metadata without duplicating the same project/path/hash 16ms
+ ✓ |server| server/project-intake.test.ts > project intake service > binds a folder whose slug differs from the project slug (audit 1.8) 53ms
+ ✓ |server| server/project-intake.test.ts > project intake service > rescans the bound folder and detects new + changed files without re-picking the source (STORY-23.W3.3) 175ms
+ ✓ |server| server/project-intake.test.ts > project intake service > fails rescan when the project has no folder binding 28ms
+{"level":30,"time":1784525451220,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":2},"correlation":{"request":"corr_request_9b74a875e10926991f695ee7","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_7df1da1ff9612340ead1e718","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525451245,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":24},"correlation":{"request":"corr_request_58e4a99a3941ec83ad0c06a5","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_86602be4d2e1df143144fe86","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525451245,"reqId":"req-3","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_8310f0241436a2a89bb0f837","job":"corr_job_76546b8f1428d33d1e0d67fa","project":"corr_project_1bc949b0abd10e446527f33f","artifact":"corr_artifact_e924e8e124a36be7b6b09b97"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525451345,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/binding/:projectId","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_306cd9702ab6d4a2e99400b4","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525451348,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/rescan","outcome":"ok","durationMs":3},"correlation":{"request":"corr_request_3cfc84630a8f49ef46f62ae1","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+ ✓ |server| server/project-intake.test.ts > project intake HTTP boundary > protects the local routes with the boundary token 398ms
+ ✓ |server| server/project-intake.test.ts > project intake HTTP boundary > exposes binding + rescan endpoints for a bound project (STORY-23.W3.3) 101ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  02:30:42
+   Duration  8.45s (transform 4.53s, setup 0ms, import 6.69s, tests 1.21s, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:30:51Z

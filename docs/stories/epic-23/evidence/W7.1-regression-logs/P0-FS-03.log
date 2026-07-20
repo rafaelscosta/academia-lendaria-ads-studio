@@ -1,0 +1,48 @@
+=== RUN P0-FS-03: media-intake nofollow paths ===
+cmd: npx vitest run server/external-research/media-intake.test.ts --reporter=verbose
+started: 2026-07-20T05:29:24Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks localhost as private 11ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks foo.local as private 7ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks service.internal as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 127.0.0.1 as private 1ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 10.1.2.3 as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 172.16.5.9 as private 1ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 192.168.0.1 as private 3ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 169.254.169.254 as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 100.64.0.1 as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks ::1 as private 15ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks fd00::1 as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks fe80::1 as private 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks example.com as public 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 93.184.216.34 as public 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks 8.8.8.8 as public 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > isPrivateHostname / SSRF surface > marks cdn.mux.com as public 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > assertPublicHttpsUrl > rejects non-https schemes 1ms
+ ✓ |server| server/external-research/media-intake.test.ts > assertPublicHttpsUrl > rejects embedded credentials 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > assertPublicHttpsUrl > rejects a private literal host without touching DNS 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > assertPublicHttpsUrl > rejects a public host that resolves to a private address (DNS rebinding) 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > sanitizeUrlForManifest / redaction > drops query, fragment and userinfo 0ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > downloads a public audio url and returns a sanitized manifest with sha256/bytes 166ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > follows a public https redirect but re-validates each hop 33ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > blocks a redirect that targets a private/non-https host (SSRF via redirect) 9ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > rejects a mime outside the audio/video allowlist 19ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > rejects up-front when content-length exceeds the byte cap 25ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — url origin > enforces the byte cap during streaming even when content-length lies 69ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > ingests a confined file and labels it by basename only (no absolute path) 96ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > rejects a path that escapes the confinement root 44ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > rejects a symlink inside the root that points outside it 32ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > 23.W2.1: confined regular file opens without O_NOFOLLOW unsupported error 3ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > rejects a confined file whose mime is not allowed 2ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > rejects a confined file larger than the byte cap 2ms
+ ✓ |server| server/external-research/media-intake.test.ts > intakeMedia — file origin > exposes an audio/video allowlist that excludes generic binary types 0ms
+
+ Test Files  1 passed (1)
+      Tests  34 passed (34)
+   Start at  02:29:25
+   Duration  1.05s (transform 144ms, setup 0ms, import 200ms, tests 546ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:26Z

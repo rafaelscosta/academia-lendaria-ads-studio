@@ -1,0 +1,37 @@
+=== RUN P0-PANEL-01: traffic-panel + weekly-panel ===
+cmd: npx vitest run src/lib/traffic-panel.test.ts src/lib/weekly-panel.test.ts --reporter=verbose
+started: 2026-07-20T05:31:08Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:89543) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89542) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/traffic-panel.test.ts > traffic panel handoff > normalizes the Zelador JSON artifact into the shared panel contract 2ms
+ ✓ |client| src/lib/traffic-panel.test.ts > traffic panel handoff > preserves previous sections while adding the current skill section 13ms
+ ✓ |client| src/lib/traffic-panel.test.ts > traffic panel handoff > ignores confirmed project artifacts that are not part of the traffic panel 0ms
+ ✓ |client| src/lib/traffic-panel.test.ts > traffic panel handoff > scopes panel context by campaignId and does not cross-merge two campaigns (4.3) 14ms
+ ✓ |client| src/lib/traffic-panel.test.ts > traffic panel handoff > matches campaign path segments the same way as monitor-alerts 2ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — weekStart / timezone (finding 4.10) > mondayOf keeps the civil Monday at night in America/Sao_Paulo (no UTC leak) 17ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — weekStart / timezone (finding 4.10) > mondayOf on a Wednesday returns that week's Monday 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — weekStart / timezone (finding 4.10) > recentWeekStarts returns descending Mondays including current 1ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — metrics and validation (findings 4.5, 4.7) > never calculates an absent metric 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — metrics and validation (findings 4.5, 4.7) > downgrades manager ROAS to estimated until cash is confirmed 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — metrics and validation (findings 4.5, 4.7) > downgrades CPA Real to Estimado without sufficient purchase sample 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — metrics and validation (findings 4.5, 4.7) > keeps CPA Real when purchases sample is sufficient 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — metrics and validation (findings 4.5, 4.7) > blocks confirm without metrics and without source on Real 1ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — decision lock (finding 4.11) > keeps diagnosis and decision as append-only events 1ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — decision lock (finding 4.11) > rejects a second decision until explicit reopen 1ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — import + upsert helpers (findings 4.6, 4.12) > assertImportedPanelCampaign rejects orphan campaignId 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — import + upsert helpers (findings 4.6, 4.12) > assertImportedPanelCampaign accepts campaign of the project 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — import + upsert helpers (findings 4.6, 4.12) > weeklyArtifactPath is stable for campaignId+weekStart+tipo 0ms
+ ✓ |client| src/lib/weekly-panel.test.ts > weekly panel — import + upsert helpers (findings 4.6, 4.12) > findPanelByCampaignWeek locates existing week for overwrite confirm 0ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  02:31:10
+   Duration  1.38s (transform 232ms, setup 288ms, import 360ms, tests 55ms, environment 1.23s)
+
+exit_code: 0
+ended: 2026-07-20T05:31:12Z

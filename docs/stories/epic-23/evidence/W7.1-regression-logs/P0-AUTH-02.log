@@ -1,0 +1,36 @@
+=== RUN P0-AUTH-02: local-bootstrap + local-first-run ===
+cmd: npx vitest run src/lib/local-bootstrap.test.ts src/components/local-first-run.test.tsx server/local-bootstrap.test.ts --reporter=verbose
+started: 2026-07-20T05:36:47Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:4506) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4507) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/local-bootstrap.test.ts > local bootstrap client > reads only the sanitized empty/closed status 40ms
+ ✓ |client| src/lib/local-bootstrap.test.ts > local bootstrap client > sends bootstrap data and exposes only a sanitized server error 2ms
+ ✓ |client| src/components/local-first-run.test.tsx > LocalFirstRun > offers the first access only when the local runtime is empty 245ms
+ ✓ |client| src/components/local-first-run.test.tsx > LocalFirstRun > creates the access and signs in through Supabase 509ms
+ ✓ |client| src/components/local-first-run.test.tsx > LocalFirstRun > on retry after closed bootstrap, orients to login instead of generic error (finding 6.2) 298ms
+ ✓ |client| src/components/local-first-run.test.tsx > LocalFirstRun > detects already-configured messages 0ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > reports empty, creates confirmed owner resources once, then closes 8ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > compensates user, workspace and membership after an intermediate failure 1ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > serializes two BFF processes through the durable claim 55ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > reconciles resources from a stale claim before retrying 1ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > does not compensate after losing the fenced owner token 0ms
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > treats an ambiguous completion response as success when durable state is complete 0ms
+{"level":30,"time":1784525812330,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/bootstrap/status","outcome":"ok","durationMs":3},"correlation":{"request":"corr_request_e0d22cfe773e01d9a6c262b4","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_7df1da1ff9612340ead1e718","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525812331,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/bootstrap/status","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_8a7a0eaccd4c4646644d6f80","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_86602be4d2e1df143144fe86","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525812333,"reqId":"req-3","telemetry":{"event":"runtime-query-complete","route":"/api/local/bootstrap","outcome":"ok","durationMs":2},"correlation":{"request":"corr_request_239a909840b77674cdd7dc7d","job":"corr_job_76546b8f1428d33d1e0d67fa","project":"corr_project_1bc949b0abd10e446527f33f","artifact":"corr_artifact_e924e8e124a36be7b6b09b97"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525812335,"reqId":"req-4","telemetry":{"event":"runtime-query-complete","route":"/api/local/bootstrap","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_a5a6d6211e847c5774c2e857","job":"corr_job_f576e0f37c12d8706fc372b0","project":"corr_project_52123b8cf5ff0270b7808f13","artifact":"corr_artifact_1b5dac40e57630f4017990b4"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525812335,"reqId":"req-5","telemetry":{"event":"runtime-query-complete","route":"/api/local/bootstrap/status","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_4d425ced68dbe9f43b245997","job":"corr_job_54a50984100f4d266d89fe37","project":"corr_project_1e309ca1e049d678abb2bf15","artifact":"corr_artifact_45f65155baeaac7177894ca0"},"msg":"runtime-query-complete"}
+ ✓ |server| server/local-bootstrap.test.ts > local first-run bootstrap > protects routes with loopback and boundary token and never returns credentials 191ms
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  02:36:48
+   Duration  4.09s (transform 2.97s, setup 554ms, import 4.95s, tests 1.39s, environment 1.31s)
+
+exit_code: 0
+ended: 2026-07-20T05:36:52Z

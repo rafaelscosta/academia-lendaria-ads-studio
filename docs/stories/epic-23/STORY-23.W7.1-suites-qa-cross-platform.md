@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W7.1"
 title: "Suítes QA cross-platform de regressão do hardening"
 epic: 23
@@ -21,11 +21,12 @@ touched_paths:
   - "apps/academia-lendaria-ads-studio/**"
 audit_findings: []
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W7.1 — Suítes QA cross-platform de regressão do hardening
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5, 23.W2.4, 23.W3.3, 23.W4.1, 23.W4.2, 23.W4.5, 23.W5.1, 23.W5.3, 23.W5.6
 > **Master plan:** AH-31 (AUDIT-HARDENING / Epic 23)
@@ -45,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @qa |
 | **Quality Gate** | @architect |
@@ -195,3 +196,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10): Draft→Ready; deps W1–W5 PASS mínimo Done; base W6 promoted `b65f4fa`; preflight+dry-run only; AUTH-1. |
 | 2026-07-20 | @qa (Grok) | Matriz cross-platform + execução macOS automatable + evidence; Windows gaps defer 23.W7.2; HBs intactos; AUTH-1. |
 | 2026-07-20 | @architect (Grok) | QG PASS 96 — ACs 4/4; sem claim piloto/Windows GO; gate file 23.W7.1-suites-qa-cross-platform.yml. |
+| 2026-07-20 | @po (Grok) | Close 23.W7.1 Done local — QG PASS 96; matriz+evidence; Windows DEFERRED; HBs OPEN; AUTH-1; sdc-complete. |

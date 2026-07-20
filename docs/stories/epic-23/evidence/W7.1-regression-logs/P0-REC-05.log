@@ -1,0 +1,18 @@
+=== RUN P0-REC-05: outputs-globs gate scripts ===
+cmd: node --test ../../scripts/generate-skill-catalog.outputs-globs.test.mjs ../../scripts/generate-skill-catalog.contract-lock.test.mjs
+started: 2026-07-20T05:30:38Z
+✔ generate-skill-catalog accepts a coherent pin lock (337.880292ms)
+✔ generate-skill-catalog fails closed on intentional catalog hash drift (891.152375ms)
+✔ outputs×artifactGlobs gate accepts current private + public alignment (8.446208ms)
+✔ outputs×artifactGlobs gate fails when a declared primaryArtifact has no glob (controlled sample) (0.352791ms)
+✔ outputs×artifactGlobs gate fails when an orphan glob has no skill reference (vice-versa sample) (0.139917ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1466.048042
+exit_code: 0
+ended: 2026-07-20T05:30:40Z

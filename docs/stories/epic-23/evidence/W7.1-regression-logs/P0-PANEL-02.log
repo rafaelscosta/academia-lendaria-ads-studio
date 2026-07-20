@@ -1,0 +1,49 @@
+=== RUN P0-PANEL-02: campaign readiness panel ===
+cmd: npx vitest run src/components/campaign-readiness-panel.test.tsx src/lib/campaign-readiness.test.ts shared/campaign-readiness.test.ts --reporter=verbose
+started: 2026-07-20T05:31:12Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| shared/campaign-readiness.test.ts > campaign-readiness-capabilities.json drift > matches the embedded versioned copy exactly (no invented capability) 8ms
+ ✓ |server| shared/campaign-readiness.test.ts > assertAcyclicSkillGraph > accepts the real traffic dependency chain (create -> tracking/brief -> structure -> measure -> diagnose) 1ms
+ ✓ |server| shared/campaign-readiness.test.ts > assertAcyclicSkillGraph > throws on a synthetic cycle (AC1 — mapeamento declarativo sem ciclo) 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — campaign.create (structural) > blocks when there is no active project 6ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — campaign.create (structural) > blocks when the project has no valid name 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — campaign.create (structural) > is ready when project exists with a valid name 1ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — skill-backed capabilities > surfaces missing fields/artifacts as blocking entries without inventing data (empty project) 1ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — skill-backed capabilities > is ready_with_warnings when only recommended items are missing (partial project) 2ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — skill-backed capabilities > is ready with no blocking/warnings for a fully-ready project 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — skill-backed capabilities > treats not_applicable as ready without blocking (a skill that does not apply is not a gate) 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > computeCampaignReadiness — skill-backed capabilities > throws when the mapped skillId has no matching evaluation (config drift, not a user-facing block) 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > fingerprint (AC2) > is stable for the same seed and changes when the seed changes 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > fingerprint (AC2) > stableHash is deterministic for equal strings 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > staleness (ADR-002 — sourceRevision detects an obsolete snapshot) > flags a snapshot as stale when the brief revision moved on 0ms
+ ✓ |server| shared/campaign-readiness.test.ts > toReadinessBlockedError > builds a serializable error with no absolute paths or secrets 0ms
+(node:89711) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89712) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — campaign.create > blocks when there is no active project (empty project) 3ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — campaign.create > is ready when the project exists with a valid name 0ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — skill-backed capabilities > blocks campaign.tracking without inventing data when the project has no briefing yet (empty project) 0ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — skill-backed capabilities > blocks campaign.tracking for a partial project (missing required field) 68ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — skill-backed capabilities > is ready_with_warnings when only a recommended field is missing (warning project) 1ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — skill-backed capabilities > is ready for campaign.structure once tracking + brief artifacts and fields are all present (ready project) 7ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — fingerprint staleness > flags a snapshot as stale once the brief revision moves on (fingerprint obsoleto) 1ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > evaluateCampaignReadiness — fingerprint staleness > computedAt never changes the fingerprint identity (AC2) 1ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > readinessBlockedErrorFor > returns null when the capability is not blocked 0ms
+ ✓ |client| src/lib/campaign-readiness.test.ts > readinessBlockedErrorFor > returns a READINESS_BLOCKED error when blocked 0ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > loading: mostra o estado de carregamento quando o projeto ainda não resolveu no store 26ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > empty: mostra o convite para o briefing quando o projeto ainda não tem revisão ativa 30ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > blocked: lista as lacunas com fonte, impacto e ação inline quando o briefing está vazio 66ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > ready: mostra tudo pronto quando as 6 capabilities estão satisfeitas sem ressalvas 12ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > warning: mostra ressalvas quando falta apenas um campo recomendado (zelador) 365ms
+ ✓ |client| src/components/campaign-readiness-panel.test.tsx > CampaignReadinessPanel — estados (AC5) > erro: mostra mensagem genérica e não vaza detalhe cru quando o cálculo falha 13ms
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  02:31:13
+   Duration  3.78s (transform 1.76s, setup 273ms, import 3.12s, tests 618ms, environment 1.94s)
+
+exit_code: 0
+ended: 2026-07-20T05:31:17Z

@@ -1,0 +1,19 @@
+=== RUN P0-REC-04: traffic-artifact-globs ===
+cmd: npx vitest run server/project-status/traffic-artifact-globs.test.ts --reporter=verbose
+started: 2026-07-20T05:30:36Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/project-status/traffic-artifact-globs.test.ts > 23.W1.4 traffic artifactGlobs align to app writers + panel > matches campaign-scoped tracking-audit.json (Zelador / app) 1ms
+ ✓ |server| server/project-status/traffic-artifact-globs.test.ts > 23.W1.4 traffic artifactGlobs align to app writers + panel > matches metric-reading.yaml and diagnosis.md under campaignId/weekStart 0ms
+ ✓ |server| server/project-status/traffic-artifact-globs.test.ts > 23.W1.4 traffic artifactGlobs align to app writers + panel > matches briefista.md and estruturador.md campaign materializations 0ms
+ ✓ |server| server/project-status/traffic-artifact-globs.test.ts > 23.W1.4 traffic artifactGlobs align to app writers + panel > matches PAINEL-DA-SEMANA.yaml for all five traffic artifact types 0ms
+ ✓ |server| server/project-status/traffic-artifact-globs.test.ts > 23.W1.4 traffic artifactGlobs align to app writers + panel > rejects legacy flat squad-trafego/*.json without generated/ prefix 0ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  02:30:37
+   Duration  701ms (transform 291ms, setup 0ms, import 345ms, tests 3ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:30:38Z
