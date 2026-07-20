@@ -1,0 +1,135 @@
+{
+  "epic": 23,
+  "wave": "W5",
+  "phase": "promotion-preflight",
+  "po_verdict": "GO",
+  "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+  "branch_convention": "wave/23-5/story-23.W5.N",
+  "worktrees": {
+    "23.W5.1": {
+      "path": ".claude/worktrees/story-23.W5.1",
+      "branch": "wave/23-5/story-23.W5.1",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    },
+    "23.W5.2": {
+      "path": ".claude/worktrees/story-23.W5.2",
+      "branch": "wave/23-5/story-23.W5.2",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    },
+    "23.W5.3": {
+      "path": ".claude/worktrees/story-23.W5.3",
+      "branch": "wave/23-5/story-23.W5.3",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    },
+    "23.W5.6": {
+      "path": ".claude/worktrees/story-23.W5.6",
+      "branch": "wave/23-5/story-23.W5.6",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    },
+    "23.W5.4": {
+      "path": ".claude/worktrees/story-23.W5.4",
+      "branch": "wave/23-5/story-23.W5.4",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    },
+    "23.W5.5": {
+      "path": ".claude/worktrees/story-23.W5.5",
+      "branch": "wave/23-5/story-23.W5.5",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+    }
+  },
+  "parallel_groups": [
+    [
+      "23.W5.1",
+      "23.W5.2"
+    ],
+    [
+      "23.W5.3"
+    ],
+    [
+      "23.W5.6"
+    ],
+    [
+      "23.W5.4"
+    ],
+    [
+      "23.W5.5"
+    ]
+  ],
+  "dag_order": [
+    "23.W5.1",
+    "23.W5.2",
+    "23.W5.3",
+    "23.W5.6",
+    "23.W5.4",
+    "23.W5.5"
+  ],
+  "conflict_pairs": [
+    {
+      "story_a": "23.W5.3",
+      "story_b": "23.W5.6",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "SEQUENCED across Batch1/Batch2 (W5.3 then W5.6)"
+    },
+    {
+      "story_a": "23.W5.2",
+      "story_b": "23.W5.3",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts",
+        "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx"
+      ],
+      "resolution": "dep W5.2→W5.3 already sequences"
+    },
+    {
+      "story_a": "23.W5.2",
+      "story_b": "23.W5.6",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx"
+      ],
+      "resolution": "dep W5.2→W5.6 already sequences"
+    },
+    {
+      "story_a": "23.W5.3",
+      "story_b": "23.W5.4",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts",
+        "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx"
+      ],
+      "resolution": "dep W5.3→W5.4 already sequences"
+    },
+    {
+      "story_a": "23.W5.4",
+      "story_b": "23.W5.5",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/server/creative-factory/**",
+        "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx"
+      ],
+      "resolution": "dep W5.4→W5.5 already sequences"
+    }
+  ],
+  "external_dependencies_satisfied": true,
+  "post_pilot_stories": [
+    "23.W5.4",
+    "23.W5.5"
+  ],
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "artifacts": {
+    "po_validate": "docs/stories/epic-23/evidence/W5-PO-VALIDATE-2026-07-20.md",
+    "grok_prompt": "docs/stories/epic-23/evidence/W5-GROK-EXECUTION-PROMPT.md",
+    "wave_plan_state": ".aiox/state/wave-plan-23-W5.json",
+    "wave_plan": ".aiox/waves/23-wave-5/plan.json"
+  },
+  "launcher_dry_run": "PASS",
+  "launch_real": "NOT_STARTED",
+  "auth1": "no push/PR/remote merge/deploy/publish",
+  "generated_at": "2026-07-20T03:27:29Z",
+  "launcher_dry_run_at": "2026-07-20T03:29:28Z",
+  "launcher_dry_run_note": "wave-launch.js epic-23 5 --engine grok --spawn-external auto --dry-run exit 0; 5 batches; no real spawn"
+}

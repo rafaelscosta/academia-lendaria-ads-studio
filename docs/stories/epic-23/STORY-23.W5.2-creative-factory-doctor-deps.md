@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W5.2"
 title: "Creative Factory doctor completo e deps declaradas"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W5.2 — Creative Factory doctor completo e deps declaradas
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 5h
 > **Depends on:** 23.W2.3, 23.W2.4
 > **Master plan:** AH-21 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 5h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -170,3 +170,5 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+
+| 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |

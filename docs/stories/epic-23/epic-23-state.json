@@ -34,16 +34,18 @@
       "W3 cumulative intake/adopt/binding/rescan/demo honesty",
       "Epic 23 W4 PO Ready (supervised)",
       "Epic 23 W1–W4 local wave integration (AUTH-1)",
-      "W4 cumulative journey + e2e isolation + campaignId + weekly panel + Meta copy fail-closed"
+      "W4 cumulative journey + e2e isolation + campaignId + weekly panel + Meta copy fail-closed",
+      "Epic 23 W5 PO Ready (supervised)"
     ],
     "not_proven": [
       "Windows pilot GO",
       "Unattended Grok wave (PROHIBITED)",
       "Remote push/PR/merge",
-      "Epic 23 W5–W7 implementation"
+      "Epic 23 W5 implementation (PO Ready only; no real dispatch yet)",
+      "Epic 23 W6–W7 implementation"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_W2_W3_W4_DONE_LOCAL",
+    "execution_mode": "MATERIALIZED_W1_W2_W3_W4_DONE_LOCAL_W5_PO_READY",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w3_integration_base_sha": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
@@ -51,7 +53,10 @@
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_integration_branch": "wave/23-4/integration",
     "w4_integrated_code_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
-    "w4_integrated_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894"
+    "w4_integrated_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894",
+    "w5_base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+    "w5_po_validated_at": "2026-07-20T04:00:00Z",
+    "w5_po_validate_verdict": "GO"
   },
   "human_blockers": [
     {
@@ -969,21 +974,21 @@
       "wave_id": "W5",
       "name": "Auth & Creative Factory",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Ready",
       "gate": "auth; doctor; likeness; POST_PILOTO rich/carousel; onSave",
       "depends_on_waves": [
         "W2"
       ],
       "parallel_groups": [
         [
-          "23.W5.1"
-        ],
-        [
+          "23.W5.1",
           "23.W5.2"
         ],
         [
-          "23.W5.6",
           "23.W5.3"
+        ],
+        [
+          "23.W5.6"
         ],
         [
           "23.W5.4"
@@ -997,7 +1002,7 @@
           "story_id": "23.W5.1",
           "title": "Auth: reset de senha, first-run e sessão",
           "master_plan_ref": "AH-20",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1025,15 +1030,18 @@
             "apps/academia-lendaria-ads-studio/supabase/config.toml",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.1-auth-reset-first-run-sessao.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.1-auth-reset-first-run-sessao.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         },
         {
           "story_id": "23.W5.2",
           "title": "Creative Factory doctor completo e deps declaradas",
           "master_plan_ref": "AH-21",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1059,15 +1067,18 @@
             "docs/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.2-creative-factory-doctor-deps.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.2-creative-factory-doctor-deps.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         },
         {
           "story_id": "23.W5.3",
           "title": "Likeness/person_authority: coletar e enviar consentimento real",
           "master_plan_ref": "AH-22",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1089,15 +1100,18 @@
             "apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.3-likeness-consentimento-real.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.3-likeness-consentimento-real.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         },
         {
           "story_id": "23.W5.4",
           "title": "Campos ricos por espécie e mecanismos do catálogo",
           "master_plan_ref": "AH-23",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1120,15 +1134,18 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.4-campos-ricos-e-mecanismos-catalogo.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.4-campos-ricos-e-mecanismos-catalogo.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         },
         {
           "story_id": "23.W5.5",
           "title": "Expor modo carrossel no adapter e UI",
           "master_plan_ref": "AH-24",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1150,15 +1167,18 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.5-modo-carrossel-adapter-ui.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.5-modo-carrossel-adapter-ui.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         },
         {
           "story_id": "23.W5.6",
           "title": "CF onSave puro e feedback de gates na UI",
           "master_plan_ref": "AH-25",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1180,11 +1200,20 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY_PREFLIGHT",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W5.6-cf-onsave-e-feedback-gates.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W5.6-cf-onsave-e-feedback-gates.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T04:00:00Z",
+          "last_updated": "2026-07-20T04:00:00Z"
         }
-      ]
+      ],
+      "po_validated_at": "2026-07-20T04:00:00Z",
+      "po_validate_verdict": "GO",
+      "base_sha": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+      "parallel_groups_note": "WL-5 override: state had [W5.6,W5.3] parallel but both touch real-creative-factory.tsx → SEQUENCED. W5.3 before W5.6 keeps likeness on critical path; W5.6 fans in W5.3 tip. W5.4/W5.5 remain post_pilot=true.",
+      "wave_dispatch_gate": "PO_READY_PREFLIGHT_ONLY",
+      "real_dispatch": "NOT_STARTED"
     },
     {
       "wave_id": "W6",
