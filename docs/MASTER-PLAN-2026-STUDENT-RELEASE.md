@@ -11,12 +11,12 @@ Progress**; remote push/PR/merge **NOT_DONE**).
 Evidence `W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md` +
 `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` (run `29610120499`).
 W2.2/W2.3 **Draft NOT STARTED**.
-**Epic 23 — Audit Hardening (pré-canário):** 2026-07-20 — **W1+W2+W3+W4+W5 Done local**
-(23.W5.1–W5.6 Done; W6–W7 Draft). Progresso **25/33**. Integração W5 em
-`wave/23-5/integration` (base `c6a00de`; AUTH-1: sem push/PR/remoto). Product tip
-W5 `0739138`. Tips W5: `df869fb` / `52a2592` / `4fdfe5f` / `254356f` / `3c6408a` /
-`d8f2a42`. HB-APIFY-TOKEN-ROTATION **OPEN**; HB-META-ADS-ADR **OPEN**;
-HB-WINDOWS-PILOT-PEDRO **OPEN**. Fonte: auditoria 2026-07-18 + triagem
+**Epic 23 — Audit Hardening (pré-canário):** 2026-07-20 — **W1+W2+W3+W4+W5+W6 Done local**
+(23.W6.1–W6.5 Done; W7 Draft). Progresso **30/33**. Integração W6 em
+`wave/23-6/integration` (base `c39d2ba`; AUTH-1: sem push/PR/remoto). Tips W6:
+`537fc85` / `201a3c7` / `2881a9f` / `7b972b0` / `694e4de`. HB-APIFY-TOKEN-ROTATION
+**OPEN**; HB-META-ADS-ADR **OPEN**; HB-WINDOWS-PILOT-PEDRO **OPEN**. Fonte:
+auditoria 2026-07-18 + triagem
 `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md` (baseline
 `dd325495802e0608f21d0d529321908aae0513f3`). Epic 23 permanece **hardening
 obrigatório** antes de re-entry Epic 22 W3 e npm/canário W4/W5. **Não reabre
@@ -139,8 +139,8 @@ podem completar em paralelo/pós-piloto. **4.9 Meta spokes** fora até ADR.
 **Não** iniciar 22.W4 (npm integrate) nem 22.W5 (canário) sem este gate.
 Re-entry formal: story **23.W7.3**.
 
-*Status 2026-07-20: **W1+W2+W3+W4+W5 Done local** (25/33); W6–W7 Draft;
-integração W4 `wave/23-4/integration` @ base `fd194e9`;
+*Status 2026-07-20: **W1+W2+W3+W4+W5+W6 Done local** (30/33); W7 Draft;
+integração W6 `wave/23-6/integration` @ base `c39d2ba`;
 HB-APIFY / HB-META-ADS-ADR / piloto Windows / re-entry Epic 22 **ainda OPEN/blocked**.*
 
 ### Fase P0 — Reconciliação do baseline
@@ -344,11 +344,11 @@ P4 + P5 + P6 + P7 ──> P8 (versão estável)
 
 ## 6. Próximas cinco ações
 
-1. Executar Epic 23 Wave **W6** (modelability/hygiene) supervised story-by-story
-   (W1–W5 já Done local; W5 em `wave/23-5/integration`).
+1. Executar Epic 23 Wave **W7** (QA cross-platform + piloto Windows + re-entry)
+   conforme DoR (W1–W6 já Done local; W6 em `wave/23-6/integration`).
 2. Corrigir a disponibilidade de runners e obter uma execução observável do
    workflow `quality` (Epic 22 W2.1 — HB billing Pedro).
-3. Manter W7 conforme DoR; não re-piloto de Jornada antes de W7.2 GO + gates.
+3. Não re-piloto de Jornada antes de W7.2 GO + gates P0.5.
 4. Piloto Windows humano (23.W7.2) com Pedro; só então 23.W7.3 re-entry
    Epic 22 W3/W4. **Não** fechar HB-APIFY / HB-META-ADS-ADR sem confirmação humana.
 5. Após P0.5 + P1 + P2 aplicáveis: integrar Epic 21, canário `next`, e

@@ -1321,7 +1321,8 @@
           "qg": "PASS",
           "qg_score": 96,
           "hill_phase": "done",
-          "commit_sha": "f5da31251292662e63d133b41012c1b41ee27b22"
+          "commit_sha": "f5da31251292662e63d133b41012c1b41ee27b22",
+          "tip_sha": "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990"
         },
         {
           "story_id": "23.W6.2",
@@ -1357,7 +1358,8 @@
           "story_file": "docs/stories/epic-23/STORY-23.W6.2-product-policy-versionada.md",
           "last_updated": "2026-07-20T04:45:42Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
-          "po_verdict": "GO"
+          "po_verdict": "GO",
+          "tip_sha": "201a3c71bf75cc56c9f8880f790e5b22fc27f86e"
         },
         {
           "story_id": "23.W6.3",
@@ -1396,7 +1398,8 @@
           "hill_phase": "done",
           "qg": "PASS",
           "qg_score": 95,
-          "commit_sha": "b80e0c3a1067a98fa2d8a6bb1c4f14502686d56f"
+          "commit_sha": "b80e0c3a1067a98fa2d8a6bb1c4f14502686d56f",
+          "tip_sha": "2881a9f069099a5a60c4259eab5289837740b243"
         },
         {
           "story_id": "23.W6.4",
@@ -1436,7 +1439,8 @@
           "qg": "PASS",
           "qg_score": 96,
           "gate_file": "docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml",
-          "commit_sha": "fe7a47e76fe2e75939d4a5d65ebb5123394eb56f"
+          "commit_sha": "fe7a47e76fe2e75939d4a5d65ebb5123394eb56f",
+          "tip_sha": "7b972b042681cbb839fcac91372113dd11e7afd5"
         },
         {
           "story_id": "23.W6.5",
@@ -1492,14 +1496,17 @@
           "close_commit_sha": "321933043117f0fe0fc66ead5961f5f6fd7e91e6",
           "qg_verdict": "PASS",
           "qg_score": 94,
-          "branch": "wave/23-6/story-23.W6.5"
+          "branch": "wave/23-6/story-23.W6.5",
+          "tip_sha": "694e4dea827c3878b3c34e8ac0a6aa9fae5f8cb2"
         }
       ],
       "po_verdict": "GO",
       "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
       "branch_convention": "wave/23-6/story-23.W6.N",
       "phase": "preflight-ready-no-launch",
-      "last_updated": "2026-07-20T05:07:59Z"
+      "last_updated": "2026-07-20T05:12:23Z",
+      "integration_branch": "wave/23-6/integration",
+      "integration_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d"
     },
     {
       "wave_id": "W7",
@@ -1653,23 +1660,32 @@
       "23.W5.3": "4fdfe5f82c39735316c5d5dbbce6dcacf2a06a9d",
       "23.W5.4": "254356f00963b475b158b269ffc795aae032a03c",
       "23.W5.5": "3c6408aa2bc95e1c85b0d740e5d45f59ae93811f",
-      "23.W5.6": "d8f2a42e0b4cd7e5a8578ceaaee53c99b0479d43"
+      "23.W5.6": "d8f2a42e0b4cd7e5a8578ceaaee53c99b0479d43",
+      "23.W6.1": "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990",
+      "23.W6.2": "201a3c71bf75cc56c9f8880f790e5b22fc27f86e",
+      "23.W6.3": "2881a9f069099a5a60c4259eab5289837740b243",
+      "23.W6.4": "7b972b042681cbb839fcac91372113dd11e7afd5",
+      "23.W6.5": "694e4dea827c3878b3c34e8ac0a6aa9fae5f8cb2"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T04:31:30Z",
-    "note": "W1+W2+W3+W4+W5 local Done (25/33); W6–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
+    "updated_at": "2026-07-20T05:12:23Z",
+    "note": "W1+W2+W3+W4+W5+W6 local Done (30/33); W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
     "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
     "w4_integration_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894",
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integration_base": "c6a00de793b64d06fc5f9085310b569fd3d973fe",
     "w5_integration_product_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
     "w5_integration_sha": "523d5ce09422569365914b111d907fbfb0e57913",
-    "w6_status": "Ready",
-    "w6_base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+    "w6_status": "Done",
+    "w6_base_sha": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
     "w6_po_verdict": "GO",
-    "w6_phase": "preflight-ready-no-launch"
+    "w6_phase": "integrated-local",
+    "w6_integration_branch": "wave/23-6/integration",
+    "w6_integration_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
+    "w6_integration_product_tip": "a9d35844788694d8598eb7d7f85844b32ff42b57",
+    "w6_integration_sha": "a9d35844788694d8598eb7d7f85844b32ff42b57"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1763,9 +1779,9 @@
     "integration_sha": "523d5ce09422569365914b111d907fbfb0e57913"
   },
   "milestone_w6": {
-    "status": "DONE_LOCAL",
+    "status": "PROMOTED_LOCAL",
     "po_verdict": "GO",
-    "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+    "base_sha": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
     "branch_convention": "wave/23-6/story-23.W6.N",
     "parallel_groups": [
       [
@@ -1792,12 +1808,28 @@
     "hb_windows_pilot_pedro": "OPEN",
     "hb_meta_ads_adr": "OPEN",
     "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
-    "auth1": "no push/PR/remote merge/deploy/publish",
+    "auth1": "no push/PR/remote merge/deploy",
     "launch_real": "NOT_STARTED",
     "prepared_at": "2026-07-20T04:35:32Z",
     "launcher_dry_run": "PASS",
     "launcher_dry_run_at": "2026-07-20T04:39:01Z",
     "worktrees_provisioned": true,
-    "last_updated": "2026-07-20T05:07:59Z"
+    "last_updated": "2026-07-20T05:12:23Z",
+    "integration_branch": "wave/23-6/integration",
+    "story_tips": {
+      "23.W6.1": "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990",
+      "23.W6.2": "201a3c71bf75cc56c9f8880f790e5b22fc27f86e",
+      "23.W6.3": "2881a9f069099a5a60c4259eab5289837740b243",
+      "23.W6.4": "7b972b042681cbb839fcac91372113dd11e7afd5",
+      "23.W6.5": "694e4dea827c3878b3c34e8ac0a6aa9fae5f8cb2"
+    },
+    "merge_order": [
+      "W6.5@694e4dea827c3878b3c34e8ac0a6aa9fae5f8cb2 (cumulative: W6.1+W6.2+W6.3 fan-in + W6.4 + W6.5 hygiene)",
+      "W6.3-status@2881a9f069099a5a60c4259eab5289837740b243 (final status tip pin)"
+    ],
+    "capabilities_policy_workflow_verifier_hygiene": "PRESERVED",
+    "promoted_at": "2026-07-20T05:12:23Z",
+    "code_tip": "a9d35844788694d8598eb7d7f85844b32ff42b57",
+    "integration_sha": "a9d35844788694d8598eb7d7f85844b32ff42b57"
   }
 }

@@ -5,7 +5,7 @@ import { useSpokes } from '@/hooks/use-spokes';
 import { useSpokeStore } from '@/stores/spoke-store';
 import { LoginForm } from '@/components/login-form';
 import { SpokeSelector } from '@/components/spoke-selector';
-import { CampaignsList } from '@/components/campaigns-list';
+import { CampaignsList } from './campaigns-list';
 
 /**
  * Shell autenticado (AC1/AC2/AC3 — STORY-AL-ADS-1.2).
