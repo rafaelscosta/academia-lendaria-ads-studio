@@ -27,7 +27,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "avatar-funil",
@@ -62,7 +63,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "espiao-do-concorrente",
@@ -96,7 +100,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "trend-hunting",
@@ -134,7 +141,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "swipe-file",
@@ -173,7 +183,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "offerbook",
@@ -213,7 +224,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "design-md",
@@ -248,7 +260,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "brand_design"
+      ]
     },
     {
       "id": "metodo-funil",
@@ -281,7 +296,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "copy-funil",
@@ -314,7 +330,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "vsl-funil",
@@ -350,7 +367,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "advertorial-funil",
@@ -384,7 +402,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "lancamento-funil",
@@ -420,7 +439,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "webinario-funil",
@@ -458,7 +478,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "quiz-funil",
@@ -493,7 +514,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "pagina-vendas-funil",
@@ -527,7 +549,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "conteudo-funil",
@@ -563,7 +586,11 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research",
+        "media_intake"
+      ]
     },
     {
       "id": "criativos-funil",
@@ -596,7 +623,12 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research",
+        "media_intake",
+        "visual_production"
+      ]
     },
     {
       "id": "email-funil",
@@ -632,7 +664,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "whatsapp-funil",
@@ -667,7 +700,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "mockup-produto-funil",
@@ -699,7 +733,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "visual_production"
+      ]
     },
     {
       "id": "bonus-funil",
@@ -733,7 +770,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "recuperacao-funil",
@@ -767,7 +805,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "backend-funil",
@@ -802,7 +841,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "cro-funil",
@@ -834,7 +874,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "status-funil",
@@ -862,7 +903,8 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "zelador",
@@ -895,7 +937,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "briefista",
@@ -927,7 +972,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "estruturador",
@@ -959,7 +1007,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "leitor-de-metricas",
@@ -991,7 +1042,10 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "diagnosticador",
@@ -1023,7 +1077,11 @@ export const skillCatalog = {
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel",
+        "traffic_diagnostics"
+      ]
     },
     {
       "id": "ads-creative-factory",
@@ -1058,7 +1116,10 @@ export const skillCatalog = {
         "mode": "local_skill",
         "requiresHumanReview": true,
         "mirrorTree": true
-      }
+      },
+      "capabilities": [
+        "creative_factory"
+      ]
     }
   ],
   "edges": [

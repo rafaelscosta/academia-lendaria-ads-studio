@@ -1,0 +1,123 @@
+{
+  "epic": 23,
+  "wave": "W6",
+  "phase": "promotion-preflight",
+  "po_verdict": "GO",
+  "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+  "branch_convention": "wave/23-6/story-23.W6.N",
+  "worktrees": {
+    "23.W6.1": {
+      "path": ".claude/worktrees/story-23.W6.1",
+      "branch": "wave/23-6/story-23.W6.1",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    },
+    "23.W6.2": {
+      "path": ".claude/worktrees/story-23.W6.2",
+      "branch": "wave/23-6/story-23.W6.2",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    },
+    "23.W6.3": {
+      "path": ".claude/worktrees/story-23.W6.3",
+      "branch": "wave/23-6/story-23.W6.3",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    },
+    "23.W6.4": {
+      "path": ".claude/worktrees/story-23.W6.4",
+      "branch": "wave/23-6/story-23.W6.4",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    },
+    "23.W6.5": {
+      "path": ".claude/worktrees/story-23.W6.5",
+      "branch": "wave/23-6/story-23.W6.5",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    }
+  },
+  "parallel_groups": [
+    [
+      "23.W6.1",
+      "23.W6.2",
+      "23.W6.4"
+    ],
+    [
+      "23.W6.3"
+    ],
+    [
+      "23.W6.5"
+    ]
+  ],
+  "dag_order": [
+    "23.W6.1",
+    "23.W6.2",
+    "23.W6.4",
+    "23.W6.3",
+    "23.W6.5"
+  ],
+  "conflict_pairs": [
+    {
+      "story_a": "23.W6.1",
+      "story_b": "23.W6.3",
+      "overlap_paths": [
+        "data/**",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "dep W6.1→W6.3 SEQUENCED"
+    },
+    {
+      "story_a": "23.W6.2",
+      "story_b": "23.W6.3",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/src/components/traffic-campaign-workspace.tsx",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "dep W6.2→W6.3 SEQUENCED"
+    },
+    {
+      "story_a": "23.W6.4",
+      "story_b": "23.W6.5",
+      "overlap_paths": [
+        "scripts/**",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "dep W6.4→W6.5 SEQUENCED"
+    },
+    {
+      "story_a": "23.W6.1",
+      "story_b": "23.W6.5",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/server/**",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "WL-5 SEQUENCED — W6.5 Batch2 after W6.1 Batch0 (override build-wave-dag Batch1 W6.3||W6.5)"
+    }
+  ],
+  "external_dependencies_satisfied": true,
+  "post_pilot_stories": [],
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "artifacts": {
+    "po_validate": "docs/stories/epic-23/evidence/W6-PO-VALIDATE-2026-07-20.md",
+    "grok_prompt": "docs/stories/epic-23/evidence/W6-GROK-EXECUTION-PROMPT.md",
+    "wave_plan_state": ".aiox/state/wave-plan-23-W6.json",
+    "wave_plan": ".aiox/waves/23-wave-6/plan.json"
+  },
+  "launcher_dry_run": "PASS",
+  "launch_real": "NOT_STARTED",
+  "auth1": "no push/PR/remote merge/deploy/publish",
+  "generated_at": "2026-07-20T04:39:01Z",
+  "launcher_dry_run_at": "2026-07-20T04:39:01Z",
+  "launcher_dry_run_note": "wave-launch.js epic-23 6 --engine grok --spawn-external auto --dry-run exit 0; worktrees provisioned; no real spawn; PO DAG 3-batch WL-5 conservative"
+}

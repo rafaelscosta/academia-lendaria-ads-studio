@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W6.3"
 title: "Workflow de campanha data-driven"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W6.3 — Workflow de campanha data-driven
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 7h
 > **Depends on:** 23.W6.1, 23.W6.2
 > **Master plan:** AH-28 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -167,3 +167,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |

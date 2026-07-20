@@ -1265,7 +1265,7 @@
       "wave_id": "W6",
       "name": "Modelability & Hygiene",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Ready",
       "gate": "capabilities; policy; workflow; verifier; docs hygiene",
       "depends_on_waves": [
         "W1"
@@ -1288,7 +1288,7 @@
           "story_id": "23.W6.1",
           "title": "Capabilities no catálogo em vez de listas de IDs",
           "master_plan_ref": "AH-26",
-          "status": "Draft",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1312,15 +1312,22 @@
             "apps/academia-lendaria-ads-studio/server/routed-skill-runner.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W6.1-capabilities-no-catalogo.md"
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
+          "story_file": "docs/stories/epic-23/STORY-23.W6.1-capabilities-no-catalogo.md",
+          "last_updated": "2026-07-20T04:50:30Z",
+          "po_validated_at": "2026-07-20T04:35:32Z",
+          "po_verdict": "GO",
+          "qg": "PASS",
+          "qg_score": 96,
+          "hill_phase": "done",
+          "commit_sha": "f5da31251292662e63d133b41012c1b41ee27b22"
         },
         {
           "story_id": "23.W6.2",
           "title": "Camada de product policy versionada",
           "master_plan_ref": "AH-27",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1347,13 +1354,16 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W6.2-product-policy-versionada.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W6.2-product-policy-versionada.md",
+          "last_updated": "2026-07-20T04:35:32Z",
+          "po_validated_at": "2026-07-20T04:35:32Z",
+          "po_verdict": "GO"
         },
         {
           "story_id": "23.W6.3",
           "title": "Workflow de campanha data-driven",
           "master_plan_ref": "AH-28",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1379,13 +1389,16 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W6.3-workflow-campanha-data-driven.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W6.3-workflow-campanha-data-driven.md",
+          "last_updated": "2026-07-20T04:35:32Z",
+          "po_validated_at": "2026-07-20T04:35:32Z",
+          "po_verdict": "GO"
         },
         {
           "story_id": "23.W6.4",
           "title": "Verifier genérico skill×artefato por catálogo",
           "master_plan_ref": "AH-29",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1408,13 +1421,16 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md",
+          "last_updated": "2026-07-20T04:35:32Z",
+          "po_validated_at": "2026-07-20T04:35:32Z",
+          "po_verdict": "GO"
         },
         {
           "story_id": "23.W6.5",
           "title": "Docs, scripts, vercel, CLI polish e higiene residual",
           "master_plan_ref": "AH-30",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1457,9 +1473,17 @@
           ],
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W6.5-docs-scripts-vercel-cli-higiene.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W6.5-docs-scripts-vercel-cli-higiene.md",
+          "last_updated": "2026-07-20T04:35:32Z",
+          "po_validated_at": "2026-07-20T04:35:32Z",
+          "po_verdict": "GO"
         }
-      ]
+      ],
+      "po_verdict": "GO",
+      "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+      "branch_convention": "wave/23-6/story-23.W6.N",
+      "phase": "preflight-ready-no-launch",
+      "last_updated": "2026-07-20T04:35:32Z"
     },
     {
       "wave_id": "W7",
@@ -1625,7 +1649,11 @@
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integration_base": "c6a00de793b64d06fc5f9085310b569fd3d973fe",
     "w5_integration_product_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "w5_integration_sha": "523d5ce09422569365914b111d907fbfb0e57913"
+    "w5_integration_sha": "523d5ce09422569365914b111d907fbfb0e57913",
+    "w6_status": "Ready",
+    "w6_base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+    "w6_po_verdict": "GO",
+    "w6_phase": "preflight-ready-no-launch"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1717,5 +1745,42 @@
     "promoted_at": "2026-07-20T04:31:30Z",
     "code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
     "integration_sha": "523d5ce09422569365914b111d907fbfb0e57913"
+  },
+  "milestone_w6": {
+    "status": "PREFLIGHT_READY_NO_LAUNCH",
+    "po_verdict": "GO",
+    "base_sha": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+    "branch_convention": "wave/23-6/story-23.W6.N",
+    "parallel_groups": [
+      [
+        "23.W6.1",
+        "23.W6.2",
+        "23.W6.4"
+      ],
+      [
+        "23.W6.3"
+      ],
+      [
+        "23.W6.5"
+      ]
+    ],
+    "dag_order": [
+      "23.W6.1",
+      "23.W6.2",
+      "23.W6.4",
+      "23.W6.3",
+      "23.W6.5"
+    ],
+    "human_blockers_unchanged": true,
+    "hb_apify_token_rotation": "OPEN",
+    "hb_windows_pilot_pedro": "OPEN",
+    "hb_meta_ads_adr": "OPEN",
+    "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
+    "auth1": "no push/PR/remote merge/deploy/publish",
+    "launch_real": "NOT_STARTED",
+    "prepared_at": "2026-07-20T04:35:32Z",
+    "launcher_dry_run": "PASS",
+    "launcher_dry_run_at": "2026-07-20T04:39:01Z",
+    "worktrees_provisioned": true
   }
 }

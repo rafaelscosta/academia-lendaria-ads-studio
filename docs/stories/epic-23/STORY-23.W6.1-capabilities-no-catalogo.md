@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Done
 story_id: "23.W6.1"
 title: "Capabilities no catálogo em vez de listas de IDs"
 epic: 23
@@ -24,11 +24,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.3"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W6.1 — Capabilities no catálogo em vez de listas de IDs
 
-> **Status:** Draft
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-26 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @architect |
 | **Quality Gate** | @dev |
@@ -74,17 +75,17 @@ Declarar capabilities no catálogo e resolver adapters por capability, removendo
 
 ## Acceptance Criteria
 
-1. [ ] Catálogo expõe capabilities tipadas para skills afetadas.
-2. [ ] Server resolve comportamento por capability, não por array de IDs.
-3. [ ] Skill nova com capability existente não exige edit de listas no servidor.
-4. [ ] Re-pin contratos.
+1. [x] Catálogo expõe capabilities tipadas para skills afetadas.
+2. [x] Server resolve comportamento por capability, não por array de IDs.
+3. [x] Skill nova com capability existente não exige edit de listas no servidor.
+4. [x] Re-pin contratos.
 
 ## Tasks
 
-- [ ] Schema capabilities.
-- [ ] Migrar callers.
-- [ ] Tests.
-- [ ] Re-pin.
+- [x] Schema capabilities.
+- [x] Migrar callers.
+- [x] Tests.
+- [x] Re-pin.
 
 ## Dev Notes
 
@@ -124,31 +125,58 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (sinkra-wave-execute / sinkra-full-cycle Mode 8 · sem subagentes)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in base promovida: `c39d2baa9721158afebcaaf7dcfba8a28437e88d` (ff-only from `db01a5b`).
+- `node scripts/generate-skill-catalog.mjs` → skill-catalog.ts regenerated (31 skills com `capabilities`).
+- `node scripts/validate-skill-catalog.mjs` → OK (31 skills, 41 edges).
+- `npx vitest run` skill-capabilities + routed-skill-runner + adapter + media-orchestrator → 16/16 pass.
+- `npx vitest run` local-skill-runner + runtime-composition → 52/52 pass.
+- `node scripts/generate-skill-catalog.contract-lock.test.mjs` → 2/2 pass.
+- `npx tsc --noEmit` → exit 0.
+- HBs intactos (OPEN / BLOCKED_UNTIL_W7_2_GO). AUTH-1 (sem push/PR).
 
 ### Completion Notes List
 
-_Pendente._
+- Introduzido schema tipado `capabilities` em `data/contracts/skill-catalog.schema.json` (enum: external_research, media_intake, brand_design, visual_production, creative_factory, traffic_panel, traffic_diagnostics).
+- `data/skill-catalog.json`: skills afetadas declaram capabilities; demais `[]`.
+- Novo módulo `server/external-research/skill-capabilities.ts` — resolução por capability (index, hasSkillCapability, resolveRunnerPort).
+- Removida allowlist hardcoded `EXTERNAL_RESEARCH_SKILLS`; `isExternalResearchSkill` é fail-closed e catalog-driven.
+- `local-skill-runner.ts` resolve external_research / brand_design / media_intake / traffic_panel / traffic_diagnostics via capabilities do catálogo.
+- `routed-skill-runner.ts` roteia creative_factory / visual_production / default via índice de capabilities (sem IDs hardcoded).
+- AC3: skill nova com capability existente só precisa de entrada no catálogo (coberto por testes unitários com `nova-cf-x` / `nova-pesquisa-funil`).
+- Re-pin: regenerate contracts via `generate-skill-catalog.mjs` (public lock inalterado — só private catalog).
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `data/skill-catalog.json` (MODIFY)
+- `data/contracts/skill-catalog.schema.json` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/external-research/skill-capabilities.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/server/external-research/skill-capabilities.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/server/external-research/contracts.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/external-research/media-orchestrator.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/local-skill-runner.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/routed-skill-runner.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/routed-skill-runner.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts` (MODIFY — regenerate)
+- `docs/stories/epic-23/STORY-23.W6.1-capabilities-no-catalogo.md` (MODIFY)
+- `docs/stories/epic-23/epic-23-state.json` (MODIFY — nó 23.W6.1 only, no close)
 
 ## QA Results
 
 ```yaml
 qa_results:
   story_id: "23.W6.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@dev"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:48:30Z"
+  gate_file: "docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml"
+  commit_sha: "5fad833ae104f53f9dc0df14a33d6a8e447c99a8"
 ```
 
 ## Quality Gate Report
@@ -156,14 +184,21 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@dev"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:48:30Z"
+  tools_executed:
+    - "vitest skill-capabilities + routed-skill-runner (QG re-run 7/7)"
+    - "vitest adapter + media-orchestrator + local-skill-runner + composition (68/68 prior)"
+    - "validate-skill-catalog.mjs OK"
+    - "generate-skill-catalog.contract-lock.test.mjs 2/2"
+    - "tsc --noEmit exit 0"
+    - "rg residual hardcoded lists in scope — none (only comment)"
+  gate_file: "docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml"
 ```
 
 ## Change Log
@@ -171,3 +206,7 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
+| 2026-07-20 | @architect (Grok) | Implement capabilities catalog + runner resolution (finding 7.3); tests green; Ready→InProgress. |
+| 2026-07-20 | @dev (Grok QG) | Quality gate PASS (96); all ACs verified; gate `docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml`. |
+| 2026-07-20 | @po (Grok close) | Close — status Done, hill_phase done, QG PASS, local commits only; HBs OPEN; AUTH-1. |

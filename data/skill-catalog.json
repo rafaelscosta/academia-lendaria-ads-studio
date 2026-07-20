@@ -26,7 +26,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "avatar-funil",
@@ -61,7 +62,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "espiao-do-concorrente",
@@ -95,7 +99,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "trend-hunting",
@@ -133,7 +140,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research"
+      ]
     },
     {
       "id": "swipe-file",
@@ -172,7 +182,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "offerbook",
@@ -212,7 +223,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "design-md",
@@ -247,7 +259,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "brand_design"
+      ]
     },
     {
       "id": "metodo-funil",
@@ -280,7 +295,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "copy-funil",
@@ -313,7 +329,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "vsl-funil",
@@ -349,7 +366,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "advertorial-funil",
@@ -383,7 +401,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "lancamento-funil",
@@ -419,7 +438,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "webinario-funil",
@@ -457,7 +477,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "quiz-funil",
@@ -492,7 +513,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "pagina-vendas-funil",
@@ -526,7 +548,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "conteudo-funil",
@@ -562,7 +585,11 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research",
+        "media_intake"
+      ]
     },
     {
       "id": "criativos-funil",
@@ -595,7 +622,12 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "external_research",
+        "media_intake",
+        "visual_production"
+      ]
     },
     {
       "id": "email-funil",
@@ -631,7 +663,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "whatsapp-funil",
@@ -666,7 +699,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "mockup-produto-funil",
@@ -698,7 +732,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "visual_production"
+      ]
     },
     {
       "id": "bonus-funil",
@@ -732,7 +769,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "recuperacao-funil",
@@ -766,7 +804,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "backend-funil",
@@ -801,7 +840,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "cro-funil",
@@ -833,7 +873,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "status-funil",
@@ -861,7 +902,8 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": []
     },
     {
       "id": "zelador",
@@ -894,7 +936,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "briefista",
@@ -926,7 +971,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "estruturador",
@@ -958,7 +1006,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "leitor-de-metricas",
@@ -990,7 +1041,10 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel"
+      ]
     },
     {
       "id": "diagnosticador",
@@ -1022,7 +1076,11 @@
       "execution": {
         "mode": "local_skill",
         "requiresHumanReview": true
-      }
+      },
+      "capabilities": [
+        "traffic_panel",
+        "traffic_diagnostics"
+      ]
     },
     {
       "id": "ads-creative-factory",
@@ -1057,7 +1115,10 @@
         "mode": "local_skill",
         "requiresHumanReview": true,
         "mirrorTree": true
-      }
+      },
+      "capabilities": [
+        "creative_factory"
+      ]
     }
   ],
   "edges": [
