@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W6.4"
 title: "Verifier genérico skill×artefato por catálogo"
 epic: 23
@@ -21,12 +21,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.6"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W6.4 — Verifier genérico skill×artefato por catálogo
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 4h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-29 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -56,7 +56,7 @@ quality_gate_tools: []
 | **Wave** | W6 |
 | **file_scope** | shared |
 | **human_gate** | False |
-| **hill_phase** | executing |
+| **hill_phase** | done |
 
 ## Objetivo
 
@@ -145,6 +145,8 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W6.4, engine Mode 8, no subagen
 | `docs/stories/epic-23/evidence/23.W6.4-verifier-generico.md` | ADD |
 | `docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md` | MODIFY |
 | `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W6.4) |
+| `docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml` | ADD |
+| `docs/stories/epic-23/EPIC-23-AUDIT-HARDENING.md` | MODIFY (row 23.W6.4 + Dev Log) |
 
 ## QA Results
 
@@ -195,3 +197,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | @dev (Grok) | Implementação: verifier genérico --project + catálogo; fixture; 11 testes; InProgress. |
 | 2026-07-20 | @qa (Grok) | QG PASS (score 96); gate file; AC1–AC3 verified; status not Done. |
+| 2026-07-20 | @po (Grok) | Close: status Done, hill_phase done, epic-state 23.W6.4 Done; deploy skipped; HBs intact; AUTH-1. |

@@ -1,0 +1,19 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T04:48:46Z"
+story_id: "23.W6.4"
+verdict: completed
+chk:
+  chk0: PASS
+  chk8: SKIP
+  chk9: advisory
+  chk10: advisory
+  chk11: PASS
+  chk12: advisory
+  chk13: PASS
+notes: |
+  deploy_type none → CHK-8 SKIP.
+  hill_phase done + status Done.
+  Deliverables: verify-skill-contracts.mjs + test + fixture + evidence + gate.
+  HBs not closed.
+  AUTH-1: local commits only.

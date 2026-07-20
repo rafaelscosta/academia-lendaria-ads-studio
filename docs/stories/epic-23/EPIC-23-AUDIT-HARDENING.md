@@ -169,7 +169,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | 23.W6.1 | Capabilities | 7h | @architect | @dev | Ready |
 | 23.W6.2 | Product policy | 6h | @dev | @architect | Ready |
 | 23.W6.3 | Data-driven workflow | 7h | @dev | @architect | Ready |
-| 23.W6.4 | Verifier genérico | 4h | @dev | @qa | Ready |
+| 23.W6.4 | Verifier genérico | 4h | @dev | @qa | Done |
 | 23.W6.5 | Docs/scripts/hygiene | 6h | @dev | @po | Ready |
 
 **DAG / batches (deps + WL-5 conservador):** B0 `23.W6.1 ‖ 23.W6.2 ‖ 23.W6.4` → B1 `23.W6.3` → B2 `23.W6.5`. Fan-in base `db01a5b`; branch convention `wave/23-6/story-23.W6.N`.
@@ -246,6 +246,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-20 | 23.W6.4 | Done local — verifier genérico skill×artefato (`--project` + catálogo); QG PASS 96; tip branch `wave/23-6/story-23.W6.4`; fan-in `c39d2ba`; HBs OPEN; AUTH-1. |
 | 2026-07-20 | 23.W6.1–W6.5 | PO validate GO — Draft→Ready; wave W6 Ready for supervised dispatch; base `db01a5b`; DAG B0 W6.1‖W6.2‖W6.4 → B1 W6.3 → B2 W6.5; no launch. |
 | 2026-07-20 | 23.W4.1–W4.5 | Wave W4 Done local (journey/campaigns/e2e/Meta copy); tips 9ceb0d0/c82bd7e/163576c/5142f2d/d06d391; branch `wave/23-4/integration`. |
 | 2026-07-20 | 23.W4.4 | Done local — week selector, upsert, validation, decision lock, timezone SP, campaign cache, import orphan reject; QG PASS; fan-in W4.3@163576c. |
