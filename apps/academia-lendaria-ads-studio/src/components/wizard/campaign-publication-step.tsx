@@ -4,6 +4,7 @@ import { computeUnitEconomics } from '@/lib/ads-economics';
 import {
   advancePublication,
   defaultCampaignPublicationState,
+  PUBLICATION_COPY,
   resetPublicationScenario,
   retryPublication,
   startPublication,
@@ -35,9 +36,9 @@ interface CampaignPublicationStepProps {
 }
 
 const SCENARIOS: Array<{ value: PublicationScenario; label: string }> = [
-  { value: 'success', label: 'Sucesso' },
-  { value: 'partial', label: 'Falha parcial' },
-  { value: 'unavailable', label: 'Adapter off' },
+  { value: 'success', label: 'Checklist ok' },
+  { value: 'partial', label: 'Falha no export' },
+  { value: 'unavailable', label: 'Adapter check off' },
 ];
 
 export function CampaignPublicationStep({
@@ -102,6 +103,7 @@ export function CampaignPublicationStep({
     { label: 'Criativos encaixados nos slots', ok: slotsOk },
     { label: 'Tracking auditado (gate #2)', ok: trackingOk },
     { label: 'Budget definido por adset', ok: budgetOk },
+    { label: 'Publicação automática Meta desligada (fail-closed)', ok: true },
   ];
 
   function commit(next: CampaignPublicationState) {
@@ -135,7 +137,7 @@ export function CampaignPublicationStep({
     <div className="asx-publication">
       {!readOnly ? (
         <div className="asx-publication-scenarios">
-          <span>Demo · cenário do agente</span>
+          <span>Demo · cenário do checklist (sem API write)</span>
           <div>
             {SCENARIOS.map((scenario) => (
               <button
@@ -184,11 +186,21 @@ export function CampaignPublicationStep({
           {readOnly ? (
             <div className="asx-publication-blocked" data-testid="legacy-publication-read-only">
               <div><Icon name="shield-check" size={14} /> <strong>Revisão no projeto unificado</strong></div>
-              <p>O consolidado permanece disponível aqui. Continue pela ponte acima para revisar a submissão sem alterar a campanha nesta rota.</p>
+              <p>
+                O consolidado permanece disponível aqui. Continue pela ponte acima para a
+                <strong> subida manual</strong> (export + checklist no Gerenciador de Anúncios).
+                Nenhuma publicação automática na Meta está disponível nesta rota.
+              </p>
             </div>
           ) : state.status === 'idle' ? (
             <>
-              <div className="asx-publication-agent__title">Publicar via agente · CLI meta-ads</div>
+              <div className="asx-publication-agent__title" data-testid="publication-mode-title">
+                {PUBLICATION_COPY.modeTitle}
+              </div>
+              <p className="asx-publication-mode-note" data-testid="publication-fail-closed-banner">
+                {PUBLICATION_COPY.failClosedBanner}
+              </p>
+              <p className="asx-publication-mode-note">{PUBLICATION_COPY.modeSubtitle}</p>
               <button
                 type="button"
                 className="asx-publication-pause"
@@ -196,33 +208,40 @@ export function CampaignPublicationStep({
                 onClick={() => commit({ ...state, paused: !state.paused })}
               >
                 <span className={state.paused ? 'is-on' : ''}><i /></span>
-                <div><strong>Publicar pausado</strong><small>Sobe pausado para revisar no Meta antes de ativar.</small></div>
+                <div>
+                  <strong>{PUBLICATION_COPY.pauseLabel}</strong>
+                  <small>{PUBLICATION_COPY.pauseHint}</small>
+                </div>
               </button>
               {preflightOk ? (
-                <Button className="asx-publication-submit" onClick={() => runPublication(startPublication(state))}>
-                  <Icon name="rocket" size={15} /> Publicar campanha
+                <Button
+                  className="asx-publication-submit"
+                  data-testid="publication-manual-checklist-cta"
+                  onClick={() => runPublication(startPublication(state))}
+                >
+                  <Icon name="task-list" size={15} /> {PUBLICATION_COPY.primaryCta}
                 </Button>
               ) : (
                 <div className="asx-publication-blocked">
                   <div><Icon name="warning-triangle" size={14} /> <strong>Gates pendentes</strong></div>
-                  <p>Conclua os gates #1 e #2 e encaixe criativos antes de publicar.</p>
+                  <p>{PUBLICATION_COPY.gatesBlocked}</p>
                 </div>
               )}
             </>
           ) : state.status === 'unavailable' ? (
             <div className="asx-publication-unavailable">
               <Icon name="cloud-error" size={24} />
-              <strong>Adapter indisponível</strong>
-              <p>O consolidado foi preservado. Tente novamente quando o serviço voltar.</p>
+              <strong>{PUBLICATION_COPY.unavailableTitle}</strong>
+              <p>{PUBLICATION_COPY.unavailableDetail}</p>
               <Button variant="outline" onClick={() => commit(resetPublicationScenario(state, state.scenario))}>Voltar ao pré-voo</Button>
               <div className="asx-publication-log">{state.log.map((line) => <span key={line}>{line}</span>)}</div>
             </div>
           ) : (
             <div className="asx-publication-progress">
               <div className="asx-publication-progress__head">
-                <span>Agente publicando</span>
+                <span>{PUBLICATION_COPY.progressTitle}</span>
                 <Badge variant={state.status === 'partial' ? 'destructive' : state.status === 'done' ? 'success' : 'info'}>
-                  {state.status === 'partial' ? 'falha parcial' : state.status === 'done' ? 'concluído' : 'em andamento'}
+                  {state.status === 'partial' ? 'export com falha' : state.status === 'done' ? 'checklist ok' : 'em andamento'}
                 </Badge>
               </div>
               <div className="asx-publication-steps">
@@ -234,7 +253,7 @@ export function CampaignPublicationStep({
                     <strong>{step.label}</strong>
                     {step.status === 'failed' && (
                       <Button size="sm" variant="outline" onClick={() => runPublication(retryPublication(state))}>
-                        <Icon name="refresh-double" size={13} /> Retry
+                        <Icon name="refresh-double" size={13} /> Retry export
                       </Button>
                     )}
                   </div>
@@ -242,9 +261,12 @@ export function CampaignPublicationStep({
               </div>
               <div className="asx-publication-log">{state.log.map((line, index) => <span key={`${line}-${index}`}>{line}</span>)}</div>
               {state.status === 'done' && (
-                <div className="asx-publication-success">
+                <div className="asx-publication-success" data-testid="publication-manual-success">
                   <Icon name="check-circle" size={16} />
-                  <div><strong>Campanha publicada ({state.paused ? 'pausada' : 'ativa'})</strong><small>Árvore confirmada pela Meta.</small></div>
+                  <div>
+                    <strong>{PUBLICATION_COPY.successTitle(state.paused)}</strong>
+                    <small>{PUBLICATION_COPY.successDetail}</small>
+                  </div>
                   <Button onClick={handleMonitor}>Abrir Monitor <Icon name="arrow-right" size={14} /></Button>
                 </div>
               )}

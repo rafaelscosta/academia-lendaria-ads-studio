@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W4.5"
 title: "Meta Ads: copy e estado manual fail-closed (sem mutação)"
 epic: 23
@@ -26,7 +26,7 @@ post_pilot: false
 
 # STORY-23.W4.5 — Meta Ads: copy e estado manual fail-closed (sem mutação)
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 3h
 > **Depends on:** 23.W4.4
 > **Master plan:** AH-19 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 3h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -72,16 +72,16 @@ Rotular explicitamente a publicação Meta como manual/futura/fail-closed em UI 
 
 ## Acceptance Criteria
 
-1. [ ] UI e mensagens de erro não afirmam publicação real no Meta quando NotImplementedInSkeleton.
-2. [ ] Estados/CTAs orientam export/manual checklist.
-3. [ ] Nenhuma chamada real createCampaign/Adset/Ad na Marketing API é adicionada.
-4. [ ] 4.9 permanece fora de escopo (ADR futuro).
+1. [x] UI e mensagens de erro não afirmam publicação real no Meta quando NotImplementedInSkeleton.
+2. [x] Estados/CTAs orientam export/manual checklist.
+3. [x] Nenhuma chamada real createCampaign/Adset/Ad na Marketing API é adicionada.
+4. [x] 4.9 permanece fora de escopo (ADR futuro).
 
 ## Tasks
 
-- [ ] Audit copy UI publisher.
-- [ ] Ajustar labels/estados.
-- [ ] Teste copy/estado.
+- [x] Audit copy UI publisher.
+- [x] Ajustar labels/estados.
+- [x] Teste copy/estado.
 
 ## Dev Notes
 
@@ -120,19 +120,32 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (sinkra-full-cycle · supervised · no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in: `git merge --ff-only 5142f2d44bb976a37918d63e1643c89e469800cc` (W4.4 tip Done; includes W4.3 chain)
+- Tests: `npm test -- campaign-publication campaign-operation-steps ad-publisher campaign-publication-step traffic-campaign-workspace` → 21 passed
+- Typecheck: `npm run typecheck` → PASS
+- AUTH-1: zero push/PR/merge remoto/deploy; zero Meta Marketing API write
 
 ### Completion Notes List
 
-_Pendente._
+- Publisher write methods remain fail-closed (`NotImplementedInSkeleton` + `META_WRITE_FAIL_CLOSED_MESSAGE`); no createCampaign/Adset/Ad implementation.
+- Wizard publication UI/logs re-labeled as manual export + checklist demo; removed “Publicar via agente / Campanha publicada / Árvore confirmada pela Meta”.
+- Traffic workspace submission stage reinforces export + manual Ads Manager checklist.
+- HB-META-ADS-ADR remains OPEN; 4.9 not implemented.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `apps/academia-lendaria-ads-studio/server/publisher/ad-publisher.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/publisher/ad-publisher.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-publication.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-publication.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/components/wizard/campaign-publication-step.tsx` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/components/wizard/campaign-publication-step.test.tsx` (ADD)
+- `apps/academia-lendaria-ads-studio/src/components/traffic-campaign-workspace.tsx` (MODIFY)
+- `docs/stories/epic-23/STORY-23.W4.5-meta-ads-copy-estado-manual-fail-closed.md` (MODIFY)
 
 ## QA Results
 
@@ -168,3 +181,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
+| 2026-07-20 | @dev (Grok) | Fan-in W4.4@5142f2d; implement copy/estado Meta fail-closed + testes (21 pass); status InProgress. |

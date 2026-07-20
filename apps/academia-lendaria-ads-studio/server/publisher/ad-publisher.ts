@@ -3,12 +3,17 @@
  *
  * The publisher is abstracted so the rest of the system never couples to the
  * `meta-ads` CLI directly. Today: {@link MetaCliPublisher} over `services/meta-ads`
- * via `spawnSync`. Future (optional, post-MVP): a `MetaMcpPublisher`. Only the
- * `check` method is implemented in this skeleton (the proof of L1); the create/
- * confirm methods are typed stubs that the publish job type (`ads-publish`,
- * epic 5) fills in (AC6 — L2/L3 and the N-item publish flow come later).
+ * via `spawnSync`.
  *
- * STORY-AL-ADS-1.3 (AC1, AC6).
+ * **Epic 20 / Epic 23 W4.5 policy (fail-closed):** Marketing API *write* methods
+ * (`createCampaign` / `createAdset` / `createCreative` / `createAd` / `confirm`)
+ * remain stubs that throw {@link NotImplementedInSkeleton}. No real mutation is
+ * performed. Operators export a package and complete a manual checklist in Ads
+ * Manager. Finding 4.9 (spokes/credentials ADR) stays out of scope.
+ *
+ * `check` remains the only live L1 probe (auth/read capability), never a write.
+ *
+ * STORY-AL-ADS-1.3 (AC1, AC6) + STORY-23.W4.5 (AC1–AC4).
  */
 import { metaAdsCheck, type MetaAdsAdapterOptions } from '../orchestration/l1-meta-ads.js'
 
@@ -61,20 +66,33 @@ export interface AdPublisher {
   confirm(spoke: string, campaignId: string): Promise<PublishSummary>
 }
 
-/** Stub error for the create/confirm methods not yet implemented in 1.3. */
-class NotImplementedInSkeleton extends Error {
+/**
+ * Canonical fail-closed message for Marketing API write stubs.
+ * Must never claim a real Meta publish occurred or is about to run.
+ */
+export const META_WRITE_FAIL_CLOSED_MESSAGE =
+  'Meta Marketing API write is fail-closed (manual only). ' +
+  'createCampaign/createAdset/createAd are not executed. ' +
+  'Export the campaign package and complete the manual Ads Manager checklist. ' +
+  'Automatic publish requires a future ADR (finding 4.9 — out of scope).'
+
+/** Stub error for create/confirm methods — intentional fail-closed, not a soft demo success. */
+export class NotImplementedInSkeleton extends Error {
+  readonly code = 'META_WRITE_FAIL_CLOSED' as const
+  readonly failClosed = true as const
+  readonly method: string
+
   constructor(method: string) {
-    super(
-      `MetaCliPublisher.${method} is a skeleton stub — the publish job type ` +
-        `(ads-publish, epic 5) implements the N-item create flow (arch §7).`,
-    )
+    super(`MetaCliPublisher.${method}: ${META_WRITE_FAIL_CLOSED_MESSAGE}`)
     this.name = 'NotImplementedInSkeleton'
+    this.method = method
   }
 }
 
 /**
- * Default publisher over the `meta-ads` CLI. `check` is REAL (delegates to the
- * L1 adapter); the rest are skeleton stubs deferred to epic 5.
+ * Default publisher over the `meta-ads` CLI.
+ * - `check` is REAL (delegates to the L1 adapter — read/auth only).
+ * - write methods throw {@link NotImplementedInSkeleton} (Epic 20 + 23.W4.5).
  */
 export class MetaCliPublisher implements AdPublisher {
   private readonly options: MetaAdsAdapterOptions
