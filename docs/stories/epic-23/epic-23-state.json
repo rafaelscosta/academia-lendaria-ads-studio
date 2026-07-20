@@ -756,13 +756,13 @@
           "story_file": "docs/stories/epic-23/STORY-23.W4.1-integridade-jornada-fonte-unica-batch-timeline.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T02:35:00Z",
-          "last_updated": "2026-07-20T03:02:18Z",
+          "last_updated": "2026-07-20T03:02:19Z",
           "fan_in": {
             "base": "380000b8ab18d9c94e16638869330a907b17eeea",
             "w4_3_tip": "163576c83e891931d378c797848b4d77e148bed0"
           },
-          "close_commit": "3373de2295893b8675bf6e647c706fbc424a6ada",
-          "ack_head": "3373de2295893b8675bf6e647c706fbc424a6ada",
+          "close_commit": "955d90e55c3012004d49b67fd7c6886878260e90",
+          "ack_head": "955d90e55c3012004d49b67fd7c6886878260e90",
           "qg": "PASS",
           "qg_score": 92
         },
