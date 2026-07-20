@@ -1,0 +1,11 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T02:51:45Z"
+story_id: "23.W4.2"
+outcome: completed
+chk0: PASS
+chk8: SKIP
+chk11: PASS
+chk13: PASS
+deploy_type: none
+notes: "Local AUTH-1 close after QG PASS; isolation e2e delivered."

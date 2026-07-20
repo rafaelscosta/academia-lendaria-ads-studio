@@ -1,0 +1,72 @@
+# Quality Gate — STORY-23.W4.2 (e2e fixture isolation / finding 4.1)
+schema: qa-gate-v1
+story_id: "23.W4.2"
+title: "Isolamento de fixtures e2e do banco da UI"
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T02:52:00Z"
+verdict: PASS
+score: 92
+qg_iterations: 1
+ds_gate: N/A
+
+acceptance_criteria:
+  - id: AC1
+    text: "Abort mid-suite does not leave fixture campaign visible"
+    status: PASS
+    evidence: |
+      isolation-smoke.mjs with E2E_ISOLATED_DB=1 seeded Validação A3,
+      ran runAllFixtureTeardowns(simulated-SIGINT), campaign row absent after.
+  - id: AC2
+    text: "All service_role fixtures have idempotent teardown incl. interrupt"
+    status: PASS
+    evidence: |
+      isolation.mjs registerFixtureTeardown + SIGINT/SIGTERM/beforeExit.
+      Wired: traffic-pilot, campaign-readiness, document-pack, document-pack-v2,
+      story-17-w4-3; assert gate on story-9-w2 and story-8-w3-2 ensureDemoUser.
+      Unit tests prove idempotent double-cleanup and multi-entry abort path.
+  - id: AC3
+    text: "Documented how to run e2e without student DB"
+    status: PASS
+    evidence: "apps/academia-lendaria-ads-studio/e2e/README.md"
+  - id: AC4
+    text: "Playwright does not silently assume same DB without flag"
+    status: PASS
+    evidence: |
+      No global webServer in playwright.config.ts.
+      globalSetup refuses non-loopback VITE_SUPABASE_URL/SUPABASE_URL.
+      Fixtures hard-require E2E_ISOLATED_DB=1 (fail-closed).
+
+tasks:
+  - inventário service_role: PASS (SERVICE_ROLE_FIXTURE_INVENTORY)
+  - isolation strategy: PASS (flag + loopback + teardown registry)
+  - teardown hooks: PASS
+  - docs: PASS
+
+tests_executed:
+  - command: "node --test e2e/fixtures/isolation.test.mjs"
+    result: "9/9 pass"
+    exit_code: 0
+  - command: "E2E_ISOLATED_DB=1 npm run test:e2e:isolation"
+    result: "unit 9/9 + isolation-smoke dbProof=true PASS"
+    exit_code: 0
+
+scope_check:
+  in_scope: true
+  notes: |
+    package.json only adds test:e2e:isolation script (test entrypoint).
+    No product UI/runtime behavior outside e2e/playwright.
+
+human_blockers_preserved:
+  - HB-META-ADS-ADR: OPEN
+  - HB-APIFY-TOKEN-ROTATION: OPEN
+  - HB-WINDOWS-PILOT-PEDRO: OPEN
+  - HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+findings: []
+concerns: []
+status_mutated: false
+all_acs_verified: true
+dev_agent_record_complete: true
+commit_sha_reviewed: "f697dd0da9ca3b77ad6af7ae12c27d416b013e95"
+auth1: "no push/PR/merge/deploy"
+meta_api_write: false

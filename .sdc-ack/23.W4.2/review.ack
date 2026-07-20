@@ -1,0 +1,10 @@
+phase: "review"
+timestamp: "2026-07-20T02:51:29Z"
+commit_sha: "f697dd0da9ca3b77ad6af7ae12c27d416b013e95"
+status: passed
+story_id: "23.W4.2"
+skill: "sinkra-full-cycle"
+verdict: "PASS"
+score: 92
+gate_file: "docs/qa/gates/23.W4.2-isolamento-fixtures-e2e.yml"
+qg_iterations: 1

@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W4.2"
 title: "Isolamento de fixtures e2e do banco da UI"
 epic: 23
@@ -26,7 +26,7 @@ post_pilot: false
 
 # STORY-23.W4.2 — Isolamento de fixtures e2e do banco da UI
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-16 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -165,12 +165,17 @@ Grok 4.5 (supervised sinkra-full-cycle / wave-execute W4 · AUTH-1)
 ```yaml
 qa_results:
   story_id: "23.W4.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T02:52:00Z"
+  gate_file: "docs/qa/gates/23.W4.2-isolamento-fixtures-e2e.yml"
+  evidence:
+    unit: "e2e/fixtures/isolation.test.mjs 9/9 PASS"
+    smoke: "E2E_ISOLATED_DB=1 e2e/isolation-smoke.mjs PASS (dbProof=true)"
+    commit: "f697dd0da9ca3b77ad6af7ae12c27d416b013e95"
 ```
 
 ## Quality Gate Report
@@ -178,14 +183,24 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T02:52:00Z"
+  tools_executed:
+    - "node --test e2e/fixtures/isolation.test.mjs"
+    - "E2E_ISOLATED_DB=1 npm run test:e2e:isolation"
+    - "git diff --check"
+  acs:
+    AC1: PASS
+    AC2: PASS
+    AC3: PASS
+    AC4: PASS
+  status_after_review: InProgress
+  l2_status_diff_check: PASS
 ```
 
 ## Change Log
@@ -195,3 +210,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Implementação isolamento e2e (gate E2E_ISOLATED_DB, teardowns interrupt, smoke proof, docs); status InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS 92/100 — ACs 1–4 verificados; gate file escrito; L2 status não mutado para Done. |
+| 2026-07-20 | @po (Grok) | Close: status Done; epic-23-state nó 23.W4.2 Done; CHK-8 SKIP (deploy none); CHK-13 PASS; AUTH-1 local; sdc-complete. |
