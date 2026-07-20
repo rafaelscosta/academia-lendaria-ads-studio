@@ -62,7 +62,8 @@
 
 | Field | Value |
 |---|---|
-| Product integration tip (post-merges) | see `git rev-parse HEAD` after docs close on `wave/23-4/integration` |
+| Product integration tip (post-merges) | `15aa8695e32ce446a548f159b5158b3af6af7839` (`15aa869`) |
+| Docs close / branch tip |  () |
 | Working tree | clean after commit |
 | Remote ops | **NONE** (AUTH-1) |
 | Product branch FF (local only) | `codex/epic-20-campaign-readiness` → integrated tip (if gates green) |
