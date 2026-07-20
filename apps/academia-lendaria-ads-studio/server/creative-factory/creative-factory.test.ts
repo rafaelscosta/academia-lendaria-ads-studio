@@ -5,9 +5,13 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import {
+  adaptFinalistToCampaignHook,
+  buildCampaignHooks,
   buildCreativeFactoryDoctorArgs,
   CreativeFactoryLocalRunner,
+  FALLBACK_MECHANISM_IDS,
   listAvailableCreativePacks,
+  resolveMechanismPool,
   type CreativeFactoryContext,
   type CreativeFactoryDoctorFn,
   type CreativeFactoryDoctorResult,
@@ -605,5 +609,180 @@ describe('Creative Factory HTTP boundary', () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+describe('campaign.yaml adapter — species + mechanisms (STORY-23.W5.4)', () => {
+  const baseFinalist = {
+    id: 'finalist-ugc',
+    hook: 'Hook nativo',
+    copy: 'Legenda longa do criativo para UGC e didático.',
+    format: 'feed' as const,
+  };
+
+  it('resolveMechanismPool: seleção ∩ catálogo vence; catálogo vence fallback index%6', () => {
+    expect(resolveMechanismPool({
+      catalogMechanismIds: ['benchmark_proof', 'before_after'],
+      selectedMechanismIds: ['before_after', 'missing'],
+    })).toEqual(['before_after']);
+    expect(resolveMechanismPool({
+      catalogMechanismIds: ['benchmark_proof', 'emergence'],
+    })).toEqual(['benchmark_proof', 'emergence']);
+    expect(resolveMechanismPool({})).toEqual([...FALLBACK_MECHANISM_IDS]);
+  });
+
+  it('propaga native_text (ugc) e compare (didactic) no hook do campaign.yaml', () => {
+    const ugc = adaptFinalistToCampaignHook({
+      finalist: { ...baseFinalist, native_text: 'Texto nativo story' },
+      index: 0,
+      cta: 'Saiba mais',
+      mechanismPool: ['visual_metaphor_object'],
+      rendererModes: ['ugc'],
+    });
+    expect(ugc.native_text).toBe('Texto nativo story');
+    expect(ugc).not.toHaveProperty('mode');
+    expect(ugc).not.toHaveProperty('slides');
+
+    const didactic = adaptFinalistToCampaignHook({
+      finalist: {
+        ...baseFinalist,
+        id: 'finalist-didactic',
+        compare: {
+          title_left: 'Antes',
+          title_right: 'Depois',
+          left: ['Caos'],
+          right: ['Clareza'],
+        },
+      },
+      index: 0,
+      cta: 'Quero',
+      mechanismPool: ['comparative_split'],
+      rendererModes: ['didactic'],
+    });
+    expect(didactic.compare).toMatchObject({
+      title_left: 'Antes',
+      title_right: 'Depois',
+      left: ['Caos'],
+      right: ['Clareza'],
+    });
+  });
+
+  it('propaga chat e tweet quando presentes no finalista rico', () => {
+    const hook = adaptFinalistToCampaignHook({
+      finalist: {
+        ...baseFinalist,
+        chat: { handle: '@marca', messages: [{ role: 'peer', text: 'oi' }] },
+        tweet: { handle: '@marca', text: 'tweet de prova' },
+      },
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['bold_question'],
+    });
+    expect(hook.chat).toEqual({ handle: '@marca', messages: [{ role: 'peer', text: 'oi' }] });
+    expect(hook.tweet).toEqual({ handle: '@marca', text: 'tweet de prova' });
+  });
+
+  it('usa visual_mechanism_id explícito; senão rotaciona o pool selecionado (não só index%6 fixo)', () => {
+    const pool = ['benchmark_proof', 'emergence', 'severed_dependency'];
+    const hooks = buildCampaignHooks({
+      finalists: [
+        { ...baseFinalist, id: 'a', visual_mechanism_id: 'emergence' },
+        { ...baseFinalist, id: 'b' },
+        { ...baseFinalist, id: 'c' },
+      ],
+      cta: 'CTA',
+      selectedMechanismIds: pool,
+      catalogMechanismIds: pool,
+    });
+    expect(hooks[0]!.mechanism).toBe('emergence');
+    expect(hooks[0]!.visual_mechanism_id).toBe('emergence');
+    expect(hooks[1]!.mechanism).toBe('emergence'); // index 1 % 3 → emergence (pool order)
+    expect(hooks[2]!.mechanism).toBe('severed_dependency');
+    // Pool selecionado ≠ FALLBACK legado de 6 ids
+    for (const hook of hooks) {
+      expect(pool).toContain(hook.mechanism);
+    }
+  });
+
+  it('defaults de espécie quando rendererModes incluem ugc/didactic e finalista sem campos', () => {
+    const ugcDefault = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['listicle_number'],
+      rendererModes: ['ugc'],
+    });
+    expect(ugcDefault.native_text).toContain('Hook nativo');
+    const didacticDefault = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['comparative_split'],
+      rendererModes: ['didactic'],
+    });
+    expect(didacticDefault.compare?.title_right).toBe('Hook nativo');
+    expect(didacticDefault.compare?.left).toEqual(['Abordagem antiga']);
+  });
+
+  it('preserva single-image default: hooks sem mode carousel nem slides (AC3)', () => {
+    const hooks = buildCampaignHooks({
+      finalists: [baseFinalist, { ...baseFinalist, id: 'f2' }],
+      cta: 'CTA',
+      catalogMechanismIds: ['typographic_offer', 'before_after'],
+    });
+    for (const hook of hooks) {
+      expect(hook).not.toHaveProperty('mode');
+      expect(hook).not.toHaveProperty('slides');
+      expect(JSON.stringify(hook)).not.toMatch(/carousel/i);
+    }
+  });
+
+  it('runner grava campaign.yaml com mecanismos do catálogo e campos de espécie (integração)', async () => {
+    let campaignYaml: {
+      hooks: Array<Record<string, unknown>>;
+    } | null = null;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        campaignYaml = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          hooks: Array<Record<string, unknown>>;
+        };
+        const campaign = campaignYaml as { params?: { catalog_hash_expected?: string }; hooks: Array<Record<string, unknown>> };
+        // Infer catalog hash from params after re-parse with full shape
+        const full = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string };
+          hooks: Array<Record<string, unknown>>;
+        };
+        campaignYaml = full;
+        await stageBatch(String(execution.env.ACF_OUT_DIR), full.params.catalog_hash_expected);
+      },
+    });
+    const rich = input();
+    rich.context.creativeFactory.mechanisms = ['benchmark_proof', 'before_after'];
+    rich.context.creativeFactory.archetypes = ['ugc_native', 'didactic_compare'];
+    rich.context.creativeFactory.finalists = [{
+      id: 'finalist-1',
+      hook: 'Hook rico',
+      copy: 'Copy rica',
+      format: 'feed',
+      native_text: 'UGC nativo explícito',
+      compare: { title_left: 'Sem', title_right: 'Com', left: ['A'], right: ['B'] },
+      chat: { messages: [{ role: 'peer', text: 'mensagem' }] },
+      tweet: { text: 'tweet rico' },
+      visual_mechanism_id: 'before_after',
+    }];
+    await runner.run('ads-creative-factory', rich, { jobId: '0123456789abcdef', attempt: 1 });
+    expect(campaignYaml).not.toBeNull();
+    const hook = campaignYaml!.hooks[0]!;
+    expect(hook.mechanism).toBe('before_after');
+    expect(hook.visual_mechanism_id).toBe('before_after');
+    expect(hook.native_text).toBe('UGC nativo explícito');
+    expect(hook.compare).toMatchObject({ title_left: 'Sem', title_right: 'Com' });
+    expect(hook.chat).toMatchObject({ messages: [{ role: 'peer', text: 'mensagem' }] });
+    expect(hook.tweet).toMatchObject({ text: 'tweet rico' });
+    expect(hook).not.toHaveProperty('mode');
+    expect(hook).not.toHaveProperty('slides');
   });
 });

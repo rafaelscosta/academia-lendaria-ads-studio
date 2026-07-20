@@ -41,6 +41,67 @@ export const likenessAuthorizationSchema = z.object({
   consentReference: z.string().trim().min(8).max(500),
 }).strict();
 
+/** Legacy fixed pool — used only when the catalog has no mechanisms (rollback path). */
+export const FALLBACK_MECHANISM_IDS = [
+  'visual_metaphor_object',
+  'listicle_number',
+  'authority_founder',
+  'system_network',
+  'bold_question',
+  'comparative_split',
+] as const;
+
+const mechanismIdSchema = z.string()
+  .regex(/^(?:[a-z0-9][a-z0-9._-]{1,95}|[a-z0-9][a-z0-9-]{1,31}\.[a-z0-9][a-z0-9._-]{1,63})$/);
+
+/** Didactic species fields (renderer_mode=didactic). */
+export const creativeFinalistCompareSchema = z.object({
+  eyebrow: z.string().trim().max(120).optional(),
+  title_left: z.string().trim().max(120).optional(),
+  title_mid: z.string().trim().max(120).optional(),
+  title_right: z.string().trim().max(120).optional(),
+  left: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+  right: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+  cta: z.string().trim().max(80).optional(),
+}).strict();
+
+/** Chat species passthrough (audit 5.6 wording; optional until a chat renderer lands). */
+export const creativeFinalistChatSchema = z.object({
+  handle: z.string().trim().max(80).optional(),
+  messages: z.array(z.object({
+    role: z.string().trim().min(1).max(40),
+    text: z.string().trim().min(1).max(500),
+  }).strict()).min(1).max(20),
+}).strict();
+
+/** Tweet species passthrough (audit 5.6 wording). */
+export const creativeFinalistTweetSchema = z.object({
+  handle: z.string().trim().max(80).optional(),
+  text: z.string().trim().min(1).max(280),
+}).strict();
+
+/** Finalist contract with optional rich species fields (STORY-23.W5.4). */
+export const creativeFinalistSchema = z.object({
+  id: z.string().min(1).max(120),
+  hook: z.string().trim().min(1).max(240),
+  copy: z.string().trim().min(1).max(10_000),
+  format: z.enum(['feed', 'reels-9x16']),
+  /** Preferred: explicit visual mechanism from catalog. */
+  visual_mechanism_id: mechanismIdSchema.optional(),
+  /** Legacy alias accepted by factory.py (_normalize_hook_mechanisms). */
+  mechanism: mechanismIdSchema.optional(),
+  /** UGC species (renderer_mode=ugc). */
+  native_text: z.string().trim().min(1).max(500).optional(),
+  /** Didactic species (renderer_mode=didactic). */
+  compare: creativeFinalistCompareSchema.optional(),
+  /** Chat species fields — propagated to campaign.yaml when present. */
+  chat: creativeFinalistChatSchema.optional(),
+  /** Tweet species fields — propagated to campaign.yaml when present. */
+  tweet: creativeFinalistTweetSchema.optional(),
+}).strict();
+
+export type CreativeFinalist = z.infer<typeof creativeFinalistSchema>;
+
 export const creativeFactoryContextSchema = z.object({
   ...creativeFactoryExecutionContractSchema.shape,
   campaign_id: z.string().min(1).max(120),
@@ -50,18 +111,137 @@ export const creativeFactoryContextSchema = z.object({
   variants: z.number().int().min(1).max(3).default(1),
   personas: z.array(creativePersonaSchema).max(12).default([]),
   likeness_authorizations: z.array(likenessAuthorizationSchema).max(12).default([]),
+  /** Selected mechanism IDs from the catalog (STORY-23.W5.4 AC2). Empty → use full catalog pool / fallback. */
+  mechanisms: z.array(mechanismIdSchema).max(24).default([]),
   cta: z.string().trim().min(1).max(80),
   link_description: z.string().trim().max(180).optional(),
-  finalists: z.array(z.object({
-    id: z.string().min(1).max(120),
-    hook: z.string().trim().min(1).max(240),
-    copy: z.string().trim().min(1).max(10_000),
-    format: z.enum(['feed', 'reels-9x16']),
-  })).min(1).max(6),
+  finalists: z.array(creativeFinalistSchema).min(1).max(6),
 }).strict();
 
 export type CreativeFactoryContext = z.infer<typeof creativeFactoryContextSchema>;
 export type CreativeFormat = z.infer<typeof creativeFormatSchema>;
+
+/** Campaign.yaml hook produced by the panel adapter (single-image default; no carousel). */
+export type CampaignYamlHook = {
+  id: string;
+  mechanism: string;
+  visual_mechanism_id: string;
+  eyebrow: string;
+  headline: string;
+  emphasis_word: string;
+  sub: string;
+  cta: string;
+  caption: string;
+  link_description: string;
+  native_text?: string;
+  compare?: z.infer<typeof creativeFinalistCompareSchema>;
+  chat?: z.infer<typeof creativeFinalistChatSchema>;
+  tweet?: z.infer<typeof creativeFinalistTweetSchema>;
+};
+
+/**
+ * Resolve the mechanism rotation pool (STORY-23.W5.4 AC2).
+ * Preference: explicit selection ∩ catalog → catalog mechanisms → legacy index%6 pool.
+ */
+export function resolveMechanismPool(options: {
+  catalogMechanismIds?: string[];
+  selectedMechanismIds?: string[];
+}): string[] {
+  const catalog = (options.catalogMechanismIds ?? []).filter(Boolean);
+  const selected = (options.selectedMechanismIds ?? []).filter(Boolean);
+  if (selected.length > 0) {
+    if (catalog.length === 0) return [...new Set(selected)];
+    const known = selected.filter((id) => catalog.includes(id));
+    return known.length > 0 ? [...new Set(known)] : [...new Set(selected)];
+  }
+  if (catalog.length > 0) return [...new Set(catalog)];
+  return [...FALLBACK_MECHANISM_IDS];
+}
+
+function emphasisFromHeadline(headline: string): string {
+  return headline.trim().split(/\s+/).at(-1)?.replace(/[^\p{L}\p{N}]/gu, '') ?? '';
+}
+
+/**
+ * Adapter finalist → campaign.yaml hook, including species-rich fields (STORY-23.W5.4 AC1).
+ * Never emits mode:carousel / slides[] (AC3 — single-image default preserved for W5.5).
+ */
+export function adaptFinalistToCampaignHook(options: {
+  finalist: CreativeFinalist;
+  index: number;
+  cta: string;
+  linkDescription?: string;
+  mechanismPool: string[];
+  /** Renderer modes of the selected archetypes — drives default species fields. */
+  rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+}): CampaignYamlHook {
+  const { finalist, index, cta, linkDescription, mechanismPool } = options;
+  const pool = mechanismPool.length > 0 ? mechanismPool : [...FALLBACK_MECHANISM_IDS];
+  const mechanism = finalist.visual_mechanism_id
+    ?? finalist.mechanism
+    ?? pool[index % pool.length]!;
+  const modes = new Set(options.rendererModes ?? []);
+  const hook: CampaignYamlHook = {
+    id: safeSegment(finalist.id, `finalist-${index + 1}`),
+    mechanism,
+    visual_mechanism_id: mechanism,
+    eyebrow: 'ANÚNCIO · CURADORIA HUMANA',
+    headline: finalist.hook,
+    emphasis_word: emphasisFromHeadline(finalist.hook),
+    sub: finalist.copy.slice(0, 220),
+    cta,
+    caption: finalist.copy,
+    link_description: linkDescription ?? cta,
+  };
+
+  // UGC species
+  if (finalist.native_text) {
+    hook.native_text = finalist.native_text;
+  } else if (modes.has('ugc')) {
+    hook.native_text = `${finalist.hook} ${finalist.copy}`.trim().slice(0, 500);
+  }
+
+  // Didactic species
+  if (finalist.compare) {
+    hook.compare = finalist.compare;
+  } else if (modes.has('didactic')) {
+    hook.compare = {
+      title_right: finalist.hook,
+      left: ['Abordagem antiga'],
+      right: [finalist.copy.slice(0, 120) || finalist.hook],
+      cta,
+    };
+  }
+
+  // Chat / tweet species passthrough when present on the finalist
+  if (finalist.chat) hook.chat = finalist.chat;
+  if (finalist.tweet) hook.tweet = finalist.tweet;
+
+  return hook;
+}
+
+/** Build the full hooks[] array for campaign.yaml from context + catalog. */
+export function buildCampaignHooks(options: {
+  finalists: CreativeFinalist[];
+  cta: string;
+  linkDescription?: string;
+  selectedMechanismIds?: string[];
+  catalogMechanismIds?: string[];
+  rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+}): CampaignYamlHook[] {
+  const mechanismPool = resolveMechanismPool({
+    catalogMechanismIds: options.catalogMechanismIds,
+    selectedMechanismIds: options.selectedMechanismIds,
+  });
+  return options.finalists.map((finalist, index) => adaptFinalistToCampaignHook({
+    finalist,
+    index,
+    cta: options.cta,
+    linkDescription: options.linkDescription,
+    mechanismPool,
+    rendererModes: options.rendererModes,
+  }));
+}
 
 export interface CreativeFactoryAsset {
   id: string;
@@ -798,7 +978,21 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     assertLikenessAuthorizations(context, selectedArchetypes);
     await mkdir(assetRoot, { recursive: true });
 
-    const mechanisms = ['visual_metaphor_object', 'listicle_number', 'authority_founder', 'system_network', 'bold_question', 'comparative_split'];
+    // STORY-23.W5.4 — mechanisms from catalog (selectable) + species-rich hook fields.
+    const catalogMechanismIds = catalog.entities
+      .filter((entity) => entity.entityType === 'mechanisms')
+      .map((entity) => entity.id);
+    const rendererModes = selectedArchetypes
+      .map((archetype) => archetype.rendererMode)
+      .filter((mode): mode is NonNullable<typeof mode> => Boolean(mode));
+    const hooks = buildCampaignHooks({
+      finalists: context.finalists,
+      cta: context.cta,
+      linkDescription: context.link_description,
+      selectedMechanismIds: context.mechanisms,
+      catalogMechanismIds,
+      rendererModes,
+    });
     const campaign = {
       campaign: campaignSlug,
       brand_id: brand.id,
@@ -814,17 +1008,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
         concurrency: Math.min(3, context.archetypes.length),
         promote_anchors: false,
       },
-      hooks: context.finalists.map((finalist, index) => ({
-        id: safeSegment(finalist.id, `finalist-${index + 1}`),
-        mechanism: mechanisms[index % mechanisms.length],
-        eyebrow: 'ANÚNCIO · CURADORIA HUMANA',
-        headline: finalist.hook,
-        emphasis_word: finalist.hook.trim().split(/\s+/).at(-1)?.replace(/[^\p{L}\p{N}]/gu, '') ?? '',
-        sub: finalist.copy.slice(0, 220),
-        cta: context.cta,
-        caption: finalist.copy,
-        link_description: context.link_description ?? context.cta,
-      })),
+      hooks,
     };
     await writeFile(campaignPath, stringifyYaml(campaign), 'utf8');
 

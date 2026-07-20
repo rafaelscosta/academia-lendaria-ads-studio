@@ -80,6 +80,9 @@ vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
       entities: [
         { id: 'dark_editorial', entityType: 'archetypes', label: 'Editorial escuro', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'hybrid', theme: 'dark', formats: ['feed', 'story', 'square'], requiredFields: ['headline'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['material'], gateProfile: 'builtin.default-dark', needsPersona: false, availability: 'available' },
         { id: 'didactic_compare', entityType: 'archetypes', label: 'Comparativo', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'didactic', theme: 'dark', formats: ['feed', 'story', 'square'], requiredFields: ['compare'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['didactic_style'], gateProfile: 'builtin.default-dark', needsPersona: false, availability: 'available' },
+        { id: 'ugc_native', entityType: 'archetypes', label: 'UGC nativo', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'ugc', theme: 'native', formats: ['story'], requiredFields: ['native_text'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['ugc_scene'], gateProfile: 'builtin.default-native', needsPersona: false, availability: 'available' },
+        { id: 'benchmark_proof', entityType: 'mechanisms', label: 'Prova / benchmark', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', formats: ['feed', 'story', 'square'], requiredFields: [], compatibleMechanisms: [], compatibleArchetypes: ['*'], internalVariants: [], needsPersona: false, availability: 'available' },
+        { id: 'before_after', entityType: 'mechanisms', label: 'Antes / depois', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', formats: ['feed', 'story', 'square'], requiredFields: [], compatibleMechanisms: [], compatibleArchetypes: ['*'], internalVariants: [], needsPersona: false, availability: 'available' },
       ],
     })),
     readCreativeFactoryDoctor: vi.fn(async () => readyDoctorResult),
@@ -128,6 +131,28 @@ const defaultCatalog = {
       requiredFields: ['compare'], compatibleMechanisms: ['*'], compatibleArchetypes: [],
       internalVariants: ['didactic_style'], gateProfile: 'builtin.default-dark',
       needsPersona: false, availability: 'available' as const,
+    },
+    {
+      id: 'ugc_native', entityType: 'archetypes' as const, label: 'UGC nativo',
+      origin: 'builtin' as const, packId: 'builtin', packVersion: '2.2.0',
+      rendererMode: 'ugc' as const, theme: 'native' as const, formats: ['story'],
+      requiredFields: ['native_text'], compatibleMechanisms: ['*'], compatibleArchetypes: [],
+      internalVariants: ['ugc_scene'], gateProfile: 'builtin.default-native',
+      needsPersona: false, availability: 'available' as const,
+    },
+    {
+      id: 'benchmark_proof', entityType: 'mechanisms' as const, label: 'Prova / benchmark',
+      origin: 'builtin' as const, packId: 'builtin', packVersion: '2.2.0',
+      formats: ['feed', 'story', 'square'], requiredFields: [], compatibleMechanisms: [],
+      compatibleArchetypes: ['*'], internalVariants: [], needsPersona: false,
+      availability: 'available' as const,
+    },
+    {
+      id: 'before_after', entityType: 'mechanisms' as const, label: 'Antes / depois',
+      origin: 'builtin' as const, packId: 'builtin', packVersion: '2.2.0',
+      formats: ['feed', 'story', 'square'], requiredFields: [], compatibleMechanisms: [],
+      compatibleArchetypes: ['*'], internalVariants: [], needsPersona: false,
+      availability: 'available' as const,
     },
   ],
 };
@@ -213,7 +238,9 @@ describe('RealCreativeFactory', () => {
           output_root: 'criativos/factory',
           campaign_id: 'campaign-1',
           production_skill_id: 'ads-creative-factory',
-          finalists: plan.finalists,
+          // STORY-23.W5.4 — finalists no contrato runner (sem angleId/selectedByHuman do plan).
+          finalists: plan.finalists.map(({ id, hook, copy, format }) => ({ id, hook, copy, format })),
+          mechanisms: [],
           cta: 'Quero conhecer',
           link_description: 'Veja os detalhes',
         },
@@ -530,5 +557,83 @@ Marca aprovada.` })]}
     expect(screen.getByTestId('creative-factory-generate-reason')).toHaveTextContent(/finalistas/i);
     expect(screen.getByTestId('creative-factory-generate')).toBeDisabled();
     expect(startSkillRun).not.toHaveBeenCalled();
+  });
+
+  it('lista mecanismos do catálogo e envia selection + species fields no generate (STORY-23.W5.4)', async () => {
+    const onSave = vi.fn();
+    vi.mocked(startSkillRun).mockResolvedValue({
+      jobId: 'job-w54',
+      status: 'queued',
+      skillId: 'ads-creative-factory',
+    } as never);
+
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={onSave}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByTestId('creative-factory-mechanisms')).toBeInTheDocument());
+    expect(screen.getByTestId('creative-factory-mechanism-benchmark_proof')).toBeInTheDocument();
+    expect(screen.getByTestId('creative-factory-mechanism-before_after')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('creative-factory-mechanism-before_after'));
+    expect(onSave).toHaveBeenCalledWith({
+      creativeFactorySelection: expect.objectContaining({
+        mechanismIds: ['before_after'],
+      }),
+    });
+
+    // Ativa UGC para campos native_text
+    fireEvent.click(screen.getByLabelText(/UGC nativo/i));
+    await waitFor(() => expect(screen.getByLabelText(/native_text de Hook 1/i)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(/native_text de Hook 1/i), {
+      target: { value: 'Texto UGC finalista 1' },
+    });
+    fireEvent.change(screen.getByLabelText(/tweet de Hook 1/i), {
+      target: { value: 'tweet species' },
+    });
+
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
+
+    await waitFor(() => expect(startSkillRun).toHaveBeenCalled());
+    const payload = vi.mocked(startSkillRun).mock.calls.at(-1)?.[1] as {
+      context: { creativeFactory: {
+        mechanisms: string[];
+        finalists: Array<Record<string, unknown>>;
+      } };
+    };
+    expect(payload.context.creativeFactory.mechanisms).toEqual(['before_after']);
+    expect(payload.context.creativeFactory.finalists[0]).toMatchObject({
+      id: 'f1',
+      native_text: 'Texto UGC finalista 1',
+      tweet: { text: 'tweet species' },
+    });
+    // Single-image default — sem carousel no payload
+    expect(JSON.stringify(payload.context.creativeFactory.finalists)).not.toMatch(/carousel|slides/i);
+  });
+
+  it('mostra campos compare quando arquétipo didactic está selecionado (STORY-23.W5.4 MVP UI)', async () => {
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={vi.fn()}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByLabelText(/Comparativo/i)).toBeInTheDocument());
+    // default catalog auto-selects first 2 available archetypes including didactic
+    await waitFor(() => expect(screen.getByLabelText(/compare title_left de Hook 1/i)).toBeInTheDocument());
+    expect(screen.getByTestId('creative-factory-species-fields')).toBeInTheDocument();
   });
 });

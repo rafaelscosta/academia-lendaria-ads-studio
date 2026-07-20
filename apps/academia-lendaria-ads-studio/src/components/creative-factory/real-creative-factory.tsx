@@ -35,10 +35,26 @@ type PersistedFactorySelection = {
   personaPackId?: string;
   outputRoot?: string;
   archetypeIds?: string[];
+  /** STORY-23.W5.4 — selected catalog mechanism IDs (empty = full catalog pool). */
+  mechanismIds?: string[];
   catalogHash?: string;
   extensionPacks?: Array<{ id: string; version: string; path?: string }>;
 };
 type SavedFactorySelection = PersistedFactorySelection & { brandPackId: string; outputRoot: string };
+
+/** Per-finalist optional species fields collected in CF UI (STORY-23.W5.4 MVP). */
+type FinalistSpeciesFields = {
+  native_text?: string;
+  compare_title_left?: string;
+  compare_title_right?: string;
+  compare_left?: string;
+  compare_right?: string;
+  chat_handle?: string;
+  chat_text?: string;
+  tweet_handle?: string;
+  tweet_text?: string;
+  visual_mechanism_id?: string;
+};
 
 const PHOTO_SHA256_RE = /^[a-f0-9]{64}$/;
 
@@ -73,6 +89,7 @@ export function RealCreativeFactory(props: {
   const persistedSelection = (props.plan.creativeFactorySelection ?? props.plan.creativeFactory ?? {}) as PersistedFactorySelection;
   const [formats, setFormats] = useState<CreativeFormat[]>(['feed', 'story']);
   const [archetypes, setArchetypes] = useState<string[]>(persistedSelection.archetypeIds ?? []);
+  const [mechanisms, setMechanisms] = useState<string[]>(persistedSelection.mechanismIds ?? []);
   const [variants, setVariants] = useState(1);
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
   const [brandPackPath, setBrandPackPath] = useState(persistedSelection.brandPackPath ?? '');
@@ -93,6 +110,8 @@ export function RealCreativeFactory(props: {
   const [outputRoot] = useState(persistedSelection.outputRoot ?? 'criativos/factory');
   const [cta, setCta] = useState('Saiba mais');
   const [linkDescription, setLinkDescription] = useState('');
+  /** STORY-23.W5.4 — MVP species fields keyed by finalist id. */
+  const [speciesByFinalist, setSpeciesByFinalist] = useState<Record<string, FinalistSpeciesFields>>({});
   const [builderOpen, setBuilderOpen] = useState(false);
   const [builderBusy, setBuilderBusy] = useState(false);
   const [brandName, setBrandName] = useState('');
@@ -111,6 +130,10 @@ export function RealCreativeFactory(props: {
     () => catalog?.entities.filter((entity): entity is CreativeCatalogEntity => entity.entityType === 'archetypes') ?? [],
     [catalog],
   );
+  const mechanismOptions = useMemo(
+    () => catalog?.entities.filter((entity): entity is CreativeCatalogEntity => entity.entityType === 'mechanisms') ?? [],
+    [catalog],
+  );
   const selectedArchetypes = useMemo(
     () => archetypeOptions.filter((entity) => archetypes.includes(entity.id)),
     [archetypeOptions, archetypes],
@@ -119,6 +142,12 @@ export function RealCreativeFactory(props: {
     () => selectedArchetypes.some((archetype) => archetype.needsPersona),
     [selectedArchetypes],
   );
+  const selectedRendererModes = useMemo(
+    () => new Set(selectedArchetypes.map((archetype) => archetype.rendererMode).filter(Boolean)),
+    [selectedArchetypes],
+  );
+  const needsUgcFields = selectedRendererModes.has('ugc');
+  const needsDidacticFields = selectedRendererModes.has('didactic');
   const likenessConsentReady = isLikenessConsentComplete(photoSha256, consentReference);
 
   useEffect(() => {
@@ -131,11 +160,13 @@ export function RealCreativeFactory(props: {
     setBrandPackPath(persistedSelection.brandPackPath ?? '');
     setPersonaPackId(persistedSelection.personaPackId ?? '');
     if (persistedSelection.archetypeIds) setArchetypes(persistedSelection.archetypeIds);
+    if (persistedSelection.mechanismIds) setMechanisms(persistedSelection.mechanismIds);
   }, [
     persistedSelection.brandPackId,
     persistedSelection.brandPackPath,
     persistedSelection.personaPackId,
     persistedSelection.archetypeIds,
+    persistedSelection.mechanismIds,
   ]);
 
   useEffect(() => {
@@ -157,6 +188,9 @@ export function RealCreativeFactory(props: {
           const retained = current.filter((id) => nextCatalog.entities.some((entity) => entity.entityType === 'archetypes' && entity.id === id));
           return retained.length > 0 ? retained : available.slice(0, 2).map((entity) => entity.id);
         });
+        // STORY-23.W5.4 — retain selected mechanisms that still exist in the catalog.
+        setMechanisms((current) => current.filter((id) =>
+          nextCatalog.entities.some((entity) => entity.entityType === 'mechanisms' && entity.id === id)));
         const persisted = brands.find((pack) => pack.id === persistedSelection.brandPackId);
         if (persisted?.path) setBrandPackPath(persisted.path);
         // STORY-23.W5.6 AC3 — catálogo divergente: feedback + bloqueia gerar com razão.
@@ -277,6 +311,7 @@ export function RealCreativeFactory(props: {
       personaPackId: has('personaPackId') ? overrides.personaPackId : personaPackId || undefined,
       outputRoot,
       archetypeIds: overrides.archetypeIds ?? archetypes,
+      mechanismIds: has('mechanismIds') ? overrides.mechanismIds : (mechanisms.length > 0 ? mechanisms : undefined),
       catalogHash: catalog?.catalogHash,
       extensionPacks: catalog?.packs,
     };
@@ -379,6 +414,68 @@ export function RealCreativeFactory(props: {
     // Revisão de arquétipos após divergência: re-persiste hash do catálogo vivo.
     if (catalogDiverged && catalog) setCatalogDiverged(false);
     props.onSave({ creativeFactorySelection: selectionPatch({ archetypeIds: next }) });
+  }
+
+  // STORY-23.W5.4 AC2 — mecanismos selecionáveis do catálogo (não só index%6).
+  function toggleMechanism(mechanism: CreativeCatalogEntity) {
+    const next = mechanisms.includes(mechanism.id)
+      ? mechanisms.filter((item) => item !== mechanism.id)
+      : [...mechanisms, mechanism.id];
+    setMechanisms(next);
+    props.onSave({ creativeFactorySelection: selectionPatch({ mechanismIds: next }) });
+  }
+
+  function patchSpecies(finalistId: string, patch: Partial<FinalistSpeciesFields>) {
+    setSpeciesByFinalist((current) => ({
+      ...current,
+      [finalistId]: { ...current[finalistId], ...patch },
+    }));
+  }
+
+  /** Merge plan finalists with optional CF species fields for the runner contract. */
+  function buildRichFinalists() {
+    return props.plan.finalists.map((finalist) => {
+      const species = speciesByFinalist[finalist.id] ?? {};
+      const rich: Record<string, unknown> = {
+        id: finalist.id,
+        hook: finalist.hook,
+        copy: finalist.copy,
+        format: finalist.format,
+      };
+      if (species.visual_mechanism_id) rich.visual_mechanism_id = species.visual_mechanism_id;
+      if (species.native_text?.trim()) rich.native_text = species.native_text.trim();
+      const hasCompare = Boolean(
+        species.compare_title_left?.trim()
+        || species.compare_title_right?.trim()
+        || species.compare_left?.trim()
+        || species.compare_right?.trim(),
+      );
+      if (hasCompare) {
+        rich.compare = {
+          ...(species.compare_title_left?.trim() ? { title_left: species.compare_title_left.trim() } : {}),
+          ...(species.compare_title_right?.trim() ? { title_right: species.compare_title_right.trim() } : { title_right: finalist.hook }),
+          ...(species.compare_left?.trim()
+            ? { left: species.compare_left.split('\n').map((line) => line.trim()).filter(Boolean) }
+            : {}),
+          ...(species.compare_right?.trim()
+            ? { right: species.compare_right.split('\n').map((line) => line.trim()).filter(Boolean) }
+            : {}),
+        };
+      }
+      if (species.chat_text?.trim()) {
+        rich.chat = {
+          ...(species.chat_handle?.trim() ? { handle: species.chat_handle.trim() } : {}),
+          messages: [{ role: 'peer', text: species.chat_text.trim() }],
+        };
+      }
+      if (species.tweet_text?.trim()) {
+        rich.tweet = {
+          ...(species.tweet_handle?.trim() ? { handle: species.tweet_handle.trim() } : {}),
+          text: species.tweet_text.trim(),
+        };
+      }
+      return rich;
+    });
   }
 
   /** STORY-23.W5.6 — razão única para desabilitar / feedback de no-ops do gerar. */
@@ -484,9 +581,12 @@ export function RealCreativeFactory(props: {
             variants,
             personas,
             likeness_authorizations,
+            // STORY-23.W5.4 AC2 — explicit catalog mechanisms (empty = server uses full catalog pool).
+            mechanisms,
             cta: cta.trim(),
             ...(linkDescription.trim() ? { link_description: linkDescription.trim() } : {}),
-            finalists: props.plan.finalists,
+            // STORY-23.W5.4 AC1 — finalists with optional species-rich fields.
+            finalists: buildRichFinalists(),
           },
         },
         operatorInput: 'Gere as peças visuais e legendas dos finalistas curados. Não publique na Meta.',
@@ -663,6 +763,144 @@ export function RealCreativeFactory(props: {
             const blocked = archetype.needsPersona && !personaPackId;
             return <label key={archetype.id} title={blocked ? archetype.blockedReason : `${archetype.packId}@${archetype.packVersion}`}><input type="checkbox" disabled={blocked} checked={archetypes.includes(archetype.id)} onChange={() => toggleArchetype(archetype)} /> <span>{archetype.label} <small>{archetype.packId}@{archetype.packVersion}{blocked ? ' · requer autorização' : ''}</small></span></label>;
           })}{!catalogBusy && archetypeOptions.length === 0 ? <p>Nenhum arquétipo disponível. Valide os packs pelo CLI e recarregue.</p> : null}</div></fieldset>
+          <fieldset data-testid="creative-factory-mechanisms">
+            <legend>Mecanismos do catálogo</legend>
+            <p className="cms-field-hint">
+              Selecione mecanismos para rotacionar nos finalistas. Sem seleção, o servidor usa o pool completo do catálogo (não o index%6 legado).
+            </p>
+            <div>
+              {mechanismOptions.map((mechanism) => (
+                <label key={mechanism.id} title={`${mechanism.packId}@${mechanism.packVersion}`}>
+                  <input
+                    type="checkbox"
+                    checked={mechanisms.includes(mechanism.id)}
+                    onChange={() => toggleMechanism(mechanism)}
+                    data-testid={`creative-factory-mechanism-${mechanism.id}`}
+                  />
+                  {' '}
+                  <span>
+                    {mechanism.label}
+                    {' '}
+                    <small>{mechanism.id}</small>
+                  </span>
+                </label>
+              ))}
+              {!catalogBusy && mechanismOptions.length === 0 ? (
+                <p>Nenhum mecanismo no catálogo. O servidor usará o pool legado de fallback.</p>
+              ) : null}
+            </div>
+          </fieldset>
+          {(needsUgcFields || needsDidacticFields || props.plan.finalists.length > 0) ? (
+            <fieldset data-testid="creative-factory-species-fields">
+              <legend>Campos ricos por espécie (opcional)</legend>
+              <p className="cms-field-hint">
+                Preencha só o que a espécie exige (UGC → native_text; Didático → compare; chat/tweet quando aplicável). Vazio = defaults seguros no adapter.
+              </p>
+              {props.plan.finalists.map((finalist) => {
+                const species = speciesByFinalist[finalist.id] ?? {};
+                return (
+                  <div key={finalist.id} className="cms-species-finalist" data-testid={`creative-factory-species-${finalist.id}`}>
+                    <strong>{finalist.hook}</strong>
+                    <label>
+                      <span>Mecanismo deste finalista (opcional)</span>
+                      <select
+                        className="al-input"
+                        aria-label={`Mecanismo de ${finalist.hook}`}
+                        value={species.visual_mechanism_id ?? ''}
+                        onChange={(event) => patchSpecies(finalist.id, {
+                          visual_mechanism_id: event.target.value || undefined,
+                        })}
+                      >
+                        <option value="">Rotacionar do pool selecionado</option>
+                        {mechanismOptions.map((mechanism) => (
+                          <option key={mechanism.id} value={mechanism.id}>{mechanism.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {needsUgcFields ? (
+                      <label>
+                        <span>native_text (UGC)</span>
+                        <input
+                          className="al-input"
+                          aria-label={`native_text de ${finalist.hook}`}
+                          value={species.native_text ?? ''}
+                          maxLength={500}
+                          placeholder="Texto nativo do story"
+                          onChange={(event) => patchSpecies(finalist.id, { native_text: event.target.value })}
+                        />
+                      </label>
+                    ) : null}
+                    {needsDidacticFields ? (
+                      <>
+                        <label>
+                          <span>compare title_left</span>
+                          <input
+                            className="al-input"
+                            aria-label={`compare title_left de ${finalist.hook}`}
+                            value={species.compare_title_left ?? ''}
+                            maxLength={120}
+                            onChange={(event) => patchSpecies(finalist.id, { compare_title_left: event.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>compare title_right</span>
+                          <input
+                            className="al-input"
+                            aria-label={`compare title_right de ${finalist.hook}`}
+                            value={species.compare_title_right ?? ''}
+                            maxLength={120}
+                            onChange={(event) => patchSpecies(finalist.id, { compare_title_right: event.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>compare left (1 linha por item)</span>
+                          <textarea
+                            className="al-input"
+                            aria-label={`compare left de ${finalist.hook}`}
+                            value={species.compare_left ?? ''}
+                            rows={2}
+                            onChange={(event) => patchSpecies(finalist.id, { compare_left: event.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>compare right (1 linha por item)</span>
+                          <textarea
+                            className="al-input"
+                            aria-label={`compare right de ${finalist.hook}`}
+                            value={species.compare_right ?? ''}
+                            rows={2}
+                            onChange={(event) => patchSpecies(finalist.id, { compare_right: event.target.value })}
+                          />
+                        </label>
+                      </>
+                    ) : null}
+                    <label>
+                      <span>chat (opcional)</span>
+                      <input
+                        className="al-input"
+                        aria-label={`chat de ${finalist.hook}`}
+                        value={species.chat_text ?? ''}
+                        maxLength={500}
+                        placeholder="Mensagem de chat"
+                        onChange={(event) => patchSpecies(finalist.id, { chat_text: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <span>tweet (opcional)</span>
+                      <input
+                        className="al-input"
+                        aria-label={`tweet de ${finalist.hook}`}
+                        value={species.tweet_text ?? ''}
+                        maxLength={280}
+                        placeholder="Texto do tweet"
+                        onChange={(event) => patchSpecies(finalist.id, { tweet_text: event.target.value })}
+                      />
+                    </label>
+                  </div>
+                );
+              })}
+            </fieldset>
+          ) : null}
           <label><span>Variações por arquétipo</span><select className="al-input" value={variants} onChange={(event) => setVariants(Number(event.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
           <label><span>CTA</span><input className="al-input" value={cta} maxLength={80} onChange={(event) => setCta(event.target.value)} /></label>
           <label><span>Descrição do link</span><input className="al-input" value={linkDescription} maxLength={180} onChange={(event) => setLinkDescription(event.target.value)} placeholder="Opcional" /></label>
