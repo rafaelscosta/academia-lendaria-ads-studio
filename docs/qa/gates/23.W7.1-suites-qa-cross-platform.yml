@@ -77,4 +77,4 @@ scope_guard:
   no_remote_mutations: true
 close_commit_sha: "281a5b11a04cfed53d7606a66cc783423a293360"
 commit_sha_develop: "cced28454c69fd04a696d379e51f4c3d0cbf5eb4"
-branch_head: "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1"
+branch_head: "f9aa6767bbbffbe22d5116b1498bb8bfe5dc6887"
