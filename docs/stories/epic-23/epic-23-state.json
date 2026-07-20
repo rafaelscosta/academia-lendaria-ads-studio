@@ -567,7 +567,7 @@
           "story_file": "docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md",
           "last_updated": "2026-07-20T00:54:10Z",
           "qg": "PASS",
-          "commit_sha": "61cf1061dbf485cf2e4bd2fe398a3fa4139b6862",
+          "commit_sha": "62aae5e0262e8c9ad6813c528339cdb1c14a77ff",
           "notes": "projectsRoot config+discovery; preference under external cohortRepoRoot; AUTH-1 local"
         },
         {
