@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W5.6"
 title: "CF onSave puro e feedback de gates na UI"
 epic: 23
@@ -25,7 +25,7 @@ post_pilot: false
 
 # STORY-23.W5.6 — CF onSave puro e feedback de gates na UI
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 3h
 > **Depends on:** 23.W5.2
 > **Master plan:** AH-25 (AUDIT-HARDENING / Epic 23)
@@ -45,7 +45,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 3h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -193,3 +193,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |
 | 2026-07-20 | @dev (Grok 4.5) | Fan-in W5.2+W5.3 tip `4fdfe5f`; onSave puro + generateBlockReason + catalogDiverged; testes 11/11; Ready → InProgress. |
 | 2026-07-20 | @qa (Grok 4.5) | QG PASS (96). Gate file escrito. status permanece InProgress até close. |
+| 2026-07-20 | @po (Grok 4.5) | Close: status → Done; epic-23-state nó 23.W5.6 Done; CHK-8 skip (deploy none); HBs intactos; AUTH-1. |
