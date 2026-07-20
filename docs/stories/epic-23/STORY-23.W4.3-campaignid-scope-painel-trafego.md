@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W4.3"
 title: "Escopo de campaignId no contexto do painel de tráfego"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W4.3 — Escopo de campaignId no contexto do painel de tráfego
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 4h
 > **Depends on:** 23.W1.4
 > **Master plan:** AH-17 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -169,3 +169,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |

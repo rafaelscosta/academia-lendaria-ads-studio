@@ -1,0 +1,83 @@
+{
+  "epic": 23,
+  "wave": "W4",
+  "phase": "promotion-preflight",
+  "po_verdict": "GO",
+  "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
+  "branch_convention": "wave/23-4/story-23.W4.N",
+  "worktrees": {
+    "23.W4.1": {
+      "path": ".claude/worktrees/story-23.W4.1",
+      "branch": "wave/23-4/story-23.W4.1",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    },
+    "23.W4.2": {
+      "path": ".claude/worktrees/story-23.W4.2",
+      "branch": "wave/23-4/story-23.W4.2",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    },
+    "23.W4.3": {
+      "path": ".claude/worktrees/story-23.W4.3",
+      "branch": "wave/23-4/story-23.W4.3",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    },
+    "23.W4.4": {
+      "path": ".claude/worktrees/story-23.W4.4",
+      "branch": "wave/23-4/story-23.W4.4",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    },
+    "23.W4.5": {
+      "path": ".claude/worktrees/story-23.W4.5",
+      "branch": "wave/23-4/story-23.W4.5",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    }
+  },
+  "parallel_groups": [
+    [
+      "23.W4.2",
+      "23.W4.3"
+    ],
+    [
+      "23.W4.1",
+      "23.W4.4"
+    ],
+    [
+      "23.W4.5"
+    ]
+  ],
+  "dag_order": [
+    "23.W4.2",
+    "23.W4.3",
+    "23.W4.1",
+    "23.W4.4",
+    "23.W4.5"
+  ],
+  "conflict_pairs": [
+    {
+      "story_a": "23.W4.1",
+      "story_b": "23.W4.3",
+      "overlap_paths": [
+        "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx",
+        "docs/stories/epic-23/**"
+      ],
+      "resolution": "SEQUENCED across Batch0/Batch1"
+    }
+  ],
+  "external_dependencies_satisfied": true,
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "artifacts": {
+    "po_validate": "docs/stories/epic-23/evidence/W4-PO-VALIDATE-2026-07-20.md",
+    "grok_prompt": "docs/stories/epic-23/evidence/W4-GROK-EXECUTION-PROMPT.md",
+    "wave_plan_state": ".aiox/state/wave-plan-23-W4.json",
+    "wave_plan": ".aiox/waves/23-wave-4/plan.json"
+  },
+  "launcher_dry_run": "PASS",
+  "launch_real": "NOT_STARTED",
+  "auth1": "no push/PR/remote merge/deploy/publish",
+  "generated_at": "2026-07-20T02:37:57.406Z"
+}

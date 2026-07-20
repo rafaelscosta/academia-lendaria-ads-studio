@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W4.5"
 title: "Meta Ads: copy e estado manual fail-closed (sem mutação)"
 epic: 23
@@ -26,7 +26,7 @@ post_pilot: false
 
 # STORY-23.W4.5 — Meta Ads: copy e estado manual fail-closed (sem mutação)
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 3h
 > **Depends on:** 23.W4.4
 > **Master plan:** AH-19 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 3h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -167,3 +167,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |

@@ -31,20 +31,23 @@
       "ROOT portable via --repo-root",
       "AUTH-1 no push/PR/merge by agent",
       "Epic 23 W1–W3 local wave integration (AUTH-1)",
-      "W3 cumulative intake/adopt/binding/rescan/demo honesty"
+      "W3 cumulative intake/adopt/binding/rescan/demo honesty",
+      "Epic 23 W4 PO Ready (supervised)"
     ],
     "not_proven": [
-      "Epic 23 W4–W7 implementation",
       "Windows pilot GO",
       "Unattended Grok wave (PROHIBITED)",
-      "Remote push/PR/merge"
+      "Remote push/PR/merge",
+      "Epic 23 W4 implementation",
+      "Epic 23 W5–W7 implementation"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_W2_W3_DONE_LOCAL_W4PLUS_DRAFT",
+    "execution_mode": "MATERIALIZED_W1_W2_W3_DONE_LOCAL_W4_READY",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w3_integration_base_sha": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
-    "w3_integrated_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
+    "w3_integrated_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
+    "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
   },
   "human_blockers": [
     {
@@ -693,7 +696,7 @@
       "wave_id": "W4",
       "name": "Journey & Campaign Integrity",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Ready",
       "gate": "journey integrity; e2e isolation; campaignId; weekly panel; Meta copy",
       "depends_on_waves": [
         "W1",
@@ -701,15 +704,11 @@
       ],
       "parallel_groups": [
         [
-          "23.W4.2"
-        ],
-        [
-          "23.W4.1"
-        ],
-        [
+          "23.W4.2",
           "23.W4.3"
         ],
         [
+          "23.W4.1",
           "23.W4.4"
         ],
         [
@@ -721,7 +720,7 @@
           "story_id": "23.W4.1",
           "title": "Integridade da Jornada: fonte única, pending/batch e timeline",
           "master_plan_ref": "AH-15",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -752,15 +751,17 @@
             "apps/academia-lendaria-ads-studio/server/project-status/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W4.1-integridade-jornada-fonte-unica-batch-timeline.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W4.1-integridade-jornada-fonte-unica-batch-timeline.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T02:35:00Z"
         },
         {
           "story_id": "23.W4.2",
           "title": "Isolamento de fixtures e2e do banco da UI",
           "master_plan_ref": "AH-16",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -782,15 +783,17 @@
             "apps/academia-lendaria-ads-studio/playwright.config.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W4.2-isolamento-fixtures-e2e.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W4.2-isolamento-fixtures-e2e.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T02:35:00Z"
         },
         {
           "story_id": "23.W4.3",
           "title": "Escopo de campaignId no contexto do painel de tráfego",
           "master_plan_ref": "AH-17",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -814,15 +817,17 @@
             "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W4.3-campaignid-scope-painel-trafego.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W4.3-campaignid-scope-painel-trafego.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T02:35:00Z"
         },
         {
           "story_id": "23.W4.4",
           "title": "Painel semanal: seletor, upsert, validação, decisão, timezone e cache",
           "master_plan_ref": "AH-18",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -855,15 +860,17 @@
             "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W4.4-painel-semanal-seletor-upsert-validacao.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W4.4-painel-semanal-seletor-upsert-validacao.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T02:35:00Z"
         },
         {
           "story_id": "23.W4.5",
           "title": "Meta Ads: copy e estado manual fail-closed (sem mutação)",
           "master_plan_ref": "AH-19",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -885,11 +892,16 @@
             "apps/academia-lendaria-ads-studio/src/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
+          "wave_dispatch_gate": "READY",
           "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W4.5-meta-ads-copy-estado-manual-fail-closed.md"
+          "story_file": "docs/stories/epic-23/STORY-23.W4.5-meta-ads-copy-estado-manual-fail-closed.md",
+          "po_validated": true,
+          "po_validated_at": "2026-07-20T02:35:00Z"
         }
-      ]
+      ],
+      "po_validated_at": "2026-07-20T02:35:00Z",
+      "po_validate_verdict": "GO",
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
     },
     {
       "wave_id": "W5",
@@ -1453,9 +1465,11 @@
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-20T02:26:53Z",
-    "note": "W1+W2+W3 local Done (14/33); epic In Progress; W4+ Draft; HB-APIFY OPEN",
-    "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
+    "updated_at": "2026-07-20T02:35:00Z",
+    "note": "W1+W2+W3 local Done (14/33); W4 Ready for supervised dispatch; W5–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN",
+    "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
+    "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
+    "w4_po_verdict": "GO"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1491,5 +1505,30 @@
     "hb_apify_token_rotation": "OPEN",
     "integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
     "code_tip": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
+  },
+  "milestone_w4": {
+    "status": "READY_FOR_SUPERVISED_DISPATCH",
+    "po_verdict": "GO",
+    "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
+    "parallel_groups": [
+      [
+        "23.W4.2",
+        "23.W4.3"
+      ],
+      [
+        "23.W4.1",
+        "23.W4.4"
+      ],
+      [
+        "23.W4.5"
+      ]
+    ],
+    "human_blockers_unchanged": true,
+    "hb_meta_ads_adr": "OPEN",
+    "hb_apify_token_rotation": "OPEN",
+    "hb_windows_pilot_pedro": "OPEN",
+    "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
+    "auth1": "no push/PR/remote merge/deploy",
+    "promoted_at": "2026-07-20T02:35:00Z"
   }
 }

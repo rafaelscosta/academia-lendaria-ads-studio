@@ -65,7 +65,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 |---|---|
 | **Stories Done** | **14/33** |
 | **Waves Done** | **W1, W2, W3** (local) |
-| **Waves restantes** | W4–W7 Draft/planejadas |
+| **Waves restantes** | W4 Ready (dispatch); W5–W7 Draft |
 | **SHA W1+W2 (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
 | **Branch integração W3** | `wave/23-3/integration` (base `5d1d27c`; AUTH-1 sem remoto) |
 | **HB-APIFY-TOKEN-ROTATION** | **OPEN** (não resolvido) |
@@ -129,15 +129,19 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 4 — Journey & Campaign Integrity
 
-**Status:** Draft · **Depende de:** W1 + W3 (parcial)
+**Status:** Ready (PO validate GO; supervised dispatch) · **Depende de:** W1 + W3 (parcial)
+**Base integrada W3 (HEAD local):** `380000b8ab18d9c94e16638869330a907b17eeea`
+**HB-META-ADS-ADR:** OPEN (4.9 fora do epic) · demais HBs intactos
 
-| Story | Título | Effort | Executor | QG |
-|---|---|---|---|---|
-| 23.W4.1 | Journey integrity | 8h | @dev | @qa |
-| 23.W4.2 | e2e isolation | 8h | @dev | @qa |
-| 23.W4.3 | campaignId scope | 4h | @dev | @qa |
-| 23.W4.4 | week/upsert/validation | 8h | @dev | @qa |
-| 23.W4.5 | Meta copy fail-closed | 3h | @dev | @po |
+| Story | Título | Effort | Executor | QG | Status |
+|---|---|---|---|---|---|
+| 23.W4.1 | Journey integrity | 8h | @dev | @qa | Ready |
+| 23.W4.2 | e2e isolation | 8h | @dev | @qa | Ready |
+| 23.W4.3 | campaignId scope | 4h | @dev | @qa | Ready |
+| 23.W4.4 | week/upsert/validation | 8h | @dev | @qa | Ready |
+| 23.W4.5 | Meta copy fail-closed | 3h | @dev | @po | Ready |
+
+**DAG / batches (deps reais + WL-5):** B0 `23.W4.2 ‖ 23.W4.3` → B1 `23.W4.1 ‖ 23.W4.4` → B2 `23.W4.5`. Branches `wave/23-4/story-23.W4.N`.
 
 ### Wave 5 — Auth & Creative Factory
 
@@ -208,7 +212,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 - `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
 - AUTH-1: agentes **não** fazem push/PR/merge
 - Unattended Grok wave: **PROHIBITED**
-- Execução: supervised story-by-story; **W1+W2+W3 Done local** (W1+W2 `@379f231`; W3 `@wave/23-3/integration`); W4+ Draft/planejadas
+- Execução: supervised story-by-story; **W1+W2+W3 Done local** (W1+W2 `@379f231`; W3 `@380000b` / `wave/23-3/integration`); **W4 Ready** (PO GO; base `380000b`); W5–W7 Draft
 
 ## Fora de escopo
 
@@ -221,6 +225,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @po (Grok) | W4 PO validate GO (10/10): 23.W4.1–W4.5 Draft→Ready; wave W4 Ready; base `380000b`; DAG B0‖→B1‖→B2; HB-META-ADS-ADR OPEN; preflight+dry-run only (AUTH-1, no launch). |
 | 2026-07-20 | @devops (Grok) | W3 merge-back local: W3.3@49214ec + W3.4@28096f9 → `wave/23-3/integration`; wave W3 Done (14/33); HB-APIFY OPEN; AUTH-1. |
 | 2026-07-19 | @po (Grok) | W3 PO validate GO (10/10): 23.W3.1–W3.4 Draft→Ready; wave W3 Ready; base `7319248`; DAG B1→B2‖→B3; HB-APIFY OPEN. |
 | 2026-07-18 | @po (Pax / Grok) | Epic 23 materializado (SDD + sinkra); triagem + stories W1–W7. |
@@ -230,6 +235,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-20 | 23.W4.1–W4.5 | PO validate GO — Draft→Ready; wave W4 Ready for supervised dispatch; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | 23.W3.1–W3.4 | Wave W3 Done local (projects/intake); tips 5bf2b5f/0d6cb5a/49214ec/28096f9; branch `wave/23-3/integration`. |
 | 2026-07-18 | 23.W1.1–W1.5 | Wave W1 Done local (contracts & recognition). |
 | 2026-07-18 | 23.W2.1–W2.5 | Wave W2 Done local (Windows & launcher); integração `379f231` no produto local. |
