@@ -1,0 +1,10 @@
+=== QG-MIRROR-01: skills mirror check after pycache hygiene ===
+cmd: npm run skills:mirror-check
+started: 2026-07-20T05:49:42Z
+
+> academia-lendaria-ads-studio@0.0.0 skills:mirror-check
+> node ../../scripts/check-skills-mirror.mjs
+
+✓ Espelho OK — 214 arquivos idênticos (.claude/skills ↔ .agents/skills)
+exit_code: 0
+ended: 2026-07-20T05:49:43Z

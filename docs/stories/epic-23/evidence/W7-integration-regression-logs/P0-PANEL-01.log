@@ -1,0 +1,19 @@
+=== P0-PANEL-01: traffic+weekly panel ===
+cmd: npx vitest run src/lib/traffic-panel.test.ts src/lib/weekly-panel.test.ts --reporter=dot
+started: 2026-07-20T05:50:12Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+(node:58805) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58804) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+···················
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  02:50:13
+   Duration  972ms (transform 113ms, setup 209ms, import 427ms, tests 46ms, environment 880ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:14Z

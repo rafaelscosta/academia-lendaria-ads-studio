@@ -1,0 +1,15 @@
+=== P0-FS-01: open-nofollow-safe ===
+cmd: npx vitest run server/lib/open-nofollow-safe.test.ts --reporter=dot
+started: 2026-07-20T05:50:02Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+···········
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:50:03
+   Duration  575ms (transform 85ms, setup 0ms, import 122ms, tests 178ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:04Z

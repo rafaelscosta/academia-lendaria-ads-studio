@@ -1,0 +1,17 @@
+=== P0-AUTH-01: use-auth ===
+cmd: npx vitest run src/hooks/use-auth.test.ts --reporter=dot
+started: 2026-07-20T05:50:14Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+(node:58867) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+···
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  02:50:15
+   Duration  781ms (transform 41ms, setup 103ms, import 41ms, tests 122ms, environment 329ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:16Z

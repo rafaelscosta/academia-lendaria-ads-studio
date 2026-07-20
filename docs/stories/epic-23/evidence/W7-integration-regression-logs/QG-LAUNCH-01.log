@@ -1,0 +1,31 @@
+=== QG-LAUNCH-01: marketing-studio launcher tests ===
+cmd: node --test ../../scripts/marketing-studio.test.mjs
+started: 2026-07-20T05:50:01Z
+✔ parseCli exposes one-command defaults and custom isolated ports (2.539583ms)
+✔ aggregateReadiness blocks only required blockers and preserves degradation (0.122ms)
+✔ managed runtime replaces its own occupied ports with healthy service checks (0.136541ms)
+✔ redact removes API/JWT/database secret shapes from recovery output (0.209916ms)
+✔ shutdown ownership requires both the repo root and an expected process marker (0.150917ms)
+✔ runtime paths are stable per checkout and do not live inside the repo (0.56225ms)
+✔ Codex preflight never inherits API keys and preserves session paths (0.164167ms)
+✔ fixed local test login is explicit and accepts conventional true values (0.090291ms)
+✔ loads optional launcher ports from the repository .env (19.914333ms)
+✔ Windows shutdown targets the complete process tree (0.293125ms)
+✔ resolveCohortRepoRoot prefers user COHORT_REPO_ROOT over default repo root (0.0835ms)
+✔ resolveProjectsRoot prefers PROJECTS_ROOT then cohort/projetos (0.197834ms)
+✔ resolveProjectsRootDetailed honors local preference after env (STORY-23.W3.1) (27.548208ms)
+✔ buildLauncherServiceEnv preserves user COHORT_REPO_ROOT and PROJECTS_ROOT (no silent overwrite) (0.392875ms)
+✔ buildLauncherServiceEnv defaults COHORT_REPO_ROOT without inventing PROJECTS_ROOT (0.143167ms)
+✔ buildLauncherServiceEnv uses preference without inventing PROJECTS_ROOT env (3.673959ms)
+✔ runtime paths use os.tmpdir and stay outside the repo checkout (0.151375ms)
+✔ preflight recovery messages cover Windows and macOS for Python, ImageMagick and Supabase CLI (0.25825ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 201.099792
+exit_code: 0
+ended: 2026-07-20T05:50:01Z

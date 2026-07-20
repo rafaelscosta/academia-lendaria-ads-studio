@@ -1,0 +1,15 @@
+=== P0-PY-01: resolve-python ===
+cmd: npx vitest run server/creative-factory/resolve-python.test.ts --reporter=dot
+started: 2026-07-20T05:50:06Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+···········
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:50:07
+   Duration  365ms (transform 74ms, setup 0ms, import 58ms, tests 61ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:07Z

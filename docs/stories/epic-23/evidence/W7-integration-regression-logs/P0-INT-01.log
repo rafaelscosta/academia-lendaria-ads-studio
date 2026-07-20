@@ -1,0 +1,20 @@
+=== P0-INT-01: project-intake ===
+cmd: npx vitest run server/project-intake.test.ts --reporter=dot
+started: 2026-07-20T05:50:09Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+········{"level":30,"time":1784526612458,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":3},"correlation":{"request":"corr_request_1ef6afbe924ef42b6d5cce0e","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_7df1da1ff9612340ead1e718","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784526612460,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_d8b1df5e020a16dade20cb0e","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_86602be4d2e1df143144fe86","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784526612460,"reqId":"req-3","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/sources","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_fa61cae291417e7f66506b7f","job":"corr_job_76546b8f1428d33d1e0d67fa","project":"corr_project_1bc949b0abd10e446527f33f","artifact":"corr_artifact_e924e8e124a36be7b6b09b97"},"msg":"runtime-query-complete"}
+·········{"level":30,"time":1784526612513,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/binding/:projectId","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_033dbc53f31f88d243c8c12a","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784526612517,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/project-intake/rescan","outcome":"ok","durationMs":4},"correlation":{"request":"corr_request_6d870a4e4b3593a975d4ee5c","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+··
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  02:50:10
+   Duration  2.28s (transform 870ms, setup 0ms, import 1.50s, tests 511ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:12Z

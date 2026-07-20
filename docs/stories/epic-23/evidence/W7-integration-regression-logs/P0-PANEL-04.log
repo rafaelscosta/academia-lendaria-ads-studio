@@ -1,0 +1,17 @@
+=== P0-PANEL-04: meta fail-closed ===
+cmd: npx vitest run server/publisher/ad-publisher.test.ts src/lib/campaign-publication.test.ts --reporter=dot
+started: 2026-07-20T05:50:16Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/epic-23-w7-automation-integration/apps/academia-lendaria-ads-studio
+
+·······(node:59041) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+·····
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  02:50:16
+   Duration  570ms (transform 49ms, setup 76ms, import 57ms, tests 10ms, environment 311ms)
+
+exit_code: 0
+ended: 2026-07-20T05:50:17Z
