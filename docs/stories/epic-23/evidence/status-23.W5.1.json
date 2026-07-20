@@ -1,0 +1,13 @@
+{
+  "story_id": "23.W5.1",
+  "wave": "W5",
+  "epic": 23,
+  "branch": "wave/23-5/story-23.W5.1",
+  "status": "passed",
+  "qg": "PASS",
+  "commit_sha": "19dddeb01059e6438ce236a0413b92019ee0635b",
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+  "updated_at": "2026-07-20T03:44:16Z"
+}
