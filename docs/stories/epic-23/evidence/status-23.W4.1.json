@@ -5,10 +5,10 @@
   "branch": "wave/23-4/story-23.W4.1",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "847848ad8ed0753d1e41f7d111f458a2ff43feac",
+  "commit_sha": "3373de2295893b8675bf6e647c706fbc424a6ada",
   "blocked": false,
   "reason": null,
   "fan_in_base": "380000b8ab18d9c94e16638869330a907b17eeea",
   "fan_in_w4_3": "163576c83e891931d378c797848b4d77e148bed0",
-  "updated_at": "2026-07-20T03:02:03Z"
+  "updated_at": "2026-07-20T03:02:18Z"
 }
