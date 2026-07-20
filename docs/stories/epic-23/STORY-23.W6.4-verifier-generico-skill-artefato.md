@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W6.4"
 title: "Verifier genérico skill×artefato por catálogo"
 epic: 23
@@ -21,11 +21,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.6"]
 post_pilot: false
+hill_phase: executing
 ---
 
 # STORY-23.W6.4 — Verifier genérico skill×artefato por catálogo
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 4h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-29 (AUDIT-HARDENING / Epic 23)
@@ -45,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 4h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -55,6 +56,7 @@ quality_gate_tools: []
 | **Wave** | W6 |
 | **file_scope** | shared |
 | **human_gate** | False |
+| **hill_phase** | executing |
 
 ## Objetivo
 
@@ -71,15 +73,15 @@ Tornar verify-skill-contracts.mjs genérico: contratos do catálogo e projeto po
 
 ## Acceptance Criteria
 
-1. [ ] CLI aceita --project e deriva skills do catálogo.
-2. [ ] Não hardcoded academia-fit.
-3. [ ] Exit code ≠0 em mismatch.
+1. [x] CLI aceita --project e deriva skills do catálogo.
+2. [x] Não hardcoded academia-fit.
+3. [x] Exit code ≠0 em mismatch.
 
 ## Tasks
 
-- [ ] Refatorar script.
-- [ ] Docs usage.
-- [ ] Sample run.
+- [x] Refatorar script.
+- [x] Docs usage.
+- [x] Sample run.
 
 ## Dev Notes
 
@@ -116,19 +118,33 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra full-cycle, story 23.W6.4, engine Mode 8, no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in: `git merge --ff-only c39d2ba…` (W6 Ready tip; ancestral `db01a5b` W5)
+- Tests: `node --test scripts/verify-skill-contracts.test.mjs` → 11/11 pass
+- Sample PASS: `--project …/23.W6.4-fixture-project --skills avatar-funil,espiao-do-concorrente,offerbook` exit 0
+- Sample FAIL: same fixture `--skills avatar-funil,copy-funil` exit 1 (copy missing)
+- Evidence: `docs/stories/epic-23/evidence/23.W6.4-verifier-generico.md`
 
 ### Completion Notes List
 
-_Pendente._
+- Refatorado `verify-skill-contracts.mjs`: skills do catálogo + globs de unlock-rules; CLI `--project` obrigatório (sem default academia-fit).
+- Fixture mínima + testes node:test cobrem PASS/FAIL/catalog-only/usage e ausência de hardcode.
+- Exit codes documentados: 0 ok · 1 mismatch · 2 usage/config; `--allow-missing` para projetos parciais.
+- HBs preservados (OPEN / BLOCKED_UNTIL_W7_2_GO). AUTH-1: sem push/PR/remoto.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `scripts/verify-skill-contracts.mjs` | MODIFY |
+| `scripts/verify-skill-contracts.test.mjs` | ADD |
+| `docs/stories/epic-23/evidence/23.W6.4-fixture-project/**` | ADD |
+| `docs/stories/epic-23/evidence/23.W6.4-verifier-generico.md` | ADD |
+| `docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W6.4) |
 
 ## QA Results
 
@@ -164,3 +180,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
+| 2026-07-20 | @dev (Grok) | Implementação: verifier genérico --project + catálogo; fixture; 11 testes; InProgress. |
