@@ -5,11 +5,11 @@
   "branch": "wave/23-3/story-23.W3.1",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "pending-close",
+  "commit_sha": "dfcc10448c5373025a9f8a9f36cbf60a79cf14cf",
   "blocked": false,
   "reason": null,
   "fan_in_base": "73192485a91921b7ace3bbefe0941327d76c64cb",
-  "updated_at": "2026-07-20T00:51:50Z",
+  "updated_at": "2026-07-20T00:54:10Z",
   "decisions": [
     "PREF-COHORT-EXTERNAL"
   ]

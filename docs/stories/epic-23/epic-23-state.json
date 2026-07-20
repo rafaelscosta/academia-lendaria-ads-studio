@@ -565,9 +565,9 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md",
-          "last_updated": "2026-07-20T00:51:50Z",
+          "last_updated": "2026-07-20T00:54:10Z",
           "qg": "PASS",
-          "commit_sha": "pending-close",
+          "commit_sha": "dfcc10448c5373025a9f8a9f36cbf60a79cf14cf",
           "notes": "projectsRoot config+discovery; preference under external cohortRepoRoot; AUTH-1 local"
         },
         {
