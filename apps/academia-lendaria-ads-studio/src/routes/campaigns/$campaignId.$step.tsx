@@ -14,6 +14,10 @@ import { useSpokes } from '@/hooks/use-spokes';
 import { DEMO_AUTH_ENABLED, getDemoCampaign } from '@/lib/demo-mode';
 import { supabase } from '@/lib/supabase';
 import type { AdsCampaign } from '@/lib/types';
+import {
+  isLegacyCampaignStep,
+  stageIdFromLegacyStep,
+} from '@/lib/campaign-workflow';
 
 /**
  * Wizard de campanha legado, mantido como superfície recuperável durante o cutover.
@@ -22,6 +26,9 @@ import type { AdsCampaign } from '@/lib/types';
  * retomável — FR37). step=1 = Tela 1 (Setup Produto + Unit Economics).
  * Etapas sem conteúdo específico permanecem neutras e apontam para a ponte
  * unificada, sem inventar dados de campanha.
+ *
+ * Valid step range is derived from campaign-workflow.yaml `legacySteps`
+ * (W6.3) — not a parallel hardcoded list.
  */
 function WizardStep() {
   const { campaignId, step } = Route.useParams();
@@ -29,7 +36,7 @@ function WizardStep() {
   const { session, loading: authLoading } = useAuth();
   const { loading: spokesLoading, error: spokesError } = useSpokes(Boolean(session));
   const currentStep = Number.parseInt(step, 10);
-  const isValidStep = ['1', '2', '3', '4', '5', '6', '7', '8'].includes(step);
+  const isValidStep = isLegacyCampaignStep(step);
 
   function goToStep(targetStep: number) {
     navigate({
@@ -100,8 +107,6 @@ function WizardStep() {
   );
 }
 
-const UNIFIED_STAGES = ['foundations', 'tracking', 'briefista', 'curation', 'structure', 'submission', 'metrics', 'diagnosis'] as const;
-
 function LegacyCutoverBridge({ campaignId, step }: { campaignId: string; step: string }) {
   const [campaign, setCampaign] = useState<AdsCampaign | null | undefined>(() => getDemoCampaign(campaignId));
   const [resolving, setResolving] = useState(() => getDemoCampaign(campaignId) === null);
@@ -135,7 +140,8 @@ function LegacyCutoverBridge({ campaignId, step }: { campaignId: string; step: s
     return () => { mounted = false; };
   }, [campaignId]);
 
-  const stage = UNIFIED_STAGES[Math.max(0, Math.min(7, Number.parseInt(step, 10) - 1))] ?? 'foundations';
+  // Stage id from versioned workflow SOT (legacySteps), not a parallel UNIFIED_STAGES array.
+  const stage = stageIdFromLegacyStep(step);
   const href = campaign?.project_id
     ? `/projects/${encodeURIComponent(campaign.project_id)}/campaigns/${encodeURIComponent(campaign.id)}/${stage}?legacyStep=${encodeURIComponent(step)}`
     : `/projects?legacyCampaignId=${encodeURIComponent(campaignId)}&legacyStep=${encodeURIComponent(step)}`;

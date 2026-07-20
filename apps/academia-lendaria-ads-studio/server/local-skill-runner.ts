@@ -17,6 +17,7 @@ import {
 import { assertDocumentPackProposal, documentPackPrompt, loadDocumentPackContract, normalizeDocumentPackArtifactTypes, normalizeDocumentPackCollectionIndexes, normalizeDocumentPackDeclaredArtifacts } from './document-pack/contracts.js';
 import { createExternalResearchAdapterFromEnv, type ExternalResearchAdapter } from './external-research/adapter.js';
 import { isExternalResearchSkill, type ExternalResearchCollectionResult } from './external-research/contracts.js';
+import { hasSkillCapability } from './external-research/skill-capabilities.js';
 import { enrichDesignProposal } from './brand-design/preview.js';
 import { buildBrandDesignGuard, createBrandDesignAdapterFromEnv, type BrandDesignAdapter } from './brand-design/adapter.js';
 import type { BrandDesignCollectionResult } from './brand-design/contracts.js';
@@ -130,6 +131,8 @@ interface CatalogSkill {
   skillPath: string;
   primaryArtifacts: string[];
   guard: string;
+  /** Typed capabilities from data/skill-catalog.json (23.W6.1 / finding 7.3). */
+  capabilities?: readonly string[];
 }
 
 interface SkillCatalog {
@@ -547,7 +550,8 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
     let brandDesign: BrandDesignCollectionResult | null = null;
     let mediaSnapshot: MediaIntakeSnapshot | null = null;
     const externalResearchRequest = sanitizedInput.context?.externalResearch;
-    if (isExternalResearchSkill(skillId) && externalResearchRequest !== undefined) {
+    // Capability resolution from catalog (23.W6.1) — no hardcoded skill-id lists.
+    if (isExternalResearchSkill(skill) && externalResearchRequest !== undefined) {
       ensureLive();
       onStep?.({ id: 'external-research', label: 'Coletar e congelar fontes', status: 'running' });
       externalResearch = await this.externalResearch.collect({
@@ -559,7 +563,7 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
       });
       onStep?.({ id: 'external-research', label: 'Coletar e congelar fontes', status: 'done' });
     }
-    if (skillId === 'design-md' && sanitizedInput.context?.brandDesign !== undefined) {
+    if (hasSkillCapability(skill, 'brand_design') && sanitizedInput.context?.brandDesign !== undefined) {
       ensureLive();
       onStep?.({ id: 'brand-design', label: 'Congelar referência visual', status: 'running' });
       brandDesign = await this.brandDesign.collect({
@@ -570,7 +574,7 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
       });
       onStep?.({ id: 'brand-design', label: 'Congelar referência visual', status: 'done' });
     }
-    if ((skillId === 'conteudo-funil' || skillId === 'criativos-funil') && sanitizedInput.context?.mediaIntake !== undefined) {
+    if (hasSkillCapability(skill, 'media_intake') && sanitizedInput.context?.mediaIntake !== undefined) {
       ensureLive();
       onStep?.({ id: 'media-intake', label: 'Validar e transcrever mídia', status: 'running' });
       mediaSnapshot = await collectMediaIntake({
@@ -581,7 +585,9 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
       });
       onStep?.({ id: 'media-intake', label: 'Validar e transcrever mídia', status: 'done' });
     }
-    const unavailableMetrics = skillId === 'diagnosticador' ? unavailableTrafficMetrics(sanitizedInput.context) : [];
+    const unavailableMetrics = hasSkillCapability(skill, 'traffic_diagnostics')
+      ? unavailableTrafficMetrics(sanitizedInput.context)
+      : [];
     const unavailableMetricGuard = unavailableMetrics.length > 0
       ? [
           `GUARDA LITERAL DO LEITOR: ${unavailableMetrics.join(', ')} estão marcadas como nao_fornecido.`,
@@ -589,7 +595,7 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
           'Baseie a alavanca somente nos valores literais e nos estados operacionais presentes nos artefatos.',
         ].join(' ')
       : '';
-    const trafficPanelGuard = ['zelador', 'briefista', 'estruturador', 'leitor-de-metricas', 'diagnosticador'].includes(skillId)
+    const trafficPanelGuard = hasSkillCapability(skill, 'traffic_panel')
       ? [
           'HANDOFF DO SQUAD: context.trafficPanel é a memória compartilhada canônica desta execução.',
           'Preserve as seções anteriores e acrescente somente a seção da skill atual, sem apagar dados literais já confirmados.',
@@ -731,7 +737,7 @@ export class CodexCliLocalSkillRunner implements LocalSkillRunner {
         proposal.fields.push({ key: 'brandDesignSnapshotHash', value: brandDesign.snapshot.contentHash });
         proposal.warnings.push(...brandDesign.snapshot.warnings);
       }
-      if (skillId === 'design-md' && proposal.questions.length === 0) enrichDesignProposal(proposal);
+      if (hasSkillCapability(skill, 'brand_design') && proposal.questions.length === 0) enrichDesignProposal(proposal);
       if (documentPack) normalizeDocumentPackDeclaredArtifacts(documentPack, proposal);
       if (documentPack) normalizeDocumentPackArtifactTypes(documentPack, proposal, skill.primaryArtifacts);
       if (documentPack) normalizeDocumentPackCollectionIndexes(documentPack, proposal);

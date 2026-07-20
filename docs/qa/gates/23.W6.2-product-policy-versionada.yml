@@ -1,0 +1,65 @@
+# Quality Gate — STORY-23.W6.2 Product policy versionada
+schema_version: "1.0"
+story_id: "23.W6.2"
+story_title: "Camada de product policy versionada"
+wave: "W6"
+epic: 23
+reviewed_by: "@architect"
+reviewed_at: "2026-07-20T04:46:00Z"
+verdict: PASS
+score: 94
+quality_gate: "@architect"
+executor: "@dev"
+commit_sha: "0b4ea9302ee838be7b8e7ba1b8a581cd65a411f1"
+fan_in_base: "c39d2baa9721158afebcaaf7dcfba8a28437e88d"
+
+acceptance_criteria:
+  - id: AC1
+    text: "Uma única fonte de product policy para R$20/dia e literais 4.13"
+    status: PASS
+    evidence: "data/product-policy.yaml is SOT; consumers import via product-policy.ts"
+  - id: AC2
+    text: "UI e campaign-plan leem a mesma policy"
+    status: PASS
+    evidence: "traffic-campaign-workspace + campaign-plan + traffic-workflow use getProductPolicy/meets*"
+  - id: AC3
+    text: "Documentado como evoluir a policy sem editar 3 arquivos"
+    status: PASS
+    evidence: "YAML header documents single-file evolution path"
+
+tasks:
+  - id: T1
+    text: "Criar policy yaml/json+schema"
+    status: PASS
+  - id: T2
+    text: "Substituir literais"
+    status: PASS
+  - id: T3
+    text: "Tests"
+    status: PASS
+
+gates:
+  scope: PASS
+  tests: PASS
+  typecheck: PASS
+  hardcodes_removed: PASS
+  hb_intact: PASS
+  auth1: PASS
+  no_meta_write: PASS
+
+tools_executed:
+  - command: "npm test -- src/lib/product-policy.test.ts src/lib/campaign-plan.test.ts src/lib/traffic-workflow.test.ts"
+    result: "13 passed"
+  - command: "npx tsc -p tsconfig.app.json --noEmit"
+    result: "exit 0"
+  - command: "git diff --check"
+    result: "clean"
+
+findings: []
+concerns: []
+all_acs_verified: true
+dev_agent_record_complete: true
+notes: |
+  Minimal product policy (budget floor, finalists window, audience default, messages)
+  following runtime-governance pattern. Fail-closed parse. No over-abstraction.
+  HBs OPEN / BLOCKED_UNTIL_W7_2_GO untouched. deploy_type none.

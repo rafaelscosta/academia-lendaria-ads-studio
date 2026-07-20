@@ -1,0 +1,73 @@
+# Quality Gate — 23.W6.5 Docs/scripts/vercel/CLI hygiene
+schema: sinkra-qg-gate-v1
+story_id: "23.W6.5"
+title: "Docs, scripts, vercel, CLI polish e higiene residual"
+wave: "W6"
+epic: 23
+reviewed_by: "@po"
+reviewed_at: "2026-07-20T05:10:00Z"
+executor: "@dev"
+verdict: PASS
+score: 94
+all_acs_verified: true
+deploy_type: none
+auth1: local_only
+human_blockers_intact: true
+
+acceptance_criteria:
+  - id: AC1
+    text: "README paths batem com a árvore real"
+    result: PASS
+  - id: AC2
+    text: "mapa-skills HTTP + 31 skills"
+    result: PASS
+  - id: AC3
+    text: "Scripts internos; sem /var/folders hardcoded"
+    result: PASS
+  - id: AC4
+    text: "campaign-card usa weeklyPanels"
+    result: PASS
+  - id: AC5
+    text: "app-shell/campaigns-list arquivados"
+    result: PASS
+  - id: AC6
+    text: "vercel.json removido; hosting fora de escopo"
+    result: PASS
+  - id: AC7
+    text: "Espelho .agents = .claude"
+    result: PASS
+    evidence: "check-skills-mirror.mjs — 214 arquivos idênticos"
+  - id: AC8
+    text: "parseArgs/--approve + finalizeRejection intacto (DB cancelled ok)"
+    result: PASS
+
+tests:
+  - name: smoke-docs-links
+    command: "node scripts/smoke-docs-links.mjs"
+    result: PASS
+  - name: check-skills-mirror
+    command: "node scripts/check-skills-mirror.mjs"
+    result: PASS
+  - name: unit-campaign-card-skill-cli-dashboard
+    command: "npm test -- src/components/campaign-card.test.tsx server/skill-cli.test.ts src/components/dashboard.test.tsx"
+    result: PASS
+    detail: "3 files / 26 tests"
+
+findings: []
+advisories:
+  - "git diff --check: trailing whitespace pré-existente em W6-PO-VALIDATE (fan-in), fora do diff de implementação desta story"
+  - "2.10 cosmético catálogo deferido (não bloqueante); 4.16 polish residual coberto por métricas honestas"
+  - "Node engine warn 25.x vs required 22.x no ambiente local — não regredido por esta story"
+
+hbs:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+commit_sha_develop: "6aae685b4d4c7a8ee8f513641b9b8c7afbf498ee"
+fan_in:
+  base: "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6"
+  w6_3: "c2182d72dc6f6e45ec57ea116d7b4c7d5d785fd8"
+  w6_4: "7b972b042681cbb839fcac91372113dd11e7afd5"
+close_commit_sha: "3ed7ecd3ed7052f7022a443442db81c3a2ebba38"

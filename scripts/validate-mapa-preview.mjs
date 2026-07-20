@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-/** Preview visual: Playwright + pdf.js canvas no mapa. */
+/**
+ * INTERNAL — script de validação local do mapa; não é API de produto.
+ * Preview visual: Playwright + pdf.js canvas no mapa. */
 import { existsSync, mkdirSync, writeFileSync, unlinkSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
+import { tmpdir } from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { spawn } from 'child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SCRATCH = process.env.MAP_SCRATCH || '/var/folders/6c/d7ws84896057zvsl4kdbznnh0000gn/T/grok-goal-69c8d840b7c7/implementer';
+// Scratch portátil: MAP_SCRATCH env, senão tmp do SO (sem path hardcoded de autor).
+const SCRATCH = process.env.MAP_SCRATCH || join(tmpdir(), 'mapa-skills-scratch');
 mkdirSync(SCRATCH, { recursive: true });
 const port = Number(process.env.MAP_PORT || 8765);
 const base = `http://127.0.0.1:${port}`;

@@ -162,15 +162,15 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 6 — Modelability & Hygiene
 
-**Status:** Ready (PO validate GO; preflight+dry-run only — **no launch**) · **Depende de:** W1 Done · **Base:** `db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6` (W5 promoted local)
+**Status:** Done local (W6.1–W6.5 closed supervised; AUTH-1) · **Depende de:** W1 Done · **Base:** `db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6` (W5 promoted local)
 
 | Story | Título | Effort | Executor | QG | Status |
 |---|---|---|---|---|---|
-| 23.W6.1 | Capabilities | 7h | @architect | @dev | Ready |
-| 23.W6.2 | Product policy | 6h | @dev | @architect | Ready |
-| 23.W6.3 | Data-driven workflow | 7h | @dev | @architect | Ready |
-| 23.W6.4 | Verifier genérico | 4h | @dev | @qa | Ready |
-| 23.W6.5 | Docs/scripts/hygiene | 6h | @dev | @po | Ready |
+| 23.W6.1 | Capabilities | 7h | @architect | @dev | Done |
+| 23.W6.2 | Product policy | 6h | @dev | @architect | Done |
+| 23.W6.3 | Data-driven workflow | 7h | @dev | @architect | Done |
+| 23.W6.4 | Verifier genérico | 4h | @dev | @qa | Done |
+| 23.W6.5 | Docs/scripts/hygiene | 6h | @dev | @po | Done |
 
 **DAG / batches (deps + WL-5 conservador):** B0 `23.W6.1 ‖ 23.W6.2 ‖ 23.W6.4` → B1 `23.W6.3` → B2 `23.W6.5`. Fan-in base `db01a5b`; branch convention `wave/23-6/story-23.W6.N`.
 
@@ -231,6 +231,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @po (Grok) | Close 23.W6.5 Done local — docs/scripts/vercel/CLI hygiene; QG PASS 94; wave W6 Done local (30/33); HBs OPEN; AUTH-1. |
 | 2026-07-20 | @po (Grok) | W6 PO validate GO (10/10): 23.W6.1–W6.5 Draft→Ready; wave W6 Ready; base `db01a5b`; DAG B0‖→B1→B2 conservador; HBs OPEN; preflight+dry-run only (AUTH-1, no launch). |
 | 2026-07-20 | @devops (Grok) | W5 merge-back local: W5.5@3c6408a + W5.4-status@254356f + W5.1@df869fb → `wave/23-5/integration`; wave W5 Done (25/33); HBs intactos; AUTH-1. |
 | 2026-07-20 | @devops (Grok) | W4 merge-back local: W4.5@d06d391 + W4.1@9ceb0d0 + W4.2@c82bd7e → `wave/23-4/integration`; wave W4 Done (19/33); HB-META-ADS-ADR OPEN; AUTH-1. |
@@ -246,6 +247,11 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-20 | 23.W6.5 | Done local — docs/scripts/vercel/CLI hygiene; campaign-card weeklyPanels; mirror check; QG PASS 94; fan-in W6.3+W6.4; HBs OPEN; AUTH-1. |
+| 2026-07-20 | 23.W6.4 | Done local — verifier genérico skill×artefato (`--project` + catálogo); QG PASS 96; tip branch `wave/23-6/story-23.W6.4`; fan-in `c39d2ba`; HBs OPEN; AUTH-1. |
+| 2026-07-20 | 23.W6.3 | Done local — campaign workflow YAML data-driven; QG PASS 95; fan-in W6.1+W6.2; AUTH-1. |
+| 2026-07-20 | 23.W6.2 | Done local — product policy YAML+schema+loader; campaign-plan/UI/workflow consume same SOT; QG PASS 94; base fan-in `c39d2ba`; AUTH-1. |
+| 2026-07-20 | 23.W6.1 | Done local — capabilities catalog + runner resolution (finding 7.3); QG PASS; AUTH-1. |
 | 2026-07-20 | 23.W6.1–W6.5 | PO validate GO — Draft→Ready; wave W6 Ready for supervised dispatch; base `db01a5b`; DAG B0 W6.1‖W6.2‖W6.4 → B1 W6.3 → B2 W6.5; no launch. |
 | 2026-07-20 | 23.W4.1–W4.5 | Wave W4 Done local (journey/campaigns/e2e/Meta copy); tips 9ceb0d0/c82bd7e/163576c/5142f2d/d06d391; branch `wave/23-4/integration`. |
 | 2026-07-20 | 23.W4.4 | Done local — week selector, upsert, validation, decision lock, timezone SP, campaign cache, import orphan reject; QG PASS; fan-in W4.3@163576c. |
@@ -256,3 +262,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 | 2026-07-18 | 23.W2.5 | Done — release secret guard + handoff; HB-APIFY-TOKEN-ROTATION permanece OPEN. |
 | 2026-07-18 | marco W1+W2 | Promoção local FF `codex/epic-20-campaign-readiness` @ `379f231`; AUTH-1 sem remoto. |
 | 2026-07-19 | 23.W3.1–W3.4 | PO validate GO — Draft→Ready; wave W3 Ready for supervised dispatch; base `7319248`. |
+
+### Development Log — 23.W6.1
+
+- 2026-07-20: 23.W6.1 Done (QG PASS) — capabilities catalog + runner resolution (finding 7.3). Local only; AUTH-1.

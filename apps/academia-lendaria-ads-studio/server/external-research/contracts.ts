@@ -1,17 +1,19 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import {
+  hasSkillCapability,
+  type CatalogSkillWithCapabilities,
+} from './skill-capabilities.js'
 
-export const EXTERNAL_RESEARCH_SKILLS = [
-  'avatar-funil',
-  'espiao-do-concorrente',
-  'trend-hunting',
-  'conteudo-funil',
-  'criativos-funil',
-] as const
-
+/**
+ * Skill IDs that participate in external research are declared via catalog
+ * `capabilities: ["external_research"]` (23.W6.1 / finding 7.3). The runtime
+ * no longer maintains a hardcoded allowlist — see `isExternalResearchSkill`.
+ */
 export const EXTERNAL_RESEARCH_ADAPTER_VERSION = '1.0.2'
 
-export type ExternalResearchSkillId = (typeof EXTERNAL_RESEARCH_SKILLS)[number]
+/** Any catalog skill id that may carry the `external_research` capability. */
+export type ExternalResearchSkillId = string
 
 export const externalResearchSourceSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/i),
@@ -118,8 +120,25 @@ export interface ExternalResearchCollectionResult {
   snapshotPath: string
 }
 
-export function isExternalResearchSkill(skillId: string): skillId is ExternalResearchSkillId {
-  return (EXTERNAL_RESEARCH_SKILLS as readonly string[]).includes(skillId)
+/**
+ * Catalog-driven external-research gate.
+ *
+ * Prefer passing the catalog skill entry so resolution uses `capabilities`.
+ * A skillId-only call without catalog context returns `false` (fail-closed) —
+ * callers that already load the catalog (local-skill-runner) must pass the skill.
+ */
+export function isExternalResearchSkill(
+  skillOrId: string | CatalogSkillWithCapabilities | null | undefined,
+  skillFromCatalog?: CatalogSkillWithCapabilities | null,
+): skillOrId is ExternalResearchSkillId {
+  if (skillFromCatalog) {
+    return hasSkillCapability(skillFromCatalog, 'external_research')
+  }
+  if (skillOrId && typeof skillOrId === 'object') {
+    return hasSkillCapability(skillOrId, 'external_research')
+  }
+  // Fail-closed without catalog: no hardcoded ID list (finding 7.3).
+  return false
 }
 
 export function stableJson(value: unknown): string {

@@ -1,0 +1,47 @@
+schema_version: "1.0"
+story_id: "23.W6.4"
+title: "Verifier genérico skill×artefato por catálogo"
+gate: PASS
+quality_score: 96
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T04:47:00Z"
+commit_sha: "5d9ff1c22374f5d62bfb5aca637466b80d08caf4"
+branch: "wave/23-6/story-23.W6.4"
+iterations: 1
+ds_gate: N/A
+involves_ui: false
+
+acceptance_criteria:
+  - id: AC1
+    status: PASS
+    evidence: "CLI --project resolves slug/path; skills loaded from data/skill-catalog.json via loadSkillContracts; --skills filter optional."
+  - id: AC2
+    status: PASS
+    evidence: "No projetos/academia-fit default; no fixed CONTRACTS array; source test asserts absence; project required unless --catalog-only."
+  - id: AC3
+    status: PASS
+    evidence: "Fixture missing copy.md → exit 1; present avatar/offerbook/dossie → exit 0; usage without --project → exit 2."
+
+tools_executed:
+  - command: "node --test scripts/verify-skill-contracts.test.mjs"
+    exit_code: 0
+    summary: "11/11 pass"
+  - command: "node scripts/verify-skill-contracts.mjs --project docs/stories/epic-23/evidence/23.W6.4-fixture-project --skills avatar-funil,espiao-do-concorrente,offerbook"
+    exit_code: 0
+    summary: "fixture PASS sample"
+  - command: "node scripts/verify-skill-contracts.mjs --project docs/stories/epic-23/evidence/23.W6.4-fixture-project --skills avatar-funil,copy-funil"
+    exit_code: 1
+    summary: "fixture FAIL sample (copy missing)"
+  - command: "node scripts/verify-skill-contracts.mjs --catalog-only --skills comecar,avatar-funil"
+    exit_code: 0
+  - command: "git diff --check c39d2ba..HEAD"
+    exit_code: 0
+    summary: "clean after whitespace fix commit"
+
+findings: []
+concerns:
+  - "Sibling test file scripts/verify-skill-contracts.test.mjs and evidence fixture under docs/stories/epic-23/** are in scope of ACs (sample run + dry-run fixture); not product runtime."
+  - "Verifier checks primaryArtifacts via unlock-rules globs (type-level), not every catalog output path string (html/pdf derived) — consistent with W1.5 gate philosophy."
+scope_ok: true
+status_mutated: false
+verdict_notes: "QG PASS real. AC1–AC3 verified with node:test + CLI samples. status remains InProgress (L2). HBs intact. AUTH-1 local only."

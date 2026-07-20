@@ -1,0 +1,20 @@
+{
+  "story_id": "23.W6.3",
+  "wave": "W6",
+  "epic": 23,
+  "branch": "wave/23-6/story-23.W6.3",
+  "status": "passed",
+  "qg": "PASS",
+  "qg_score": 95,
+  "commit_sha": "930a1323b1c0361f1e1fa3ff1e8fa1d2209c382f",
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
+  "fan_in_deps": {
+    "23.W6.1": "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990",
+    "23.W6.2": "201a3c71bf75cc56c9f8880f790e5b22fc27f86e"
+  },
+  "updated_at": "2026-07-20T04:58:45Z",
+  "auth1": true,
+  "hbs_intact": true
+}

@@ -1,0 +1,56 @@
+# Quality Gate — 23.W6.1 Capabilities no catálogo
+schema: qa-gate-v1
+story_id: "23.W6.1"
+story_path: docs/stories/epic-23/STORY-23.W6.1-capabilities-no-catalogo.md
+wave: W6
+epic: 23
+reviewed_by: "@dev"
+reviewed_at: "2026-07-20T04:48:30Z"
+executor: "@architect"
+commit_sha: "5fad833ae104f53f9dc0df14a33d6a8e447c99a8"
+fan_in_base: "c39d2baa9721158afebcaaf7dcfba8a28437e88d"
+verdict: PASS
+score: 96
+all_acs_verified: true
+qg_iterations: 1
+
+acceptance_criteria:
+  - id: AC1
+    text: Catálogo expõe capabilities tipadas para skills afetadas
+    result: PASS
+    evidence: "data/skill-catalog.json capabilities[]; data/contracts/skill-catalog.schema.json enum tipado"
+  - id: AC2
+    text: Server resolve comportamento por capability, não por array de IDs
+    result: PASS
+    evidence: "local-skill-runner hasSkillCapability; routed-skill-runner resolveRunnerPortFromIndex; contracts isExternalResearchSkill catalog-driven"
+  - id: AC3
+    text: Skill nova com capability existente não exige edit de listas no servidor
+    result: PASS
+    evidence: "skill-capabilities.test.ts nova-pesquisa-funil/nova-galeria; routed-skill-runner.test.ts nova-cf-x"
+  - id: AC4
+    text: Re-pin contratos
+    result: PASS
+    evidence: "node scripts/generate-skill-catalog.mjs regenerated skill-catalog.ts; validate-skill-catalog OK; contract-lock tests 2/2; public lock unchanged (private-only delta)"
+
+tests_executed:
+  - cmd: "npx vitest run server/external-research/skill-capabilities.test.ts server/routed-skill-runner.test.ts server/external-research/adapter.test.ts server/external-research/media-orchestrator.test.ts"
+    result: "16/16 pass"
+  - cmd: "npx vitest run server/__tests__/local-skill-runner.test.ts server/composition/runtime-composition.test.ts"
+    result: "52/52 pass"
+  - cmd: "node scripts/validate-skill-catalog.mjs"
+    result: "OK 31 skills"
+  - cmd: "node scripts/generate-skill-catalog.contract-lock.test.mjs"
+    result: "2/2 pass"
+  - cmd: "npx tsc --noEmit -p tsconfig.json"
+    result: "exit 0"
+  - cmd: "npx vitest run server/external-research/skill-capabilities.test.ts server/routed-skill-runner.test.ts (QG re-run)"
+    result: "7/7 pass"
+
+findings: []
+
+residual_notes:
+  - "visual-production/runner.ts still has VISUAL_PRODUCTION_SKILLS for its internal adapter guard; out of touched_paths; top-level routing is catalog-capability-driven."
+  - "HBs OPEN / BLOCKED_UNTIL_W7_2_GO preserved; AUTH-1 no remote mutation."
+
+status_after_review: InProgress  # L2: must NOT be Done; close owns Done
+EOF

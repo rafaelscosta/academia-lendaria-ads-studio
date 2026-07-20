@@ -486,7 +486,7 @@ export async function createSupabaseSkillCliDatabase(options: {
 }
 
 type ParsedArgs =
-  | { command: 'run'; skillId: string; inputPath: string; outputPath?: string }
+  | { command: 'run'; skillId: string; inputPath: string; outputPath?: string; approve: boolean }
   | { command: 'approve-run'; skillRunId: string; proposalPath: string; outputPath?: string }
   | { command: 'retry-run'; skillRunId: string; jobId: string; workspaceId: string; outputPath?: string }
   | { command: 'status'; projectId: string; outputPath?: string }
@@ -495,16 +495,30 @@ type ParsedArgs =
   | { command: 'reject-run'; skillRunId: string; proposalPath: string; outputPath?: string }
   | { command: 'run-status'; jobId: string; outputPath?: string };
 
-function parseArgs(argv: string[]): ParsedArgs {
+/** Flags booleanas sem valor (23.W6.5 / 9.7). */
+const BOOLEAN_FLAGS = new Set(['--approve', '--setup', '--help']);
+
+/**
+ * Parseia argv do skill CLI. Exportado para unit tests (23.W6.5).
+ * Aceita flags booleanas (`--approve`) sem exigir valor seguinte.
+ */
+export function parseArgs(argv: string[]): ParsedArgs {
   if (argv.includes('--setup')) {
     const outputIndex = argv.indexOf('--output');
     return { command: 'setup', outputPath: outputIndex >= 0 ? argv[outputIndex + 1] : undefined };
   }
   const values = new Map<string, string>();
+  const flags = new Set<string>();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (!arg.startsWith('--') || !argv[index + 1]) throw new Error(`Argumento inválido: ${arg}`);
-    values.set(arg, argv[index + 1]);
+    if (!arg.startsWith('--')) throw new Error(`Argumento inválido: ${arg}`);
+    if (BOOLEAN_FLAGS.has(arg)) {
+      flags.add(arg);
+      continue;
+    }
+    const next = argv[index + 1];
+    if (!next || next.startsWith('--')) throw new Error(`Argumento inválido: ${arg} (valor ausente)`);
+    values.set(arg, next);
     index += 1;
   }
   const runStatusJobId = values.get('--run-status');
@@ -539,8 +553,14 @@ function parseArgs(argv: string[]): ParsedArgs {
   if (statusProjectId) return { command: 'status', projectId: statusProjectId, outputPath: values.get('--output') };
   const skillId = values.get('--skill');
   const inputPath = values.get('--input');
-  if (!skillId || !inputPath) throw new Error('Uso: npm run skill:cli -- --skill <id> --input <arquivo.json> [--output <arquivo.json>]');
-  return { command: 'run', skillId, inputPath, outputPath: values.get('--output') };
+  if (!skillId || !inputPath) throw new Error('Uso: npm run skill:cli -- --skill <id> --input <arquivo.json> [--output <arquivo.json>] [--approve]');
+  return {
+    command: 'run',
+    skillId,
+    inputPath,
+    outputPath: values.get('--output'),
+    approve: flags.has('--approve'),
+  };
 }
 
 async function main(): Promise<void> {
@@ -618,6 +638,7 @@ async function main(): Promise<void> {
     if (result.status === 'needs_input') process.exitCode = 3;
     return;
   }
+  if (args.command !== 'run') throw new Error(`Comando CLI não suportado: ${(args as { command: string }).command}`);
   const payload = cliInputSchema.parse(JSON.parse(await readFile(resolve(args.inputPath), 'utf8')));
   const database = await createSupabaseSkillCliDatabase({
     url: process.env.VITE_SUPABASE_URL!,
@@ -625,7 +646,7 @@ async function main(): Promise<void> {
     email: process.env.MARKETING_STUDIO_EMAIL!,
     password: process.env.MARKETING_STUDIO_PASSWORD!,
   });
-  const result = await executeSkillFromCli({ skillId: args.skillId, payload, approve: false }, {
+  const result = await executeSkillFromCli({ skillId: args.skillId, payload, approve: args.approve }, {
     database,
     backend,
   });

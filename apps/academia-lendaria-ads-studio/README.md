@@ -129,12 +129,13 @@ apps/academia-lendaria-ads-studio/
 ├── server/              # BFF e orquestração stub/local
 ├── BOUNDARY.md          # classificação ONLINE + skills LOCAL orquestradas
 ├── vite.config.ts       # alias @/ → ./src; plugins React/Tailwind/Router
-├── tsconfig*.json       # TS strict
-└── vercel.json          # config de deploy Vercel
+└── tsconfig*.json       # TS strict
 ```
+
+> **Hosting:** não há `vercel.json` nem deploy Vercel neste app (23.W6.5). Runtime local via `npm run studio`. ADR de hospedagem = Epic 22 (fora de escopo).
 
 ## Referências
 
-- Origem: `/Users/rafaelcosta/Projects/AIOX/sinkra-hub/apps/academia-lendaria-ads-studio`
+- Origem histórica: sinkra-hub `apps/academia-lendaria-ads-studio` (path absoluto de autor removido — 23.W6.5).
 - Mock visual: `docs/design/mocks/academia-lendaria-ads-studio/ads-studio.dc.html`
 - Boundary detalhado: [`BOUNDARY.md`](./BOUNDARY.md)

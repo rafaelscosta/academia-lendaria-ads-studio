@@ -1,0 +1,11 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T05:08:24Z"
+story_id: "23.W6.5"
+status: completed
+chk8: SKIP
+chk11: PASS
+chk13: PASS
+hbs_intact: true
+auth1: local_only
+notes: "deploy_type none; QG PASS 94; close local only"

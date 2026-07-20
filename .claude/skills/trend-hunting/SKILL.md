@@ -6,6 +6,16 @@ user_invocable: true
 
 # Trend Hunting (Caça de Tendências)
 
+
+## Dependências (runtime)
+
+| Dep | Obrigatório | Como configurar |
+|---|---|---|
+| **Apify API token** | Sim para coleta automatizada | Conta em [apify.com](https://apify.com) → Settings → API tokens → salve no `.env` do projeto como `APIFY_API_TOKEN` (ou `APIFY_API_KEY`). Sem token: **PARE** e oriente o aluno (não invente dados). Fallback manual/WebSearch só se cota mensal estourar. |
+
+Ver também `/comecar` (setup inicial) e `.claude/skills/_shared/nunca-travar.md`.
+
+
 ## Posição na Aula 01
 
 Esta é a **Skill 3 de 5** da Aula 01 do Cohort de Marketing.
