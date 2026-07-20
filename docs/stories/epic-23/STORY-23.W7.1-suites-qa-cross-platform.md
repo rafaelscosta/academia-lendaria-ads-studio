@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W7.1"
 title: "Suítes QA cross-platform de regressão do hardening"
 epic: 23
@@ -25,7 +25,7 @@ post_pilot: false
 
 # STORY-23.W7.1 — Suítes QA cross-platform de regressão do hardening
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5, 23.W2.4, 23.W3.3, 23.W4.1, 23.W4.2, 23.W4.5, 23.W5.1, 23.W5.3, 23.W5.6
 > **Master plan:** AH-31 (AUDIT-HARDENING / Epic 23)
@@ -45,7 +45,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 8h |
 | **Executor** | @qa |
 | **Quality Gate** | @architect |
@@ -167,3 +167,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-18 | @architect+@qa (QG) | depends_on expandido para cobrir PASS mínimo (W1.5, W4.1, W4.2, W5.1, W5.6); sem POST_PILOTO. |
+| 2026-07-20 | @po (Grok) | PO validate GO (10/10): Draft→Ready; deps W1–W5 PASS mínimo Done; base W6 promoted `b65f4fa`; preflight+dry-run only; AUTH-1. |

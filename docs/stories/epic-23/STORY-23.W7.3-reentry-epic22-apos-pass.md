@@ -116,6 +116,14 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 - `docs/stories/epic-22/**`
 - `docs/MASTER-PLAN-2026-STUDENT-RELEASE.md`
 
+
+## Dispatch Gate (PO — 2026-07-20)
+
+- **Status:** Draft (NÃO promovida para execução).
+- **Human blocker:** `HB-REENTRY-EPIC22` = **BLOCKED_UNTIL_W7_2_GO**.
+- **Pré-requisito:** 23.W7.2 com GO humano real de Pedro (evidência assinada).
+- **Proibido:** reabrir 22.W3/W4, inventar PASS Epic 23, ou promover esta story nesta fase.
+
 ## Dev Agent Record
 
 ### Agent Model Used
@@ -167,3 +175,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | Confirmado BLOCKED_UNTIL_W7_2_GO; sem promoção Ready/execução; HB-REENTRY intacto. |

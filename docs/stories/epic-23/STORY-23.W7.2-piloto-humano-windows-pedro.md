@@ -113,6 +113,25 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 - `docs/stories/epic-23/evidence/**`
 - `docs/stories/epic-23/epic-23-state.json`
 
+
+## Package Materialization (PO prep — 2026-07-20)
+
+> **Não é GO. Não é sessão. Não fecha HB-WINDOWS-PILOT-PEDRO.**
+
+Pacote humano materializado sob `docs/stories/epic-23/evidence/`:
+
+| Artefato | Path |
+|---|---|
+| Checklist Windows (resultado vazio) | `W7.2-WINDOWS-PILOT-CHECKLIST-PEDRO.md` |
+| Runbook + handoff Pedro | `W7.2-WINDOWS-PILOT-RUNBOOK-AND-HANDOFF.md` |
+| Prep / validação de pacote | `W7.2-PILOT-PACKAGE-VALIDATE-2026-07-20.md` |
+
+**Status da story:** permanece **Draft** (não Ready para worker agente).  
+**Sessão humana:** `NOT_STARTED`.  
+**Outcome / GO / NO_GO:** **não inventados** — só Pedro preenche após sessão real.  
+**HB-WINDOWS-PILOT-PEDRO:** **OPEN**.  
+**Pré-condição de sessão:** 23.W7.1 Done (matriz QA) + ambiente Windows do Pedro.
+
 ## Dev Agent Record
 
 ### Agent Model Used
@@ -164,3 +183,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | Pacote/runbook Windows materializado+validado (prep only); status permanece Draft; HB-WINDOWS OPEN; sem GO/sessão inventados; sem worker humano. |

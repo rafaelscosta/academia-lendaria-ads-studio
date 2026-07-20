@@ -65,7 +65,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 |---|---|
 | **Stories Done** | **30/33** |
 | **Waves Done** | **W1, W2, W3, W4, W5, W6** (local) |
-| **Waves restantes** | W7 Draft |
+| **Waves restantes** | W7 Ready (parcial: só 23.W7.1 executável; W7.2 pacote humano; W7.3 bloqueado) |
 | **SHA W1+W2 (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
 | **Branch integração W3** | `wave/23-3/integration` (base `5d1d27c`; AUTH-1 sem remoto) |
 | **Branch integração W4** | `wave/23-4/integration` (base `fd194e9`; AUTH-1 sem remoto) |
@@ -177,13 +177,16 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 7 — Pilot & release re-entry
 
-**Status:** Draft · **Gates humanos:** W7.2, W7.3
+**Status:** Ready (parcial) · **Base W6 promovida:** `b65f4facacc35f3b523bea2ce4aaab9f790c2530` · **PO:** GO_PARTIAL · **Launch real:** NOT_STARTED  
+**Gates humanos:** W7.2 (HB-WINDOWS OPEN), W7.3 (BLOCKED_UNTIL_W7_2_GO)
 
-| Story | Título | Effort | Executor | QG | Human |
-|---|---|---|---|---|---|
-| 23.W7.1 | QA cross-platform | 8h | @qa | @architect | no |
-| 23.W7.2 | Piloto Windows Pedro | 4h | @qa | @po | **yes** |
-| 23.W7.3 | Re-entry Epic 22 | 3h | @po | @architect | **yes** |
+| Story | Título | Effort | Executor | QG | Human | Status |
+|---|---|---|---|---|---|---|
+| 23.W7.1 | QA cross-platform | 8h | @qa | @architect | no | **Ready** (único no plan executável) |
+| 23.W7.2 | Piloto Windows Pedro | 4h | @qa | @po | **yes** | Draft · pacote MATERIALIZED · sessão NOT_STARTED · HB OPEN |
+| 23.W7.3 | Re-entry Epic 22 | 3h | @po | @architect | **yes** | Draft · **BLOCKED_UNTIL_W7_2_GO** |
+
+**DAG executável (prep):** Batch 0 serial `23.W7.1` only. Prompt: `evidence/W7-GROK-EXECUTION-PROMPT.md`. Pacote Pedro: `evidence/W7.2-WINDOWS-PILOT-*.md`.
 
 ## DAG (caminho crítico)
 
@@ -219,7 +222,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 - `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
 - AUTH-1: agentes **não** fazem push/PR/merge
 - Unattended Grok wave: **PROHIBITED**
-- Execução: supervised story-by-story; **W1+W2+W3+W4+W5+W6 Done local** (W1+W2 `@379f231`; W3 `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`; W5 `wave/23-5/integration` base `c6a00de` / promoted `db01a5b`; W6 `wave/23-6/integration` base `c39d2ba`); W7 Draft
+- Execução: supervised story-by-story; **W1+W2+W3+W4+W5+W6 Done local** (W1+W2 `@379f231`; W3 `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`; W5 `wave/23-5/integration` base `c6a00de` / promoted `db01a5b`; W6 `wave/23-6/integration` base `c39d2ba` / promoted tip `b65f4fa`); **W7 Ready parcial** (só 23.W7.1; base `b65f4fa`; preflight+dry-run; sem launch)
 
 ## Fora de escopo
 
@@ -232,6 +235,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @po (Grok) | W7 PO validate GO_PARTIAL: 23.W7.1 Draft→Ready; plan/prompt só W7.1; W7.2 pacote/runbook materializado (HB-WINDOWS OPEN, sem GO); W7.3 BLOCKED_UNTIL_W7_2_GO; base `b65f4fa`; preflight+dry-run only (AUTH-1, no launch). |
 | 2026-07-20 | @devops (Grok) | W6 merge-back local: W6.5@694e4de + W6.3-status@2881a9f → `wave/23-6/integration`; wave W6 Done (30/33); capabilities/policy/workflow/verifier/hygiene preserved; HBs intactos; AUTH-1. |
 | 2026-07-20 | @po (Grok) | Close 23.W6.5 Done local — docs/scripts/vercel/CLI hygiene; QG PASS 94; wave W6 Done local (30/33); HBs OPEN; AUTH-1. |
 | 2026-07-20 | @po (Grok) | W6 PO validate GO (10/10): 23.W6.1–W6.5 Draft→Ready; wave W6 Ready; base `db01a5b`; DAG B0‖→B1→B2 conservador; HBs OPEN; preflight+dry-run only (AUTH-1, no launch). |

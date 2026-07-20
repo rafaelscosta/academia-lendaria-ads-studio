@@ -1,0 +1,56 @@
+{
+  "epic": 23,
+  "wave": "W7",
+  "phase": "promotion-preflight",
+  "po_verdict": "GO_PARTIAL",
+  "base_sha": "b65f4facacc35f3b523bea2ce4aaab9f790c2530",
+  "branch_convention": "wave/23-7/story-23.W7.1",
+  "worktrees": {
+    "23.W7.1": {
+      "path": ".claude/worktrees/story-23.W7.1",
+      "branch": "wave/23-7/story-23.W7.1",
+      "base_sha": "b65f4facacc35f3b523bea2ce4aaab9f790c2530",
+      "provisioned": true,
+      "note": "provisioned by wave-launch --dry-run (no worker spawn)"
+    }
+  },
+  "parallel_groups": [
+    [
+      "23.W7.1"
+    ]
+  ],
+  "dag_order": [
+    "23.W7.1"
+  ],
+  "excluded_from_dispatch": {
+    "23.W7.2": "human package MATERIALIZED; Draft; HB-WINDOWS OPEN",
+    "23.W7.3": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "external_dependencies_satisfied": true,
+  "w7_2_package": {
+    "status": "MATERIALIZED",
+    "session": "NOT_STARTED",
+    "go_no_go": null,
+    "hb_windows": "OPEN"
+  },
+  "human_blockers_intact": {
+    "HB-APIFY-TOKEN-ROTATION": "OPEN",
+    "HB-WINDOWS-PILOT-PEDRO": "OPEN",
+    "HB-META-ADS-ADR": "OPEN",
+    "HB-REENTRY-EPIC22": "BLOCKED_UNTIL_W7_2_GO"
+  },
+  "artifacts": {
+    "po_validate": "docs/stories/epic-23/evidence/W7-PO-VALIDATE-2026-07-20.md",
+    "grok_prompt": "docs/stories/epic-23/evidence/W7-GROK-EXECUTION-PROMPT.md",
+    "pilot_checklist": "docs/stories/epic-23/evidence/W7.2-WINDOWS-PILOT-CHECKLIST-PEDRO.md",
+    "pilot_runbook": "docs/stories/epic-23/evidence/W7.2-WINDOWS-PILOT-RUNBOOK-AND-HANDOFF.md",
+    "pilot_package_validate": "docs/stories/epic-23/evidence/W7.2-PILOT-PACKAGE-VALIDATE-2026-07-20.md",
+    "wave_plan": ".aiox/waves/23-wave-7/plan.json"
+  },
+  "launcher_dry_run": "PASS",
+  "launch_real": "NOT_STARTED",
+  "auth1": "no push/PR/remote merge/deploy/publish",
+  "generated_at": "2026-07-20T05:23:27Z",
+  "launcher_dry_run_at": "2026-07-20T05:24:26Z",
+  "launcher_dry_run_note": "wave-launch.js epic-23 7 --engine grok --spawn-external auto --dry-run exit 0; only 23.W7.1; W7.2/W7.3 skipped Draft; worktree provisioned; no real spawn"
+}
