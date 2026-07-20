@@ -664,9 +664,9 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.4-estados-vazios-e-modo-demo.md",
-          "last_updated": "2026-07-20T01:15:00Z",
+          "last_updated": "2026-07-20T01:16:00Z",
           "qg": "PASS",
-          "commit_sha": "c9ebe4a43019adeac439047694b8cb819750b559",
+          "commit_sha": "66c226a5f6b7ec26078d8cd061c1a308d0ba1b5f",
           "hill_phase": "done",
           "notes": "demo honesty banner+README; intake off when VITE_DEMO_AUTH; AUTH-1 local; fan-in W3.1@5bf2b5f"
         }
