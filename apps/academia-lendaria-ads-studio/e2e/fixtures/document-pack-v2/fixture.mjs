@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation, registerFixtureTeardown } from '../isolation.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const appRoot = resolve(__dirname, '../../..');
@@ -283,12 +284,17 @@ export async function createDocumentPackV2Fixture({ webUrl, bffUrl }) {
     },
   };
   const config = localSupabaseConfig();
+  assertE2eDbIsolation({
+    url: config.url,
+    serviceRoleKey: config.serviceRoleKey,
+    source: 'document-pack-v2',
+  });
   const admin = createClient(config.url, config.serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   let userId = null;
 
-  const cleanup = async () => {
+  const rawCleanup = async () => {
     await deleteFixtureRows(admin, identity);
     if (userId) {
       const result = await admin.auth.admin.deleteUser(userId);
@@ -298,6 +304,7 @@ export async function createDocumentPackV2Fixture({ webUrl, bffUrl }) {
       await rm(resolve(repoRoot, 'projetos', surface.slug), { recursive: true, force: true });
     }
   };
+  const cleanup = registerFixtureTeardown('document-pack-v2', rawCleanup);
 
   try {
     const created = await admin.auth.admin.createUser({

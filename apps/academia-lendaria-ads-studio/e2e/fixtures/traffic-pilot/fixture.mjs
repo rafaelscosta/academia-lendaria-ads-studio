@@ -4,6 +4,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation, registerFixtureTeardown } from '../isolation.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(__dirname, '../../..');
@@ -105,6 +106,11 @@ async function deleteFixtureRows(admin) {
 
 export async function createTrafficPilotFixture() {
   const config = localSupabaseConfig();
+  assertE2eDbIsolation({
+    url: config.url,
+    serviceRoleKey: config.serviceRoleKey,
+    source: 'traffic-pilot',
+  });
   const admin = createClient(config.url, config.serviceRoleKey, { auth: { persistSession: false } });
   const campaignTableCreated = await ensureCampaignTable(admin);
   await deleteFixtureRows(admin); await removeExistingUser(admin); await rm(projectRoot, { recursive: true, force: true });
@@ -121,6 +127,24 @@ export async function createTrafficPilotFixture() {
   const { error: campaignError } = await admin.from('ads_campaigns').insert({ id: TRAFFIC_PILOT.campaignId, workspace_id: TRAFFIC_PILOT.workspaceId, project_id: TRAFFIC_PILOT.projectId, name: TRAFFIC_PILOT.campaignName, status: 'draft', step_current: 1, created_at: now }); if (campaignError) throw new Error(`Falha criando campanha: ${campaignError.message}`);
   const { error: artifactError } = await admin.from('project_artifacts').insert({ id: TRAFFIC_PILOT.copyArtifactId, workspace_id: TRAFFIC_PILOT.workspaceId, project_id: TRAFFIC_PILOT.projectId, artifact_type: 'copy', title: 'Copy e ângulos da Aula 2', path: 'copy.md', format: 'markdown', state: 'confirmed', verification: 'confirmed', source: 'filesystem', content: COPY_CONTENT, content_hash: sha256(COPY_CONTENT), created_at: now, updated_at: now }); if (artifactError) throw new Error(`Falha criando artefato copy: ${artifactError.message}`);
 
+  const rawCleanup = async () => {
+    await deleteFixtureRows(admin);
+    try {
+      await admin.auth.admin.deleteUser(userData.user.id);
+    } catch {
+      // user may already be gone after interrupt teardown
+    }
+    await rm(projectRoot, { recursive: true, force: true });
+    if (campaignTableCreated) {
+      try {
+        dbQuery('drop table if exists public.ads_campaigns');
+      } catch {
+        // table may already be gone or shared — ignore on interrupt path
+      }
+    }
+  };
+  const cleanup = registerFixtureTeardown('traffic-pilot', rawCleanup);
+
   return { ...TRAFFIC_PILOT, appRoot, repoRoot, projectRoot, config, admin, userId: userData.user.id, campaignTableCreated,
     async latestSkillRun(skillId) { const { data, error } = await admin.from('skill_runs').select('*').eq('project_id', TRAFFIC_PILOT.projectId).eq('skill_id', skillId).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw new Error(`Falha lendo skill_run ${skillId}: ${JSON.stringify(error)}`); return data; },
     async waitForLatestSkillRun(skillId, predicate, timeoutMs = 30_000) { const deadline = Date.now() + timeoutMs; let last = null; while (Date.now() < deadline) { last = await this.latestSkillRun(skillId); if (last && predicate(last)) return last; await new Promise((resolvePromise) => setTimeout(resolvePromise, 250)); } throw new Error(`Timeout aguardando skill_run ${skillId}; último estado: ${JSON.stringify(last)}`); },
@@ -130,7 +154,7 @@ export async function createTrafficPilotFixture() {
     async waitForLatestJob(skillId, predicate, timeoutMs = 10 * 60 * 1000) { const deadline = Date.now() + timeoutMs; let last = null; while (Date.now() < deadline) { last = await this.latestJob(skillId); if (last && predicate(last)) return last; await new Promise((resolvePromise) => setTimeout(resolvePromise, 250)); } throw new Error(`Timeout aguardando job ${skillId}; último estado: ${JSON.stringify(last)}`); },
     async jobsFor() { const { data, error } = await admin.from('skill_run_jobs').select('id, skill_id, status, attempt, attempts, steps, logs, input, updated_at').eq('project_id', TRAFFIC_PILOT.projectId).order('created_at', { ascending: true }); if (error) throw new Error(`Falha lendo jobs: ${error.message}`); return data ?? []; },
     async campaign() { const { data, error } = await admin.from('ads_campaigns').select('*').eq('id', TRAFFIC_PILOT.campaignId).maybeSingle(); if (error) throw new Error(`Falha lendo campanha: ${error.message}`); return data; },
-    async cleanup() { await deleteFixtureRows(admin); await admin.auth.admin.deleteUser(userData.user.id); await rm(projectRoot, { recursive: true, force: true }); if (campaignTableCreated) dbQuery('drop table if exists public.ads_campaigns'); },
+    async cleanup() { await cleanup(); },
   };
 }
 

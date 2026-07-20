@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { createClient } from '@supabase/supabase-js'
+import { assertE2eDbIsolation, registerFixtureTeardown } from './fixtures/isolation.mjs'
 
 const execFileAsync = promisify(execFile)
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -21,6 +22,11 @@ let userId
 
 const statusRaw = await execFileAsync('supabase', ['status', '-o', 'json'], { cwd: appRoot, encoding: 'utf8' })
 const config = JSON.parse(statusRaw.stdout)
+assertE2eDbIsolation({
+  url: config.API_URL,
+  serviceRoleKey: config.SERVICE_ROLE_KEY,
+  source: 'story-17-w4-3',
+})
 process.env.VITE_SUPABASE_URL = config.API_URL
 process.env.VITE_SUPABASE_ANON_KEY = config.ANON_KEY
 const { createProjectWorkspaceController } = await import('../src/hooks/use-project-workspace.ts')
@@ -29,6 +35,14 @@ const { createProjectStore } = await import('../src/stores/project-store.ts')
 const admin = createClient(config.API_URL, config.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 const member = createClient(config.API_URL, config.ANON_KEY, { auth: { persistSession: false } })
 const retainedFile = resolve(repoRoot, 'projetos', slugs[0], 'evidence', 'retained.md')
+
+const cleanup = registerFixtureTeardown('story-17-w4-3', async () => {
+  await admin.from('marketing_projects').delete().eq('workspace_id', workspaceId)
+  await admin.from('workspace_members').delete().eq('workspace_id', workspaceId)
+  await admin.from('workspaces').delete().eq('id', workspaceId)
+  if (userId) await admin.auth.admin.deleteUser(userId)
+  await Promise.all(slugs.map((slug) => rm(resolve(repoRoot, 'projetos', slug), { recursive: true, force: true })))
+})
 
 try {
   const created = await admin.auth.admin.createUser({ email: userEmail, password, email_confirm: true })
@@ -101,9 +115,5 @@ try {
 
   console.log('Story 17.W4.3 E2E PASS: archive, reload, seletor, filesystem e DELETE JWT validados.')
 } finally {
-  await admin.from('marketing_projects').delete().eq('workspace_id', workspaceId)
-  await admin.from('workspace_members').delete().eq('workspace_id', workspaceId)
-  await admin.from('workspaces').delete().eq('id', workspaceId)
-  if (userId) await admin.auth.admin.deleteUser(userId)
-  await Promise.all(slugs.map((slug) => rm(resolve(repoRoot, 'projetos', slug), { recursive: true, force: true })))
+  await cleanup()
 }

@@ -14,12 +14,23 @@ import { defineConfig } from 'playwright/test';
  * servidor Vite em modo demo dentro do próprio spec (mesmo padrão de
  * `traffic-squad.spec.ts`), então nenhum `webServer` global é necessário
  * aqui.
+ *
+ * STORY-23.W4.2 / finding 4.1 — isolamento de DB:
+ * - Sem `webServer` global: Playwright não sobe a UI do aluno com `.env` compartilhado.
+ * - `globalSetup` recusa URL Supabase remota se presente no env; fixtures
+ *   service_role exigem `E2E_ISOLATED_DB=1` + loopback (fail-closed).
+ * - Docs: `e2e/README.md`.
  */
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: 'line',
+  // Isolation guard (STORY-23.W4.2) — no silent remote/student DB.
+  globalSetup: './e2e/isolation-global-setup.mjs',
+  // Explicit: no global webServer pointing at student .env / shared UI DB.
+  // Each suite (traffic-squad, campaign-readiness-pilot, gate demo) owns its
+  // lifecycle.
   use: {
     trace: 'retain-on-failure',
   },

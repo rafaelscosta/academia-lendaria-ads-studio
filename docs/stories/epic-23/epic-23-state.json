@@ -32,22 +32,24 @@
       "AUTH-1 no push/PR/merge by agent",
       "Epic 23 W1–W3 local wave integration (AUTH-1)",
       "W3 cumulative intake/adopt/binding/rescan/demo honesty",
-      "Epic 23 W4 PO Ready (supervised)"
+      "Epic 23 W4 PO Ready (supervised)",
+      "Epic 23 W1–W4 local wave integration (AUTH-1)",
+      "W4 cumulative journey + e2e isolation + campaignId + weekly panel + Meta copy fail-closed"
     ],
     "not_proven": [
       "Windows pilot GO",
       "Unattended Grok wave (PROHIBITED)",
       "Remote push/PR/merge",
-      "Epic 23 W4 implementation",
       "Epic 23 W5–W7 implementation"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_W2_W3_DONE_LOCAL_W4_READY",
+    "execution_mode": "MATERIALIZED_W1_W2_W3_W4_DONE_LOCAL",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w3_integration_base_sha": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
     "w3_integrated_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
-    "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+    "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
+    "w4_integration_branch": "wave/23-4/integration"
   },
   "human_blockers": [
     {
@@ -696,7 +698,7 @@
       "wave_id": "W4",
       "name": "Journey & Campaign Integrity",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Ready",
+      "status": "Done",
       "gate": "journey integrity; e2e isolation; campaignId; weekly panel; Meta copy",
       "depends_on_waves": [
         "W1",
@@ -751,12 +753,12 @@
             "apps/academia-lendaria-ads-studio/server/project-status/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "DONE",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W4.1-integridade-jornada-fonte-unica-batch-timeline.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T02:35:00Z",
-          "last_updated": "2026-07-20T03:03:13Z",
+          "last_updated": "2026-07-20T03:17:55Z",
           "fan_in": {
             "base": "380000b8ab18d9c94e16638869330a907b17eeea",
             "w4_3_tip": "163576c83e891931d378c797848b4d77e148bed0"
@@ -764,13 +766,17 @@
           "close_commit": "0462f04c66ed344d762720ad09b15345e982653c",
           "ack_head": "0462f04c66ed344d762720ad09b15345e982653c",
           "qg": "PASS",
-          "qg_score": 92
+          "qg_score": 92,
+          "hill_phase": "done",
+          "commit_sha": "9ceb0d0646d02d2d664ae619dbec35dec74f0809",
+          "closed_at": "2026-07-20T03:17:55Z",
+          "close_notes": "23.W4.1 closed on story tip 9ceb0d0 (AUTH-1 local)."
         },
         {
           "story_id": "23.W4.2",
           "title": "Isolamento de fixtures e2e do banco da UI",
           "master_plan_ref": "AH-16",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -792,11 +798,17 @@
             "apps/academia-lendaria-ads-studio/playwright.config.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "DONE",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W4.2-isolamento-fixtures-e2e.md",
           "po_validated": true,
-          "po_validated_at": "2026-07-20T02:35:00Z"
+          "po_validated_at": "2026-07-20T02:35:00Z",
+          "qg": "PASS",
+          "hill_phase": "done",
+          "last_updated": "2026-07-20T03:17:55Z",
+          "commit_sha": "c82bd7e9d39863bd9e31f0750615f51d7e5e3fa8",
+          "closed_at": "2026-07-20T02:51:45Z",
+          "close_notes": "E2E isolation gate + interrupt teardown + smoke proof (finding 4.1). AUTH-1 local only."
         },
         {
           "story_id": "23.W4.3",
@@ -826,7 +838,7 @@
             "apps/academia-lendaria-ads-studio/src/components/project-journey.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY",
+          "wave_dispatch_gate": "DONE",
           "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W4.3-campaignid-scope-painel-trafego.md",
           "po_validated": true,
@@ -836,7 +848,10 @@
           "qg": "PASS",
           "qg_score": 95,
           "hill_phase": "done",
-          "ack_head": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6"
+          "ack_head": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6",
+          "commit_sha": "163576c83e891931d378c797848b4d77e148bed0",
+          "last_updated": "2026-07-20T03:17:55Z",
+          "close_notes": "23.W4.3 closed on story tip 163576c (AUTH-1 local)."
         },
         {
           "story_id": "23.W4.4",
@@ -875,7 +890,7 @@
             "apps/academia-lendaria-ads-studio/src/lib/project-repository.ts",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY",
+          "wave_dispatch_gate": "DONE",
           "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W4.4-painel-semanal-seletor-upsert-validacao.md",
           "po_validated": true,
@@ -884,12 +899,14 @@
           "qg": "PASS",
           "qg_score": 94,
           "closed_at": "2026-07-20T03:02:41Z",
-          "last_updated": "2026-07-20T03:04:03Z",
+          "last_updated": "2026-07-20T03:17:55Z",
           "gate_file": "docs/qa/gates/23.W4.4-painel-semanal-seletor-upsert-validacao.yml",
           "fan_in_w43": "163576c83e891931d378c797848b4d77e148bed0",
           "notes": "week selector/upsert/validation/decision lock/timezone/campaign cache/import; AUTH-1 local",
           "close_commit": "a9d9fa89521320125eb5ff1a54e0bc4e233dae99",
-          "ack_head": "714e3d32def3eb35bcb68618929b7549dc2a1b27"
+          "ack_head": "714e3d32def3eb35bcb68618929b7549dc2a1b27",
+          "commit_sha": "5142f2d44bb976a37918d63e1643c89e469800cc",
+          "close_notes": "23.W4.4 closed on story tip 5142f2d (AUTH-1 local)."
         },
         {
           "story_id": "23.W4.5",
@@ -926,15 +943,25 @@
           "qg": "PASS",
           "qg_score": 96,
           "closed_at": "2026-07-20T03:11:58Z",
-          "last_updated": "2026-07-20T03:13:10Z",
+          "last_updated": "2026-07-20T03:17:55Z",
           "gate_file": "docs/qa/gates/23.W4.5-meta-ads-copy-estado-manual-fail-closed.yml",
           "close_commit": "e3870280bbbb7c0cc02a14566be0ab0a4d3a38e9",
-          "ack_head": "e3870280bbbb7c0cc02a14566be0ab0a4d3a38e9"
+          "ack_head": "e3870280bbbb7c0cc02a14566be0ab0a4d3a38e9",
+          "commit_sha": "d06d391db0acb890ec7b620c479dc38996cd869c",
+          "close_notes": "23.W4.5 closed on story tip d06d391 (AUTH-1 local)."
         }
       ],
       "po_validated_at": "2026-07-20T02:35:00Z",
       "po_validate_verdict": "GO",
-      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea"
+      "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
+      "integrated_at": "2026-07-20T03:17:55Z",
+      "integration_branch": "wave/23-4/integration",
+      "integration_base": "fd194e926428e9058b11fa79e658ac81b661fdca",
+      "merge_order": [
+        "W4.5@d06d391db0acb890ec7b620c479dc38996cd869c (includes W4.3+W4.4)",
+        "W4.1@9ceb0d0646d02d2d664ae619dbec35dec74f0809 (includes W4.3)",
+        "W4.2@c82bd7e9d39863bd9e31f0750615f51d7e5e3fa8 (independent)"
+      ]
     },
     {
       "wave_id": "W5",
@@ -1475,37 +1502,41 @@
     }
   ],
   "progress": {
-    "stories_done": 17,
+    "stories_done": 19,
     "stories_total": 33,
-    "ratio": "17/33",
+    "ratio": "19/33",
     "waves_done": [
       "W1",
       "W2",
-      "W3"
+      "W3",
+      "W4"
     ],
     "waves_remaining": [
-      "W4",
       "W5",
       "W6",
       "W7"
     ],
     "w3_integration_branch": "wave/23-3/integration",
     "w3_integration_base": "5d1d27c730ed006b94a8316ca57cb9384a52b194",
+    "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
+    "w4_integration_branch": "wave/23-4/integration",
+    "w4_integration_base": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "story_tips": {
       "23.W3.1": "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce",
       "23.W3.2": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
       "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
-      "23.W4.3": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6",
-      "23.W4.4": "714e3d32def3eb35bcb68618929b7549dc2a1b27",
-      "23.W4.5": "e3870280bbbb7c0cc02a14566be0ab0a4d3a38e9"
+      "23.W4.1": "9ceb0d0646d02d2d664ae619dbec35dec74f0809",
+      "23.W4.2": "c82bd7e9d39863bd9e31f0750615f51d7e5e3fa8",
+      "23.W4.3": "163576c83e891931d378c797848b4d77e148bed0",
+      "23.W4.4": "5142f2d44bb976a37918d63e1643c89e469800cc",
+      "23.W4.5": "d06d391db0acb890ec7b620c479dc38996cd869c"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-20T03:13:10Z",
-    "note": "W1+W2+W3 local Done; 23.W4.3+23.W4.4+23.W4.5 Done local; W4 remaining Ready; HB-APIFY OPEN; HB-META-ADS-ADR OPEN",
-    "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
-    "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
-    "w4_po_verdict": "GO"
+    "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
+    "w4_po_verdict": "GO",
+    "updated_at": "2026-07-20T03:17:55Z",
+    "note": "W1+W2+W3+W4 local Done (19/33); W5–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1543,28 +1574,28 @@
     "code_tip": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d"
   },
   "milestone_w4": {
-    "status": "READY_FOR_SUPERVISED_DISPATCH",
-    "po_verdict": "GO",
-    "base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
-    "parallel_groups": [
-      [
-        "23.W4.2",
-        "23.W4.3"
-      ],
-      [
-        "23.W4.1",
-        "23.W4.4"
-      ],
-      [
-        "23.W4.5"
-      ]
+    "status": "PROMOTED_LOCAL",
+    "integration_branch": "wave/23-4/integration",
+    "base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
+    "story_tips": {
+      "23.W4.1": "9ceb0d0646d02d2d664ae619dbec35dec74f0809",
+      "23.W4.2": "c82bd7e9d39863bd9e31f0750615f51d7e5e3fa8",
+      "23.W4.3": "163576c83e891931d378c797848b4d77e148bed0",
+      "23.W4.4": "5142f2d44bb976a37918d63e1643c89e469800cc",
+      "23.W4.5": "d06d391db0acb890ec7b620c479dc38996cd869c"
+    },
+    "merge_order": [
+      "W4.5@d06d391db0acb890ec7b620c479dc38996cd869c (includes W4.3+W4.4)",
+      "W4.1@9ceb0d0646d02d2d664ae619dbec35dec74f0809 (includes W4.3)",
+      "W4.2@c82bd7e9d39863bd9e31f0750615f51d7e5e3fa8 (independent)"
     ],
+    "po_verdict": "GO",
     "human_blockers_unchanged": true,
     "hb_meta_ads_adr": "OPEN",
     "hb_apify_token_rotation": "OPEN",
     "hb_windows_pilot_pedro": "OPEN",
     "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
     "auth1": "no push/PR/remote merge/deploy",
-    "promoted_at": "2026-07-20T02:35:00Z"
+    "promoted_at": "2026-07-20T03:17:55Z"
   }
 }

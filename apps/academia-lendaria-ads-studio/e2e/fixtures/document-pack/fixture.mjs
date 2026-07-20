@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation, registerFixtureTeardown } from '../isolation.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(__dirname, '../../..');
@@ -181,6 +182,11 @@ async function seedSourceArtifacts(admin, surface, now) {
 
 export async function createDocumentPackFixture() {
   const config = localSupabaseConfig();
+  assertE2eDbIsolation({
+    url: config.url,
+    serviceRoleKey: config.serviceRoleKey,
+    source: 'document-pack',
+  });
   const admin = createClient(config.url, config.serviceRoleKey, { auth: { persistSession: false } });
   await deleteFixtureRows(admin);
   await removeExistingUser(admin);
@@ -270,11 +276,22 @@ export async function createDocumentPackFixture() {
       return data ?? [];
     },
     async cleanup() {
-      await deleteFixtureRows(admin);
-      await admin.auth.admin.deleteUser(userData.user.id);
-      for (const surface of Object.keys(SURFACES)) await rm(projectRoot(surface), { recursive: true, force: true });
+      await cleanup();
     },
   };
+
+  const rawCleanup = async () => {
+    await deleteFixtureRows(admin);
+    try {
+      await admin.auth.admin.deleteUser(userData.user.id);
+    } catch {
+      // already removed on interrupt path
+    }
+    for (const surface of Object.keys(SURFACES)) {
+      await rm(projectRoot(surface), { recursive: true, force: true });
+    }
+  };
+  const cleanup = registerFixtureTeardown('document-pack', rawCleanup);
   return api;
 }
 
