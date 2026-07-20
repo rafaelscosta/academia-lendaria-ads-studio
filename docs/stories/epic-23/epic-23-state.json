@@ -790,8 +790,8 @@
           "po_validated_at": "2026-07-20T02:35:00Z",
           "qg": "PASS",
           "hill_phase": "done",
-          "last_updated": "2026-07-20T02:53:01Z",
-          "commit_sha": "b2b7b2ad23c9b54fdd39c979da1273288ceec67e",
+          "last_updated": "2026-07-20T02:53:19Z",
+          "commit_sha": "63ffd8867b4e2297ec065101469939d8c6e00804",
           "closed_at": "2026-07-20T02:51:45Z",
           "close_notes": "E2E isolation gate + interrupt teardown + smoke proof (finding 4.1). AUTH-1 local only."
         },
