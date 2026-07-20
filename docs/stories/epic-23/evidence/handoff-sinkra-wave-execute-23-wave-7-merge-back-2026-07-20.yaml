@@ -1,0 +1,69 @@
+# sinkra-wave-execute Stage 6 — merge-back handoff (local AUTH-1)
+schema: sinkra-wave-merge-back-handoff-v1
+epic_id: "23"
+wave_id: "W7"
+agent: "@devops"
+engine: "grok-4.5"
+auth1: true
+remote_mutations: none
+created_at: "2026-07-20T05:50:30Z"
+
+integration:
+  branch: "wave/23-7/automation-integration"
+  worktree: ".claude/worktrees/epic-23-w7-automation-integration"
+  base_sha: "9909e34af8bd6e10ed144c1468e5b353b010b57b"
+  story_tip: "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1"
+  merge_strategy: "merge --no-ff"
+  merge_sha: "d560330527278905d6e930ab700e98dd5c2ff863"
+  scope: "23.W7.1 only"
+
+stories:
+  - story_id: "23.W7.1"
+    status: Done
+    qg: PASS
+    score: 96
+    tip_sha: "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1"
+    windows: DEFERRED_TO_23.W7.2
+    pilot_pedro_claim: false
+  - story_id: "23.W7.2"
+    status: Draft
+    action: "DO_NOT_MERGE_AS_DONE"
+    human_blocker: HB-WINDOWS-PILOT-PEDRO
+    session: NOT_STARTED
+  - story_id: "23.W7.3"
+    status: Draft
+    action: "DO_NOT_EXECUTE"
+    human_blocker: HB-REENTRY-EPIC22
+    gate: BLOCKED_UNTIL_W7_2_GO
+
+mirror_check:
+  story_original_exit: 1
+  story_original_class: FAIL_TRANSIENT_PYCACHE
+  story_rerun_exit: 0
+  integration_exit: 0
+  product_divergence: false
+
+progress:
+  before: "30/33"
+  after: "31/33"
+  wave_w7: "In Progress (partial)"
+
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+forbidden:
+  - git push
+  - open PR
+  - remote merge
+  - deploy
+  - invent Windows GO
+  - close any HB
+
+evidence:
+  integration: "docs/stories/epic-23/evidence/W7-INTEGRATION-2026-07-20.md"
+  regression_logs: "docs/stories/epic-23/evidence/W7-integration-regression-logs/"
+  story_matrix: "docs/stories/epic-23/evidence/23.W7.1-cross-platform-matrix.md"
+  story_gate: "docs/qa/gates/23.W7.1-suites-qa-cross-platform.yml"

@@ -1,0 +1,16 @@
+id	exit	label	note
+ENV	0	npm-ci	EBADENGINE node 25.x vs required 22.x (pre-existing)
+QG-MIRROR-01	0	skills mirror check after pycache hygiene
+QG-CAT-01	0	catalog generate+validate
+QG-TYPE-01	0	typecheck
+QG-LAUNCH-01	0	marketing-studio launcher tests
+QG-VERIFY-01	0	verify-skill-contracts unit
+QG-SECRET-01	0	release secret guard unit
+P0-FS-01	0	open-nofollow-safe
+P0-SKILL-01	0	resolve-platform-command
+P0-PY-01	0	resolve-python
+P0-REC-01	0	artifact-glob-match
+P0-INT-01	0	project-intake
+P0-PANEL-01	0	traffic+weekly panel
+P0-AUTH-01	0	use-auth
+P0-PANEL-04	0	meta fail-closed

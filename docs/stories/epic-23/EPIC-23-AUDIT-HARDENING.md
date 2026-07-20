@@ -59,18 +59,19 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | POST_PILOTO | 23.W5.4, 23.W5.5 |
 
 
-## Progresso (marco local W1+W2+W3+W4+W5+W6)
+## Progresso (marco local W1+W2+W3+W4+W5+W6 + W7.1)
 
 | Métrica | Valor |
 |---|---|
 | **Stories Done** | **31/33** |
 | **Waves Done** | **W1, W2, W3, W4, W5, W6** (local) |
-| **Waves restantes** | W7 Ready (parcial: só 23.W7.1 executável; W7.2 pacote humano; W7.3 bloqueado) |
+| **Waves restantes** | W7 **In Progress** (parcial: 23.W7.1 Done+integrada; W7.2 pacote humano OPEN; W7.3 bloqueado) |
 | **SHA W1+W2 (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
 | **Branch integração W3** | `wave/23-3/integration` (base `5d1d27c`; AUTH-1 sem remoto) |
 | **Branch integração W4** | `wave/23-4/integration` (base `fd194e9`; AUTH-1 sem remoto) |
 | **Branch integração W5** | `wave/23-5/integration` (base `c6a00de`; AUTH-1 sem remoto) |
 | **Branch integração W6** | `wave/23-6/integration` (base `c39d2ba`; AUTH-1 sem remoto) |
+| **Branch integração W7 (parcial)** | `wave/23-7/automation-integration` (base `9909e34`; tip `0cf4416`; AUTH-1 sem remoto) |
 | **HB-APIFY-TOKEN-ROTATION** | **OPEN** (não resolvido) |
 | **HB-WINDOWS-PILOT-PEDRO** | **OPEN** |
 | **HB-META-ADS-ADR** | **OPEN** |
@@ -177,7 +178,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 7 — Pilot & release re-entry
 
-**Status:** In Progress (parcial — 23.W7.1 Done local; W7.2/W7.3 abertos) · **Base promovida W7:** `9909e34af8bd6e10ed144c1468e5b353b010b57b` (sobre W6 tip `b65f4fa`) · **PO:** GO_PARTIAL · **Dispatch real:** 23.W7.1 only
+**Status:** In Progress (parcial — 23.W7.1 Done+integrada local; W7.2/W7.3 abertos) · **Base W7:** `9909e34` · **Tip story:** `0cf4416` · **Merge integração:** `d560330` (`wave/23-7/automation-integration`) · **PO:** GO_PARTIAL · **Dispatch real:** 23.W7.1 only (done)
 **Gates humanos:** W7.2 (HB-WINDOWS OPEN), W7.3 (BLOCKED_UNTIL_W7_2_GO)
 
 | Story | Título | Effort | Executor | QG | Human | Status |
@@ -222,7 +223,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 - `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
 - AUTH-1: agentes **não** fazem push/PR/merge
 - Unattended Grok wave: **PROHIBITED**
-- Execução: supervised story-by-story; **W1+W2+W3+W4+W5+W6 Done local** (W1+W2 `@379f231`; W3 `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`; W5 `wave/23-5/integration` base `c6a00de` / promoted `db01a5b`; W6 `wave/23-6/integration` base `c39d2ba` / promoted tip `b65f4fa`); **W7 Ready parcial** (só 23.W7.1; base `b65f4fa`; preflight+dry-run; sem launch)
+- Execução: supervised story-by-story; **W1+W2+W3+W4+W5+W6 Done local** (W1+W2 `@379f231`; W3 `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`; W5 `wave/23-5/integration` base `c6a00de` / promoted `db01a5b`; W6 `wave/23-6/integration` base `c39d2ba` / promoted tip `b65f4fa`); **W7 In Progress parcial** (23.W7.1 Done+integrada em `wave/23-7/automation-integration` tip `0cf4416` / merge `d560330`; W7.2/W7.3 abertos/bloqueados; AUTH-1)
 
 ## Fora de escopo
 
@@ -235,6 +236,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @devops (Grok) | W7 merge-back local parcial: tip 23.W7.1@0cf4416 sobre base 9909e34 → `wave/23-7/automation-integration` (merge `d560330`); progress 31/33; mirror FAIL_TRANSIENT+rerun PASS honesto; W7.2/W7.3 abertos/bloqueados; HBs intactos; AUTH-1. |
 | 2026-07-20 | @po (Grok) | Close 23.W7.1 Done local — QG PASS 96; matrix+evidence; Windows DEFERRED; HBs OPEN; AUTH-1; no W7.2/W7.3.
 | 2026-07-20 | @qa+@architect (Grok) | 23.W7.1 execução: matriz cross-platform + regressão macOS automatable PASS; Windows gaps defer 23.W7.2; sem claim piloto/GO; HBs OPEN; AUTH-1 local. |
 | 2026-07-20 | @po (Grok) | W7 PO validate GO_PARTIAL: 23.W7.1 Draft→Ready; plan/prompt só W7.1; W7.2 pacote/runbook materializado (HB-WINDOWS OPEN, sem GO); W7.3 BLOCKED_UNTIL_W7_2_GO; base `b65f4fa`; preflight+dry-run only (AUTH-1, no launch). |

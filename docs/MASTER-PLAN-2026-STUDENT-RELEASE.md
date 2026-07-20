@@ -11,12 +11,13 @@ Progress**; remote push/PR/merge **NOT_DONE**).
 Evidence `W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md` +
 `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` (run `29610120499`).
 W2.2/W2.3 **Draft NOT STARTED**.
-**Epic 23 — Audit Hardening (pré-canário):** 2026-07-20 — **W1+W2+W3+W4+W5+W6 Done local**
-(23.W6.1–W6.5 Done; W7 Draft). Progresso **30/33**. Integração W6 em
-`wave/23-6/integration` (base `c39d2ba`; AUTH-1: sem push/PR/remoto). Tips W6:
-`537fc85` / `201a3c7` / `2881a9f` / `7b972b0` / `694e4de`. HB-APIFY-TOKEN-ROTATION
-**OPEN**; HB-META-ADS-ADR **OPEN**; HB-WINDOWS-PILOT-PEDRO **OPEN**. Fonte:
-auditoria 2026-07-18 + triagem
+**Epic 23 — Audit Hardening (pré-canário):** 2026-07-20 — **W1+W2+W3+W4+W5+W6 Done
+local** + **23.W7.1 Done/integrada** (W7 In Progress partial). Progresso
+**31/33**. Integração W7 parcial em `wave/23-7/automation-integration` (base
+`9909e34`; tip `0cf4416`; AUTH-1: sem push/PR/remoto). W7.2 pacote MATERIALIZED /
+sessão NOT_STARTED (HB-WINDOWS **OPEN**); W7.3 **BLOCKED_UNTIL_W7_2_GO**.
+HB-APIFY-TOKEN-ROTATION **OPEN**; HB-META-ADS-ADR **OPEN**. Fonte: auditoria
+2026-07-18 + triagem
 `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md` (baseline
 `dd325495802e0608f21d0d529321908aae0513f3`). Epic 23 permanece **hardening
 obrigatório** antes de re-entry Epic 22 W3 e npm/canário W4/W5. **Não reabre
@@ -139,8 +140,8 @@ podem completar em paralelo/pós-piloto. **4.9 Meta spokes** fora até ADR.
 **Não** iniciar 22.W4 (npm integrate) nem 22.W5 (canário) sem este gate.
 Re-entry formal: story **23.W7.3**.
 
-*Status 2026-07-20: **W1+W2+W3+W4+W5+W6 Done local** (30/33); W7 Draft;
-integração W6 `wave/23-6/integration` @ base `c39d2ba`;
+*Status 2026-07-20: **W1+W2+W3+W4+W5+W6 Done local** + **23.W7.1 Done/integrada** (31/33); W7 In Progress partial;
+integração W7 `wave/23-7/automation-integration` @ base `9909e34` tip `0cf4416`;
 HB-APIFY / HB-META-ADS-ADR / piloto Windows / re-entry Epic 22 **ainda OPEN/blocked**.*
 
 ### Fase P0 — Reconciliação do baseline
