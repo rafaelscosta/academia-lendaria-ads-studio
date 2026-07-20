@@ -91,7 +91,7 @@
       "status": "OPEN",
       "owner": "Pedro Valério",
       "story": "23.W7.2",
-      "note": "package MATERIALIZED 2026-07-20; session NOT_STARTED; no GO invented"
+      "note": "package MATERIALIZED 2026-07-20; W7.1 precondition SATISFIED; session NOT_STARTED; no GO invented; authorized_head 7425234…"
     },
     {
       "id": "HB-META-ADS-ADR",
@@ -1636,10 +1636,15 @@
           "wave_dispatch_gate": "HUMAN_PACKAGE_ONLY_NO_AGENT_DISPATCH",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W7.2-piloto-humano-windows-pedro.md",
-          "last_updated": "2026-07-20T05:23:27Z",
+          "last_updated": "2026-07-20T06:00:00Z",
           "package_status": "MATERIALIZED",
           "session_status": "NOT_STARTED",
-          "po_validate": "PACKAGE_OK_NO_DISPATCH"
+          "po_validate": "PACKAGE_OK_NO_DISPATCH",
+          "precondition_w7_1": "SATISFIED",
+          "authorized_head": "7425234e850f695e006fe5b8a5705ffba1c185ab",
+          "authorized_branch": "wave/23-7/automation-integration",
+          "notes": "package MATERIALIZED; W7.1 precondition SATISFIED (Done+integrated); session NOT_STARTED; HB-WINDOWS OPEN; no GO invented; AUTH-1; doc-rot refresh 2026-07-20 (runbook pending→satisfied)",
+          "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md"
         },
         {
           "story_id": "23.W7.3",
@@ -1966,7 +1971,10 @@
       "runbook": "docs/stories/epic-23/evidence/W7.2-WINDOWS-PILOT-RUNBOOK-AND-HANDOFF.md",
       "validate": "docs/stories/epic-23/evidence/W7.2-PILOT-PACKAGE-VALIDATE-2026-07-20.md",
       "session": "NOT_STARTED",
-      "go_no_go": null
+      "go_no_go": null,
+      "precondition_w7_1": "SATISFIED",
+      "authorized_head": "7425234e850f695e006fe5b8a5705ffba1c185ab",
+      "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md"
     },
     "artifacts": {
       "po_validate": "docs/stories/epic-23/evidence/W7-PO-VALIDATE-2026-07-20.md",
@@ -1976,7 +1984,7 @@
       "integration_regression_logs": "docs/stories/epic-23/evidence/W7-integration-regression-logs/"
     },
     "launcher_dry_run_at": "2026-07-20T05:24:26Z",
-    "last_updated": "2026-07-20T05:52:30Z",
+    "last_updated": "2026-07-20T06:00:00Z",
     "integration_branch": "wave/23-7/automation-integration",
     "integration_base": "9909e34af8bd6e10ed144c1468e5b353b010b57b",
     "story_tips": {

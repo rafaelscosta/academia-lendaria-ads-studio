@@ -130,7 +130,9 @@ Pacote humano materializado sob `docs/stories/epic-23/evidence/`:
 **Sessão humana:** `NOT_STARTED`.  
 **Outcome / GO / NO_GO:** **não inventados** — só Pedro preenche após sessão real.  
 **HB-WINDOWS-PILOT-PEDRO:** **OPEN**.  
-**Pré-condição de sessão:** 23.W7.1 Done (matriz QA) + ambiente Windows do Pedro.
+**Pré-condição 23.W7.1:** **SATISFEITA** — Done + integrada no HEAD local `7425234e850f695e006fe5b8a5705ffba1c185ab` (`wave/23-7/automation-integration`).  
+**Pré-condição de host:** ambiente Windows real do Pedro (ainda pendente de sessão).  
+**Meta publish:** **OFF**. **23.W7.3:** **BLOCKED_UNTIL_W7_2_GO**. **AUTH-1:** local only.
 
 ## Dev Agent Record
 
