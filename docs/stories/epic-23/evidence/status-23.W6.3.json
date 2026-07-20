@@ -6,7 +6,7 @@
   "status": "passed",
   "qg": "PASS",
   "qg_score": 95,
-  "commit_sha": "PENDING_CLOSE_COMMIT",
+  "commit_sha": "30bfc2bfc45eaf3be4e93f5836d5dd320edce8df",
   "blocked": false,
   "reason": null,
   "fan_in_base": "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6",
