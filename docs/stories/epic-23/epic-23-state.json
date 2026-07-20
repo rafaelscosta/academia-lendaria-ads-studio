@@ -823,7 +823,7 @@
           "po_validated": true,
           "po_validated_at": "2026-07-20T02:35:00Z",
           "closed_at": "2026-07-20T02:50:08Z",
-          "close_commit": "PENDING_CLOSE_SHA",
+          "close_commit": "f9068ac9fbe8ab3518f5566353dc6e0b84218cb1",
           "qg": "PASS",
           "qg_score": 95,
           "hill_phase": "done"
@@ -1467,10 +1467,11 @@
       "23.W3.1": "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce",
       "23.W3.2": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
       "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
-      "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495"
+      "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
+      "23.W4.3": "f9068ac9fbe8ab3518f5566353dc6e0b84218cb1"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-20T02:50:08Z",
+    "updated_at": "2026-07-20T02:50:35Z",
     "note": "W1+W2+W3 local Done; 23.W4.3 Done local (campaignId scope); W4 remaining Ready; HB-APIFY OPEN; HB-META-ADS-ADR OPEN",
     "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
     "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
