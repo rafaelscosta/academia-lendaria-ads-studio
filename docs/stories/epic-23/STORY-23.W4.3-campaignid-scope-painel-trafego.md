@@ -159,12 +159,18 @@ Grok 4.5 (supervised sinkra-full-cycle / wave-execute W4 · AUTH-1 local)
 ```yaml
 qa_results:
   story_id: "23.W4.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T02:50:00Z"
+  gate_file: "docs/qa/gates/23.W4.3-campaignid-scope-painel-trafego.yml"
+  commit_sha: "2982a1f46dc3eba6dfffd15d7cef2e004901631f"
+  notes: >
+    AC1–AC3 verified on disk. Two-campaign unit isolation PASS.
+    OBS-1 low: traffic-workflow remains unscoped API (out of file_scope);
+    journey pre-filters. L2 status InProgress (not Done). HBs intact.
 ```
 
 ## Quality Gate Report
@@ -172,14 +178,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T02:50:00Z"
+  tools_executed:
+    - "npm ci"
+    - "vitest traffic-panel + monitor-alerts + traffic-workflow"
+    - "tsc -b"
+    - "git diff --check"
 ```
 
 ## Change Log
@@ -189,3 +199,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Implement campaignId scope on traffic panel + wire weeks/journey; two-campaign unit test; status InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS (95) — AC1–AC3 verified; gate file written; L2 status remains InProgress. |
