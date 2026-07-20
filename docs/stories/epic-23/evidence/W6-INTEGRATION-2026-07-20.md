@@ -66,7 +66,7 @@
 | Field | Value |
 |---|---|
 | Product integration tip (post-merges) | `a9d35844788694d8598eb7d7f85844b32ff42b57` (`a9d3584`) |
-| Docs close / branch tip | set after consolidation commit |
+| Docs close / branch tip |  () |
 | Working tree | clean after commit |
 | Remote ops | **NONE** (AUTH-1) |
 | Product branch FF (local only) | `codex/epic-20-campaign-readiness` → integrated tip (if gates green) |
