@@ -1402,7 +1402,7 @@
           "story_id": "23.W6.4",
           "title": "Verifier genérico skill×artefato por catálogo",
           "master_plan_ref": "AH-29",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1423,12 +1423,20 @@
             "scripts/verify-skill-contracts.mjs",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "DONE",
+          "real_dispatch": "DONE",
           "story_file": "docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md",
-          "last_updated": "2026-07-20T04:35:32Z",
+          "last_updated": "2026-07-20T04:49:48Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
-          "po_verdict": "GO"
+          "po_verdict": "GO",
+          "implementation_started_at": "2026-07-20T04:46:12Z",
+          "fan_in_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
+          "branch": "wave/23-6/story-23.W6.4",
+          "closed_at": "2026-07-20T04:49:47Z",
+          "qg": "PASS",
+          "qg_score": 96,
+          "gate_file": "docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml",
+          "commit_sha": "fe7a47e76fe2e75939d4a5d65ebb5123394eb56f"
         },
         {
           "story_id": "23.W6.5",
