@@ -91,7 +91,7 @@
       "status": "OPEN",
       "owner": "Pedro Valério",
       "story": "23.W7.2",
-      "note": "package MATERIALIZED 2026-07-20; W7.1 precondition SATISFIED; session NOT_STARTED; no GO invented; authorized_head 7425234…"
+      "note": "package MATERIALIZED 2026-07-20; W7.1 precondition SATISFIED; session NOT_STARTED; no GO invented; authorized_head 842af28…"
     },
     {
       "id": "HB-META-ADS-ADR",
@@ -1641,10 +1641,11 @@
           "session_status": "NOT_STARTED",
           "po_validate": "PACKAGE_OK_NO_DISPATCH",
           "precondition_w7_1": "SATISFIED",
-          "authorized_head": "7425234e850f695e006fe5b8a5705ffba1c185ab",
+          "authorized_head": "842af281a8f7f8f6b665d368b1fc898fa59e03cc",
           "authorized_branch": "wave/23-7/automation-integration",
           "notes": "package MATERIALIZED; W7.1 precondition SATISFIED (Done+integrated); session NOT_STARTED; HB-WINDOWS OPEN; no GO invented; AUTH-1; doc-rot refresh 2026-07-20 (runbook pending→satisfied)",
-          "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md"
+          "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md",
+          "authorized_head_pre_doc_rot": "7425234e850f695e006fe5b8a5705ffba1c185ab"
         },
         {
           "story_id": "23.W7.3",
@@ -1973,8 +1974,9 @@
       "session": "NOT_STARTED",
       "go_no_go": null,
       "precondition_w7_1": "SATISFIED",
-      "authorized_head": "7425234e850f695e006fe5b8a5705ffba1c185ab",
-      "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md"
+      "authorized_head": "842af281a8f7f8f6b665d368b1fc898fa59e03cc",
+      "doc_rot_refresh": "docs/stories/epic-23/evidence/W7.2-DOC-ROT-REFRESH-2026-07-20.md",
+      "authorized_head_pre_doc_rot": "7425234e850f695e006fe5b8a5705ffba1c185ab"
     },
     "artifacts": {
       "po_validate": "docs/stories/epic-23/evidence/W7-PO-VALIDATE-2026-07-20.md",
