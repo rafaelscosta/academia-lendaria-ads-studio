@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RealCreativeFactory } from './real-creative-factory';
 import type { CampaignPlanRevision, ProjectArtifact } from '@/lib/project-domain';
 import { startSkillRun } from '@/lib/skill-runtime';
-import { previewBrandPack, readCreativeCatalog, saveBrandPack } from '@/lib/creative-factory-runtime';
+import {
+  previewBrandPack,
+  readCreativeCatalog,
+  readCreativeFactoryDoctor,
+  saveBrandPack,
+} from '@/lib/creative-factory-runtime';
 
 vi.mock('@/lib/skill-runtime', () => ({
   startSkillRun: vi.fn(async () => ({ jobId: 'job-1', status: 'queued' })),
@@ -11,6 +16,37 @@ vi.mock('@/lib/skill-runtime', () => ({
   cancelSkillRun: vi.fn(),
   retrySkillRun: vi.fn(),
 }));
+
+const readyDoctorResult = {
+  schemaVersion: '1.0.0' as const,
+  status: 'ready' as const,
+  checks: [
+    { id: 'python', label: 'Python', required: true, status: 'ready', detail: '3.12', action: null },
+    { id: 'imagemagick', label: 'ImageMagick', required: true, status: 'ready', detail: 'magick', action: null },
+    { id: 'codex', label: 'Codex CLI local', required: true, status: 'ready', detail: 'codex', action: null },
+  ],
+  requiredBlockers: 0,
+  instructions: 'Ambiente pronto.',
+  packOnly: false,
+  apiKeyRequired: false,
+};
+
+const blockedDoctorResult = {
+  schemaVersion: '1.0.0' as const,
+  status: 'blocked' as const,
+  checks: [{
+    id: 'imagemagick',
+    label: 'ImageMagick',
+    required: true,
+    status: 'blocked',
+    detail: 'magick não encontrado no PATH',
+    action: 'Instale ImageMagick e confirme que magick está no PATH.',
+  }],
+  requiredBlockers: 1,
+  instructions: 'Corrija os checks blocked antes de gerar o lote.',
+  packOnly: false,
+  apiKeyRequired: false,
+};
 
 vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/creative-factory-runtime')>();
@@ -46,6 +82,7 @@ vi.mock('@/lib/creative-factory-runtime', async (importOriginal) => {
         { id: 'didactic_compare', entityType: 'archetypes', label: 'Comparativo', origin: 'builtin', packId: 'builtin', packVersion: '2.2.0', rendererMode: 'didactic', theme: 'dark', formats: ['feed', 'story', 'square'], requiredFields: ['compare'], compatibleMechanisms: ['*'], compatibleArchetypes: [], internalVariants: ['didactic_style'], gateProfile: 'builtin.default-dark', needsPersona: false, availability: 'available' },
       ],
     })),
+    readCreativeFactoryDoctor: vi.fn(async () => readyDoctorResult),
   };
 });
 
@@ -71,7 +108,33 @@ function artifact(overrides: Partial<ProjectArtifact>): ProjectArtifact {
 }
 
 describe('RealCreativeFactory', () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(readCreativeFactoryDoctor).mockResolvedValue(readyDoctorResult);
+  });
+
+  it('desabilita Gerar lote e lista blockers quando doctor full falha (STORY-23.W5.2)', async () => {
+    vi.mocked(readCreativeFactoryDoctor).mockResolvedValue(blockedDoctorResult);
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={vi.fn()}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByTestId('creative-factory-doctor-blockers')).toBeInTheDocument());
+    expect(screen.getByText('ImageMagick')).toBeInTheDocument();
+    expect(screen.getByText(/Instale ImageMagick/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    const generate = screen.getByRole('button', { name: 'Gerar lote real' });
+    expect(generate).toBeDisabled();
+    expect(generate).toHaveAttribute('title', expect.stringMatching(/doctor/i));
+    expect(startSkillRun).not.toHaveBeenCalled();
+  });
 
   it('bloqueia a geração enquanto a curadoria não tiver dois finalistas', async () => {
     render(<RealCreativeFactory

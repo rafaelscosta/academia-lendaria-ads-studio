@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W5.2"
 title: "Creative Factory doctor completo e deps declaradas"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W5.2 — Creative Factory doctor completo e deps declaradas
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 5h
 > **Depends on:** 23.W2.3, 23.W2.4
 > **Master plan:** AH-21 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 5h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -74,15 +74,15 @@ Rodar doctor completo (não só --pack-only) antes de gerar lote; declarar Image
 
 ## Acceptance Criteria
 
-1. [ ] Preflight UI/API executa doctor sem --pack-only (ou equivalente full) e lista blockers.
-2. [ ] Gerar lote desabilitado ou bloqueado com mensagem se doctor falhar.
-3. [ ] Docs/requirements mencionam ImageMagick e Codex além de pip deps.
+1. [x] Preflight UI/API executa doctor sem --pack-only (ou equivalente full) e lista blockers.
+2. [x] Gerar lote desabilitado ou bloqueado com mensagem se doctor falhar.
+3. [x] Docs/requirements mencionam ImageMagick e Codex além de pip deps.
 
 ## Tasks
 
-- [ ] Wire full doctor.
-- [ ] UI blockers.
-- [ ] Docs.
+- [x] Wire full doctor.
+- [x] UI blockers.
+- [x] Docs.
 
 ## Dev Notes
 
@@ -123,19 +123,43 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (Mode 8 · sinkra-full-cycle · no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- `npx vitest run server/creative-factory/creative-factory.test.ts src/components/creative-factory/real-creative-factory.test.tsx` → **24/24 pass**
+- `npx tsc -p tsconfig.json --noEmit` → exit 0
+- `npx tsc -p tsconfig.server.json --noEmit` → exit 0
+- `git diff --check` → clean
+- Fan-in base `55ba597…` ancestral confirmado; deps 23.W2.3 + 23.W2.4 Done
 
 ### Completion Notes List
 
-_Pendente._
+1. **Full doctor no runner:** `runCreativeFactoryDoctor` + `buildCreativeFactoryDoctorArgs` (default sem `--pack-only`); `CreativeFactoryLocalRunner.run` executa doctor full antes de stage/gerar e falha fechado com lista de blockers acionáveis.
+2. **API preflight:** `GET /api/local/creative-factory/doctor` (composition routes) com `pythonPath` multi-OS.
+3. **UI:** `RealCreativeFactory` carrega doctor (cache de sessão + Reverificar), lista blockers, desabilita **Gerar lote real** com title/mensagem.
+4. **Docs:** `requirements.txt` + `SKILL.md` (espelho `.agents`) + `README.md` declaram Python, pip, ImageMagick e Codex CLI.
+5. **Pack-only preservado** só no stage de contrato de pack (não substitui preflight de ambiente).
+6. **HBs intactos** (não tocados).
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/composition/routes/creative-factory-routes.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.test.tsx` | MODIFY |
+| `apps/academia-lendaria-ads-studio/src/lib/creative-factory-runtime.ts` | MODIFY |
+| `.claude/skills/ads-creative-factory/requirements.txt` | MODIFY |
+| `.claude/skills/ads-creative-factory/SKILL.md` | MODIFY |
+| `.agents/skills/ads-creative-factory/requirements.txt` | MODIFY |
+| `.agents/skills/ads-creative-factory/SKILL.md` | MODIFY |
+| `README.md` | MODIFY |
+| `docs/stories/epic-23/STORY-23.W5.2-creative-factory-doctor-deps.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W5.2 only; no close) |
 
 ## QA Results
 
@@ -170,5 +194,5 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
-
 | 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |
+| 2026-07-20 | @dev (Grok 4.5) | Implementação full doctor + UI blockers + docs; testes 24/24; Ready → InProgress. |

@@ -91,6 +91,39 @@ export async function readCreativeCatalog(projectId?: string): Promise<CreativeC
   return payload;
 }
 
+/** STORY-23.W5.2 — full doctor preflight (ImageMagick/Codex/Python), never pack-only. */
+export interface CreativeFactoryDoctorCheck {
+  id: string;
+  label: string;
+  required: boolean;
+  status: string;
+  detail: string;
+  action: string | null;
+}
+
+export interface CreativeFactoryDoctorResult {
+  schemaVersion: '1.0.0';
+  status: 'ready' | 'blocked';
+  checks: CreativeFactoryDoctorCheck[];
+  requiredBlockers: number;
+  instructions: string;
+  packOnly: boolean;
+  apiKeyRequired: boolean;
+}
+
+export async function readCreativeFactoryDoctor(): Promise<CreativeFactoryDoctorResult> {
+  const response = await fetch(`${baseUrl()}/api/local/creative-factory/doctor`);
+  if (!response.ok) throw new Error(await readError(response));
+  const payload = await response.json() as CreativeFactoryDoctorResult;
+  if (payload.schemaVersion !== '1.0.0' || !Array.isArray(payload.checks)) {
+    throw new Error('Diagnóstico da Creative Factory incompatível.');
+  }
+  if (payload.packOnly) {
+    throw new Error('Diagnóstico incompleto: o servidor devolveu doctor --pack-only. Recarregue e tente novamente.');
+  }
+  return payload;
+}
+
 export interface BrandPackBuildInput {
   projectId: string;
   designMarkdown: string;

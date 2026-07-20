@@ -20,8 +20,15 @@ O produto unifica briefing, mapa de skills, jornada de campanha, squad de trafeg
 - Docker Desktop
 - Supabase CLI
 - Codex CLI autenticado com a assinatura ChatGPT
+- **Python 3.10+** no PATH (`python3` / `python` / `py`) — runtime da Creative Factory
+- **pip deps** da Creative Factory: `numpy`, `Pillow`, `PyYAML`
+  (`pip install -r .claude/skills/ads-creative-factory/requirements.txt`)
+- **ImageMagick** no PATH (`magick` ou `convert`) — finish/composição de criativos
 
-Nao e necessaria uma chave da OpenAI.
+Nao e necessaria uma chave da OpenAI. O preflight da Creative Factory roda o
+`doctor` **completo** (sem `--pack-only`) no painel e no runner; se ImageMagick,
+Python/modules ou Codex falharem, a geracao de lote fica bloqueada com acao
+explicita na UI.
 
 ## Primeira execucao
 

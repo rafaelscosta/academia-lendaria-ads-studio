@@ -265,6 +265,152 @@ function defaultProcessExecutor(): ProcessExecutor {
 const execFileAsync = promisify(execFile);
 const PACK_ID = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 
+/** STORY-23.W5.2 — full doctor (env + deps), not pack-only. */
+export interface CreativeFactoryDoctorCheck {
+  id: string;
+  label: string;
+  required: boolean;
+  status: string;
+  detail: string;
+  action: string | null;
+}
+
+export interface CreativeFactoryDoctorResult {
+  schemaVersion: '1.0.0';
+  status: 'ready' | 'blocked';
+  checks: CreativeFactoryDoctorCheck[];
+  requiredBlockers: number;
+  instructions: string;
+  packOnly: boolean;
+  apiKeyRequired: boolean;
+}
+
+export type RunCreativeFactoryDoctorOptions = {
+  repoRoot: string;
+  pythonPath?: string;
+  /** Default false = full environment doctor. true = pack contract only. */
+  packOnly?: boolean;
+  pack?: string;
+  type?: 'brand' | 'persona' | 'creative-extension';
+  extensionPacks?: string[];
+  timeoutMs?: number;
+};
+
+export type CreativeFactoryDoctorFn = (
+  options: RunCreativeFactoryDoctorOptions,
+) => Promise<CreativeFactoryDoctorResult>;
+
+/**
+ * Builds argv for doctor.py. Full doctor (default) MUST omit --pack-only so
+ * ImageMagick/Codex/Python module checks run (finding 5.3).
+ */
+export function buildCreativeFactoryDoctorArgs(options: {
+  doctorScript: string;
+  packOnly?: boolean;
+  pack?: string;
+  type?: string;
+  extensionPacks?: string[];
+}): string[] {
+  const args = [options.doctorScript, '--json'];
+  if (options.packOnly) args.push('--pack-only');
+  if (options.pack) args.push('--pack', options.pack);
+  if (options.type) args.push('--type', options.type);
+  for (const extension of options.extensionPacks ?? []) {
+    args.push('--extension-pack', extension);
+  }
+  return args;
+}
+
+function normalizeDoctorCheck(raw: unknown): CreativeFactoryDoctorCheck | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const check = raw as Record<string, unknown>;
+  const id = typeof check.id === 'string' ? check.id : '';
+  const label = typeof check.label === 'string' ? check.label : id || 'check';
+  if (!id && !label) return null;
+  return {
+    id: id || label.toLowerCase().replace(/\s+/g, '-').slice(0, 64),
+    label,
+    required: check.required !== false,
+    status: typeof check.status === 'string' ? check.status : 'blocked',
+    detail: typeof check.detail === 'string' ? check.detail.slice(0, 500) : '',
+    action: typeof check.action === 'string' ? check.action.slice(0, 500) : null,
+  };
+}
+
+export function normalizeCreativeFactoryDoctorResult(
+  raw: Record<string, unknown>,
+  packOnly: boolean,
+): CreativeFactoryDoctorResult {
+  const checks = (Array.isArray(raw.checks) ? raw.checks : [])
+    .map(normalizeDoctorCheck)
+    .filter((check): check is CreativeFactoryDoctorCheck => Boolean(check));
+  const requiredBlockers = checks.filter((check) => check.required && check.status !== 'ready').length;
+  const status: 'ready' | 'blocked' = raw.status === 'ready' && requiredBlockers === 0 ? 'ready' : 'blocked';
+  return {
+    schemaVersion: '1.0.0',
+    status: requiredBlockers > 0 ? 'blocked' : status,
+    checks,
+    requiredBlockers,
+    instructions: typeof raw.instructions === 'string'
+      ? raw.instructions.slice(0, 1_000)
+      : (requiredBlockers > 0
+        ? 'Corrija os checks blocked antes de gerar o lote.'
+        : 'Ambiente da Creative Factory pronto.'),
+    packOnly,
+    apiKeyRequired: raw.api_key_required === true,
+  };
+}
+
+export function formatCreativeFactoryDoctorBlockers(result: CreativeFactoryDoctorResult): string {
+  const blockers = result.checks.filter((check) => check.required && check.status !== 'ready');
+  if (blockers.length === 0) {
+    return result.instructions || 'Creative Factory doctor bloqueou a geração.';
+  }
+  return [
+    'Creative Factory doctor bloqueou a geração:',
+    ...blockers.map((check) => {
+      const action = check.action ? ` → ${check.action}` : '';
+      return `- ${check.label}: ${check.detail}${action}`;
+    }),
+  ].join('\n');
+}
+
+/** Runs doctor.py. Default is FULL doctor (no --pack-only). */
+export async function runCreativeFactoryDoctor(
+  options: RunCreativeFactoryDoctorOptions,
+): Promise<CreativeFactoryDoctorResult> {
+  const doctorScript = resolve(options.repoRoot, '.claude/skills/ads-creative-factory/scripts/doctor.py');
+  const pythonPath = options.pythonPath ?? 'python3';
+  const packOnly = options.packOnly === true;
+  const args = buildCreativeFactoryDoctorArgs({
+    doctorScript,
+    packOnly,
+    pack: options.pack,
+    type: options.type,
+    extensionPacks: options.extensionPacks,
+  });
+  try {
+    const { stdout } = await execFileAsync(pythonPath, args, {
+      cwd: options.repoRoot,
+      timeout: options.timeoutMs ?? 20_000,
+      maxBuffer: 256_000,
+    });
+    return normalizeCreativeFactoryDoctorResult(JSON.parse(stdout) as Record<string, unknown>, packOnly);
+  } catch (error) {
+    const err = error as { stdout?: string | Buffer; message?: string };
+    const stdout = typeof err.stdout === 'string' ? err.stdout : err.stdout?.toString('utf8');
+    if (stdout?.trim()) {
+      try {
+        return normalizeCreativeFactoryDoctorResult(JSON.parse(stdout) as Record<string, unknown>, packOnly);
+      } catch {
+        // fall through
+      }
+    }
+    const detail = (err.message ?? String(error)).slice(-1_000);
+    throw new Error(`Doctor da Creative Factory falhou: ${detail}`);
+  }
+}
+
 function allowedPackRoots(repoRoot: string): string[] {
   const configured = (process.env.CREATIVE_FACTORY_PACK_ROOTS ?? '')
     .split(process.platform === 'win32' ? ';' : ':')
@@ -550,6 +696,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
   private readonly timeoutMs: number;
   private readonly killGraceMs: number;
   private readonly execute: ProcessExecutor;
+  private readonly doctor: CreativeFactoryDoctorFn;
 
   constructor(options: {
     repoRoot: string;
@@ -558,6 +705,8 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     timeoutMs?: number;
     killGraceMs?: number;
     execute?: ProcessExecutor;
+    /** Injectable for tests; production default is full doctor (no --pack-only). */
+    doctor?: CreativeFactoryDoctorFn;
   }) {
     this.repoRoot = options.repoRoot;
     this.runtimeRoot = options.runtimeRoot ?? resolve(tmpdir(), `marketing-studio-creative-${sha256(options.repoRoot).slice(0, 12)}`);
@@ -565,6 +714,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     this.timeoutMs = options.timeoutMs ?? 30 * 60 * 1000;
     this.killGraceMs = options.killGraceMs ?? 8_000;
     this.execute = options.execute ?? defaultProcessExecutor();
+    this.doctor = options.doctor ?? runCreativeFactoryDoctor;
   }
 
   async run(skillId: string, input: LocalSkillRunInput, options: LocalSkillRunOptions = {}): Promise<LocalSkillRunResult> {
@@ -580,6 +730,22 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     const assetRoot = resolve(batchRoot, 'assets');
     const campaignSlug = `batch-${safeSegment(batchId, 'creative')}`;
     const campaignPath = resolve(batchRoot, 'campaign.yaml');
+
+    // STORY-23.W5.2 AC1/AC2: full doctor (env deps) before any batch work.
+    options.onStep?.({ id: 'doctor', label: 'Diagnosticar dependências', status: 'running' });
+    const doctorResult = await this.doctor({
+      repoRoot: this.repoRoot,
+      pythonPath: this.pythonPath,
+      packOnly: false,
+    });
+    if (doctorResult.packOnly) {
+      throw new Error('Creative Factory exige doctor completo (sem --pack-only) antes de gerar o lote.');
+    }
+    if (doctorResult.status === 'blocked' || doctorResult.requiredBlockers > 0) {
+      throw new Error(formatCreativeFactoryDoctorBlockers(doctorResult));
+    }
+    options.onStep?.({ id: 'doctor', label: 'Diagnosticar dependências', status: 'done' });
+
     await rm(batchRoot, { recursive: true, force: true });
     const brand = await stageExplicitPack(this.repoRoot, context.brand_pack, 'brand', batchRoot, this.pythonPath);
     const persona = context.persona_pack

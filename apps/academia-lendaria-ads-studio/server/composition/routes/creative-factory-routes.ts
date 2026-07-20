@@ -1,6 +1,10 @@
 import type { FastifyInstance, FastifyRequest, RouteHandlerMethod } from 'fastify'
 import { z } from 'zod'
-import { listAvailableCreativePacks } from '../../creative-factory/runner.js'
+import {
+  listAvailableCreativePacks,
+  runCreativeFactoryDoctor,
+  type CreativeFactoryDoctorFn,
+} from '../../creative-factory/runner.js'
 import { brandPackBuildRequestSchema, type BrandPackBuilderService } from '../../creative-factory/brand-pack-builder.js'
 import { promoteCreativeFactoryBatch, readCreativeFactoryAsset, readCreativeFactoryManifest } from '../../creative-factory/storage.js'
 import type { CreativeCatalogService } from '../../creative-factory/catalog.js'
@@ -20,6 +24,10 @@ export function registerCreativeFactoryRoutes(app: FastifyInstance, input: {
   brandPackBuilderService: BrandPackBuilderService | null
   catalogService: CreativeCatalogService | null
   logFailure: FailureLogger
+  /** Resolved multi-OS Python binary (STORY-23.W2.3). */
+  pythonPath?: string
+  /** Injectable doctor for tests; production uses full doctor (no --pack-only). */
+  doctor?: CreativeFactoryDoctorFn
 }): void {
   const assetParamsSchema = z.object({ batchId: z.string().regex(/^[a-f0-9-]{16,64}$/i), assetId: z.string().regex(/^[a-z0-9-]{1,120}$/) }).strict()
   const promotionSchema = z.object({ projectId: z.string().min(1).max(200), selectedItemIds: z.array(z.string().regex(/^[a-z0-9-]{1,120}$/)).min(1).max(36) }).strict()
@@ -119,8 +127,29 @@ export function registerCreativeFactoryRoutes(app: FastifyInstance, input: {
       return reply.status(409).send({ code: 'CREATIVE_PROMOTION_REJECTED', message: error instanceof Error ? error.message : 'Não foi possível promover o lote criativo.' })
     }
   }
+  // STORY-23.W5.2 — full doctor preflight for UI (never --pack-only).
+  const doctor: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.creativeFactory(req, reply)) return reply
+    try {
+      const runDoctor = input.doctor ?? runCreativeFactoryDoctor
+      const result = await runDoctor({
+        repoRoot: input.cohortRepoRoot,
+        pythonPath: input.pythonPath,
+        packOnly: false,
+      })
+      reply.header('cache-control', 'private, no-store')
+      return reply.status(200).send(result)
+    } catch (error) {
+      input.logFailure(req, 'warn', 'creative-factory-doctor-failed', error)
+      return reply.status(503).send({
+        code: 'CREATIVE_FACTORY_DOCTOR_FAILED',
+        message: error instanceof Error ? error.message.slice(0, 1_500) : 'Doctor da Creative Factory indisponível.',
+      })
+    }
+  }
   app.get('/api/local/creative-factory/packs', packs)
   app.get('/api/local/creative-factory/catalog', catalog)
+  app.get('/api/local/creative-factory/doctor', doctor)
   app.post('/api/local/creative-factory/brand-packs/preview', { bodyLimit: 6_000_000 }, previewBrandPack)
   app.post('/api/local/creative-factory/brand-packs', { bodyLimit: 6_000_000 }, saveBrandPack)
   app.get('/api/local/creative-factory/batches/:batchId/assets/:assetId', asset)

@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { CreativeFactoryLocalRunner, listAvailableCreativePacks, type CreativeFactoryContext } from './runner.js';
+import {
+  buildCreativeFactoryDoctorArgs,
+  CreativeFactoryLocalRunner,
+  listAvailableCreativePacks,
+  type CreativeFactoryContext,
+  type CreativeFactoryDoctorFn,
+  type CreativeFactoryDoctorResult,
+} from './runner.js';
 import { buildApp } from '../app.js';
 import { createInMemorySkillRunJobStore } from '../jobs/store.js';
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js';
@@ -33,6 +40,44 @@ afterEach(async () => {
 });
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
+
+const readyDoctor: CreativeFactoryDoctorFn = async (options) => {
+  // STORY-23.W5.2 — production path must request full doctor (packOnly false/undefined).
+  expect(options.packOnly).toBeFalsy();
+  return {
+    schemaVersion: '1.0.0',
+    status: 'ready',
+    checks: [
+      { id: 'python', label: 'Python', required: true, status: 'ready', detail: '3.12', action: null },
+      { id: 'imagemagick', label: 'ImageMagick', required: true, status: 'ready', detail: 'magick', action: null },
+      { id: 'codex', label: 'Codex CLI local', required: true, status: 'ready', detail: 'codex', action: null },
+    ],
+    requiredBlockers: 0,
+    instructions: 'Ambiente pronto.',
+    packOnly: false,
+    apiKeyRequired: false,
+  };
+};
+
+function blockedDoctor(result?: Partial<CreativeFactoryDoctorResult>): CreativeFactoryDoctorFn {
+  return async () => ({
+    schemaVersion: '1.0.0',
+    status: 'blocked',
+    checks: [{
+      id: 'imagemagick',
+      label: 'ImageMagick',
+      required: true,
+      status: 'blocked',
+      detail: 'magick não encontrado no PATH',
+      action: 'Instale ImageMagick e confirme que magick está no PATH.',
+    }],
+    requiredBlockers: 1,
+    instructions: 'Corrija os checks blocked.',
+    packOnly: false,
+    apiKeyRequired: false,
+    ...result,
+  });
+}
 
 function extensionManifest() {
   return {
@@ -89,6 +134,45 @@ async function stageBatch(outputDir: string, catalogHash: string) {
   }));
 }
 
+describe('Creative Factory doctor flags (STORY-23.W5.2)', () => {
+  it('buildCreativeFactoryDoctorArgs omite --pack-only no doctor full', () => {
+    const full = buildCreativeFactoryDoctorArgs({ doctorScript: '/tmp/doctor.py' });
+    expect(full).toEqual(['/tmp/doctor.py', '--json']);
+    expect(full).not.toContain('--pack-only');
+  });
+
+  it('buildCreativeFactoryDoctorArgs inclui --pack-only só quando pedido', () => {
+    const packOnly = buildCreativeFactoryDoctorArgs({
+      doctorScript: '/tmp/doctor.py',
+      packOnly: true,
+      pack: '/tmp/pack.json',
+      type: 'brand',
+    });
+    expect(packOnly).toContain('--pack-only');
+    expect(packOnly).toContain('--pack');
+    expect(packOnly).toContain('--type');
+  });
+
+  it('bloqueia geração quando doctor full falha e não executa factory', async () => {
+    let executed = false;
+    let doctorCalls = 0;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: async (options) => {
+        doctorCalls += 1;
+        expect(options.packOnly).toBe(false);
+        return blockedDoctor()(options);
+      },
+      execute: async () => { executed = true; },
+    });
+    await expect(runner.run('ads-creative-factory', input(), { jobId: '0123456789abcdef' }))
+      .rejects.toThrow(/ImageMagick|doctor bloqueou/i);
+    expect(executed).toBe(false);
+    expect(doctorCalls).toBe(1);
+  });
+});
+
 describe('CreativeFactoryLocalRunner', () => {
   it('lista packs externos e fixtures sem expor paths absolutos', async () => {
     const brands = await listAvailableCreativePacks(REPO_ROOT, 'brand');
@@ -110,6 +194,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { variants_per_hook: number; catalog_hash_expected: string } };
         expect(campaign.params.variants_per_hook).toBe(3);
@@ -156,6 +241,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
     const personInput = input();
@@ -173,6 +259,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         capturedEnv = execution.env;
         capturedCampaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { brand_id?: string; params?: { catalog_hash_expected?: string } };
@@ -203,6 +290,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const makeRunner = () => new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         captured.push(await readFile(String(execution.env.ACF_BRAND_PACK), 'utf8'));
         const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { catalog_hash_expected: string } };
@@ -228,6 +316,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
 
@@ -242,6 +331,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
     const unsafe = input();
@@ -268,6 +358,7 @@ describe('CreativeFactoryLocalRunner', () => {
       const runner = new CreativeFactoryLocalRunner({
         repoRoot: REPO_ROOT,
         runtimeRoot,
+        doctor: readyDoctor,
         execute: async (execution) => {
           const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
             extension_packs: string[]; params: { catalog_hash_expected: string };

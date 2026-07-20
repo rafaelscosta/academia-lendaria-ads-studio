@@ -118,6 +118,22 @@ ACF_OUT_DIR="$(mktemp -d)" ACF_BRAND_PACK="/caminho/para/pack-v1" \
   python3 "$SKILL_DIR/scripts/factory.py" campaign.yaml
 ```
 
+### Pré-requisitos do aluno / host (STORY-23.W5.2)
+
+Antes de gerar um lote, o **doctor completo** (sem `--pack-only`) deve passar.
+Dependências declaradas:
+
+| Camada | O quê | Como instalar / verificar |
+|---|---|---|
+| **Python 3.10+** | runtime dos scripts | PATH com `python3` / `python` / `py`; override `PYTHON` / `PYTHON_PATH` |
+| **pip deps** | NumPy, Pillow, PyYAML | `python3 -m pip install -r requirements.txt` |
+| **ImageMagick** | finish/composição de PNG | instale o pacote do SO; `magick` (ou `convert`) no PATH |
+| **Codex CLI** | geração textual/visual | instale Codex CLI, `codex login` (sessão ChatGPT; **sem** `OPENAI_API_KEY`) |
+
+O painel chama `GET /api/local/creative-factory/doctor` e o runner executa o
+mesmo doctor full antes de gerar. `--pack-only` valida só o contrato do pack
+(stage); **não** substitui o preflight de ambiente.
+
 > **Segredos:** a geração usa exclusivamente a sessão autenticada do Codex CLI.
 > `OPENAI_API_KEY` e `CODEX_API_KEY` não são exigidas nem herdadas pelo runtime.
 > Outputs ficam fora da skill, sob a raiz indicada por `ACF_OUT_DIR`.

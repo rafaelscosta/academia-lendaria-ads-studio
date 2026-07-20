@@ -438,6 +438,7 @@ export async function composeRuntimeApplication(options: BuildAppOptions = {}): 
     brandPackBuilderService,
     catalogService: creativeCatalogService,
     logFailure: logRuntimeFailure,
+    pythonPath,
   })
   registerSkillRunRoutes(app, {
     limits: runnerLimits,

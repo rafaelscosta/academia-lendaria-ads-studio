@@ -10,6 +10,7 @@ import {
   previewBrandPack,
   promoteCreativeBatch,
   readCreativeCatalog,
+  readCreativeFactoryDoctor,
   saveBrandPack,
   type BrandPackBuildInput,
   type BrandPackPreviewResponse,
@@ -17,6 +18,7 @@ import {
   type CreativePackOption,
   type CreativeCatalogEntity,
   type CreativeCatalogSnapshot,
+  type CreativeFactoryDoctorResult,
 } from '@/lib/creative-factory-runtime';
 import {
   cancelSkillRun,
@@ -60,6 +62,9 @@ export function RealCreativeFactory(props: {
   const [catalog, setCatalog] = useState<CreativeCatalogSnapshot | null>(null);
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [catalogRevision, setCatalogRevision] = useState(0);
+  const [doctor, setDoctor] = useState<CreativeFactoryDoctorResult | null>(null);
+  const [doctorBusy, setDoctorBusy] = useState(true);
+  const [doctorRevision, setDoctorRevision] = useState(0);
   const [outputRoot] = useState(persistedSelection.outputRoot ?? 'criativos/factory');
   const [cta, setCta] = useState('Saiba mais');
   const [linkDescription, setLinkDescription] = useState('');
@@ -134,6 +139,44 @@ export function RealCreativeFactory(props: {
       .finally(() => { if (active) setCatalogBusy(false); });
     return () => { active = false; };
   }, [props.projectId, persistedSelection.brandPackId, persistedSelection.catalogHash, catalogRevision]);
+
+  // STORY-23.W5.2 — session-cached full doctor (Python/Pillow/ImageMagick/Codex).
+  useEffect(() => {
+    let active = true;
+    setDoctorBusy(true);
+    readCreativeFactoryDoctor()
+      .then((result) => {
+        if (!active) return;
+        setDoctor(result);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setDoctor({
+          schemaVersion: '1.0.0',
+          status: 'blocked',
+          checks: [{
+            id: 'doctor-unavailable',
+            label: 'Doctor da Creative Factory',
+            required: true,
+            status: 'blocked',
+            detail: caught instanceof Error ? caught.message : 'Diagnóstico indisponível.',
+            action: 'Verifique o BFF local e as dependências (Python, ImageMagick, Codex CLI).',
+          }],
+          requiredBlockers: 1,
+          instructions: 'Não foi possível executar o doctor completo. Gerar lote permanece bloqueado.',
+          packOnly: false,
+          apiKeyRequired: false,
+        });
+      })
+      .finally(() => { if (active) setDoctorBusy(false); });
+    return () => { active = false; };
+  }, [doctorRevision]);
+
+  const doctorBlockers = useMemo(
+    () => doctor?.checks.filter((check) => check.required && check.status !== 'ready') ?? [],
+    [doctor],
+  );
+  const doctorBlocksGenerate = doctorBusy || !doctor || doctor.status === 'blocked' || doctorBlockers.length > 0;
 
   useEffect(() => {
     if (!jobId || !factoryStatus || !['queued', 'running'].includes(factoryStatus)) return;
@@ -286,6 +329,11 @@ export function RealCreativeFactory(props: {
   async function generate() {
     const requiresPersonaPack = selectedArchetypes.some((archetype) => archetype.needsPersona);
     if (!catalog || !brandPackId || (requiresPersonaPack && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()) return;
+    if (doctorBlocksGenerate) {
+      setError(doctor?.instructions
+        ?? 'Corrija os blockers do doctor da Creative Factory antes de gerar o lote.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -394,6 +442,34 @@ export function RealCreativeFactory(props: {
               : 'Catálogo criativo indisponível.'}
             {!catalogBusy && !catalog ? <Button type="button" variant="outline" onClick={() => setCatalogRevision((value) => value + 1)}>Tentar novamente</Button> : null}
           </div>
+          <div
+            role="status"
+            aria-live="polite"
+            className={`cms-doctor-status ${doctorBlocksGenerate ? 'is-blocked' : 'is-ready'}`}
+            data-testid="creative-factory-doctor"
+          >
+            {doctorBusy ? 'Diagnosticando dependências (doctor completo)...' : doctor
+              ? doctorBlocksGenerate
+                ? `Doctor bloqueado (${doctorBlockers.length} item(ns)). Corrija antes de gerar.`
+                : 'Doctor completo: ambiente pronto (Python, ImageMagick, Codex).'
+              : 'Doctor da Creative Factory indisponível.'}
+            {!doctorBusy ? (
+              <Button type="button" variant="outline" onClick={() => setDoctorRevision((value) => value + 1)}>
+                Reverificar doctor
+              </Button>
+            ) : null}
+            {!doctorBusy && doctorBlockers.length > 0 ? (
+              <ul className="cms-doctor-blockers" data-testid="creative-factory-doctor-blockers">
+                {doctorBlockers.map((check) => (
+                  <li key={check.id}>
+                    <strong>{check.label}</strong>
+                    <span>{check.detail}</span>
+                    {check.action ? <em>{check.action}</em> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
           <fieldset><legend>Formatos</legend><div>{(['feed', 'story', 'square'] as const).map((format) => <label key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /> <span>{format}</span></label>)}</div></fieldset>
           <fieldset><legend>Arquétipos do catálogo</legend><div>{archetypeOptions.map((archetype) => {
             const blocked = archetype.needsPersona && !personaPackId;
@@ -430,7 +506,7 @@ export function RealCreativeFactory(props: {
         {steps.length > 0 ? <div className="cms-factory-progress">{steps.map((step) => <span key={step.id} className={`is-${step.status}`}><Icon name={step.status === 'done' ? 'check' : 'refresh'} size={13} /> {step.label}</span>)}</div> : null}
         {error ? <div className="cms-inline-error">{error}</div> : null}
         <div className="cms-factory-actions">
-          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || !catalog || !brandPackId || (selectedArchetypes.some((archetype) => archetype.needsPersona) && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={!brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
+          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy || doctorBlocksGenerate}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || doctorBlocksGenerate || !catalog || !brandPackId || (selectedArchetypes.some((archetype) => archetype.needsPersona) && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={doctorBlocksGenerate ? 'Corrija os blockers do doctor da Creative Factory antes de gerar.' : !brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
           {busy && factory?.jobId ? <Button variant="outline" onClick={() => void cancel()}>Cancelar</Button> : null}
         </div>
       </section>
