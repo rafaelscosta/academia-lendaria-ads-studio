@@ -5,6 +5,7 @@ gate: PASS
 quality_score: 95
 reviewed_by: "@qa"
 reviewed_at: "2026-07-20T01:12:00Z"
+commit_sha: "c9ebe4a43019adeac439047694b8cb819750b559"
 executor: "@dev"
 quality_gate: "@qa"
 deploy_type: none

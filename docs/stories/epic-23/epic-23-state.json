@@ -2,11 +2,11 @@
   "schema_version": "epic-state-v1",
   "epic_id": "23",
   "namespace": "APP",
-  "title": "Ads Studio — Audit Hardening (pré-canário)",
+  "title": "Ads Studio \u2014 Audit Hardening (pr\u00e9-can\u00e1rio)",
   "status": "In Progress",
   "verification_verdict": "NOT_RUN",
   "created": "2026-07-18",
-  "accountable": "Pedro Valério",
+  "accountable": "Pedro Val\u00e9rio",
   "source": "docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md",
   "baseline_head": "dd325495802e0608f21d0d529321908aae0513f3",
   "implementation_authorized": true,
@@ -45,13 +45,13 @@
     {
       "id": "HB-APIFY-TOKEN-ROTATION",
       "status": "OPEN",
-      "owner": "Pedro Valério",
+      "owner": "Pedro Val\u00e9rio",
       "story": "23.W2.5"
     },
     {
       "id": "HB-WINDOWS-PILOT-PEDRO",
       "status": "OPEN",
-      "owner": "Pedro Valério",
+      "owner": "Pedro Val\u00e9rio",
       "story": "23.W7.2"
     },
     {
@@ -64,7 +64,7 @@
     {
       "id": "HB-REENTRY-EPIC22",
       "status": "BLOCKED_UNTIL_W7_2_GO",
-      "owner": "Pedro Valério",
+      "owner": "Pedro Val\u00e9rio",
       "story": "23.W7.3"
     }
   ],
@@ -78,7 +78,7 @@
       "name": "Contracts & Recognition",
       "master_phase": "AUDIT-HARDENING",
       "status": "Done",
-      "gate": "pin único; recognition por globs; globs funil+tráfego; build gate; fail-soft jornada",
+      "gate": "pin \u00fanico; recognition por globs; globs funil+tr\u00e1fego; build gate; fail-soft jornada",
       "depends_on_waves": [],
       "parallel_groups": [
         [
@@ -98,7 +98,7 @@
       "stories": [
         {
           "story_id": "23.W1.1",
-          "title": "Unificar pin/lock de contratos públicos da jornada",
+          "title": "Unificar pin/lock de contratos p\u00fablicos da jornada",
           "master_plan_ref": "AH-01",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -170,7 +170,7 @@
         },
         {
           "story_id": "23.W1.3",
-          "title": "Alinhar outputs, globs e catálogo das skills de funil",
+          "title": "Alinhar outputs, globs e cat\u00e1logo das skills de funil",
           "master_plan_ref": "AH-03",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -207,7 +207,7 @@
         },
         {
           "story_id": "23.W1.4",
-          "title": "Alinhar globs e fonte de verdade do squad de tráfego",
+          "title": "Alinhar globs e fonte de verdade do squad de tr\u00e1fego",
           "master_plan_ref": "AH-04",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -250,7 +250,7 @@
         },
         {
           "story_id": "23.W1.5",
-          "title": "Gate de build outputs×globs e fail-soft de contrato na jornada",
+          "title": "Gate de build outputs\u00d7globs e fail-soft de contrato na jornada",
           "master_plan_ref": "AH-05",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -318,7 +318,7 @@
       "stories": [
         {
           "story_id": "23.W2.1",
-          "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 sítios)",
+          "title": "Abertura segura cross-platform sem O_NOFOLLOW (3 s\u00edtios)",
           "master_plan_ref": "AH-06",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -355,7 +355,7 @@
         },
         {
           "story_id": "23.W2.2",
-          "title": "Paths, spawn .cmd e normalização multi-OS",
+          "title": "Paths, spawn .cmd e normaliza\u00e7\u00e3o multi-OS",
           "master_plan_ref": "AH-07",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -393,7 +393,7 @@
         },
         {
           "story_id": "23.W2.3",
-          "title": "Resolução Python multi-OS injetada no wiring da Creative Factory",
+          "title": "Resolu\u00e7\u00e3o Python multi-OS injetada no wiring da Creative Factory",
           "master_plan_ref": "AH-08",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -473,7 +473,7 @@
         },
         {
           "story_id": "23.W2.5",
-          "title": "Release secret guard e handoff de rotação Apify",
+          "title": "Release secret guard e handoff de rota\u00e7\u00e3o Apify",
           "master_plan_ref": "AH-10",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -534,7 +534,7 @@
       "stories": [
         {
           "story_id": "23.W3.1",
-          "title": "Configuração de projectsRoot e descoberta de pastas",
+          "title": "Configura\u00e7\u00e3o de projectsRoot e descoberta de pastas",
           "master_plan_ref": "AH-11",
           "status": "Done",
           "task_mode": "EXECUTAR",
@@ -572,7 +572,7 @@
         },
         {
           "story_id": "23.W3.2",
-          "title": "Intake tolerante e adoção de pasta existente",
+          "title": "Intake tolerante e ado\u00e7\u00e3o de pasta existente",
           "master_plan_ref": "AH-12",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -604,7 +604,7 @@
         },
         {
           "story_id": "23.W3.3",
-          "title": "Vínculo pasta↔projeto e re-scan sob demanda",
+          "title": "V\u00ednculo pasta\u2194projeto e re-scan sob demanda",
           "master_plan_ref": "AH-13",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -664,9 +664,9 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.4-estados-vazios-e-modo-demo.md",
-          "last_updated": "2026-07-20T01:12:00Z",
+          "last_updated": "2026-07-20T01:15:00Z",
           "qg": "PASS",
-          "commit_sha": "PENDING_CLOSE_SHA",
+          "commit_sha": "c9ebe4a43019adeac439047694b8cb819750b559",
           "hill_phase": "done",
           "notes": "demo honesty banner+README; intake off when VITE_DEMO_AUTH; AUTH-1 local; fan-in W3.1@5bf2b5f"
         }
@@ -702,7 +702,7 @@
       "stories": [
         {
           "story_id": "23.W4.1",
-          "title": "Integridade da Jornada: fonte única, pending/batch e timeline",
+          "title": "Integridade da Jornada: fonte \u00fanica, pending/batch e timeline",
           "master_plan_ref": "AH-15",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -771,7 +771,7 @@
         },
         {
           "story_id": "23.W4.3",
-          "title": "Escopo de campaignId no contexto do painel de tráfego",
+          "title": "Escopo de campaignId no contexto do painel de tr\u00e1fego",
           "master_plan_ref": "AH-17",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -803,7 +803,7 @@
         },
         {
           "story_id": "23.W4.4",
-          "title": "Painel semanal: seletor, upsert, validação, decisão, timezone e cache",
+          "title": "Painel semanal: seletor, upsert, valida\u00e7\u00e3o, decis\u00e3o, timezone e cache",
           "master_plan_ref": "AH-18",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -844,7 +844,7 @@
         },
         {
           "story_id": "23.W4.5",
-          "title": "Meta Ads: copy e estado manual fail-closed (sem mutação)",
+          "title": "Meta Ads: copy e estado manual fail-closed (sem muta\u00e7\u00e3o)",
           "master_plan_ref": "AH-19",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -904,7 +904,7 @@
       "stories": [
         {
           "story_id": "23.W5.1",
-          "title": "Auth: reset de senha, first-run e sessão",
+          "title": "Auth: reset de senha, first-run e sess\u00e3o",
           "master_plan_ref": "AH-20",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1004,7 +1004,7 @@
         },
         {
           "story_id": "23.W5.4",
-          "title": "Campos ricos por espécie e mecanismos do catálogo",
+          "title": "Campos ricos por esp\u00e9cie e mecanismos do cat\u00e1logo",
           "master_plan_ref": "AH-23",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1120,7 +1120,7 @@
       "stories": [
         {
           "story_id": "23.W6.1",
-          "title": "Capabilities no catálogo em vez de listas de IDs",
+          "title": "Capabilities no cat\u00e1logo em vez de listas de IDs",
           "master_plan_ref": "AH-26",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1217,7 +1217,7 @@
         },
         {
           "story_id": "23.W6.4",
-          "title": "Verifier genérico skill×artefato por catálogo",
+          "title": "Verifier gen\u00e9rico skill\u00d7artefato por cat\u00e1logo",
           "master_plan_ref": "AH-29",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1321,7 +1321,7 @@
       "stories": [
         {
           "story_id": "23.W7.1",
-          "title": "Suítes QA cross-platform de regressão do hardening",
+          "title": "Su\u00edtes QA cross-platform de regress\u00e3o do hardening",
           "master_plan_ref": "AH-31",
           "status": "Draft",
           "task_mode": "EXECUTAR",
@@ -1383,7 +1383,7 @@
         },
         {
           "story_id": "23.W7.3",
-          "title": "Re-entry Epic 22 W3/W4 somente após PASS do hardening",
+          "title": "Re-entry Epic 22 W3/W4 somente ap\u00f3s PASS do hardening",
           "master_plan_ref": "AH-33",
           "status": "Draft",
           "task_mode": "EXECUTAR",
