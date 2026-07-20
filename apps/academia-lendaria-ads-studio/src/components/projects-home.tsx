@@ -69,9 +69,32 @@ interface IntakeConfirmation {
   manifestHash: string;
   imported: number;
   unchanged: number;
+  binding?: IntakeBinding;
 }
 
-type IntakeRetry = 'sources' | 'preview' | 'confirm';
+/** STORY-23.W3.3 — vínculo pasta↔projeto persistido. */
+interface IntakeBinding {
+  projectId: string;
+  projectSlug: string;
+  sourceFolderSlug: string | null;
+  sourcePath: string | null;
+  boundAt: string | null;
+}
+
+interface IntakeRescanResult {
+  projectId: string;
+  projectSlug: string;
+  binding: IntakeBinding;
+  preview: IntakePreview;
+  summary: {
+    newCount: number;
+    changedCount: number;
+    unchangedCount: number;
+    skippedCount: number;
+  };
+}
+
+type IntakeRetry = 'sources' | 'preview' | 'confirm' | 'rescan';
 
 class ProjectIntakeRequestError extends Error {
   readonly code: string | null;
@@ -158,6 +181,24 @@ async function confirmProjectIntake(input: {
   return (await response.json()) as IntakeConfirmation;
 }
 
+async function fetchProjectIntakeBinding(projectId: string): Promise<IntakeBinding> {
+  const response = await fetch(`/api/local/project-intake/binding/${encodeURIComponent(projectId)}`, {
+    cache: 'no-store',
+  });
+  if (!response.ok) throw await readProjectIntakeError(response);
+  return (await response.json()) as IntakeBinding;
+}
+
+async function rescanProjectIntake(projectId: string): Promise<IntakeRescanResult> {
+  const response = await fetch('/api/local/project-intake/rescan', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ projectId }),
+  });
+  if (!response.ok) throw await readProjectIntakeError(response);
+  return (await response.json()) as IntakeRescanResult;
+}
+
 export function ProjectsHome() {
   const navigate = useNavigate();
   const projects = useProjectStore((state) => state.projects);
@@ -177,8 +218,11 @@ export function ProjectsHome() {
   const [intakeSourceSlug, setIntakeSourceSlug] = useState('');
   const [intakeSources, setIntakeSources] = useState<IntakeSource[]>([]);
   const [intakePreview, setIntakePreview] = useState<IntakePreview | null>(null);
+  const [intakeBinding, setIntakeBinding] = useState<IntakeBinding | null>(null);
+  const [intakeRescanSummary, setIntakeRescanSummary] = useState<IntakeRescanResult['summary'] | null>(null);
   const [intakeLoading, setIntakeLoading] = useState(false);
   const [confirmingIntake, setConfirmingIntake] = useState(false);
+  const [rescanning, setRescanning] = useState(false);
   const [intakeError, setIntakeError] = useState<string | null>(null);
   const [intakeRetry, setIntakeRetry] = useState<IntakeRetry>('sources');
   const [intakeSuccess, setIntakeSuccess] = useState<string | null>(null);
@@ -340,7 +384,32 @@ export function ProjectsHome() {
   useEffect(() => {
     setIntakePreview(null);
     setIntakeSuccess(null);
+    setIntakeRescanSummary(null);
   }, [intakeProjectId, intakeSourceSlug]);
+
+  // STORY-23.W3.3 — carrega binding pasta↔projeto e pré-seleciona a pasta bound.
+  useEffect(() => {
+    if (!showingIntake || DEMO_AUTH_ENABLED || !intakeProjectId) {
+      setIntakeBinding(null);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const binding = await fetchProjectIntakeBinding(intakeProjectId);
+        if (!active) return;
+        setIntakeBinding(binding);
+        if (binding.sourceFolderSlug) {
+          setIntakeSourceSlug((current) => current || binding.sourceFolderSlug || '');
+        }
+      } catch {
+        if (active) setIntakeBinding(null);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showingIntake, intakeProjectId]);
 
   function openProject(projectId: string) {
     setActiveProject(projectId);
@@ -471,6 +540,18 @@ export function ProjectsHome() {
       });
       setIntakeSuccess(`${result.imported} material(is) adicionado(s) e ${result.unchanged} já estava(m) atualizado(s).`);
       setIntakePreview((current) => current ? { ...current, manifest: { ...current.manifest, hash: result.manifestHash } } : current);
+      if (result.binding) {
+        setIntakeBinding(result.binding);
+      } else {
+        setIntakeBinding({
+          projectId: intakeProjectId,
+          projectSlug: '',
+          sourceFolderSlug: intakeSourceSlug,
+          sourcePath: `projetos/${intakeSourceSlug}`,
+          boundAt: new Date().toISOString(),
+        });
+      }
+      setIntakeRescanSummary(null);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       setIntakeRetry(error instanceof ProjectIntakeRequestError && error.code === 'manifest-stale' ? 'preview' : 'confirm');
@@ -480,9 +561,49 @@ export function ProjectsHome() {
     }
   }
 
+  /** Re-scan on-demand da pasta bound — sem reescolher pasta e sem watcher (STORY-23.W3.3). */
+  async function rescanBoundFolder() {
+    if (!intakeProjectId) return;
+    setRescanning(true);
+    setIntakeError(null);
+    setIntakeSuccess(null);
+    try {
+      const result = await rescanProjectIntake(intakeProjectId);
+      setIntakeBinding(result.binding);
+      setIntakePreview(result.preview);
+      setIntakeRescanSummary(result.summary);
+      if (result.binding.sourceFolderSlug) {
+        setIntakeSourceSlug(result.binding.sourceFolderSlug);
+      }
+      const { newCount, changedCount, unchangedCount } = result.summary;
+      if (newCount === 0 && changedCount === 0) {
+        setIntakeSuccess(
+          unchangedCount > 0
+            ? `Nenhum material novo ou alterado. ${unchangedCount} já está(ão) atualizado(s).`
+            : 'Nenhum material encontrado na pasta vinculada.',
+        );
+      } else {
+        setIntakeSuccess(null);
+      }
+    } catch (error) {
+      setIntakePreview(null);
+      setIntakeRescanSummary(null);
+      setIntakeRetry('rescan');
+      const message = error instanceof Error ? error.message : '';
+      if (error instanceof ProjectIntakeRequestError && error.code === 'binding-missing') {
+        setIntakeError('Este projeto ainda não tem pasta vinculada. Escolha uma pasta e adicione os materiais primeiro.');
+      } else {
+        setIntakeError(studentFacingImportError(message));
+      }
+    } finally {
+      setRescanning(false);
+    }
+  }
+
   function retryIntake() {
     if (intakeRetry === 'confirm') return void confirmIntake();
     if (intakeRetry === 'preview') return void previewIntake();
+    if (intakeRetry === 'rescan') return void rescanBoundFolder();
     return void loadIntakeSources();
   }
 
@@ -729,12 +850,29 @@ export function ProjectsHome() {
               </label>
             </div>
 
+            {intakeBinding?.sourceFolderSlug ? (
+              <p className="cms-guidance" data-testid="intake-binding-path" role="status">
+                Pasta vinculada: <code>{intakeBinding.sourcePath ?? `projetos/${intakeBinding.sourceFolderSlug}`}</code>
+                {intakeBinding.sourceFolderSlug !== visibleProjects.find((p) => p.id === intakeProjectId)?.slug
+                  ? ' (pode ser diferente do slug do projeto)'
+                  : null}
+              </p>
+            ) : null}
+
             <div className="cms-project-materials__actions">
               <Button variant="ghost" onClick={() => setShowingIntake((value) => !value)}>
                 Fechar
               </Button>
               <Button variant="ghost" onClick={() => void loadIntakeSources()} disabled={intakeLoading}>
                 Procurar novamente
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => void rescanBoundFolder()}
+                disabled={!intakeProjectId || !intakeBinding?.sourceFolderSlug || rescanning || intakeLoading || visibleProjects.length === 0}
+                data-testid="intake-rescan-button"
+              >
+                {rescanning ? 'Verificando...' : 'Verificar novos materiais'}
               </Button>
               <Button onClick={previewIntake} disabled={!intakeProjectId || !intakeSourceSlug || intakeLoading || visibleProjects.length === 0}>
                 {intakeLoading ? 'Preparando revisão...' : 'Revisar materiais'}
@@ -746,6 +884,18 @@ export function ProjectsHome() {
                 {confirmingIntake ? 'Adicionando...' : 'Adicionar materiais'}
               </Button>
             </div>
+
+            {intakeRescanSummary ? (
+              <div className="cms-material-review__summary" data-testid="intake-rescan-summary" role="status">
+                <strong>Verificação da pasta vinculada</strong>
+                <span>{intakeRescanSummary.newCount} novo(s)</span>
+                <span>{intakeRescanSummary.changedCount} alterado(s)</span>
+                <span>{intakeRescanSummary.unchangedCount} já atualizado(s)</span>
+                {intakeRescanSummary.skippedCount > 0 ? (
+                  <span>{intakeRescanSummary.skippedCount} ignorado(s)</span>
+                ) : null}
+              </div>
+            ) : null}
 
             {visibleProjects.length === 0 ? <p className="cms-guidance">Crie um projeto primeiro. Depois, volte aqui para adicionar os materiais.</p> : null}
             {intakeSources.length === 0 && !intakeLoading ? (

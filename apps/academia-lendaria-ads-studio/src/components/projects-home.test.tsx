@@ -44,7 +44,7 @@ function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
-/** URL-aware fetch: always serves projects-root; queues other responses in order. */
+/** URL-aware fetch: always serves projects-root + unbound binding; queues other responses in order. */
 function stubFetch(queue: Array<{ match?: RegExp | string; response: Response }>) {
   const remaining = [...queue];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -60,6 +60,24 @@ function stubFetch(queue: Array<{ match?: RegExp | string; response: Response }>
         });
       }
       return jsonResponse(DEFAULT_PROJECTS_ROOT);
+    }
+    // Default unbound binding so existing intake tests remain isolated (STORY-23.W3.3).
+    if (url.includes('/api/local/project-intake/binding/') && (!init?.method || init.method === 'GET')) {
+      const queued = remaining.find((item) => {
+        if (!item.match) return false;
+        return typeof item.match === 'string' ? url.includes(item.match) : item.match.test(url);
+      });
+      if (queued) {
+        remaining.splice(remaining.indexOf(queued), 1);
+        return queued.response;
+      }
+      return jsonResponse({
+        projectId: DEMO_PROJECT_ID,
+        projectSlug: 'maquina-de-receita-com-ia',
+        sourceFolderSlug: null,
+        sourcePath: null,
+        boundAt: null,
+      });
     }
     const next = remaining.shift();
     if (!next) {
@@ -477,5 +495,99 @@ describe('ProjectsHome filesystem intake', () => {
     await user.click(screen.getByRole('button', { name: 'Adotar pasta e criar' }));
     await waitFor(() => expect(createProjectMock).toHaveBeenCalledWith('Pasta Disco', { adoptExisting: true }));
     expect(navigateMock).toHaveBeenCalled();
+  });
+
+  it('shows bound folder and rescan detects new/changed materials (STORY-23.W3.3)', async () => {
+    const fetchMock = stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'pasta-bound', root: 'projetos/pasta-bound' }]),
+      },
+      {
+        match: '/api/local/project-intake/binding/',
+        response: jsonResponse({
+          projectId: DEMO_PROJECT_ID,
+          projectSlug: 'maquina-de-receita-com-ia',
+          sourceFolderSlug: 'pasta-bound',
+          sourcePath: 'projetos/pasta-bound',
+          boundAt: '2026-07-10T12:00:00.000Z',
+        }),
+      },
+      {
+        match: '/api/local/project-intake/rescan',
+        response: jsonResponse({
+          projectId: DEMO_PROJECT_ID,
+          projectSlug: 'maquina-de-receita-com-ia',
+          binding: {
+            projectId: DEMO_PROJECT_ID,
+            projectSlug: 'maquina-de-receita-com-ia',
+            sourceFolderSlug: 'pasta-bound',
+            sourcePath: 'projetos/pasta-bound',
+            boundAt: '2026-07-10T12:00:00.000Z',
+          },
+          preview: {
+            projectId: DEMO_PROJECT_ID,
+            projectSlug: 'maquina-de-receita-com-ia',
+            manifest: {
+              hash: 'manifest-rescan',
+              sourcePath: 'projetos/pasta-bound',
+              fileCount: 2,
+              allowlist: ['**/*.md'],
+              allowlistVersion: 'filesystem-project-intake-allowlist.v1',
+            },
+            files: [
+              {
+                path: 'offerbook.md',
+                artifactType: 'offerbook',
+                format: 'markdown',
+                hash: 'new-hash',
+                sizeBytes: 40,
+                conflict: 'conflict',
+                existingHash: 'old-hash',
+              },
+              {
+                path: 'avatar.md',
+                artifactType: 'avatar',
+                format: 'markdown',
+                hash: 'avatar-hash',
+                sizeBytes: 20,
+                conflict: 'new',
+                existingHash: null,
+              },
+            ],
+            conflicts: [
+              { path: 'offerbook.md', existingHash: 'old-hash', incomingHash: 'new-hash' },
+            ],
+            skipped: [],
+          },
+          summary: {
+            newCount: 1,
+            changedCount: 1,
+            unchangedCount: 0,
+            skippedCount: 0,
+          },
+        }),
+      },
+    ]);
+
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+    await user.click(screen.getByRole('button', { name: /trazer materiais/i }));
+
+    expect(await screen.findByTestId('intake-binding-path')).toHaveTextContent('projetos/pasta-bound');
+    const rescanButton = screen.getByTestId('intake-rescan-button');
+    expect(rescanButton).toBeEnabled();
+    await user.click(rescanButton);
+
+    expect(await screen.findByTestId('intake-rescan-summary')).toHaveTextContent('1 novo(s)');
+    expect(screen.getByTestId('intake-rescan-summary')).toHaveTextContent('1 alterado(s)');
+    expect(screen.getByText('offerbook.md')).toBeInTheDocument();
+    expect(screen.getByText('avatar.md')).toBeInTheDocument();
+    expect(screen.getByText('Será atualizado')).toBeInTheDocument();
+    expect(screen.getByText('Novo material')).toBeInTheDocument();
+
+    const rescanCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/local/project-intake/rescan'));
+    expect(rescanCall).toBeTruthy();
+    expect(JSON.parse(String(rescanCall?.[1]?.body ?? '{}'))).toEqual({ projectId: DEMO_PROJECT_ID });
   });
 });

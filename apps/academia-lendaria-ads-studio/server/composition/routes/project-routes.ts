@@ -15,6 +15,7 @@ type FailureLogger = (request: FastifyRequest, level: 'error' | 'warn', event: s
 
 function intakeStatus(code: ProjectIntakeErrorCode): number {
   if (code === 'project-not-found' || code === 'source-not-found') return 404
+  if (code === 'binding-missing') return 404
   if (code === 'manifest-stale') return 409
   if (['path-traversal', 'symlink-rejected', 'secret-rejected', 'allowlist-violation'].includes(code)) return 400
   return 500
@@ -123,6 +124,8 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   }
   const previewSchema = z.object({ projectId: z.string().min(1), sourceSlug: z.string().min(1) })
   const confirmSchema = previewSchema.extend({ expectedManifestHash: z.string().min(1) })
+  const bindSchema = previewSchema
+  const rescanSchema = z.object({ projectId: z.string().min(1) })
   const intakeSources: RouteHandlerMethod = async (req, reply) => {
     if (!input.guards.projectIntake(req, reply)) return reply
     try { return reply.status(200).send(await input.projectIntakeService!.listSources()) }
@@ -152,6 +155,42 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
       if (error instanceof ProjectIntakeError) return reply.status(intakeStatus(error.code)).send({ code: error.code, message: error.message })
       input.logFailure(req, 'error', 'project-intake-confirmation-failed', error)
       return reply.status(500).send({ code: 'PROJECT_INTAKE_CONFIRM_FAILED', message: error instanceof Error ? error.message : 'Falha ao confirmar o intake do projeto.' })
+    }
+  }
+  // STORY-23.W3.3 — binding pasta↔projeto + re-scan on-demand (sem watcher).
+  const intakeBindingGet: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectIntake(req, reply)) return reply
+    const parsed = z.object({ projectId: z.string().min(1) }).safeParse(req.params)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_PROJECT_INTAKE_INPUT', issues: parsed.error.issues })
+    reply.header('cache-control', 'no-store')
+    try { return reply.status(200).send(await input.projectIntakeService!.getBinding(parsed.data.projectId)) }
+    catch (error) {
+      if (error instanceof ProjectIntakeError) return reply.status(intakeStatus(error.code)).send({ code: error.code, message: error.message })
+      input.logFailure(req, 'error', 'project-intake-binding-read-failed', error)
+      return reply.status(500).send({ code: 'PROJECT_INTAKE_BINDING_FAILED', message: error instanceof Error ? error.message : 'Falha ao ler o vínculo da pasta.' })
+    }
+  }
+  const intakeBind: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectIntake(req, reply)) return reply
+    const parsed = bindSchema.safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_PROJECT_INTAKE_INPUT', issues: parsed.error.issues })
+    try { return reply.status(200).send(await input.projectIntakeService!.bind(parsed.data)) }
+    catch (error) {
+      if (error instanceof ProjectIntakeError) return reply.status(intakeStatus(error.code)).send({ code: error.code, message: error.message })
+      input.logFailure(req, 'error', 'project-intake-bind-failed', error)
+      return reply.status(500).send({ code: 'PROJECT_INTAKE_BIND_FAILED', message: error instanceof Error ? error.message : 'Falha ao vincular a pasta ao projeto.' })
+    }
+  }
+  const intakeRescan: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectIntake(req, reply)) return reply
+    const parsed = rescanSchema.safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ code: 'INVALID_PROJECT_INTAKE_INPUT', issues: parsed.error.issues })
+    reply.header('cache-control', 'no-store')
+    try { return reply.status(200).send(await input.projectIntakeService!.rescan(parsed.data)) }
+    catch (error) {
+      if (error instanceof ProjectIntakeError) return reply.status(intakeStatus(error.code)).send({ code: error.code, message: error.message })
+      input.logFailure(req, 'error', 'project-intake-rescan-failed', error)
+      return reply.status(500).send({ code: 'PROJECT_INTAKE_RESCAN_FAILED', message: error instanceof Error ? error.message : 'Falha ao verificar novos materiais.' })
     }
   }
   const projectStatus: RouteHandlerMethod = async (req, reply) => {
@@ -267,6 +306,9 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   app.get('/api/local/project-intake/sources', intakeSources)
   app.post('/api/local/project-intake/preview', intakePreview)
   app.post('/api/local/project-intake/confirm', intakeConfirm)
+  app.get('/api/local/project-intake/binding/:projectId', intakeBindingGet)
+  app.post('/api/local/project-intake/bind', intakeBind)
+  app.post('/api/local/project-intake/rescan', intakeRescan)
   app.get('/api/local/projects-root', projectsRootGet)
   app.get('/api/local/projects-root/candidates', projectsRootCandidates)
   app.put('/api/local/projects-root', projectsRootPut)
