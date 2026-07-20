@@ -601,9 +601,9 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.2-intake-tolerante-e-adocao-pasta.md",
-          "last_updated": "2026-07-20T01:25:44Z",
+          "last_updated": "2026-07-20T01:26:23Z",
           "hill_phase": "done",
-          "commit_sha": null,
+          "commit_sha": "a5037ec7e3864a0611615290e49766343c8cf19d",
           "qg": "PASS"
         },
         {
