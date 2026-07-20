@@ -31,20 +31,14 @@ import { TrafficSimulationBanner } from '@/components/traffic-simulation-banner'
 import { CampaignRunStatus } from '@/components/campaign-run-status';
 import { RealCreativeFactory } from '@/components/creative-factory/real-creative-factory';
 import { promotionArtifact, type CreativePromotionResponse } from '@/lib/creative-factory-runtime';
+import {
+  campaignStageIndex,
+  getCampaignWorkflowStages,
+  resolveCampaignStageId,
+} from '@/lib/campaign-workflow';
 
-const STAGES = [
-  { id: 'foundations', label: 'Fundamentos', icon: 'database' },
-  { id: 'tracking', label: 'Zelador', icon: 'shield-check' },
-  { id: 'briefista', label: 'Briefista', icon: 'spark' },
-  { id: 'curation', label: 'Curadoria', icon: 'check-circle' },
-  { id: 'structure', label: 'Estrutura', icon: 'network' },
-  { id: 'creatives', label: 'Criativos', icon: 'image' },
-  { id: 'submission', label: 'Subida manual', icon: 'upload' },
-  { id: 'metrics', label: 'Leitura', icon: 'stats-up-square' },
-  { id: 'diagnosis', label: 'Alavanca', icon: 'flash' },
-] as const;
-
-type StageId = (typeof STAGES)[number]['id'];
+/** Stages come from versioned YAML (W6.3) — not a parallel hardcoded array. */
+const STAGES = getCampaignWorkflowStages();
 
 const SUBMISSION_STATUS_LABEL = {
   not_ready: 'Aguardando pacote',
@@ -75,7 +69,8 @@ function persistJobId(campaignId: string, skillId: 'briefista' | 'estruturador',
   }
 }
 
-function stageAvailable(stage: StageId, plan: CampaignPlanRevision): boolean {
+/** Gate availability keyed by stage id from the data-driven workflow. */
+function stageAvailable(stage: string, plan: CampaignPlanRevision): boolean {
   if (stage === 'foundations') return true;
   if (stage === 'tracking') return meetsMinDailyBudget(plan.budget.daily);
   if (stage === 'briefista') return ['OK', 'PARCIAL'].includes(plan.tracking.status);
@@ -83,7 +78,11 @@ function stageAvailable(stage: StageId, plan: CampaignPlanRevision): boolean {
   if (stage === 'structure') return canStructureCampaign(plan);
   if (stage === 'creatives') return Boolean(plan.structure);
   if (stage === 'submission') return plan.creativeFactory?.status === 'approved';
-  return plan.manualSubmission.status === 'confirmed_by_human';
+  if (stage === 'metrics' || stage === 'diagnosis') {
+    return plan.manualSubmission.status === 'confirmed_by_human';
+  }
+  // Unknown / newly inserted stages unlock after foundations (data-driven default).
+  return meetsMinDailyBudget(plan.budget.daily);
 }
 
 export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { projectId: string; campaignId: string; stageId: string }) {
@@ -100,7 +99,7 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
   const addArtifact = useProjectStore((state) => state.addArtifact);
   const [campaign, setCampaign] = useState<AdsCampaign | null>(() => getDemoCampaign(campaignId));
   const plan = plans.find((candidate) => candidate.campaignId === campaignId);
-  const currentStage = (STAGES.some((stage) => stage.id === stageId) ? stageId : 'foundations') as StageId;
+  const currentStage = resolveCampaignStageId(stageId);
   const [proposal, setProposal] = useState<{ skillId: 'briefista' | 'estruturador'; value: SkillRunDonePayload['proposal']; hash: string } | null>(null);
   const [running, setRunning] = useState(false);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
@@ -173,7 +172,7 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     upsertPlan({ ...activePlan, ...patch, id: activePlan.id, updatedAt: new Date().toISOString() }, true, immediate);
   }
 
-  function go(stage: StageId) {
+  function go(stage: string) {
     if (!stageAvailable(stage, activePlan)) return;
     navigate({ to: '/projects/$projectId/campaigns/$campaignId/$stageId', params: { projectId, campaignId, stageId: stage } });
   }
@@ -401,10 +400,20 @@ export function TrafficCampaignWorkspace({ projectId, campaignId, stageId }: { p
     <div className="asx-page cms-page cms-campaign-workspace">
       <div className="asx-page-head"><div><div className="asx-page-head__eyebrow">Campanha · {campaign?.name ?? campaignId}</div><h1 className="asx-page-head__title">Operação de <em>tráfego</em></h1></div><span className="cms-campaign-pill"><span>{SUBMISSION_STATUS_LABEL[submissionStatus]}</span></span></div>
       <TrafficSimulationBanner />
-      <nav className="cms-campaign-stages" aria-label="Etapas da campanha">{STAGES.map((stage, index) => { const available = stageAvailable(stage.id, plan); return <button key={stage.id} type="button" className={`${stage.id === currentStage ? 'is-active' : ''} ${!available ? 'is-locked' : ''}`} disabled={!available} onClick={() => go(stage.id)}><span>{available ? index + 1 : <Icon name="lock" size={10} />}</span><strong>{stage.label}</strong></button>; })}</nav>
+      <nav className="cms-campaign-stages" aria-label="Etapas da campanha" data-testid="campaign-workflow-stages">{STAGES.map((stage, index) => { const available = stageAvailable(stage.id, plan); return <button key={stage.id} type="button" data-stage-id={stage.id} className={`${stage.id === currentStage ? 'is-active' : ''} ${!available ? 'is-locked' : ''}`} disabled={!available} onClick={() => go(stage.id)}><span>{available ? index + 1 : <Icon name="lock" size={10} />}</span><strong>{stage.label}</strong></button>; })}</nav>
       {runtimeError ? <div className="cms-inline-error">{runtimeError}</div> : null}
       {proposal ? <section className="cms-campaign-proposal"><span className="cms-kicker">Proposta da skill</span><h2>{proposal.value.summary}</h2><pre>{proposal.value.resultMarkdown}</pre><div><Button onClick={approveProposal}><Icon name="check" size={13} /> Aprovar proposta</Button><Button variant="outline" onClick={() => setProposal(null)}>Rejeitar</Button></div></section> : content}
-      <div className="cms-campaign-stage-nav">{STAGES.findIndex((stage) => stage.id === currentStage) > 0 ? <button type="button" onClick={() => go(STAGES[STAGES.findIndex((stage) => stage.id === currentStage) - 1]!.id)}><Icon name="nav-arrow-left" size={13} /> Voltar</button> : <span />}{STAGES.findIndex((stage) => stage.id === currentStage) < STAGES.length - 1 ? <button type="button" disabled={!stageAvailable(STAGES[STAGES.findIndex((stage) => stage.id === currentStage) + 1]!.id, plan)} onClick={() => go(STAGES[STAGES.findIndex((stage) => stage.id === currentStage) + 1]!.id)}>Avançar <Icon name="nav-arrow-right" size={13} /></button> : null}</div>
+      <div className="cms-campaign-stage-nav">{(() => {
+        const idx = campaignStageIndex(currentStage);
+        const prev = idx > 0 ? STAGES[idx - 1] : null;
+        const next = idx >= 0 && idx < STAGES.length - 1 ? STAGES[idx + 1] : null;
+        return (
+          <>
+            {prev ? <button type="button" onClick={() => go(prev.id)}><Icon name="nav-arrow-left" size={13} /> Voltar</button> : <span />}
+            {next ? <button type="button" disabled={!stageAvailable(next.id, plan)} onClick={() => go(next.id)}>Avançar <Icon name="nav-arrow-right" size={13} /></button> : null}
+          </>
+        );
+      })()}</div>
     </div>
   );
 }

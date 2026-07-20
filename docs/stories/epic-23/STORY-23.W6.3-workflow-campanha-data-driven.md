@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W6.3"
 title: "Workflow de campanha data-driven"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W6.3 — Workflow de campanha data-driven
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 7h
 > **Depends on:** 23.W6.1, 23.W6.2
 > **Master plan:** AH-28 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -73,15 +73,15 @@ Derivar etapas do fluxo de campanha de definição em dados (edges/feeds do cat�
 
 ## Acceptance Criteria
 
-1. [ ] Etapas do workspace não estão hardcoded em arrays paralelos duplicados.
-2. [ ] Inserir etapa na definição de dados reflete na UI sem editar unions em 3 arquivos (prova com etapa fake em teste).
-3. [ ] Rotas step continuam type-safe ou validadas em runtime.
+1. [x] Etapas do workspace não estão hardcoded em arrays paralelos duplicados.
+2. [x] Inserir etapa na definição de dados reflete na UI sem editar unions em 3 arquivos (prova com etapa fake em teste).
+3. [x] Rotas step continuam type-safe ou validadas em runtime.
 
 ## Tasks
 
-- [ ] Definir workflow schema.
-- [ ] Refatorar workspace/routes.
-- [ ] Tests.
+- [x] Definir workflow schema.
+- [x] Refatorar workspace/routes.
+- [x] Tests.
 
 ## Dev Notes
 
@@ -120,19 +120,34 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (sinkra-wave-execute · Mode 8 supervised · no subagents)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in: merge `537fc85` (W6.1) + `201a3c7` (W6.2) onto base `db01a5b` → HEAD pre-impl `52a687a`
+- `npm ci` (apps/academia-lendaria-ads-studio)
+- `npm test -- src/lib/campaign-workflow.test.ts src/lib/product-policy.test.ts src/lib/campaign-plan.test.ts src/lib/traffic-workflow.test.ts src/components/traffic-campaign-workspace.test.tsx` → 21/21 PASS
+- `npx tsc --noEmit` → exit 0
+- Dep smoke: skill-capabilities + routed-skill-runner + product-policy → 11/11 PASS
 
 ### Completion Notes List
 
-_Pendente._
+- SOT `data/campaign-workflow.yaml` + schema; loader fail-closed `src/lib/campaign-workflow.ts`.
+- Workspace nav derives stages via `getCampaignWorkflowStages()`; no `StageId` union; runtime `resolveCampaignStageId`.
+- Legacy route validates steps via `isLegacyCampaignStep` / maps via `stageIdFromLegacyStep` (legacySteps in YAML).
+- AC2 proof: fixture with `fake_stage` surfaces in pure helpers without TS union edits.
+- HBs preserved OPEN / BLOCKED_UNTIL_W7_2_GO. AUTH-1: local only.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `apps/academia-lendaria-ads-studio/data/campaign-workflow.yaml` (ADD)
+- `apps/academia-lendaria-ads-studio/data/campaign-workflow.schema.json` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-workflow.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/lib/campaign-workflow.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/src/components/traffic-campaign-workspace.tsx` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/routes/campaigns/$campaignId.$step.tsx` (MODIFY)
+- `docs/stories/epic-23/STORY-23.W6.3-workflow-campanha-data-driven.md` (MODIFY)
+- `docs/stories/epic-23/epic-23-state.json` (MODIFY — node 23.W6.3 only at close)
 
 ## QA Results
 
@@ -168,3 +183,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
+| 2026-07-20 | Grok 4.5 · @dev | Implementação data-driven workflow + fan-in W6.1/W6.2; status InProgress. |
