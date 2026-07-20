@@ -37,9 +37,10 @@
       "Unattended Grok wave (PROHIBITED)"
     ],
     "epic_sinkra_executable": true,
-    "execution_mode": "MATERIALIZED_W1_W2_DONE_LOCAL_W3PLUS_DRAFT",
+    "execution_mode": "MATERIALIZED_W1_W2_DONE_W3_READY_W4PLUS_DRAFT",
     "unattended_grok_wave": "PROHIBITED_BY_ADR",
-    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5"
+    "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
+    "w3_promotion_base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
   },
   "human_blockers": [
     {
@@ -514,7 +515,7 @@
       "wave_id": "W3",
       "name": "Projects & Intake",
       "master_phase": "AUDIT-HARDENING",
-      "status": "Draft",
+      "status": "Ready",
       "gate": "projectsRoot config; discovery; adopt; rescan; demo honesty",
       "depends_on_waves": [
         "W2"
@@ -536,7 +537,7 @@
           "story_id": "23.W3.1",
           "title": "Configuração de projectsRoot e descoberta de pastas",
           "master_plan_ref": "AH-11",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -562,15 +563,34 @@
             "scripts/marketing-studio.mjs",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md"
+          "wave_dispatch_gate": "READY",
+          "real_dispatch": "AUTHORIZED_SUPERVISED",
+          "story_file": "docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md",
+          "last_updated": "2026-07-20T00:24:09Z",
+          "po_validate": {
+            "verdict": "GO",
+            "score": "10/10",
+            "checklist": [
+              "1_story_id_filename_match",
+              "2_frontmatter_complete",
+              "3_acs_testable",
+              "4_tasks_present",
+              "5_file_scope_touched_paths",
+              "6_depends_on_satisfied",
+              "7_audit_findings_mapped",
+              "8_human_gate_deploy_type",
+              "9_out_of_scope_clear_no_invention",
+              "10_executor_qg_assigned"
+            ],
+            "validated_at": "2026-07-20T00:24:09Z",
+            "base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
+          }
         },
         {
           "story_id": "23.W3.2",
           "title": "Intake tolerante e adoção de pasta existente",
           "master_plan_ref": "AH-12",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -594,15 +614,34 @@
             "apps/academia-lendaria-ads-studio/src/components/projects-home.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W3.2-intake-tolerante-e-adocao-pasta.md"
+          "wave_dispatch_gate": "READY",
+          "real_dispatch": "AUTHORIZED_SUPERVISED",
+          "story_file": "docs/stories/epic-23/STORY-23.W3.2-intake-tolerante-e-adocao-pasta.md",
+          "last_updated": "2026-07-20T00:24:09Z",
+          "po_validate": {
+            "verdict": "GO",
+            "score": "10/10",
+            "checklist": [
+              "1_story_id_filename_match",
+              "2_frontmatter_complete",
+              "3_acs_testable",
+              "4_tasks_present",
+              "5_file_scope_touched_paths",
+              "6_depends_on_satisfied",
+              "7_audit_findings_mapped",
+              "8_human_gate_deploy_type",
+              "9_out_of_scope_clear_no_invention",
+              "10_executor_qg_assigned"
+            ],
+            "validated_at": "2026-07-20T00:24:09Z",
+            "base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
+          }
         },
         {
           "story_id": "23.W3.3",
           "title": "Vínculo pasta↔projeto e re-scan sob demanda",
           "master_plan_ref": "AH-13",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -626,15 +665,34 @@
             "apps/academia-lendaria-ads-studio/supabase/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W3.3-vinculo-pasta-e-rescan.md"
+          "wave_dispatch_gate": "READY",
+          "real_dispatch": "AUTHORIZED_SUPERVISED",
+          "story_file": "docs/stories/epic-23/STORY-23.W3.3-vinculo-pasta-e-rescan.md",
+          "last_updated": "2026-07-20T00:24:09Z",
+          "po_validate": {
+            "verdict": "GO",
+            "score": "10/10",
+            "checklist": [
+              "1_story_id_filename_match",
+              "2_frontmatter_complete",
+              "3_acs_testable",
+              "4_tasks_present",
+              "5_file_scope_touched_paths",
+              "6_depends_on_satisfied",
+              "7_audit_findings_mapped",
+              "8_human_gate_deploy_type",
+              "9_out_of_scope_clear_no_invention",
+              "10_executor_qg_assigned"
+            ],
+            "validated_at": "2026-07-20T00:24:09Z",
+            "base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
+          }
         },
         {
           "story_id": "23.W3.4",
           "title": "Estados vazios honestos e limites do modo demo",
           "master_plan_ref": "AH-14",
-          "status": "Draft",
+          "status": "Ready",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -657,11 +715,33 @@
             "apps/academia-lendaria-ads-studio/README.md",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "NOT_STARTED",
-          "real_dispatch": "NOT_STARTED",
-          "story_file": "docs/stories/epic-23/STORY-23.W3.4-estados-vazios-e-modo-demo.md"
+          "wave_dispatch_gate": "READY",
+          "real_dispatch": "AUTHORIZED_SUPERVISED",
+          "story_file": "docs/stories/epic-23/STORY-23.W3.4-estados-vazios-e-modo-demo.md",
+          "last_updated": "2026-07-20T00:24:09Z",
+          "po_validate": {
+            "verdict": "GO",
+            "score": "10/10",
+            "checklist": [
+              "1_story_id_filename_match",
+              "2_frontmatter_complete",
+              "3_acs_testable",
+              "4_tasks_present",
+              "5_file_scope_touched_paths",
+              "6_depends_on_satisfied",
+              "7_audit_findings_mapped",
+              "8_human_gate_deploy_type",
+              "9_out_of_scope_clear_no_invention",
+              "10_executor_qg_assigned"
+            ],
+            "validated_at": "2026-07-20T00:24:09Z",
+            "base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
+          }
         }
-      ]
+      ],
+      "wave_dispatch_gate": "READY",
+      "promoted_at": "2026-07-20T00:24:09Z",
+      "promotion_base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
     },
     {
       "wave_id": "W4",
@@ -1419,8 +1499,12 @@
       "W7"
     ],
     "integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-18T10:44:32Z",
-    "note": "W1+W2 local Done; epic In Progress; W3+ Draft; HB-APIFY OPEN"
+    "updated_at": "2026-07-20T00:24:09Z",
+    "note": "W1+W2 Done local; W3 Ready for supervised dispatch; W4+ Draft; HB-APIFY OPEN",
+    "waves_ready": [
+      "W3"
+    ],
+    "w3_base_sha": "73192485a91921b7ace3bbefe0941327d76c64cb"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",

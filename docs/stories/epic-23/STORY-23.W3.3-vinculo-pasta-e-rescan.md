@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W3.3"
 title: "Vínculo pasta↔projeto e re-scan sob demanda"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W3.3 — Vínculo pasta↔projeto e re-scan sob demanda
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 6h
 > **Depends on:** 23.W3.2
 > **Master plan:** AH-13 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -169,3 +169,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-19 | @po (Grok) | PO validate GO (10/10); Draft → Ready para wave W3; dep W2 satisfeita; fan-in base `7319248`. |

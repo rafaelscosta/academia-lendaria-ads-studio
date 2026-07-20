@@ -11,12 +11,13 @@ Progress**; remote push/PR/merge **NOT_DONE**).
 Evidence `W2.1-CI-REMOTE-DIAGNOSTIC-2026-07-18.md` +
 `W2.1-QA-QG-AND-PO-BLOCK-CLOSE-2026-07-18.md` (run `29610120499`).
 W2.2/W2.3 **Draft NOT STARTED**.
-**Epic 23 — Audit Hardening (pré-canário):** 2026-07-18 — **W1+W2 Done local**
-(progresso **10/33** stories; waves W3–W7 ainda Draft/planejadas). SHA integrado
-local `379f231` em `codex/epic-20-campaign-readiness` (AUTH-1: sem
-push/PR/remoto). Gates independentes: launcher **16** + server foco W2.4 **63** +
-typecheck **pass**. HB-APIFY-TOKEN-ROTATION **OPEN**. Fonte: auditoria 2026-07-18 +
-triagem `docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md` (baseline
+**Epic 23 — Audit Hardening (pré-canário):** 2026-07-19 — **W1+W2 Done local;
+W3 Ready** (PO validate GO; 23.W3.1–W3.4 Ready, not Done; W4–W7 Draft).
+Progresso **10/33** Done + 4 Ready. Base dispatch `7319248` em
+`codex/epic-20-campaign-readiness` (AUTH-1: sem push/PR/remoto). SHA código W1+W2
+`379f231`. Gates W2: launcher **16** + server **63** + typecheck **pass**.
+HB-APIFY-TOKEN-ROTATION **OPEN**. Fonte: auditoria 2026-07-18 + triagem
+`docs/stories/epic-23/evidence/AUDIT-TRIAGE-2026-07-18.md` (baseline
 `dd325495802e0608f21d0d529321908aae0513f3`). Epic 23 permanece **hardening
 obrigatório** antes de re-entry Epic 22 W3 e npm/canário W4/W5. **Não reabre
 Epic 20**. Stories: `docs/stories/epic-23/`.
@@ -138,8 +139,8 @@ podem completar em paralelo/pós-piloto. **4.9 Meta spokes** fora até ADR.
 **Não** iniciar 22.W4 (npm integrate) nem 22.W5 (canário) sem este gate.
 Re-entry formal: story **23.W7.3**.
 
-*Status 2026-07-18: **W1+W2 Done local** (10/33); W3–W7 Draft/planejadas;
-SHA integrado `379f231`; gates 16 launcher + 63 server + typecheck;
+*Status 2026-07-19: **W1+W2 Done local** (10/33); **W3 Ready** (PO validate GO;
+stories 23.W3.1–W3.4 Ready, not Done); W4–W7 Draft; base dispatch `7319248`;
 HB-APIFY / piloto Windows / re-entry Epic 22 **ainda OPEN/blocked**.*
 
 ### Fase P0 — Reconciliação do baseline

@@ -65,7 +65,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 |---|---|
 | **Stories Done** | **10/33** |
 | **Waves Done** | **W1, W2** (local) |
-| **Waves restantes** | W3–W7 (Draft / planejadas) |
+| **Waves restantes** | W3 Ready (dispatch); W4–W7 Draft/planejadas |
 | **SHA integrado (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
 | **Branch produto** | `codex/epic-20-campaign-readiness` (fast-forward local; AUTH-1 sem remoto) |
 | **HB-APIFY-TOKEN-ROTATION** | **OPEN** (não resolvido) |
@@ -116,14 +116,16 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 3 — Projects & Intake
 
-**Status:** Draft · **Depende de:** W2.4
+**Status:** Ready (PO validate GO 2026-07-19; stories Ready; **não** Done) · **Depende de:** W2 Done (base `7319248`)
 
-| Story | Título | Effort | Executor | QG |
-|---|---|---|---|---|
-| 23.W3.1 | projectsRoot + discovery | 8h | @dev | @qa |
-| 23.W3.2 | tolerate + adopt | 7h | @dev | @qa |
-| 23.W3.3 | binding + rescan | 6h | @dev | @qa |
-| 23.W3.4 | demo/empty honesty | 3h | @dev | @qa |
+| Story | Título | Effort | Executor | QG | Status |
+|---|---|---|---|---|---|
+| 23.W3.1 | projectsRoot + discovery | 8h | @dev | @qa | Ready |
+| 23.W3.2 | tolerate + adopt | 7h | @dev | @qa | Ready |
+| 23.W3.3 | binding + rescan | 6h | @dev | @qa | Ready |
+| 23.W3.4 | demo/empty honesty | 3h | @dev | @qa | Ready |
+
+**DAG / batches:** B1 `23.W3.1` → B2 `23.W3.2 ‖ 23.W3.4` → B3 `23.W3.3`. Fan-in base: `73192485a91921b7ace3bbefe0941327d76c64cb`.
 
 ### Wave 4 — Journey & Campaign Integrity
 
@@ -219,6 +221,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-19 | @po (Grok) | W3 PO validate GO (10/10): 23.W3.1–W3.4 Draft→Ready; wave W3 Ready; base `7319248`; DAG B1→B2‖→B3; HB-APIFY OPEN. |
 | 2026-07-18 | @po (Pax / Grok) | Epic 23 materializado (SDD + sinkra); triagem + stories W1–W7. |
 | 2026-07-18 | @architect+@qa (QG) | Fix bloqueante: serializar 23.W1.4 após 23.W1.3 (shared `data/*`/espelho); expandir deps 23.W7.1 ao PASS mínimo; parallel_groups W1 atualizados. |
 
@@ -230,3 +233,4 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 | 2026-07-18 | 23.W2.1–W2.5 | Wave W2 Done local (Windows & launcher); integração `379f231` no produto local. |
 | 2026-07-18 | 23.W2.5 | Done — release secret guard + handoff; HB-APIFY-TOKEN-ROTATION permanece OPEN. |
 | 2026-07-18 | marco W1+W2 | Promoção local FF `codex/epic-20-campaign-readiness` @ `379f231`; AUTH-1 sem remoto. |
+| 2026-07-19 | 23.W3.1–W3.4 | PO validate GO — Draft→Ready; wave W3 Ready for supervised dispatch; base `7319248`. |

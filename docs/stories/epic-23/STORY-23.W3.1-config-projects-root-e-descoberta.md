@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W3.1"
 title: "Configuração de projectsRoot e descoberta de pastas"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W3.1 — Configuração de projectsRoot e descoberta de pastas
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 8h
 > **Depends on:** 23.W2.4
 > **Master plan:** AH-11 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -172,3 +172,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-19 | @po (Grok) | PO validate GO (10/10); Draft → Ready para wave W3; dep W2 satisfeita; fan-in base `7319248`. |
