@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@/lib/lendaria-ds';
-import { DEMO_AUTH_ENABLED, getDemoCampaigns } from '@/lib/demo-mode';
-import { supabase } from '@/lib/supabase';
 import { useCreateCampaign } from '@/lib/use-create-campaign';
 import { createInitialCampaignPlan } from '@/lib/campaign-plan';
 import { buildCampaignReadinessContext, evaluateCampaignReadiness } from '@/lib/campaign-readiness';
 import { CampaignReadinessPanel } from '@/components/campaign-readiness-panel';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import type { AdsCampaign } from '@/lib/types';
+import { useCampaignStore } from '@/stores/campaign-store';
 
 export function ProjectCampaigns({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
@@ -21,33 +19,32 @@ export function ProjectCampaigns({ projectId }: { projectId: string }) {
   const upsertPlan = useProjectStore((state) => state.upsertCampaignPlan);
   const allPlans = useProjectStore((state) => state.campaignPlans);
   const plans = allPlans.filter((plan) => plan.projectId === projectId);
-  const [campaigns, setCampaigns] = useState<AdsCampaign[]>([]);
   const [name, setName] = useState('');
   const [creatingForm, setCreatingForm] = useState(false);
-  const [loading, setLoading] = useState(true);
   const { createCampaign, creating, error } = useCreateCampaign();
+
+  const workspaceId = project?.workspaceId ?? '';
+  const ensureWorkspaceCampaigns = useCampaignStore((state) => state.ensureWorkspaceCampaigns);
+  const upsertCampaignCache = useCampaignStore((state) => state.upsertCampaign);
+  const workspaceCampaigns = useCampaignStore((state) => (
+    workspaceId ? state.byWorkspace[workspaceId] : undefined
+  ));
+  const loading = useCampaignStore((state) => Boolean(
+    workspaceId && state.loadingByWorkspace[workspaceId] && state.byWorkspace[workspaceId] === undefined,
+  ));
+  const campaigns = useMemo(
+    () => (workspaceCampaigns ?? []).filter(
+      (campaign) => !campaign.project_id || campaign.project_id === projectId,
+    ),
+    [workspaceCampaigns, projectId],
+  );
 
   useEffect(() => {
     if (!project) return;
-    if (DEMO_AUTH_ENABLED) {
-      setCampaigns(getDemoCampaigns(project.workspaceId).filter((campaign) => !campaign.project_id || campaign.project_id === projectId));
-      setLoading(false);
-      return;
-    }
-    void supabase
-      .from('ads_campaigns')
-      .select('id, workspace_id, project_id, name, status, step_current, created_at')
-      .eq('workspace_id', project.workspaceId)
-      .eq('project_id', projectId)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        setCampaigns((data ?? []) as AdsCampaign[]);
-        setLoading(false);
-      });
-  }, [project, projectId]);
+    void ensureWorkspaceCampaigns(project.workspaceId);
+  }, [project, ensureWorkspaceCampaigns]);
 
   if (!project || !brief) return null;
-  const workspaceId = project.workspaceId;
   const activeBrief = brief;
 
   /**
@@ -75,7 +72,7 @@ export function ProjectCampaigns({ projectId }: { projectId: string }) {
     const campaign = await createCampaign(workspaceId, campaignName, projectId);
     if (!campaign) return;
     upsertPlan(createInitialCampaignPlan(projectId, campaign.id, activeBrief));
-    setCampaigns((current) => [campaign, ...current]);
+    upsertCampaignCache(campaign);
     navigate({
       to: '/projects/$projectId/campaigns/$campaignId/$stageId',
       params: { projectId, campaignId: campaign.id, stageId: 'foundations' },

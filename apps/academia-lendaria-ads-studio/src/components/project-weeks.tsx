@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parse, stringify } from 'yaml';
 import { Button, Icon } from '@/lib/lendaria-ds';
-import { DEMO_AUTH_ENABLED, getDemoCampaigns } from '@/lib/demo-mode';
-import { supabase } from '@/lib/supabase';
-import type { AdsCampaign } from '@/lib/types';
 import { executeLocalSkill, type SkillProposal } from '@/lib/skill-runtime';
 import {
   applyDiagnosis,
+  assertImportedPanelCampaign,
+  canConfirmLiteralReading,
   confirmLiteralReading,
   createWeeklyPanel,
   decideWeeklyLever,
+  findPanelByCampaignWeek,
+  isDecisionLocked,
+  literalReadingBlocker,
+  mondayOf,
+  recentWeekStarts,
+  reopenWeeklyDecision,
   updateWeeklyMetric,
+  weeklyArtifactPath,
 } from '@/lib/weekly-panel';
 import { activeBriefFor, useProjectStore } from '@/stores/project-store';
-import type { WeeklyPanel } from '@/lib/project-domain';
+import { useCampaignStore } from '@/stores/campaign-store';
+import type { ProjectArtifact, WeeklyPanel } from '@/lib/project-domain';
 import { TrafficSimulationBanner } from '@/components/traffic-simulation-banner';
 import { buildTrafficPanelContext } from '@/lib/traffic-panel';
 
@@ -28,6 +35,13 @@ function diagnosisFromProposal(proposal: SkillProposal): NonNullable<WeeklyPanel
   };
 }
 
+function localArtifactId(prefix: string): string {
+  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return `${prefix}-${random}`;
+}
+
 export function ProjectWeeks({ projectId }: { projectId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const project = useProjectStore((state) => state.projects.find((candidate) => candidate.id === projectId));
@@ -36,45 +50,47 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
   const allPanels = useProjectStore((state) => state.weeklyPanels);
   const allArtifacts = useProjectStore((state) => state.artifacts);
   const panels = useMemo(() => allPanels.filter((panel) => panel.projectId === projectId), [allPanels, projectId]);
-  const artifacts = useMemo(() => allArtifacts.filter((artifact) => artifact.projectId === projectId && artifact.verification === 'confirmed'), [allArtifacts, projectId]);
+  const artifacts = useMemo(
+    () => allArtifacts.filter((artifact) => artifact.projectId === projectId && artifact.verification === 'confirmed'),
+    [allArtifacts, projectId],
+  );
   const upsertPanel = useProjectStore((state) => state.upsertWeeklyPanel);
-  const addArtifact = useProjectStore((state) => state.addArtifact);
+  const upsertArtifact = useProjectStore((state) => state.upsertArtifact);
+
+  const workspaceId = project?.workspaceId ?? '';
+  const ensureWorkspaceCampaigns = useCampaignStore((state) => state.ensureWorkspaceCampaigns);
+  const workspaceCampaigns = useCampaignStore((state) => (
+    workspaceId ? state.byWorkspace[workspaceId] : undefined
+  ));
+  const campaignsLoading = useCampaignStore((state) => Boolean(workspaceId && state.loadingByWorkspace[workspaceId]));
+  const campaignsError = useCampaignStore((state) => (
+    workspaceId ? (state.errorByWorkspace[workspaceId] ?? null) : null
+  ));
+  const campaigns = useMemo(
+    () => (workspaceCampaigns ?? []).filter(
+      (campaign) => !campaign.project_id || campaign.project_id === projectId,
+    ),
+    [workspaceCampaigns, projectId],
+  );
+
   const [campaignId, setCampaignId] = useState('');
+  const [weekStartDraft, setWeekStartDraft] = useState(() => mondayOf());
+  const [pendingOverwrite, setPendingOverwrite] = useState<WeeklyPanel | null>(null);
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(panels[0]?.id ?? null);
   const [proposal, setProposal] = useState<SkillProposal | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [humanAction, setHumanAction] = useState('');
-  const [campaigns, setCampaigns] = useState<AdsCampaign[]>([]);
-  const [campaignsLoading, setCampaignsLoading] = useState(true);
-  const [campaignsError, setCampaignsError] = useState<string | null>(null);
+  const weekOptions = useMemo(() => recentWeekStarts(8), []);
   const effectiveCampaignId = campaignId || campaigns[0]?.id || '';
-  const selected = panels.find((panel) => panel.id === selectedPanelId) ?? panels.find((panel) => panel.campaignId === effectiveCampaignId) ?? panels[0];
+  const selected = panels.find((panel) => panel.id === selectedPanelId)
+    ?? panels.find((panel) => panel.campaignId === effectiveCampaignId)
+    ?? panels[0];
 
   useEffect(() => {
     if (!project) return;
-    let active = true;
-    setCampaignsLoading(true);
-    setCampaignsError(null);
-    if (DEMO_AUTH_ENABLED) {
-      setCampaigns(getDemoCampaigns(project.workspaceId).filter((campaign) => !campaign.project_id || campaign.project_id === projectId));
-      setCampaignsLoading(false);
-      return () => { active = false; };
-    }
-    void supabase
-      .from('ads_campaigns')
-      .select('id, workspace_id, project_id, name, status, step_current, created_at')
-      .eq('workspace_id', project.workspaceId)
-      .eq('project_id', projectId)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: queryError }) => {
-        if (!active) return;
-        if (queryError) setCampaignsError(queryError.message);
-        setCampaigns((data ?? []) as AdsCampaign[]);
-        setCampaignsLoading(false);
-      });
-    return () => { active = false; };
-  }, [project, projectId]);
+    void ensureWorkspaceCampaigns(project.workspaceId);
+  }, [project, ensureWorkspaceCampaigns]);
 
   useEffect(() => {
     if (selectedPanelId && panels.some((panel) => panel.id === selectedPanelId)) return;
@@ -83,14 +99,56 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
   }, [effectiveCampaignId, panels, selectedPanelId]);
 
   if (!project || !brief) return null;
-  const workspaceId = project.workspaceId;
+  const resolvedWorkspaceId = project.workspaceId;
   const briefData = brief.data as unknown as Record<string, unknown>;
+
+  function upsertWeeklyTrafficArtifact(input: {
+    artifactType: ProjectArtifact['artifactType'];
+    title: string;
+    path: string;
+    format: ProjectArtifact['format'];
+    content: string;
+  }) {
+    const existing = allArtifacts.find(
+      (artifact) => artifact.projectId === projectId
+        && artifact.artifactType === input.artifactType
+        && artifact.path === input.path,
+    );
+    const now = new Date().toISOString();
+    upsertArtifact({
+      id: existing?.id ?? localArtifactId('artifact'),
+      workspaceId: resolvedWorkspaceId,
+      projectId,
+      artifactType: input.artifactType,
+      title: input.title,
+      path: input.path,
+      format: input.format,
+      state: 'confirmed',
+      verification: 'confirmed',
+      source: 'skill_run',
+      content: input.content,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    });
+  }
+
+  function doCreateWeek(weekStart: string) {
+    if (!effectiveCampaignId) return;
+    const panel = createWeeklyPanel(projectId, effectiveCampaignId, weekStart);
+    upsertPanel(panel);
+    setSelectedPanelId(panel.id);
+    setPendingOverwrite(null);
+    setError(null);
+  }
 
   function createWeek() {
     if (!effectiveCampaignId) return;
-    const panel = createWeeklyPanel(projectId, effectiveCampaignId);
-    upsertPanel(panel);
-    setSelectedPanelId(panel.id);
+    const existing = findPanelByCampaignWeek(panels, effectiveCampaignId, weekStartDraft);
+    if (existing) {
+      setPendingOverwrite(existing);
+      return;
+    }
+    doCreateWeek(weekStartDraft);
   }
 
   function saveMetric(name: string, patch: Parameters<typeof updateWeeklyMetric>[2]) {
@@ -99,21 +157,22 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
   }
 
   function confirmReader() {
-    if (!selected) return;
-    const next = confirmLiteralReading(selected);
-    upsertPanel(next);
-    addArtifact({
-      workspaceId,
-      projectId,
-      artifactType: 'trafficMetricReading',
-      title: `Leitura ${selected.weekStart}`,
-      path: `generated/squad-trafego/${selected.campaignId}/${selected.weekStart}/metric-reading.yaml`,
-      format: 'yaml',
-      state: 'confirmed',
-      verification: 'confirmed',
-      source: 'skill_run',
-      content: stringify({ metrics: next.metrics, reader: next.reader }),
-    });
+    if (!selected || !canConfirmLiteralReading(selected)) return;
+    try {
+      const next = confirmLiteralReading(selected);
+      upsertPanel(next);
+      // Finding 4.6: upsert estável por campaignId+weekStart+tipo (não duplica).
+      upsertWeeklyTrafficArtifact({
+        artifactType: 'trafficMetricReading',
+        title: `Leitura ${selected.weekStart}`,
+        path: weeklyArtifactPath(selected.campaignId, selected.weekStart, 'metric-reading'),
+        format: 'yaml',
+        content: stringify({ metrics: next.metrics, reader: next.reader }),
+      });
+      setError(null);
+    } catch (confirmError) {
+      setError(confirmError instanceof Error ? confirmError.message : 'Não foi possível confirmar a leitura.');
+    }
   }
 
   async function runDiagnosis() {
@@ -167,16 +226,11 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
       const diagnosis = diagnosisFromProposal(proposal);
       const next = applyDiagnosis(selected, diagnosis);
       upsertPanel(next);
-      addArtifact({
-        workspaceId,
-        projectId,
+      upsertWeeklyTrafficArtifact({
         artifactType: 'trafficDiagnosis',
         title: `Diagnóstico ${selected.weekStart}`,
-        path: `generated/squad-trafego/${selected.campaignId}/${selected.weekStart}/diagnosis.md`,
+        path: weeklyArtifactPath(selected.campaignId, selected.weekStart, 'diagnosis'),
         format: 'markdown',
-        state: 'confirmed',
-        verification: 'confirmed',
-        source: 'skill_run',
         content: proposal.resultMarkdown,
       });
       setProposal(null);
@@ -186,8 +240,24 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
   }
 
   function decide(status: 'approved' | 'rejected') {
-    if (!selected || !humanAction.trim()) return;
-    upsertPanel(decideWeeklyLever(selected, status, humanAction.trim()));
+    if (!selected || !humanAction.trim() || isDecisionLocked(selected)) return;
+    try {
+      upsertPanel(decideWeeklyLever(selected, status, humanAction.trim()));
+      setError(null);
+    } catch (decisionError) {
+      setError(decisionError instanceof Error ? decisionError.message : 'Não foi possível registrar a decisão.');
+    }
+  }
+
+  function reopenDecision() {
+    if (!selected || !isDecisionLocked(selected)) return;
+    try {
+      upsertPanel(reopenWeeklyDecision(selected));
+      setHumanAction('');
+      setError(null);
+    } catch (reopenError) {
+      setError(reopenError instanceof Error ? reopenError.message : 'Não foi possível reabrir a decisão.');
+    }
   }
 
   function exportPanel() {
@@ -205,13 +275,30 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
     setError(null);
     try {
       const parsed = parse(await file.text()) as WeeklyPanel;
-      if (parsed.schemaVersion !== '1.0.0' || !parsed.id || !Array.isArray(parsed.metrics)) throw new Error('Painel YAML incompatível.');
+      if (parsed.schemaVersion !== '1.0.0' || !parsed.id || !Array.isArray(parsed.metrics)) {
+        throw new Error('Painel YAML incompatível.');
+      }
+      // Finding 4.12: rejeita campaignId órfão com erro claro.
+      assertImportedPanelCampaign(parsed, campaigns, projectId);
       upsertPanel({ ...parsed, projectId });
       setSelectedPanelId(parsed.id);
     } catch (importError) {
       setError(importError instanceof Error ? importError.message : 'Não foi possível importar o painel.');
     }
   }
+
+  const readingBlocker = selected ? literalReadingBlocker(selected) : 'no_metrics';
+  const canConfirm = selected ? canConfirmLiteralReading(selected) : false;
+  const confirmDisabledReason = !selected
+    ? null
+    : !canConfirm
+      ? readingBlocker === 'no_metrics'
+        ? 'Informe ao menos uma métrica com valor e confirme por humano.'
+        : readingBlocker === 'real_without_source'
+          ? 'Selo Real exige Fonte preenchida.'
+          : 'Confirme ao menos uma métrica por humano antes de gravar a leitura.'
+      : null;
+  const decisionLocked = selected ? isDecisionLocked(selected) : false;
 
   return (
     <div className="asx-page cms-page cms-weeks-page">
@@ -231,46 +318,209 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
       {campaignsLoading ? <span className="sr-only" role="status" aria-label="Carregando campanhas">Carregando campanhas…</span> : null}
 
       <div className="cms-week-toolbar">
-        <label><span>Campanha</span><select className="al-input" value={effectiveCampaignId} disabled={campaignsLoading || !campaigns.length} onChange={(event) => { setCampaignId(event.target.value); const panel = panels.find((candidate) => candidate.campaignId === event.target.value); setSelectedPanelId(panel?.id ?? null); }}><option value="">{campaignsLoading ? 'Carregando campanhas...' : 'Selecione uma campanha'}</option>{campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}</select></label>
-        <label><span>Semana</span><select className="al-input" value={selected?.id ?? ''} onChange={(event) => setSelectedPanelId(event.target.value)}><option value="">Nenhuma semana</option>{panels.filter((panel) => panel.campaignId === effectiveCampaignId).map((panel) => <option key={panel.id} value={panel.id}>{new Date(`${panel.weekStart}T12:00:00`).toLocaleDateString('pt-BR')}</option>)}</select></label>
-        <Button onClick={createWeek} disabled={!effectiveCampaignId}><Icon name="plus" size={13} /> Nova semana</Button>
+        <label>
+          <span>Campanha</span>
+          <select
+            className="al-input"
+            value={effectiveCampaignId}
+            disabled={campaignsLoading || !campaigns.length}
+            onChange={(event) => {
+              setCampaignId(event.target.value);
+              const panel = panels.find((candidate) => candidate.campaignId === event.target.value);
+              setSelectedPanelId(panel?.id ?? null);
+            }}
+          >
+            <option value="">{campaignsLoading ? 'Carregando campanhas...' : 'Selecione uma campanha'}</option>
+            {campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>Semana (existente)</span>
+          <select className="al-input" value={selected?.id ?? ''} onChange={(event) => setSelectedPanelId(event.target.value)}>
+            <option value="">Nenhuma semana</option>
+            {panels.filter((panel) => panel.campaignId === effectiveCampaignId).map((panel) => (
+              <option key={panel.id} value={panel.id}>
+                {new Date(`${panel.weekStart}T12:00:00`).toLocaleDateString('pt-BR')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>Nova semana (weekStart)</span>
+          <select
+            className="al-input"
+            data-testid="week-start-selector"
+            value={weekStartDraft}
+            onChange={(event) => setWeekStartDraft(event.target.value)}
+          >
+            {weekOptions.map((weekStart) => (
+              <option key={weekStart} value={weekStart}>
+                {new Date(`${weekStart}T12:00:00`).toLocaleDateString('pt-BR')} ({weekStart})
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button onClick={createWeek} disabled={!effectiveCampaignId} data-testid="create-week-button">
+          <Icon name="plus" size={13} /> Nova semana
+        </Button>
       </div>
+
+      {pendingOverwrite ? (
+        <div className="cms-inline-error" role="alertdialog" aria-labelledby="overwrite-week-title" data-testid="overwrite-week-confirm">
+          <p id="overwrite-week-title">
+            Já existe painel para a semana <strong>{pendingOverwrite.weekStart}</strong> desta campanha.
+            Confirmar sobrescrita? O painel atual será substituído.
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <Button onClick={() => doCreateWeek(pendingOverwrite.weekStart)} data-testid="confirm-overwrite-week">
+              Confirmar sobrescrita
+            </Button>
+            <Button variant="outline" onClick={() => setPendingOverwrite(null)} data-testid="cancel-overwrite-week">
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {selected ? (
         <>
           <section className="cms-week-section">
-            <div className="cms-section__head"><div><span className="cms-kicker">Leitor de Métricas</span><h2>Valores literais confirmados</h2></div><span className={`cms-week-status is-${selected.status}`}>{selected.status}</span></div>
+            <div className="cms-section__head">
+              <div>
+                <span className="cms-kicker">Leitor de Métricas</span>
+                <h2>Valores literais confirmados</h2>
+              </div>
+              <span className={`cms-week-status is-${selected.status}`}>{selected.status}</span>
+            </div>
             <div className="cms-metrics-table">
               <div className="cms-metrics-head"><span>Métrica</span><span>Valor</span><span>Selo</span><span>Fonte</span><span>Confirmado</span></div>
               {selected.metrics.map((metric) => (
                 <div key={metric.name} className="cms-metric-row">
                   <strong>{metric.name}</strong>
                   <input className="al-input" aria-label={`${metric.name}: valor`} type="number" step="any" value={metric.value ?? ''} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { value: event.target.value === '' ? null : Number(event.target.value) })} />
-                  <select className="al-input" aria-label={`${metric.name}: selo`} value={metric.seal} onChange={(event) => saveMetric(metric.name, { seal: event.target.value as typeof metric.seal })}><option value="nao_fornecido">Não fornecido</option><option value="Real">Real</option><option value="Estimado">Estimado</option></select>
+                  <select className="al-input" aria-label={`${metric.name}: selo`} value={metric.seal} onChange={(event) => saveMetric(metric.name, { seal: event.target.value as typeof metric.seal })}>
+                    <option value="nao_fornecido">Não fornecido</option>
+                    <option value="Real">Real</option>
+                    <option value="Estimado">Estimado</option>
+                  </select>
                   <input className="al-input" aria-label={`${metric.name}: fonte`} value={metric.source} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { source: event.target.value })} placeholder="Meta, checkout, CRM" />
-                  <label className="cms-confirm-metric"><input type="checkbox" aria-label={`${metric.name}: confirmado por humano`} checked={metric.confirmedByHuman} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { confirmedByHuman: event.target.checked })} /><span aria-hidden="true">Sim</span></label>
-                  {metric.name === 'ROAS' ? <label className="cms-cash-confirm"><input type="checkbox" checked={metric.cashConfirmed ?? false} onChange={(event) => saveMetric(metric.name, { cashConfirmed: event.target.checked })} /><span>Venda confirmada no caixa</span></label> : null}
+                  <label className="cms-confirm-metric">
+                    <input type="checkbox" aria-label={`${metric.name}: confirmado por humano`} checked={metric.confirmedByHuman} disabled={metric.seal === 'nao_fornecido'} onChange={(event) => saveMetric(metric.name, { confirmedByHuman: event.target.checked })} />
+                    <span aria-hidden="true">Sim</span>
+                  </label>
+                  {metric.name === 'ROAS' ? (
+                    <label className="cms-cash-confirm">
+                      <input type="checkbox" checked={metric.cashConfirmed ?? false} onChange={(event) => saveMetric(metric.name, { cashConfirmed: event.target.checked })} />
+                      <span>Venda confirmada no caixa</span>
+                    </label>
+                  ) : null}
                 </div>
               ))}
             </div>
             <div className="cms-reader-note"><Icon name="shield-check" size={14} /><span>{selected.reader.note}</span></div>
-            <Button onClick={confirmReader}><Icon name="check" size={13} /> Confirmar leitura literal</Button>
+            {confirmDisabledReason ? (
+              <p className="cms-inline-error" role="status" data-testid="confirm-reading-hint">{confirmDisabledReason}</p>
+            ) : null}
+            <Button
+              onClick={confirmReader}
+              disabled={!canConfirm}
+              data-testid="confirm-literal-reading"
+              title={confirmDisabledReason ?? undefined}
+            >
+              <Icon name="check" size={13} /> Confirmar leitura literal
+            </Button>
           </section>
 
           <section className="cms-week-section">
             <div className="cms-section__head"><div><span className="cms-kicker">Diagnosticador</span><h2>Uma alavanca por vez</h2></div></div>
             {running ? <span className="sr-only" role="status" aria-label="Diagnóstico em andamento">Diagnóstico em andamento…</span> : null}
-            {proposal ? <div className="cms-week-proposal" role="region" aria-label="Proposta de diagnóstico"><strong>{proposal.summary}</strong><pre>{proposal.resultMarkdown}</pre><div><Button onClick={approveDiagnosis}>Usar como diagnóstico</Button><Button variant="outline" onClick={() => setProposal(null)}>Rejeitar</Button></div></div> : selected.diagnosis ? <div className="cms-diagnosis-grid"><div><span>Hipótese</span><strong>{selected.diagnosis.hypothesis}</strong></div><div><span>Alavanca única</span><strong>{selected.diagnosis.singleLever}</strong></div><div><span>Critério de sucesso</span><strong>{selected.diagnosis.successCriterion}</strong></div><div><span>Critério de reversão</span><strong>{selected.diagnosis.reversalCriterion}</strong></div></div> : <Button onClick={() => void runDiagnosis()} disabled={running || selected.status === 'draft'}><Icon name="flash" size={13} /> {running ? 'Diagnosticando...' : 'Rodar Diagnosticador'}</Button>}
+            {proposal ? (
+              <div className="cms-week-proposal" role="region" aria-label="Proposta de diagnóstico">
+                <strong>{proposal.summary}</strong>
+                <pre>{proposal.resultMarkdown}</pre>
+                <div>
+                  <Button onClick={approveDiagnosis}>Usar como diagnóstico</Button>
+                  <Button variant="outline" onClick={() => setProposal(null)}>Rejeitar</Button>
+                </div>
+              </div>
+            ) : selected.diagnosis ? (
+              <div className="cms-diagnosis-grid">
+                <div><span>Hipótese</span><strong>{selected.diagnosis.hypothesis}</strong></div>
+                <div><span>Alavanca única</span><strong>{selected.diagnosis.singleLever}</strong></div>
+                <div><span>Critério de sucesso</span><strong>{selected.diagnosis.successCriterion}</strong></div>
+                <div><span>Critério de reversão</span><strong>{selected.diagnosis.reversalCriterion}</strong></div>
+              </div>
+            ) : (
+              <Button onClick={() => void runDiagnosis()} disabled={running || selected.status === 'draft'}>
+                <Icon name="flash" size={13} /> {running ? 'Diagnosticando...' : 'Rodar Diagnosticador'}
+              </Button>
+            )}
 
-            {selected.diagnosis ? <div className="cms-decision-box"><label><span>Ação/observação do operador</span><input className="al-input" value={humanAction} onChange={(event) => setHumanAction(event.target.value)} /></label><div><Button onClick={() => decide('approved')} disabled={!humanAction.trim()}>Aprovar alavanca</Button><Button variant="outline" onClick={() => decide('rejected')} disabled={!humanAction.trim()}>Rejeitar</Button></div>{selected.decision.status !== 'pending' ? <p role="status">Decisão registrada: <strong>{selected.decision.status}</strong></p> : null}</div> : null}
+            {selected.diagnosis ? (
+              <div className="cms-decision-box">
+                <label>
+                  <span>Ação/observação do operador</span>
+                  <input
+                    className="al-input"
+                    value={humanAction}
+                    disabled={decisionLocked}
+                    onChange={(event) => setHumanAction(event.target.value)}
+                  />
+                </label>
+                <div>
+                  <Button
+                    onClick={() => decide('approved')}
+                    disabled={decisionLocked || !humanAction.trim()}
+                    data-testid="approve-lever"
+                  >
+                    Aprovar alavanca
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => decide('rejected')}
+                    disabled={decisionLocked || !humanAction.trim()}
+                    data-testid="reject-lever"
+                  >
+                    Rejeitar
+                  </Button>
+                  {decisionLocked ? (
+                    <Button variant="outline" onClick={reopenDecision} data-testid="reopen-decision">
+                      Reabrir decisão
+                    </Button>
+                  ) : null}
+                </div>
+                {selected.decision.status !== 'pending' ? (
+                  <p role="status">Decisão registrada: <strong>{selected.decision.status}</strong>. Botões bloqueados até reopen explícito.</p>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           <section className="cms-week-section">
-            <div className="cms-section__head"><div><span className="cms-kicker">Histórico append-only</span><h2>Eventos da semana</h2></div><span>{selected.events.length} eventos</span></div>
-            <div className="cms-event-list">{selected.events.map((event) => <div key={event.id}><span>{new Date(event.createdAt).toLocaleString('pt-BR')}</span><strong>{event.type}</strong><small>{event.actor}</small></div>)}</div>
+            <div className="cms-section__head">
+              <div><span className="cms-kicker">Histórico append-only</span><h2>Eventos da semana</h2></div>
+              <span>{selected.events.length} eventos</span>
+            </div>
+            <div className="cms-event-list">
+              {selected.events.map((event) => (
+                <div key={event.id}>
+                  <span>{new Date(event.createdAt).toLocaleString('pt-BR')}</span>
+                  <strong>{event.type}</strong>
+                  <small>{event.actor}</small>
+                </div>
+              ))}
+            </div>
           </section>
         </>
-      ) : <div className="cms-empty-state">{campaignsLoading ? 'Carregando campanhas...' : campaigns.length ? 'Crie a primeira semana para iniciar a leitura.' : 'Nenhuma campanha deste projeto está disponível para a operação semanal.'}</div>}
+      ) : (
+        <div className="cms-empty-state">
+          {campaignsLoading
+            ? 'Carregando campanhas...'
+            : campaigns.length
+              ? 'Crie a primeira semana para iniciar a leitura.'
+              : 'Nenhuma campanha deste projeto está disponível para a operação semanal.'}
+        </div>
+      )}
     </div>
   );
 }
