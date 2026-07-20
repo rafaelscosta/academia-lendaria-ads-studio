@@ -1572,7 +1572,7 @@
           "wave_dispatch_gate": "READY_SUPERVISED",
           "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W7.1-suites-qa-cross-platform.md",
-          "last_updated": "2026-07-20T05:42:20Z",
+          "last_updated": "2026-07-20T05:42:52Z",
           "po_validate": "GO",
           "branch": "wave/23-7/story-23.W7.1",
           "evidence": {
@@ -1590,7 +1590,9 @@
           "qg_score": 96,
           "hill_phase": "done",
           "close_notes": "23.W7.1 closed local: macOS automatable PASS; Windows DEFERRED W7.2; no pilot claim; HBs intact; AUTH-1",
-          "gate_file": "docs/qa/gates/23.W7.1-suites-qa-cross-platform.yml"
+          "gate_file": "docs/qa/gates/23.W7.1-suites-qa-cross-platform.yml",
+          "tip_sha": "281a5b11a04cfed53d7606a66cc783423a293360",
+          "close_commit_sha": "281a5b11a04cfed53d7606a66cc783423a293360"
         },
         {
           "story_id": "23.W7.2",
