@@ -1418,17 +1418,17 @@
           "wave_dispatch_gate": "DONE",
           "real_dispatch": "DONE",
           "story_file": "docs/stories/epic-23/STORY-23.W6.4-verifier-generico-skill-artefato.md",
-          "last_updated": "2026-07-20T04:49:19Z",
+          "last_updated": "2026-07-20T04:49:47Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
           "po_verdict": "GO",
           "implementation_started_at": "2026-07-20T04:46:12Z",
           "fan_in_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
           "branch": "wave/23-6/story-23.W6.4",
-          "closed_at": "2026-07-20T04:49:18Z",
+          "closed_at": "2026-07-20T04:49:47Z",
           "qg": "PASS",
           "qg_score": 96,
           "gate_file": "docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml",
-          "commit_sha": "93ea2b222bf66b1393dd63da2720d893383f83ca"
+          "commit_sha": "92ea6ec24a83fd5e62fea48e3a2270bd7ac214ca"
         },
         {
           "story_id": "23.W6.5",
