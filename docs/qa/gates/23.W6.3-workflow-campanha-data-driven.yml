@@ -1,0 +1,75 @@
+# Quality Gate — STORY-23.W6.3 Workflow de campanha data-driven
+schema_version: "1.0"
+story_id: "23.W6.3"
+story_title: "Workflow de campanha data-driven"
+wave: "W6"
+epic: 23
+reviewed_by: "@architect"
+reviewed_at: "2026-07-20T04:58:00Z"
+verdict: PASS
+score: 95
+quality_gate: "@architect"
+executor: "@dev"
+commit_sha: "bc3f1ead0ecfe539e8c250a8bcb808b2bab8a3e9"
+fan_in_base: "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6"
+fan_in_deps:
+  - story: "23.W6.1"
+    sha: "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990"
+  - story: "23.W6.2"
+    sha: "201a3c71bf75cc56c9f8880f790e5b22fc27f86e"
+
+acceptance_criteria:
+  - id: AC1
+    text: "Etapas do workspace não estão hardcoded em arrays paralelos duplicados"
+    status: PASS
+    evidence: "STAGES = getCampaignWorkflowStages() from campaign-workflow.yaml; no UNIFIED_STAGES parallel array"
+  - id: AC2
+    text: "Inserir etapa na definição de dados reflete na UI sem editar unions em 3 arquivos (fake stage)"
+    status: PASS
+    evidence: "campaign-workflow.test.ts fixture fake_stage — list/nav/helpers without TS StageId union edits"
+  - id: AC3
+    text: "Rotas step continuam type-safe ou validadas em runtime"
+    status: PASS
+    evidence: "resolveCampaignStageId / isCampaignStageId / isLegacyCampaignStep runtime validation"
+
+tasks:
+  - id: T1
+    text: "Definir workflow schema"
+    status: PASS
+  - id: T2
+    text: "Refatorar workspace/routes"
+    status: PASS
+  - id: T3
+    text: "Tests"
+    status: PASS
+
+gates:
+  scope: PASS
+  tests: PASS
+  typecheck: PASS
+  parallel_arrays_removed: PASS
+  hb_intact: PASS
+  auth1: PASS
+  no_meta_write: PASS
+  fan_in_deps: PASS
+
+tools_executed:
+  - command: "npm test -- src/lib/campaign-workflow.test.ts src/lib/product-policy.test.ts src/lib/campaign-plan.test.ts src/lib/traffic-workflow.test.ts src/components/traffic-campaign-workspace.test.tsx"
+    result: "21 passed"
+  - command: "npx tsc --noEmit"
+    result: "exit 0"
+  - command: "git merge-base --is-ancestor 537fc85… HEAD && 201a3c7… HEAD"
+    result: "both ancestors after fan-in merges"
+
+findings: []
+concerns:
+  - id: OBS-1
+    severity: low
+    text: "Stage body UI still switches on known stage ids (foundations/tracking/…); only the stage catalog/nav is data-driven. Acceptable — content panels are product UI, not parallel stage lists."
+all_acs_verified: true
+dev_agent_record_complete: true
+notes: |
+  Mirrors W6.2 product-policy pattern (YAML + fail-closed loader).
+  Legacy wizard step validity derived from legacySteps in SOT.
+  HBs OPEN / BLOCKED_UNTIL_W7_2_GO untouched. deploy_type none. AUTH-1 local only.
+  W6.4 integration deferred to @devops.

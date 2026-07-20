@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W6.3"
 title: "Workflow de campanha data-driven"
 epic: 23
@@ -23,11 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.4"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W6.3 — Workflow de campanha data-driven
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W6.1, 23.W6.2
 > **Master plan:** AH-28 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -154,12 +155,16 @@ Grok 4.5 (sinkra-wave-execute · Mode 8 supervised · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W6.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
+  concerns:
+    - "OBS-1 low: stage body UI still switches on known ids; catalog is data-driven"
+  all_acs_verified: true
   reviewed_by: "@architect"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:58:00Z"
+  gate_file: "docs/qa/gates/23.W6.3-workflow-campanha-data-driven.yml"
+  commit_sha: "bc3f1ead0ecfe539e8c250a8bcb808b2bab8a3e9"
 ```
 
 ## Quality Gate Report
@@ -167,14 +172,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@architect"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:58:00Z"
+  tools_executed:
+    - "vitest campaign-workflow + related → 21 passed"
+    - "tsc --noEmit → exit 0"
+    - "fan-in ancestors W6.1+W6.2 verified"
+  gate_file: "docs/qa/gates/23.W6.3-workflow-campanha-data-driven.yml"
 ```
 
 ## Change Log
@@ -184,3 +193,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | Grok 4.5 · @dev | Implementação data-driven workflow + fan-in W6.1/W6.2; status InProgress. |
+| 2026-07-20 | Grok 4.5 · @architect | QG PASS 95 — gate file written; OBS-1 low only. |
+| 2026-07-20 | Grok 4.5 · @po | Close — status Done, hill_phase done, CHK-8 SKIP, CHK-13 PASS. |

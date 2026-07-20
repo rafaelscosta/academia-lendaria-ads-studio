@@ -168,7 +168,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 |---|---|---|---|---|---|
 | 23.W6.1 | Capabilities | 7h | @architect | @dev | Ready |
 | 23.W6.2 | Product policy | 6h | @dev | @architect | Done |
-| 23.W6.3 | Data-driven workflow | 7h | @dev | @architect | Ready |
+| 23.W6.3 | Data-driven workflow | 7h | @dev | @architect | Done |
 | 23.W6.4 | Verifier genérico | 4h | @dev | @qa | Ready |
 | 23.W6.5 | Docs/scripts/hygiene | 6h | @dev | @po | Ready |
 
@@ -261,3 +261,4 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 ### Development Log — 23.W6.1
 
 - 2026-07-20: 23.W6.1 Done (QG PASS) — capabilities catalog + runner resolution (finding 7.3). Local only; AUTH-1.
+| 2026-07-20 | 23.W6.3 | Done local — campaign workflow YAML data-driven; QG PASS 95; fan-in W6.1+W6.2; AUTH-1. |

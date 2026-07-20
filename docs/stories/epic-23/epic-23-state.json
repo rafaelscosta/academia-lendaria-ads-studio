@@ -1363,7 +1363,7 @@
           "story_id": "23.W6.3",
           "title": "Workflow de campanha data-driven",
           "master_plan_ref": "AH-28",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1387,13 +1387,16 @@
             "data/**",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "IN_PROGRESS",
-          "real_dispatch": "IN_PROGRESS",
+          "wave_dispatch_gate": "COMPLETED",
+          "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W6.3-workflow-campanha-data-driven.md",
-          "last_updated": "2026-07-20T04:56:36Z",
+          "last_updated": "2026-07-20T04:57:55Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
           "po_verdict": "GO",
-          "hill_phase": "executing"
+          "hill_phase": "done",
+          "qg": "PASS",
+          "qg_score": 95,
+          "commit_sha": null
         },
         {
           "story_id": "23.W6.4",
