@@ -1,0 +1,28 @@
+=== RUN P0-CF-UI-01: cf runtime + brand-pack ===
+cmd: npx vitest run server/creative-factory/brand-pack-builder.test.ts src/lib/creative-brief.test.ts --reporter=verbose
+started: 2026-07-20T05:36:55Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:4932) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/creative-brief.test.ts > creative-brief > gera hooks demo editáveis a partir dos ângulos ativos 2ms
+ ✓ |client| src/lib/creative-brief.test.ts > creative-brief > conta hooks aprovados e exige headline preenchida para fábrica 0ms
+ ✓ |client| src/lib/creative-brief.test.ts > creative-brief > não considera pronto quando não há hook aprovado 0ms
+ ✓ |server| server/creative-factory/brand-pack-builder.test.ts > BrandPackBuilderService > previews without persisting and saves a discoverable project pack 979ms
+ ✓ |server| server/creative-factory/brand-pack-builder.test.ts > BrandPackBuilderService > rejects invalid logo bytes before invoking the builder 27ms
+ ✓ |server| server/creative-factory/brand-pack-builder.test.ts > BrandPackBuilderService > fails closed when the project slug is unavailable 20ms
+{"level":30,"time":1784525820135,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/brand-packs/preview","outcome":"ok","durationMs":13},"correlation":{"request":"corr_request_a942436de4bd4127721ae689","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525820142,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/brand-packs","outcome":"ok","durationMs":6},"correlation":{"request":"corr_request_ab1ca25c97e570aab45b5061","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525820155,"reqId":"req-3","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/packs","outcome":"ok","durationMs":12},"correlation":{"request":"corr_request_d5884e4be8e860fef0f07e43","job":"corr_job_76546b8f1428d33d1e0d67fa","project":"corr_project_1bc949b0abd10e446527f33f","artifact":"corr_artifact_e924e8e124a36be7b6b09b97"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525820224,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/creative-factory/brand-packs/preview","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_20f730675b53a2f31017801b","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_043a98258bbed775ed4bdec0","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+ ✓ |server| server/creative-factory/brand-pack-builder.test.ts > Brand Pack HTTP boundary > previews, saves and lists a project pack without exposing absolute paths 310ms
+ ✓ |server| server/creative-factory/brand-pack-builder.test.ts > Brand Pack HTTP boundary > rejects malformed requests before the builder 45ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  02:36:57
+   Duration  3.18s (transform 922ms, setup 137ms, import 1.56s, tests 1.39s, environment 529ms)
+
+exit_code: 0
+ended: 2026-07-20T05:37:00Z

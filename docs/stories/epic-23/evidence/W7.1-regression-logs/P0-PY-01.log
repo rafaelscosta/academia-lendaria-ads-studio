@@ -1,0 +1,25 @@
+=== RUN P0-PY-01: resolve-python multi-os ===
+cmd: npx vitest run server/creative-factory/resolve-python.test.ts --reporter=verbose
+started: 2026-07-20T05:29:53Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > usa python/py no Windows quando python3 está ausente 2ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > cai para py no Windows se só o launcher existir 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > prefere python3 no *nix quando presente 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > cai para python no *nix se python3 ausente 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > PYTHON_PATH sobrescreve a resolução automática 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > PYTHON sobrescreve quando PYTHON_PATH ausente 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > PYTHON_PATH tem precedência sobre PYTHON 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > lança mensagem amigável se nenhum interpretador for encontrado 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > override inválido lança erro amigável apontando o valor 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > resolvePythonBinary (STORY-23.W2.3) > ignora override vazio e segue candidatos 0ms
+ ✓ |server| server/creative-factory/resolve-python.test.ts > Creative Factory services honor injected pythonPath (wiring contract) > catalog default executor uses options.pythonPath (not bare python3) 172ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:29:55
+   Duration  768ms (transform 249ms, setup 0ms, import 213ms, tests 180ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:56Z

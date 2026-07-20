@@ -1,0 +1,21 @@
+=== RUN P0-SKILL-01: resolve-platform-command ===
+cmd: npx vitest run server/lib/resolve-platform-command.test.ts --reporter=verbose
+started: 2026-07-20T05:29:26Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/lib/resolve-platform-command.test.ts > resolvePlatformCommand > non-win32: returns bare command unchanged 1ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > resolvePlatformCommand > win32: resolves .cmd shim from PATH (codex) 0ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > resolvePlatformCommand > win32: resolves npm.cmd and supabase.cmd 0ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > resolvePlatformCommand > win32: leaves absolute path untouched 0ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > resolvePlatformCommand > win32: missing shim returns bare name (ENOENT honesty) 0ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > formatSpawnFailure > ENOENT → CLI não instalado with resolved command 0ms
+ ✓ |server| server/lib/resolve-platform-command.test.ts > formatSpawnFailure > other codes keep diagnostic message 0ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  02:29:28
+   Duration  630ms (transform 214ms, setup 0ms, import 283ms, tests 3ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:29Z

@@ -1,0 +1,28 @@
+=== RUN P0-PANEL-04: meta ads fail-closed publisher ===
+cmd: npx vitest run server/publisher/ad-publisher.test.ts src/lib/campaign-publication.test.ts --reporter=verbose
+started: 2026-07-20T05:31:45Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > exports a fail-closed message that never claims real Marketing API publish 2ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > createCampaign throws NotImplementedInSkeleton without mutating Meta 2ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > createAdset throws NotImplementedInSkeleton without mutating Meta 1ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > createCreative throws NotImplementedInSkeleton without mutating Meta 0ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > createAd throws NotImplementedInSkeleton without mutating Meta 4ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > confirm throws NotImplementedInSkeleton without mutating Meta 1ms
+ ✓ |server| server/publisher/ad-publisher.test.ts > MetaCliPublisher fail-closed writes (23.W4.5 / 4.8) > does not import or call Marketing API write endpoints in module surface 2ms
+(node:90676) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/campaign-publication.test.ts > campaign-publication fail-closed copy (23.W4.5 / 4.8) > exposes manual export/checklist CTAs — never real Meta publish claims 2ms
+ ✓ |client| src/lib/campaign-publication.test.ts > campaign-publication fail-closed copy (23.W4.5 / 4.8) > labels steps as export/checklist, not createCampaign pipeline 7ms
+ ✓ |client| src/lib/campaign-publication.test.ts > campaign-publication fail-closed copy (23.W4.5 / 4.8) > success path logs never claim Marketing API create 19ms
+ ✓ |client| src/lib/campaign-publication.test.ts > campaign-publication fail-closed copy (23.W4.5 / 4.8) > unavailable path is read-check only, not a publish abort of a real write 5ms
+ ✓ |client| src/lib/campaign-publication.test.ts > campaign-publication fail-closed copy (23.W4.5 / 4.8) > detects legacy real-mutation phrasing 0ms
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  02:31:48
+   Duration  3.37s (transform 801ms, setup 348ms, import 958ms, tests 48ms, environment 1.91s)
+
+exit_code: 0
+ended: 2026-07-20T05:31:51Z

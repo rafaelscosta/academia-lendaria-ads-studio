@@ -1,0 +1,31 @@
+=== RUN P0-REC-03: readiness recognition ===
+cmd: npx vitest run src/lib/readiness.test.ts server/readiness.test.ts --reporter=verbose
+started: 2026-07-20T05:30:28Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:87519) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > treats explicit zero and false as provided values 1ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > does not treat missing values as explicit false 0ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > accepts an explicit not-applicable field without inventing a value 0ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > ignores example and missing artifacts (not on disk) 2ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > marks a skill done with a confirmed real primary artifact 0ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > treats pending primary artifacts as on-disk for primaryDone (23.W4.1 policy) 3ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > does not mask a successful run as idle when primary is on disk (23.W4.1 / 3.1) 0ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > prioritizes human review over another ready skill 8ms
+ ✓ |client| src/lib/readiness.test.ts > readiness semantics > keeps the traffic dependency order in the graph 0ms
+ ✓ |server| server/readiness.test.ts > system readiness projection > aggregates required blockers before degraded optional checks 15ms
+ ✓ |server| server/readiness.test.ts > system readiness projection > returns a treatable degraded snapshot when no launcher file exists 17ms
+ ✓ |server| server/readiness.test.ts > system readiness projection > whitelists fields and redacts secret-shaped values from the public response 36ms
+ ✓ |server| server/readiness.test.ts > system readiness projection > derives the public status from checks instead of trusting the file 0ms
+{"level":30,"time":1784525435918,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/readiness","outcome":"ok","durationMs":10},"correlation":{"request":"corr_request_b51b3977bd76dc4fda441a1b","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_7df1da1ff9612340ead1e718","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+ ✓ |server| server/readiness.test.ts > system readiness projection > serves the sanitized snapshot without authentication or caching 478ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  02:30:30
+   Duration  5.23s (transform 3.32s, setup 292ms, import 4.73s, tests 563ms, environment 1.22s)
+
+exit_code: 0
+ended: 2026-07-20T05:30:36Z

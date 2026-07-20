@@ -1,0 +1,16 @@
+=== RUN P0-PY-03: cf catalog ===
+cmd: npx vitest run server/creative-factory/catalog.test.ts --reporter=verbose
+started: 2026-07-20T05:30:20Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/creative-factory/catalog.test.ts > Creative Factory dynamic catalog > uses the public CLI contract and returns the same resolved hash without absolute paths 374ms
+ ✓ |server| server/creative-factory/catalog.test.ts > Creative Factory dynamic catalog > fails closed when installed pack configuration attempts traversal 8ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  02:30:22
+   Duration  1.11s (transform 142ms, setup 0ms, import 217ms, tests 396ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:30:23Z

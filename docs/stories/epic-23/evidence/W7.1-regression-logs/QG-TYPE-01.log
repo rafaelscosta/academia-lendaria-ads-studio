@@ -1,0 +1,25 @@
+=== RUN QG-TYPE-01: typecheck ===
+cmd: npm run typecheck
+started: 2026-07-20T05:37:01Z
+
+> academia-lendaria-ads-studio@0.0.0 pretypecheck
+> npm run catalog:generate && npm run catalog:validate
+
+
+> academia-lendaria-ads-studio@0.0.0 catalog:generate
+> node ../../scripts/generate-skill-catalog.mjs
+
+Generated /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/src/generated/skill-catalog.ts with 31 skills.
+Generated /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/shared/public-skill-contract.ts from data/contracts/public-skill-contract.lock.json.
+Generated /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/src/generated/project-brief-schema.ts.
+
+> academia-lendaria-ads-studio@0.0.0 catalog:validate
+> node ../../scripts/validate-skill-catalog.mjs
+
+Skill catalog OK: 31 skills, 41 edges, 31 full-parity, canonical mirror verified.
+
+> academia-lendaria-ads-studio@0.0.0 typecheck
+> tsc -b
+
+exit_code: 0
+ended: 2026-07-20T05:37:23Z

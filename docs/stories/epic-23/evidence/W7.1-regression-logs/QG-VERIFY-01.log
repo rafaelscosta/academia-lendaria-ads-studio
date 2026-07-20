@@ -1,0 +1,24 @@
+=== RUN QG-VERIFY-01: verify-skill-contracts unit ===
+cmd: node --test ../../scripts/verify-skill-contracts.test.mjs
+started: 2026-07-20T05:37:36Z
+✔ parseArgs requires no hardcoded project default (2.096833ms)
+✔ matchesArtifactGlob handles * and nested paths (0.337167ms)
+✔ findMatchingFiles filters by pattern (0.137167ms)
+✔ loadSkillContracts derives skills from catalog (not fixed 6) (1.8275ms)
+✔ fixture project: avatar + offerbook pass; copy fails (exit 1) (1.858709ms)
+✔ fixture project: filtered skills with present artifacts pass (exit 0) (1.543625ms)
+✔ missing --project without --catalog-only → usage exit 2 (0.175292ms)
+✔ catalog-only validates SKILL.md presence without project (1.041584ms)
+✔ resolveProjectPath does not invent academia-fit (0.406958ms)
+✔ controlled temp project missing primary → EXIT_MISMATCH (2.097541ms)
+✔ source has no hardcoded projetos/academia-fit default path (0.427625ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.222083
+exit_code: 0
+ended: 2026-07-20T05:37:36Z

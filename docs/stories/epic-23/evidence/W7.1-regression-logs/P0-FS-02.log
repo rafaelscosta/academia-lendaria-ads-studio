@@ -1,0 +1,22 @@
+=== RUN P0-FS-02: platform-path unit ===
+cmd: npx vitest run server/lib/platform-path.test.ts --reporter=verbose
+started: 2026-07-20T05:29:22Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/lib/platform-path.test.ts > normalizePathForCompare / pathsEqual > posix: compares byte-identical paths 1ms
+ ✓ |server| server/lib/platform-path.test.ts > normalizePathForCompare / pathsEqual > win32: case-insensitive and separator-tolerant 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > posix: accepts nested skill path with / 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > win32: accepts nested skill path with backslash (path.win32 mock) 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > win32: casing variants of the same tree still pass 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > win32: rejects sibling prefix skills-evil 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > posix: rejects escape with .. 0ms
+ ✓ |server| server/lib/platform-path.test.ts > isPathInsideRoot — finding 8.2 path.sep > posix: root itself is considered inside 0ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  02:29:24
+   Duration  270ms (transform 40ms, setup 0ms, import 55ms, tests 3ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:24Z

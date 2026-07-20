@@ -1,0 +1,48 @@
+=== RUN P0-INT-03: project-repository ===
+cmd: npx vitest run src/lib/project-repository.test.ts src/lib/project-provisioning.test.ts --reporter=verbose
+started: 2026-07-20T05:31:02Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:89023) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89029) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/project-provisioning.test.ts > project provisioning client > reenvia exatamente os mesmos IDs e chave após resposta perdida 17ms
+ ✓ |client| src/lib/project-provisioning.test.ts > project provisioning client > preserva a intenção entre duas submissões humanas após esgotar os retries 2ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > projeta null active_brief_revision_id para a sentinela vazia 15ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > mapeia revisão de briefing com fieldSources default 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > omite campos opcionais ausentes do artefato 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > preserva hash e skillRunId quando presentes 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > mapeia skill run omitindo proposal/hash/revisão/error nulos 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > mapeia hash e revisão da proposta em revisão (STORY-8.W2.3) 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > reconcilia a identidade do plano de campanha a partir das colunas da linha 1ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers snake_case -> camelCase (AC2) > reconcilia identidade e status do painel semanal a partir das colunas 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers camelCase -> snake_case (AC2) > converte input de projeto com status default active 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers camelCase -> snake_case (AC2) > converte input de revisão de briefing 1ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers camelCase -> snake_case (AC2) > converte a decisão de revisão do skill run (proposta/hash/revisão) para colunas 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mappers camelCase -> snake_case (AC2) > converte hash do artefato para a coluna content_hash 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mapeamento de erros tipados > 23505 vira RevisionConflictError (AC3) 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mapeamento de erros tipados > 42501 (RLS) vira RepositoryForbiddenError (AC4) 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mapeamento de erros tipados > PGRST116 vira not_found 0ms
+ ✓ |client| src/lib/project-repository.test.ts > mapeamento de erros tipados > código desconhecido preserva a mensagem original 0ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > hidrata o overview do workspace com número constante de consultas e projeções leves 8ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > pagina as seis projeções por cursor imutável e não perde linhas acima do limite PostgREST 78ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > carrega conteúdo, proposals e proveniência de recovery somente na projeção de detalhe 16ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > liga o journal backend-only ao skill run pelo jobId sem cruzar workspace/projeto 2ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > createBriefRevision converte conflito de revisão em RevisionConflictError (AC3) 1ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > toda query de projeto carrega o filtro workspace_id (AC4) 1ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > getProject retorna null quando a RLS não expõe a linha 0ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > updateSkillRun propaga a negação da RLS como RepositoryForbiddenError 0ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > edita proposta via RPC CAS, sem UPDATE direto dos campos sensíveis 5ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > supersede checkpoint de elicitação pela RPC tenant-safe 0ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > listCampaignPlanRevisionsForProject filtra por workspace_id + project_id, sem exigir campaignId (AC5) 0ms
+ ✓ |client| src/lib/project-repository.test.ts > adapter Supabase > listWeeklyPanelsForProject filtra por workspace_id + project_id, sem exigir campaignId (AC5) 0ms
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  02:31:04
+   Duration  3.59s (transform 1.06s, setup 939ms, import 1.73s, tests 196ms, environment 2.30s)
+
+exit_code: 0
+ended: 2026-07-20T05:31:08Z

@@ -1,0 +1,29 @@
+=== RUN P0-CF-UI-02: real-creative-factory UI (W5.3/W5.6 residual) ===
+cmd: npx vitest run src/components/creative-factory/real-creative-factory.test.tsx --reporter=verbose
+started: 2026-07-20T05:39:05Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > desabilita Gerar lote e lista blockers quando doctor full falha (STORY-23.W5.2) 175ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > bloqueia a geração enquanto a curadoria não tiver dois finalistas 83ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > encaminha o DESIGN confirmado e exclui artefatos pendentes do runner 132ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > cria, revisa e ativa um Brand Pack do projeto sem JSON manual 181ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > renderiza arquétipo namespaced e persiste versão e hash do catálogo no lote 46ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > bloqueia person_authority sem consentimento e não envia arrays vazios (STORY-23.W5.3) 100ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > envia personas e likeness_authorizations reais com consentimento válido (STORY-23.W5.3) 136ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > chama onSave fora do updater ao alternar arquétipo (STORY-23.W5.6 AC1) 58ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > mostra mensagem e desabilita gerar com <2 finalistas (STORY-23.W5.6 AC2) 54ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > desabilita gerar com razão quando catálogo divergente (STORY-23.W5.6 AC3) 18ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > exibe razão de gate no status quando finalistas vazios (STORY-23.W5.6 no-op feedback) 44ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > lista mecanismos do catálogo e envia selection + species fields no generate (STORY-23.W5.4) 98ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > toggle carrossel 3–10 e envia mode+slide_count no generate (STORY-23.W5.5) 88ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > single-image default no generate quando carrossel não selecionado (STORY-23.W5.5 AC3) 43ms
+ ✓ |client| src/components/creative-factory/real-creative-factory.test.tsx > RealCreativeFactory > mostra campos compare quando arquétipo didactic está selecionado (STORY-23.W5.4 MVP UI) 27ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  02:39:06
+   Duration  3.38s (transform 474ms, setup 182ms, import 476ms, tests 1.28s, environment 740ms)
+
+exit_code: 0
+ended: 2026-07-20T05:39:10Z

@@ -1,0 +1,57 @@
+=== RUN P0-PANEL-05: e2e fixture isolation ===
+cmd: npm run test:e2e:isolation
+started: 2026-07-20T05:31:51Z
+
+> academia-lendaria-ads-studio@0.0.0 test:e2e:isolation
+> node --test e2e/fixtures/isolation.test.mjs && node e2e/isolation-smoke.mjs
+
+[e2e-isolation] teardown failed for boom (partial-fail): Error: boom
+    at Object.cleanup (file:///Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/e2e/fixtures/isolation.test.mjs:120:13)
+    at runAllFixtureTeardowns (file:///Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/e2e/fixtures/isolation.mjs:148:19)
+    at TestContext.<anonymous> (file:///Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio/e2e/fixtures/isolation.test.mjs:124:26)
+    at Test.runInAsyncScope (node:async_hooks:226:14)
+    at Test.run (node:internal/test_runner/test:1201:25)
+    at Suite.processPendingSubtests (node:internal/test_runner/test:831:18)
+    at Test.postRun (node:internal/test_runner/test:1330:19)
+    at Test.run (node:internal/test_runner/test:1258:12)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:831:7)
+▶ isLocalSupabaseUrl
+  ✔ accepts loopback hosts (0.736542ms)
+  ✔ rejects remote / student targets (0.113667ms)
+✔ isLocalSupabaseUrl (1.534583ms)
+▶ E2E isolation gate (fail-closed)
+  ✔ blocks when flag is absent (0.362875ms)
+  ✔ blocks remote URL even with flag (0.141458ms)
+  ✔ allows local URL with flag (0.130042ms)
+✔ E2E isolation gate (fail-closed) (0.74775ms)
+▶ idempotent interrupt teardown registry
+  ✔ runs cleanup once and supports mid-run abort simulation (16.517333ms)
+  ✔ runAllFixtureTeardowns clears all entries (abort mid-suite proof) (0.268875ms)
+  ✔ continues other teardowns if one fails (1.617292ms)
+✔ idempotent interrupt teardown registry (18.555833ms)
+▶ service_role fixture inventory (4.1)
+  ✔ lists traffic-pilot Validação A3 marker and all service_role modules (0.104042ms)
+✔ service_role fixture inventory (4.1) (0.14125ms)
+ℹ tests 9
+ℹ suites 4
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 511.341333
+[isolation-smoke] START: STORY-23.W4.2 isolation smoke
+[isolation-smoke] AC4: Playwright/fixtures do not assume student DB without E2E_ISOLATED_DB flag
+[isolation-smoke] ENV: set E2E_ISOLATED_DB=1 for live isolation proof in this process
+[isolation-smoke] SKIP-DB: local Supabase unavailable (Command failed: supabase status -o json); gate proof only
+[isolation-smoke] DONE: gate PASS (DB path skipped)
+{
+  "story": "23.W4.2",
+  "finding": "4.1",
+  "gateFailClosed": true,
+  "dbProof": false,
+  "campaignMarker": "Validação A3 · fixture isolada",
+  "flag": "E2E_ISOLATED_DB"
+}
+exit_code: 0
+ended: 2026-07-20T05:36:45Z

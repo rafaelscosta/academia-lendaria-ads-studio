@@ -1,0 +1,16 @@
+=== RUN P0-SKILL-03: routed-skill-runner ===
+cmd: npx vitest run server/routed-skill-runner.test.ts --reporter=verbose
+started: 2026-07-20T05:29:40Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| server/routed-skill-runner.test.ts > RoutedLocalSkillRunner capability resolution (23.W6.1) > routes by catalog capabilities, not hardcoded skill ids 6ms
+ ✓ |server| server/routed-skill-runner.test.ts > RoutedLocalSkillRunner capability resolution (23.W6.1) > loads capability index from catalog path when not injected 26ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  02:29:43
+   Duration  3.57s (transform 1.54s, setup 0ms, import 2.71s, tests 36ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:29:47Z

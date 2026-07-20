@@ -1,0 +1,80 @@
+=== RUN P0-PANEL-03: journey + artifacts batch ===
+cmd: npx vitest run src/components/project-journey.test.tsx src/components/project-artifacts.test.tsx src/lib/project-status.test.ts server/project-status/service.test.ts --reporter=verbose
+started: 2026-07-20T05:31:17Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+(node:89840) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89839) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89838) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > reads the no-store shared snapshot used by panel and CLI 33ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > fails soft with typed mismatch report when the service returns an unknown snapshot version 3ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects release drift with fail-soft report instead of accepting a mutable/private contract 1ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects catalog hash drift with fail-soft report instead of accepting a mutable/private contract 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects rules version drift with fail-soft report instead of accepting a mutable/private contract 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects extra field drift with fail-soft report instead of accepting a mutable/private contract 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > maps API public-contract-mismatch body into a typed fail-soft report 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > deep-freezes the accepted snapshot and its nested contract refs 1ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects attacker skill even when snapshot skills agree with attacker-controlled refs 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects attacker artifact type even when snapshot skills agree with attacker-controlled refs 5ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects attacker requirement ref even when snapshot skills agree with attacker-controlled refs 0ms
+ ✓ |client| src/lib/project-status.test.ts > project status browser client > rejects omitted public skill even when snapshot skills agree with attacker-controlled refs 0ms
+ ✓ |client| src/components/project-artifacts.test.tsx > batch confirm helpers (23.W4.1 / audit 3.4) > selects only pending artifacts for the project 2ms
+ ✓ |client| src/components/project-artifacts.test.tsx > batch confirm helpers (23.W4.1 / audit 3.4) > selects only pending artifacts with stable hash for auto-hash confirm 0ms
+ ✓ |client| src/components/project-artifacts.test.tsx > batch confirm helpers (23.W4.1 / audit 3.4) > labels pending as on-disk and distinct from missing 0ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > renders the journey map 128ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > fails closed without the snapshot instead of rendering local readiness 33ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > shows fail-soft pin mismatch report in read-only mode instead of vanishing 53ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > renders the authoritative completed journey and its timeline when nextSkill is null 218ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > usa somente ProjectBrief, catálogo, rules e ArtifactIndex e não muta fontes 54ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > reflete artefato confirmado fora do painel após refresh sem executar skill nem escrever 163ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > rejeita slug que tenta escapar da raiz 2ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > rejeita leitura direta sem commit marker mesmo se houver raiz e brief ativo 1ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > rejeita artefato arbitrário fora dos globs públicos mesmo quando marcado confirmed 3ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > ignora material local do intake fora do contrato público sem quebrar a Jornada 67ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > reconhece path canônico mesmo com tipo inventado no intake (offerbook slug) 86ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > ignora metadata de skill run sem arquivo público materializado 3ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > ignora declaração de importação sem path público sem quebrar a Jornada 36ms
+ ✓ |server| server/project-status/service.test.ts > project status read-only service > continua rejeitando metadata skill run que tenta escapar da raiz 11ms
+{"level":30,"time":1784525487408,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/projects/:projectId/status","outcome":"ok","durationMs":12},"correlation":{"request":"corr_request_db3746938ff9b04d37f24b77","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_5d93411410d46288ea37bf6b","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+ ✓ |server| server/project-status/service.test.ts > project status HTTP boundary > expõe o snapshot read-only somente para loopback autenticado 345ms
+{"level":30,"time":1784525487410,"reqId":"req-2","telemetry":{"event":"runtime-query-complete","route":"/api/local/projects/:projectId/status","outcome":"ok","durationMs":1},"correlation":{"request":"corr_request_8b7b0151650976da75ddfa2e","job":"corr_job_9c676ef1306d77322dce1748","project":"corr_project_5d93411410d46288ea37bf6b","artifact":"corr_artifact_6f7763edd9e16fb94810b92c"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525487410,"reqId":"req-3","telemetry":{"event":"runtime-query-complete","route":"/api/local/projects/:projectId/status","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_cee5766a9331e9f94f9a3530","job":"corr_job_76546b8f1428d33d1e0d67fa","project":"corr_project_5d93411410d46288ea37bf6b","artifact":"corr_artifact_e924e8e124a36be7b6b09b97"},"msg":"runtime-query-complete"}
+{"level":30,"time":1784525487519,"reqId":"req-1","telemetry":{"event":"runtime-query-complete","route":"/api/local/projects/:projectId/status","outcome":"ok","durationMs":0},"correlation":{"request":"corr_request_60cb98c17208fe5870b833f1","job":"corr_job_2aca85d6840fca76169b46ab","project":"corr_project_5d93411410d46288ea37bf6b","artifact":"corr_artifact_fe4aa40e209feeeee971f639"},"msg":"runtime-query-complete"}
+ ✓ |server| server/project-status/service.test.ts > project status HTTP boundary > retorna 409 com relatório fail-soft em public-contract-mismatch 109ms
+ ✓ |server| server/project-status/service.test.ts > project status pin mismatch diagnostics > materializa expected×found quando o hash do catálogo público diverge do pin 176ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > traduz requisitos públicos, separa recomendações e comunica anyOf como uma escolha 1610ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > resume anyOf satisfeito sem afirmar que todas as alternativas foram concluídas 340ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > collects a structured external-research request from the friendly panel controls 1022ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > requires literal material before starting offline research 1080ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > continues external research from the frozen checkpoint without collecting the source again 860ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > collects a public brand URL for design-md without exposing credentials 1179ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > encodes a local moodboard for design-md and caps the upload to five images 1088ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > collects a three-format visual-production request without likeness data 763ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > resumes a non-terminal run by jobId after reload, without the original request 11ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > transitions the store run to needs_review when the run completes (done) 2ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > marks the run cancelled when the run reports a cancel (error) 2ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > shows a Cancelar control and persists the confirmed cancellation (AC4) 707ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > shows a Repetir control for a failed run and calls retry on click (AC4) 349ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > does not issue overlapping retry POSTs on a double-click (in-flight guard, QA-W2B1-01) 492ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > reattaches the stream when retrying a run whose previous observer is stale 287ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > exibe transporte, loader, percentual, etapa atual e estimativa durante a execução 131ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > não inventa a última etapa como atual quando o journal ainda está preparando 328ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — durable async runs (AC6) > abre requisito recomendado na própria Jornada e persiste o valor no briefing 2412ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > não confirma nem relê o snapshot quando o flush autoritativo falha 1455ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > não aplica uma gravação inline antiga depois da troca de projeto 3693ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > reata pelo jobId e persiste a transição terminal pelo repository (ações do workspace) 2ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > executa uma skill persistindo o início pelo repository com o jobId, e reata o stream (QA-W2B1-02) 782ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > continua uma elicitação pelo painel e supersede o checkpoint anterior de forma auditável 548ms
+ ✓ |client| src/components/project-journey.test.tsx > ProjectJourney — persistência real-mode via ações do workspace (QA-W2B1-02) > mantém a continuação ativa visível mesmo quando o checkpoint supersedido recebe updatedAt mais novo 187ms
+
+ Test Files  4 passed (4)
+      Tests  56 passed (56)
+   Start at  02:31:20
+   Duration  24.98s (transform 7.65s, setup 1.16s, import 10.40s, tests 20.87s, environment 4.10s)
+
+exit_code: 0
+ended: 2026-07-20T05:31:45Z

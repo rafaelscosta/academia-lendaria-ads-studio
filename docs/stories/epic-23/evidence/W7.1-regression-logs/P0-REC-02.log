@@ -1,0 +1,16 @@
+=== RUN P0-REC-02: public-skill-contract ===
+cmd: npx vitest run shared/public-skill-contract.test.ts --reporter=verbose
+started: 2026-07-20T05:30:25Z
+
+ RUN  v4.1.10 /Users/rafaelcosta/Projects/academia-lendaria-ads-studio-epic-20-campaign-readiness/.claude/worktrees/story-23.W7.1/apps/academia-lendaria-ads-studio
+
+ ✓ |server| shared/public-skill-contract.test.ts > public skill contract lock (23.W1.1) > exposes a single frozen contract for server and shared consumers 2ms
+ ✓ |server| shared/public-skill-contract.test.ts > public skill contract lock (23.W1.1) > matches data/contracts/public-skill-contract.lock.json and live catalog/rules hashes 2ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  02:30:27
+   Duration  998ms (transform 98ms, setup 0ms, import 217ms, tests 6ms, environment 0ms)
+
+exit_code: 0
+ended: 2026-07-20T05:30:28Z
