@@ -25,6 +25,56 @@ vi.mock('@/lib/supabase', () => ({
 
 import { ProjectsHome } from '@/components/projects-home';
 
+const DEFAULT_PROJECTS_ROOT = {
+  projectsRoot: '/Users/aluno/projetos',
+  absolutePath: '/Users/aluno/projetos',
+  source: 'default' as const,
+  exists: true,
+  writable: true,
+  candidates: [
+    { slug: 'pasta-disco', path: '/Users/aluno/projetos/pasta-disco', label: 'pasta-disco' },
+  ],
+  configPath: '/repo/.marketing-studio/config.json',
+  preferencePath: null,
+  cohortRepoRoot: '/repo',
+  restartRequired: false,
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+/** URL-aware fetch: always serves projects-root; queues other responses in order. */
+function stubFetch(queue: Array<{ match?: RegExp | string; response: Response }>) {
+  const remaining = [...queue];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/api/local/projects-root')) {
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body ?? '{}')) as { projectsRoot: string | null };
+        return jsonResponse({
+          ...DEFAULT_PROJECTS_ROOT,
+          savedPath: body.projectsRoot,
+          restartRequired: true,
+          absolutePath: DEFAULT_PROJECTS_ROOT.absolutePath,
+        });
+      }
+      return jsonResponse(DEFAULT_PROJECTS_ROOT);
+    }
+    const next = remaining.shift();
+    if (!next) {
+      throw new Error(`Unexpected fetch: ${url}`);
+    }
+    if (next.match) {
+      const matched = typeof next.match === 'string' ? url.includes(next.match) : next.match.test(url);
+      if (!matched) throw new Error(`Expected fetch matching ${String(next.match)}, got ${url}`);
+    }
+    return next.response;
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 describe('ProjectsHome filesystem intake', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -37,6 +87,8 @@ describe('ProjectsHome filesystem intake', () => {
       useProjectStore.getState().applyArchivedProject(projectId);
     });
     signOutMock.mockReset();
+    // Default: projects-root available; other calls fail closed unless a test overrides.
+    stubFetch([]);
   });
 
   it('confirma arquivamento seguro, explicita recuperação por suporte e remove o card após o commit', async () => {
@@ -98,46 +150,63 @@ describe('ProjectsHome filesystem intake', () => {
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
   });
 
+  it('shows absolute scanned path in empty state and disk candidates (STORY-23.W3.1)', async () => {
+    useProjectStore.getState().applyArchivedProject(DEMO_PROJECT_ID);
+    render(<ProjectsHome />);
+
+    expect(await screen.findByTestId('projects-empty-scanned-path')).toHaveTextContent('/Users/aluno/projetos');
+    expect(screen.getByTestId('projects-root-scanned-path')).toHaveTextContent('/Users/aluno/projetos');
+    expect(screen.getByTestId('projects-disk-candidates')).toHaveTextContent('pasta-disco');
+    expect(screen.getByTestId('projects-disk-candidates')).toHaveTextContent('/Users/aluno/projetos/pasta-disco');
+  });
+
   it('lists local directories, renders the preview and confirms the intake', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([
-        { slug: 'academia-lendaria', root: 'projetos/academia-lendaria' },
-      ]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        projectId: DEMO_PROJECT_ID,
-        projectSlug: 'maquina-de-receita-com-ia',
-        manifest: {
-          hash: 'manifest-hash',
-          sourcePath: 'projetos/academia-lendaria',
-          fileCount: 1,
-          allowlist: ['**/*.md'],
-          allowlistVersion: 'filesystem-project-intake-allowlist.v1',
-        },
-        files: [
-          {
-            path: 'offerbook.md',
-            artifactType: 'offerbook',
-            format: 'markdown',
-            hash: 'abc123',
-            sizeBytes: 42,
-            conflict: 'conflict',
-            existingHash: 'old123',
+    const fetchMock = stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'academia-lendaria', root: 'projetos/academia-lendaria' }]),
+      },
+      {
+        match: '/api/local/project-intake/preview',
+        response: jsonResponse({
+          projectId: DEMO_PROJECT_ID,
+          projectSlug: 'maquina-de-receita-com-ia',
+          manifest: {
+            hash: 'manifest-hash',
+            sourcePath: 'projetos/academia-lendaria',
+            fileCount: 1,
+            allowlist: ['**/*.md'],
+            allowlistVersion: 'filesystem-project-intake-allowlist.v1',
           },
-        ],
-        conflicts: [
-          {
-            path: 'offerbook.md',
-            existingHash: 'old123',
-            incomingHash: 'abc123',
-          },
-        ],
-      }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        manifestHash: 'manifest-hash',
-        imported: 1,
-        unchanged: 0,
-      }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+          files: [
+            {
+              path: 'offerbook.md',
+              artifactType: 'offerbook',
+              format: 'markdown',
+              hash: 'abc123',
+              sizeBytes: 42,
+              conflict: 'conflict',
+              existingHash: 'old123',
+            },
+          ],
+          conflicts: [
+            {
+              path: 'offerbook.md',
+              existingHash: 'old123',
+              incomingHash: 'abc123',
+            },
+          ],
+        }),
+      },
+      {
+        match: '/api/local/project-intake/confirm',
+        response: jsonResponse({
+          manifestHash: 'manifest-hash',
+          imported: 1,
+          unchanged: 0,
+        }),
+      },
+    ]);
 
     const user = userEvent.setup();
     render(<ProjectsHome />);
@@ -170,28 +239,35 @@ describe('ProjectsHome filesystem intake', () => {
   });
 
   it('surfaces preview rejections from the backend', async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([
-        { slug: 'academia-lendaria', root: 'projetos/academia-lendaria' },
-      ]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        code: 'secret-rejected',
-        message: 'Arquivo rejeitado por conter segredo conhecido: .env',
-      }), { status: 400 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        projectId: DEMO_PROJECT_ID,
-        projectSlug: 'maquina-de-receita-com-ia',
-        manifest: {
-          hash: 'manifest-retry',
-          sourcePath: 'projetos/academia-lendaria',
-          fileCount: 0,
-          allowlist: ['**/*.md'],
-          allowlistVersion: 'filesystem-project-intake-allowlist.v1',
-        },
-        files: [],
-        conflicts: [],
-      }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'academia-lendaria', root: 'projetos/academia-lendaria' }]),
+      },
+      {
+        match: '/api/local/project-intake/preview',
+        response: jsonResponse({
+          code: 'secret-rejected',
+          message: 'Arquivo rejeitado por conter segredo conhecido: .env',
+        }, 400),
+      },
+      {
+        match: '/api/local/project-intake/preview',
+        response: jsonResponse({
+          projectId: DEMO_PROJECT_ID,
+          projectSlug: 'maquina-de-receita-com-ia',
+          manifest: {
+            hash: 'manifest-retry',
+            sourcePath: 'projetos/academia-lendaria',
+            fileCount: 0,
+            allowlist: ['**/*.md'],
+            allowlistVersion: 'filesystem-project-intake-allowlist.v1',
+          },
+          files: [],
+          conflicts: [],
+        }),
+      },
+    ]);
 
     const user = userEvent.setup();
     render(<ProjectsHome />);
@@ -224,19 +300,26 @@ describe('ProjectsHome filesystem intake', () => {
       files: [],
       conflicts: [],
     };
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([
-        { slug: 'academia-lendaria', root: 'projetos/academia-lendaria' },
-      ]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(preview), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        code: 'persist-failed',
-        message: 'hash constraint temporarily unavailable',
-      }), { status: 503 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        manifestHash: 'manifest-hash', imported: 1, unchanged: 0,
-      }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'academia-lendaria', root: 'projetos/academia-lendaria' }]),
+      },
+      { match: '/api/local/project-intake/preview', response: jsonResponse(preview) },
+      {
+        match: '/api/local/project-intake/confirm',
+        response: jsonResponse({
+          code: 'persist-failed',
+          message: 'hash constraint temporarily unavailable',
+        }, 503),
+      },
+      {
+        match: '/api/local/project-intake/confirm',
+        response: jsonResponse({
+          manifestHash: 'manifest-hash', imported: 1, unchanged: 0,
+        }),
+      },
+    ]);
 
     const user = userEvent.setup();
     render(<ProjectsHome />);
@@ -272,17 +355,21 @@ describe('ProjectsHome filesystem intake', () => {
       ...preview,
       manifest: { ...preview.manifest, hash: 'manifest-new' },
     };
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([
-        { slug: 'academia-lendaria', root: 'projetos/academia-lendaria' },
-      ]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(preview), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        code: 'manifest-stale',
-        message: 'manifest hash conflict',
-      }), { status: 409 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(refreshedPreview), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
+    const fetchMock = stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'academia-lendaria', root: 'projetos/academia-lendaria' }]),
+      },
+      { match: '/api/local/project-intake/preview', response: jsonResponse(preview) },
+      {
+        match: '/api/local/project-intake/confirm',
+        response: jsonResponse({
+          code: 'manifest-stale',
+          message: 'manifest hash conflict',
+        }, 409),
+      },
+      { match: '/api/local/project-intake/preview', response: jsonResponse(refreshedPreview) },
+    ]);
 
     const user = userEvent.setup();
     render(<ProjectsHome />);

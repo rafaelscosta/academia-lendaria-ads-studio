@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: InProgress
 story_id: "23.W3.1"
 title: "Configuração de projectsRoot e descoberta de pastas"
 epic: 23
@@ -27,7 +27,7 @@ post_pilot: false
 
 # STORY-23.W3.1 — Configuração de projectsRoot e descoberta de pastas
 
-> **Status:** Draft
+> **Status:** InProgress
 > **Estimated effort:** 8h
 > **Depends on:** 23.W2.4
 > **Master plan:** AH-11 (AUDIT-HARDENING / Epic 23)
@@ -47,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | InProgress |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -73,17 +73,17 @@ Tornar a pasta de projetos configurável (env + preferência local), listar subp
 
 ## Acceptance Criteria
 
-1. [ ] Usuário/dev pode definir raiz de projetos efetivamente usada pelo BFF (env e/ou config persistente).
-2. [ ] UI lista pastas candidatas do disco além dos registros Supabase (ou unifica fluxo de import).
-3. [ ] Empty states mostram absolute path varrido.
-4. [ ] Preflight mkdir não cria pasta 'sombra' desconectada da config.
+1. [x] Usuário/dev pode definir raiz de projetos efetivamente usada pelo BFF (env e/ou config persistente).
+2. [x] UI lista pastas candidatas do disco além dos registros Supabase (ou unifica fluxo de import).
+3. [x] Empty states mostram absolute path varrido.
+4. [x] Preflight mkdir não cria pasta 'sombra' desconectada da config.
 
 ## Tasks
 
-- [ ] Persistir config projects root.
-- [ ] API list candidate folders.
-- [ ] UI empty path.
-- [ ] Ajustar preflight.
+- [x] Persistir config projects root.
+- [x] API list candidate folders.
+- [x] UI empty path.
+- [x] Ajustar preflight.
 
 ## Dev Notes
 
@@ -125,31 +125,53 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised Sinkra wave execute · story 23.W3.1 · recovery)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in base: `73192485a91921b7ace3bbefe0941327d76c64cb` (ff-only).
+- Dep 23.W2.4: Done (`cfc8125…`) in epic-23-state.
+- Tests (real): `node --test scripts/marketing-studio.test.mjs` → 18/18 pass; vitest projects-root + projects-home + runtime-composition → 21/21 pass; `tsc --noEmit` exit 0; eslint scoped exit 0.
+- AUTH-1: zero push/PR/merge remoto.
 
 ### Completion Notes List
 
-_Pendente._
+1. Preferência local em `{cohortRepoRoot}/.marketing-studio/config.json` (schema `marketing-studio-local-config.v1`) — **fora do pacote app**; cohort é o monorepo/operador externo, não `apps/…`.
+2. Precedência: option > env `PROJECTS_ROOT` > preferência local > default `<cohort>/projetos`.
+3. API local loopback+token: `GET/PUT /api/local/projects-root`, `GET /api/local/projects-root/candidates` (FS-only, sem Supabase).
+4. UI: path absoluto varrido em empty state, lista de candidatas em disco, formulário de pasta (restart para reancorar BFF).
+5. Preflight/launcher: mkdir **somente** no projectsRoot efetivo — sem pasta sombra em `cohort/projetos` quando config aponta para outro path.
+6. `.gitignore` **não** alterado (fora do `file_scope`); preferência permanece sob cohort externo — documentado no QG.
+7. HB-APIFY-TOKEN-ROTATION permanece **OPEN**.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+- `apps/academia-lendaria-ads-studio/server/projects-root.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/server/projects-root.test.ts` (ADD)
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-composition.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/composition/runtime-guards.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/server/composition/routes/project-routes.ts` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/components/projects-home.tsx` (MODIFY)
+- `apps/academia-lendaria-ads-studio/src/components/projects-home.test.tsx` (MODIFY)
+- `apps/academia-lendaria-ads-studio/.env.example` (MODIFY)
+- `scripts/marketing-studio.mjs` (MODIFY)
+- `scripts/marketing-studio.test.mjs` (MODIFY)
+- `docs/stories/epic-23/STORY-23.W3.1-config-projects-root-e-descoberta.md` (MODIFY)
 
 ## QA Results
 
 ```yaml
 qa_results:
   story_id: "23.W3.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 93
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T00:50:00Z"
+  gate_file: "docs/qa/gates/23.W3.1-config-projects-root-e-descoberta.yml"
+  decisions:
+    - "PREF-COHORT-EXTERNAL: preferência em {cohortRepoRoot}/.marketing-studio/config.json; .gitignore não alterado (fora do file_scope)"
 ```
 
 ## Quality Gate Report
@@ -157,14 +179,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W3.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 93
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T00:50:00Z"
+  tools_executed:
+    - "node --test scripts/marketing-studio.test.mjs (18/18)"
+    - "vitest projects-root + projects-home + runtime-composition (21/21)"
+    - "tsc --noEmit (exit 0)"
+    - "eslint scoped (exit 0)"
+  notes: "L2 status not Done at review time; AUTH-1 honored; HB-APIFY OPEN"
 ```
 
 ## Change Log
@@ -172,3 +199,6 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok supervised) | Validate GO: depends_on 23.W2.4 Done; ACs testáveis; Draft→Ready; fan-in base 7319248. |
+| 2026-07-20 | @dev (Grok) | Implementação: config persistente em cohortRepoRoot externo, API candidatos, empty path, preflight anti-sombra; status InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS score 93; ACs 1–4 verificados; decisão PREF-COHORT-EXTERNAL documentada; findings none. |

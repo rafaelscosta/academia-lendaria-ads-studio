@@ -8,6 +8,7 @@ import {
   ProjectProvisioningError,
   type ProjectProvisioningServiceOverride,
 } from '../../project-provisioning.js'
+import { ProjectsRootError, type ProjectsRootService } from '../../projects-root.js'
 import type { RuntimeGuards } from '../runtime-guards.js'
 
 type FailureLogger = (request: FastifyRequest, level: 'error' | 'warn', event: string, error: unknown) => void
@@ -41,6 +42,7 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
   projectStatusService: ProjectStatusService | null
   humanReviewTimelineService: HumanReviewTimelineService | null
   environmentBootstrapService: EnvironmentBootstrapService | null
+  projectsRootService?: ProjectsRootService | null
   deriveProjectWorkspaceId: (projectId: string) => Promise<string | null>
   logFailure: FailureLogger
 }): void {
@@ -215,10 +217,55 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
       return reply.status(500).send({ code: 'ENVIRONMENT_RECOVERY_FAILED', message: 'Não foi possível aplicar a recuperação.' })
     }
   }
+  // STORY-23.W3.1 — config + descoberta de projectsRoot (independente de Supabase).
+  const projectsRootGet: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectsRoot(req, reply)) return reply
+    reply.header('cache-control', 'no-store')
+    try {
+      return reply.status(200).send(await input.projectsRootService!.getSnapshot())
+    } catch (error) {
+      input.logFailure(req, 'error', 'projects-root-read-failed', error)
+      return reply.status(500).send({ code: 'PROJECTS_ROOT_READ_FAILED', message: 'Não foi possível ler a pasta de projetos.' })
+    }
+  }
+  const projectsRootCandidates: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectsRoot(req, reply)) return reply
+    reply.header('cache-control', 'no-store')
+    try {
+      return reply.status(200).send(await input.projectsRootService!.listCandidates())
+    } catch (error) {
+      input.logFailure(req, 'error', 'projects-root-candidates-failed', error)
+      return reply.status(500).send({ code: 'PROJECTS_ROOT_CANDIDATES_FAILED', message: 'Não foi possível listar pastas candidatas.' })
+    }
+  }
+  const projectsRootPut: RouteHandlerMethod = async (req, reply) => {
+    if (!input.guards.projectsRoot(req, reply)) return reply
+    const parsed = z.object({
+      projectsRoot: z.union([z.string().trim().min(1).max(1024), z.null()]),
+    }).strict().safeParse(req.body)
+    if (!parsed.success) {
+      return reply.status(400).send({ code: 'INVALID_PROJECTS_ROOT_INPUT', issues: parsed.error.issues })
+    }
+    reply.header('cache-control', 'no-store')
+    try {
+      return reply.status(200).send(await input.projectsRootService!.setPreference(parsed.data.projectsRoot))
+    } catch (error) {
+      if (error instanceof ProjectsRootError) {
+        const status = error.code === 'persist-failed' ? 500 : 400
+        return reply.status(status).send({ code: error.code, message: error.message })
+      }
+      input.logFailure(req, 'error', 'projects-root-write-failed', error)
+      return reply.status(500).send({ code: 'PROJECTS_ROOT_WRITE_FAILED', message: 'Não foi possível salvar a pasta de projetos.' })
+    }
+  }
+
   app.post('/api/local/projects/provision', projectProvisioning)
   app.get('/api/local/project-intake/sources', intakeSources)
   app.post('/api/local/project-intake/preview', intakePreview)
   app.post('/api/local/project-intake/confirm', intakeConfirm)
+  app.get('/api/local/projects-root', projectsRootGet)
+  app.get('/api/local/projects-root/candidates', projectsRootCandidates)
+  app.put('/api/local/projects-root', projectsRootPut)
   app.get('/api/local/projects/:projectId/status', projectStatus)
   app.get('/api/local/projects/:projectId/review-timeline', humanReviewTimeline)
   app.get('/api/local/environment-bootstrap', environmentStatus)
