@@ -182,12 +182,18 @@ Grok 4.5 (sinkra-full-cycle / sinkra-wave-execute supervised · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W4.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T03:02:30Z"
+  gate_file: "docs/qa/gates/23.W4.4-painel-semanal-seletor-upsert-validacao.yml"
+  commit_reviewed: "a3f0c113b20ef480c753b06978415f54aaff36aa"
+  notes: >
+    7/7 ACs verificados on-disk + testes reais (58 passed) + typecheck PASS.
+    L2: status InProgress (não mutado para Done por review).
+    HBs OPEN preservados. Sem mutação Meta Marketing API.
 ```
 
 ## Quality Gate Report
@@ -195,14 +201,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T03:02:30Z"
+  tools_executed:
+    - "npm test (58 passed)"
+    - "npm run typecheck (PASS)"
+    - "AC matrix on-disk (7/7 PASS)"
+    - "scope + HB integrity check"
 ```
 
 ## Change Log
@@ -212,3 +222,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Implementação findings 4.2/4.4–4.7/4.10–4.12; fan-in W4.3; testes unitários reais; status InProgress. |
+| 2026-07-20 | @qa (Grok) | Quality gate PASS (94/100); gate file escrito; L2 status InProgress; HBs intactos. |
