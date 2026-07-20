@@ -59,16 +59,17 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | POST_PILOTO | 23.W5.4, 23.W5.5 |
 
 
-## Progresso (marco local W1+W2+W3+W4)
+## Progresso (marco local W1+W2+W3+W4+W5)
 
 | Métrica | Valor |
 |---|---|
-| **Stories Done** | **19/33** |
-| **Waves Done** | **W1, W2, W3, W4** (local) |
-| **Waves restantes** | W5–W7 Draft |
+| **Stories Done** | **25/33** |
+| **Waves Done** | **W1, W2, W3, W4, W5** (local) |
+| **Waves restantes** | W6–W7 Draft |
 | **SHA W1+W2 (produto local)** | `379f231` (`379f2317833061fff152fabeab08e8ae9acdf5e5`) |
 | **Branch integração W3** | `wave/23-3/integration` (base `5d1d27c`; AUTH-1 sem remoto) |
 | **Branch integração W4** | `wave/23-4/integration` (base `fd194e9`; AUTH-1 sem remoto) |
+| **Branch integração W5** | `wave/23-5/integration` (base `c6a00de`; AUTH-1 sem remoto) |
 | **HB-APIFY-TOKEN-ROTATION** | **OPEN** (não resolvido) |
 | **HB-WINDOWS-PILOT-PEDRO** | **OPEN** |
 | **HB-META-ADS-ADR** | **OPEN** |
@@ -146,16 +147,18 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 
 ### Wave 5 — Auth & Creative Factory
 
-**Status:** Draft · **POST_PILOTO:** W5.4, W5.5
+**Status:** Done (local) · **POST_PILOTO retained:** W5.4, W5.5 (implementados e integrados)
 
-| Story | Título | Effort | Executor | QG | Notes |
-|---|---|---|---|---|---|
-| 23.W5.1 | Auth reset/first-run | 7h | @dev | @qa | |
-| 23.W5.2 | Doctor/deps | 5h | @dev | @qa | |
-| 23.W5.3 | Likeness | 7h | @dev | @qa | pré-piloto CF person |
-| 23.W5.4 | Rich fields/mechanisms | 7h | @dev | @qa | POST_PILOTO |
-| 23.W5.5 | Carousel | 6h | @dev | @qa | POST_PILOTO |
-| 23.W5.6 | onSave/gates UX | 3h | @dev | @qa | |
+| Story | Título | Effort | Executor | QG | Status | Tip |
+|---|---|---|---|---|---|---|
+| 23.W5.1 | Auth reset/first-run | 7h | @dev | @qa | Done | `df869fb` |
+| 23.W5.2 | Doctor/deps | 5h | @dev | @qa | Done | `52a2592` |
+| 23.W5.3 | Likeness | 7h | @dev | @qa | Done | `4fdfe5f` |
+| 23.W5.4 | Rich fields/mechanisms | 7h | @dev | @qa | Done | `254356f` |
+| 23.W5.5 | Carousel | 6h | @dev | @qa | Done | `3c6408a` |
+| 23.W5.6 | onSave/gates UX | 3h | @dev | @qa | Done | `d8f2a42` |
+
+**DAG / fan-in (deps reais + WL-5):** B0 `23.W5.1 ‖ 23.W5.2` → B1 `23.W5.3` → B2 `23.W5.6` → B3 `23.W5.4` → B4 `23.W5.5`. Merge-back: W5.5@`3c6408a` (inclui W5.2+W5.3+W5.6+W5.4) + W5.4-status@`254356f` + W5.1@`df869fb`; branch `wave/23-5/integration`. `project-domain.ts`: **sem alteração** (AC W5.5 coberto em runner + UI CF).
 
 ### Wave 6 — Modelability & Hygiene
 
@@ -213,7 +216,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 - `repo_target`: `rafaelscosta/academia-lendaria-ads-studio`
 - AUTH-1: agentes **não** fazem push/PR/merge
 - Unattended Grok wave: **PROHIBITED**
-- Execução: supervised story-by-story; **W1+W2+W3+W4 Done local** (W1+W2 `@379f231`; W3 `@380000b` / `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`); W5–W7 Draft
+- Execução: supervised story-by-story; **W1+W2+W3+W4+W5 Done local** (W1+W2 `@379f231`; W3 `wave/23-3/integration`; W4 `wave/23-4/integration` base `fd194e9`; W5 `wave/23-5/integration` base `c6a00de`); W6–W7 Draft
 
 ## Fora de escopo
 
@@ -226,6 +229,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @devops (Grok) | W5 merge-back local: W5.5@3c6408a + W5.4-status@254356f + W5.1@df869fb → `wave/23-5/integration`; wave W5 Done (25/33); HBs intactos; AUTH-1. |
 | 2026-07-20 | @devops (Grok) | W4 merge-back local: W4.5@d06d391 + W4.1@9ceb0d0 + W4.2@c82bd7e → `wave/23-4/integration`; wave W4 Done (19/33); HB-META-ADS-ADR OPEN; AUTH-1. |
 | 2026-07-20 | @po (Grok) | Close 23.W4.4 Done local (week/upsert/validation; findings 4.2/4.4–4.7/4.10–4.12); fan-in W4.3; QG PASS 94; HB-META-ADS-ADR OPEN; AUTH-1. |
 | 2026-07-20 | @po (Grok) | Close 23.W4.5 Done — Meta copy fail-closed; QG PASS 96; HB-META-ADS-ADR OPEN; AUTH-1 local only. |

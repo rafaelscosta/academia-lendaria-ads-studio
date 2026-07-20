@@ -561,7 +561,7 @@ export function RealCreativeFactory(props: {
     catalog,
     catalogDiverged,
     doctorBlocksGenerate,
-    doctor?.instructions,
+    doctor,
     brandPackId,
     requiresPersonaConsent,
     personaPackId,
