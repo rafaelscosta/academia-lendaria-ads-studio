@@ -919,8 +919,8 @@
           "closed_at": "2026-07-20T03:11:58Z",
           "last_updated": "2026-07-20T03:12:49Z",
           "gate_file": "docs/qa/gates/23.W4.5-meta-ads-copy-estado-manual-fail-closed.yml",
-          "close_commit": "c00820d284c6b41741603fdb1882fa625facbc37",
-          "ack_head": "c00820d284c6b41741603fdb1882fa625facbc37"
+          "close_commit": "20bf1e2faf924753ed2ef2a062717688e17fe270",
+          "ack_head": "20bf1e2faf924753ed2ef2a062717688e17fe270"
         }
       ],
       "po_validated_at": "2026-07-20T02:35:00Z",
@@ -1489,10 +1489,10 @@
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
       "23.W4.3": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6",
       "23.W4.4": "714e3d32def3eb35bcb68618929b7549dc2a1b27",
-      "23.W4.5": "c00820d284c6b41741603fdb1882fa625facbc37"
+      "23.W4.5": "20bf1e2faf924753ed2ef2a062717688e17fe270"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
-    "updated_at": "2026-07-20T03:12:48Z",
+    "updated_at": "2026-07-20T03:12:49Z",
     "note": "W1+W2+W3 local Done; 23.W4.3+23.W4.4+23.W4.5 Done local; W4 remaining Ready; HB-APIFY OPEN; HB-META-ADS-ADR OPEN",
     "w3_integration_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
     "w4_base_sha": "380000b8ab18d9c94e16638869330a907b17eeea",
