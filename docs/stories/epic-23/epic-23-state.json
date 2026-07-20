@@ -917,10 +917,10 @@
           "qg": "PASS",
           "qg_score": 96,
           "closed_at": "2026-07-20T03:11:58Z",
-          "last_updated": "2026-07-20T03:12:48Z",
+          "last_updated": "2026-07-20T03:12:49Z",
           "gate_file": "docs/qa/gates/23.W4.5-meta-ads-copy-estado-manual-fail-closed.yml",
-          "close_commit": "396a61eb7f1fa4fe2086c2420f4544b37cd70f0d",
-          "ack_head": "396a61eb7f1fa4fe2086c2420f4544b37cd70f0d"
+          "close_commit": "c00820d284c6b41741603fdb1882fa625facbc37",
+          "ack_head": "c00820d284c6b41741603fdb1882fa625facbc37"
         }
       ],
       "po_validated_at": "2026-07-20T02:35:00Z",
@@ -1489,7 +1489,7 @@
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
       "23.W4.3": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6",
       "23.W4.4": "714e3d32def3eb35bcb68618929b7549dc2a1b27",
-      "23.W4.5": "396a61eb7f1fa4fe2086c2420f4544b37cd70f0d"
+      "23.W4.5": "c00820d284c6b41741603fdb1882fa625facbc37"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "updated_at": "2026-07-20T03:12:48Z",
