@@ -761,8 +761,8 @@
             "base": "380000b8ab18d9c94e16638869330a907b17eeea",
             "w4_3_tip": "163576c83e891931d378c797848b4d77e148bed0"
           },
-          "close_commit": "ad4160d58d212724aa20d99e8b512c18f029dcff",
-          "ack_head": "ad4160d58d212724aa20d99e8b512c18f029dcff",
+          "close_commit": "4a4f1ff444ea35398a8095d685bc311f45ed895b",
+          "ack_head": "4a4f1ff444ea35398a8095d685bc311f45ed895b",
           "qg": "PASS",
           "qg_score": 92
         },
