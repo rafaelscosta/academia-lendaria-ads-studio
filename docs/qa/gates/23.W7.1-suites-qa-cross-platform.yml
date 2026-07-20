@@ -75,5 +75,5 @@ scope_guard:
     - "23.W7.2"
     - "23.W7.3"
   no_remote_mutations: true
-close_commit_sha: "281a5b11a04cfed53d7606a66cc783423a293360"
+close_commit_sha: "313aedc775bf495f4b2af2dcb5a1638de414f066"
 commit_sha_develop: "cced28454c69fd04a696d379e51f4c3d0cbf5eb4"
