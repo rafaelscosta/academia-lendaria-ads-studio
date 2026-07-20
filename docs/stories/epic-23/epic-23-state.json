@@ -1121,7 +1121,7 @@
           "story_id": "23.W5.4",
           "title": "Campos ricos por espécie e mecanismos do catálogo",
           "master_plan_ref": "AH-23",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1144,12 +1144,17 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "CLOSED_LOCAL",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.4-campos-ricos-e-mecanismos-catalogo.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T04:13:00Z",
+          "completed_at": "2026-07-20T04:13:00Z",
+          "implementation_sha": "7ab5c63e9ad9f8b2ebc2f301d93e636387d7fc7a",
+          "qg_verdict": "PASS",
+          "qg_score": 95,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.5",

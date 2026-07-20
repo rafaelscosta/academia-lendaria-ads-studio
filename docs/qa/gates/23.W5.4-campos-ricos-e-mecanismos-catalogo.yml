@@ -1,0 +1,69 @@
+# Quality Gate — STORY-23.W5.4
+schema: 1
+story_id: "23.W5.4"
+title: "Campos ricos por espécie e mecanismos do catálogo"
+wave: "W5"
+epic: 23
+verdict: PASS
+score: 95
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T04:12:00Z"
+reviewer_model: "Grok 4.5"
+all_acs_verified: true
+qg_iterations: 1
+ds_gate: N/A
+findings: []
+
+acceptance_criteria:
+  - id: AC1
+    text: "Finalistas com estrutura rica geram campaign.yaml com campos da espécie"
+    status: PASS
+    evidence: >
+      creativeFinalistSchema aceita native_text, compare, chat, tweet;
+      adaptFinalistToCampaignHook / buildCampaignHooks propagam campos;
+      runner grava hooks no campaign.yaml; testes adapter unit por espécie
+      + integração runner PASS.
+  - id: AC2
+    text: "Mecanismos selecionáveis (não só index%6) quando catálogo disponível"
+    status: PASS
+    evidence: >
+      resolveMechanismPool: selected ∩ catalog → catalog → FALLBACK_MECHANISM_IDS;
+      context.mechanisms + UI multi-select; visual_mechanism_id por finalista;
+      testes pool/seleção/integração PASS.
+  - id: AC3
+    text: "Sem regressão no single-image default"
+    status: PASS
+    evidence: >
+      Hooks nunca emitem mode:carousel nem slides[]; teste AC3 + UI payload
+      sem carousel; carrossel permanece fora de escopo (W5.5).
+
+tests:
+  - command: "npm test -- server/creative-factory/creative-factory.test.ts src/components/creative-factory/real-creative-factory.test.tsx"
+    result: "41/41 PASS"
+    exit_code: 0
+  - command: "git diff --check"
+    result: "clean"
+
+scope:
+  file_scope: shared
+  touched_paths_respected: true
+  paths:
+    - apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts
+    - apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.tsx
+    - apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts
+    - apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.test.tsx
+    - docs/stories/epic-23/**
+
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+auth1: true
+deploy_type: none
+post_pilot: true
+notes: >
+  QG loop iteration 1 — PASS sem findings. L2 status gate: story permanece
+  InProgress/Ready até close (não mutado para Done por review).
+  Fan-in tip d8f2a42 (W5.2+W5.3+W5.6). post_pilot=true não fecha HB-WINDOWS.
