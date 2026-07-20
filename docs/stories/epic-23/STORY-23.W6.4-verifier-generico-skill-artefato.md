@@ -151,12 +151,20 @@ Grok 4.5 (supervised Sinkra full-cycle, story 23.W6.4, engine Mode 8, no subagen
 ```yaml
 qa_results:
   story_id: "23.W6.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:47:00Z"
+  gate_file: "docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml"
+  notes: |
+    AC1: --project + catalog-driven skills verified (loadSkillContracts + CLI).
+    AC2: no academia-fit default / no fixed CONTRACTS (source + behavioral tests).
+    AC3: exit 1 on missing primary artifact (copy-funil fixture); exit 0 on present.
+    Tests: node --test scripts/verify-skill-contracts.test.mjs → 11/11.
+    L2: status remains InProgress (not mutated to Done by review).
+    HBs intact. AUTH-1 local only.
 ```
 
 ## Quality Gate Report
@@ -164,14 +172,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.4"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:47:00Z"
+  tools_executed:
+    - "node --test scripts/verify-skill-contracts.test.mjs  # 11/11 exit 0"
+    - "node scripts/verify-skill-contracts.mjs --project …/23.W6.4-fixture-project --skills avatar-funil,espiao-do-concorrente,offerbook  # exit 0"
+    - "node scripts/verify-skill-contracts.mjs --project …/23.W6.4-fixture-project --skills avatar-funil,copy-funil  # exit 1"
+    - "git diff --check c39d2ba..HEAD  # clean"
+  gate_file: "docs/qa/gates/23.W6.4-verifier-generico-skill-artefato.yml"
 ```
 
 ## Change Log
@@ -181,3 +194,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | @dev (Grok) | Implementação: verifier genérico --project + catálogo; fixture; 11 testes; InProgress. |
+| 2026-07-20 | @qa (Grok) | QG PASS (score 96); gate file; AC1–AC3 verified; status not Done. |
