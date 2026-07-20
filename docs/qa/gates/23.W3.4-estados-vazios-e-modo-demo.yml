@@ -1,0 +1,38 @@
+schema_version: "1.0"
+story_id: "23.W3.4"
+title: "Estados vazios honestos e limites do modo demo"
+gate: PASS
+quality_score: 95
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T01:12:00Z"
+executor: "@dev"
+quality_gate: "@qa"
+deploy_type: none
+findings: []
+acs:
+  - id: 1
+    status: PASS
+    note: "Banner demo-mode-limitation-banner com role=status quando DEMO_AUTH_ENABLED; copy de intake desligado"
+  - id: 2
+    status: PASS
+    note: "README apps/academia-lendaria-ads-studio documenta limites VITE_DEMO_AUTH alinhados ao comportamento (intake off, não turma)"
+  - id: 3
+    status: PASS
+    note: "Copy UI/docs não afirma que demo prova fluxo de turma; empty state demo honest"
+tests:
+  - cmd: "npx vitest run src/components/projects-home.demo-mode.test.tsx src/components/projects-home.test.tsx src/lib/demo-mode.test.ts"
+    result: "14/14 pass"
+  - cmd: "npx tsc -b"
+    result: "exit 0"
+  - cmd: "npx eslint (scoped changed files)"
+    result: "exit 0"
+fan_in:
+  base: "73192485a91921b7ace3bbefe0941327d76c64cb"
+  depends_on_23_W3_1: "5bf2b5ffd71a7eb8ac42f16bc3aa37c5dea7a1ce"
+  merge: "ff-only"
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+notes: |
+  QG @qa PASS. AUTH-1: sem push/PR/merge/tag/deploy. Escopo W3.4 preservado
+  (demo honesty); W3.2 adopt e W3.3 binding/rescan intocados.
+  shared path projects-home.tsx: apenas banner + empty-state demo copy.

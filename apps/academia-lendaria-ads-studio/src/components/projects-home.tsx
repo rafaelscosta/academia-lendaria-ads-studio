@@ -3,7 +3,12 @@ import { useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@/lib/lendaria-ds';
 import { useProjectStore } from '@/stores/project-store';
 import { useSpokeStore } from '@/stores/spoke-store';
-import { DEMO_AUTH_ENABLED, signOutDemo } from '@/lib/demo-mode';
+import {
+  DEMO_AUTH_ENABLED,
+  DEMO_MODE_LIMITATION,
+  getDemoModeLimitationBannerText,
+  signOutDemo,
+} from '@/lib/demo-mode';
 import { supabase } from '@/lib/supabase';
 import { useProjectWorkspaceActions } from '@/components/project-hydration-boundary';
 import type { MarketingProject } from '@/lib/project-domain';
@@ -462,6 +467,21 @@ export function ProjectsHome() {
       </header>
 
       <main className="cms-projects-main">
+        {DEMO_AUTH_ENABLED ? (
+          <div
+            className="cms-simulation-banner"
+            role="status"
+            data-testid="demo-mode-limitation-banner"
+            aria-label={DEMO_MODE_LIMITATION.title}
+          >
+            <Icon name="info-circle" size={14} />
+            <span>
+              <strong>{DEMO_MODE_LIMITATION.title}.</strong>{' '}
+              {getDemoModeLimitationBannerText()}
+            </span>
+          </div>
+        ) : null}
+
         <div className="asx-page-head cms-projects-head">
           <div>
             <div className="asx-page-head__eyebrow">Seu trabalho</div>
@@ -587,7 +607,11 @@ export function ProjectsHome() {
             <span className="cms-first-project__step">Primeiro passo</span>
             <div>
               <h2 id="first-project-title">Crie seu primeiro projeto</h2>
-              <p>Dê um nome ao trabalho que você quer organizar. Depois, você poderá trazer seus materiais e verá exatamente o que fazer em seguida.</p>
+              <p>
+                {DEMO_AUTH_ENABLED
+                  ? 'Dê um nome ao trabalho que você quer organizar neste modo demo local. Projetos ficam só no navegador; intake real de pastas e fluxo de turma não estão ativos com VITE_DEMO_AUTH.'
+                  : 'Dê um nome ao trabalho que você quer organizar. Depois, você poderá trazer seus materiais e verá exatamente o que fazer em seguida.'}
+              </p>
               {scannedPath ? (
                 <p className="cms-guidance" data-testid="projects-empty-scanned-path">
                   Nenhuma pasta de projeto registrada ainda. O Studio está varrendo: <code>{scannedPath}</code>

@@ -42,12 +42,19 @@ ou `.env.local`.
 
 ### Login demo local
 
-Para testar sem Supabase local, deixe `VITE_DEMO_AUTH=true` em `.env.local` e use:
+Para testar a UI **sem Supabase local**, deixe `VITE_DEMO_AUTH=true` em `.env.local` e use:
 
 ```text
 E-mail: demo@academialendaria.local
 Senha: adsfactory
 ```
+
+**Limites honestos do modo demo (`VITE_DEMO_AUTH=true`) — STORY-23.W3.4 / finding 1.10:**
+
+- Autenticação e dados de projeto/campanha ficam **locais no navegador** (não são o caminho de turma com Supabase).
+- **Intake real de pastas fica desligado**: a home não oferece “Trazer materiais”, descoberta de pasta de projetos no disco nem importação allowlist a partir de `PROJECTS_ROOT`.
+- O banner na home deixa isso explícito; **não use o modo demo para provar fluxo de turma**, onboarding de coorte ou importação de materiais reais.
+- Para intake real, pasta de projetos e persistência de turma, use o modo persistente (`VITE_DEMO_AUTH=false`) com Supabase/local seed.
 
 No modo persistente (`VITE_DEMO_AUTH=false`), recrie o projeto piloto e associe o mesmo login após um reset destrutivo com:
 
