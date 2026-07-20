@@ -823,7 +823,7 @@
           "po_validated": true,
           "po_validated_at": "2026-07-20T02:35:00Z",
           "closed_at": "2026-07-20T02:50:08Z",
-          "close_commit": "f9068ac9fbe8ab3518f5566353dc6e0b84218cb1",
+          "close_commit": "969f3468957bf925fa801313ba9a7af0821c4a00",
           "qg": "PASS",
           "qg_score": 95,
           "hill_phase": "done"
@@ -1468,7 +1468,7 @@
       "23.W3.2": "0d6cb5ae0f3fbe413ae07853e72d52cc917731c6",
       "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
-      "23.W4.3": "f9068ac9fbe8ab3518f5566353dc6e0b84218cb1"
+      "23.W4.3": "969f3468957bf925fa801313ba9a7af0821c4a00"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "updated_at": "2026-07-20T02:50:35Z",
