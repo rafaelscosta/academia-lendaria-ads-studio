@@ -1,0 +1,44 @@
+schema_version: "1.1"
+skill_id: "sinkra-full-cycle"
+timestamp: "2026-07-20T03:02:30Z"
+full_sdc:
+  story_id: "23.W4.4"
+  mode: "yolo"
+  appetite: "8h"
+  hill_phase_start: "executing"
+  confidence_level: "know-how"
+  task_mode: "EXECUTAR"
+  involves_ui: true
+  entity_transition_verified: true
+  artifact_created: true
+  occ_violations_found: 0
+  occ_violations_fixed: 0
+  qg_iterations: 1
+  deploy_type: "none"
+  deploy_triggered: false
+  executor_agent: "@dev"
+  quality_gate_agent: "@qa"
+  deploy_agent: null
+  worktree_mode: "external"
+  started_at: "2026-07-20T02:55:01Z"
+  completed_at: "2026-07-20T03:02:30Z"
+  phases:
+    validate: { status: "PASS", duration_seconds: 90 }
+    develop: { status: "PASS", duration_seconds: 300 }
+    review: { status: "PASS", iterations: 1, ds_gate: "N/A", duration_seconds: 60 }
+    deploy: { status: "SKIP", duration_seconds: 0 }
+    close: { status: "PASS", chk8: "SKIP", chk11: "PASS", chk13: "PASS", duration_seconds: 60 }
+    merge_back: { status: "delegated" }
+    shutdown: { passo_a: "OK", passo_b: "OK" }
+orchestration_events: []
+errors: []
+outcome: "completed"
+epilogue:
+  what_worked: "Fan-in ff-only W4.3; pure unit logic for weekly-panel; shared campaign-store; real tests+typecheck before close."
+  what_failed: ""
+  decision_drift: ""
+  qg_loop_count: 0
+  orchestration_event_count: 0
+  total_agents_spawned: 0
+  confidence: "HIGH"
+  source_type: "skill_execution"

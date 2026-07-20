@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W4.4"
 title: "Painel semanal: seletor, upsert, validação, decisão, timezone e cache"
 epic: 23
@@ -15,7 +15,7 @@ repo_target: "rafaelscosta/academia-lendaria-ads-studio"
 depends_on: ["23.W4.3"]
 accountable: "Pedro Valério"
 human_gate: false
-hill_phase: executing
+hill_phase: done
 file_scope: shared
 touched_paths:
   - "apps/academia-lendaria-ads-studio/src/lib/weekly-panel.ts"
@@ -31,7 +31,7 @@ post_pilot: false
 
 # STORY-23.W4.4 — Painel semanal: seletor, upsert, validação, decisão, timezone e cache
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W4.3
 > **Master plan:** AH-18 (AUDIT-HARDENING / Epic 23)
@@ -51,7 +51,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -223,3 +223,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Implementação findings 4.2/4.4–4.7/4.10–4.12; fan-in W4.3; testes unitários reais; status InProgress. |
 | 2026-07-20 | @qa (Grok) | Quality gate PASS (94/100); gate file escrito; L2 status InProgress; HBs intactos. |
+| 2026-07-20 | @po (Grok) | Close: status→Done, hill_phase→done; epic-state + EPIC table; CHK-8 SKIP deploy; CHK-13 deliverables; AUTH-1. |

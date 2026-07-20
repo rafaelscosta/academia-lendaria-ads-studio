@@ -138,7 +138,7 @@ Este epic **não reabre a Epic 20**. A política Meta Ads permanece
 | 23.W4.1 | Journey integrity | 8h | @dev | @qa | Ready |
 | 23.W4.2 | e2e isolation | 8h | @dev | @qa | Ready |
 | 23.W4.3 | campaignId scope | 4h | @dev | @qa | Ready |
-| 23.W4.4 | week/upsert/validation | 8h | @dev | @qa | Ready |
+| 23.W4.4 | week/upsert/validation | 8h | @dev | @qa | Done |
 | 23.W4.5 | Meta copy fail-closed | 3h | @dev | @po | Ready |
 
 **DAG / batches (deps reais + WL-5):** B0 `23.W4.2 ‖ 23.W4.3` → B1 `23.W4.1 ‖ 23.W4.4` → B2 `23.W4.5`. Branches `wave/23-4/story-23.W4.N`.
@@ -225,6 +225,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Agente | Mudança |
 |---|---|---|
+| 2026-07-20 | @po (Grok) | Close 23.W4.4 Done local (week/upsert/validation; findings 4.2/4.4–4.7/4.10–4.12); fan-in W4.3; QG PASS 94; HB-META-ADS-ADR OPEN; AUTH-1. |
 | 2026-07-20 | @po (Grok) | W4 PO validate GO (10/10): 23.W4.1–W4.5 Draft→Ready; wave W4 Ready; base `380000b`; DAG B0‖→B1‖→B2; HB-META-ADS-ADR OPEN; preflight+dry-run only (AUTH-1, no launch). |
 | 2026-07-20 | @devops (Grok) | W3 merge-back local: W3.3@49214ec + W3.4@28096f9 → `wave/23-3/integration`; wave W3 Done (14/33); HB-APIFY OPEN; AUTH-1. |
 | 2026-07-19 | @po (Grok) | W3 PO validate GO (10/10): 23.W3.1–W3.4 Draft→Ready; wave W3 Ready; base `7319248`; DAG B1→B2‖→B3; HB-APIFY OPEN. |
@@ -235,6 +236,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 
 | Data | Story | Nota |
 |---|---|---|
+| 2026-07-20 | 23.W4.4 | Done local — week selector, upsert, validation, decision lock, timezone SP, campaign cache, import orphan reject; QG PASS; fan-in W4.3@163576c. |
 | 2026-07-20 | 23.W4.1–W4.5 | PO validate GO — Draft→Ready; wave W4 Ready for supervised dispatch; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | 23.W3.1–W3.4 | Wave W3 Done local (projects/intake); tips 5bf2b5f/0d6cb5a/49214ec/28096f9; branch `wave/23-3/integration`. |
 | 2026-07-18 | 23.W1.1–W1.5 | Wave W1 Done local (contracts & recognition). |
