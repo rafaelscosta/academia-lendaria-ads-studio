@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W6.1"
 title: "Capabilities no catálogo em vez de listas de IDs"
 epic: 23
@@ -24,11 +24,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["7.3"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W6.1 — Capabilities no catálogo em vez de listas de IDs
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-26 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @architect |
 | **Quality Gate** | @dev |
@@ -168,12 +169,14 @@ Grok 4.5 (sinkra-wave-execute / sinkra-full-cycle Mode 8 · sem subagentes)
 ```yaml
 qa_results:
   story_id: "23.W6.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@dev"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:48:30Z"
+  gate_file: "docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml"
+  commit_sha: "5fad833ae104f53f9dc0df14a33d6a8e447c99a8"
 ```
 
 ## Quality Gate Report
@@ -181,14 +184,21 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@dev"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:48:30Z"
+  tools_executed:
+    - "vitest skill-capabilities + routed-skill-runner (QG re-run 7/7)"
+    - "vitest adapter + media-orchestrator + local-skill-runner + composition (68/68 prior)"
+    - "validate-skill-catalog.mjs OK"
+    - "generate-skill-catalog.contract-lock.test.mjs 2/2"
+    - "tsc --noEmit exit 0"
+    - "rg residual hardcoded lists in scope — none (only comment)"
+  gate_file: "docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml"
 ```
 
 ## Change Log
@@ -198,3 +208,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | @architect (Grok) | Implement capabilities catalog + runner resolution (finding 7.3); tests green; Ready→InProgress. |
+| 2026-07-20 | @dev (Grok QG) | Quality gate PASS (96); all ACs verified; gate `docs/qa/gates/23.W6.1-capabilities-no-catalogo.yml`. |
+| 2026-07-20 | @po (Grok close) | Close — status Done, hill_phase done, QG PASS, local commits only; HBs OPEN; AUTH-1. |

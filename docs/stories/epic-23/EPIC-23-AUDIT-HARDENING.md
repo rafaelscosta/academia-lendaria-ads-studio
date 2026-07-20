@@ -256,3 +256,7 @@ W7.1 deps = PASS mínimo (W1.5+W2.4+W3.3+W4.1+W4.2+W4.5+W5.1+W5.3+W5.6)
 | 2026-07-18 | 23.W2.5 | Done — release secret guard + handoff; HB-APIFY-TOKEN-ROTATION permanece OPEN. |
 | 2026-07-18 | marco W1+W2 | Promoção local FF `codex/epic-20-campaign-readiness` @ `379f231`; AUTH-1 sem remoto. |
 | 2026-07-19 | 23.W3.1–W3.4 | PO validate GO — Draft→Ready; wave W3 Ready for supervised dispatch; base `7319248`. |
+
+### Development Log — 23.W6.1
+
+- 2026-07-20: 23.W6.1 Done (QG PASS) — capabilities catalog + runner resolution (finding 7.3). Local only; AUTH-1.
