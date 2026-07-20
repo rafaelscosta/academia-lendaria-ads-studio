@@ -1390,13 +1390,13 @@
           "wave_dispatch_gate": "COMPLETED",
           "real_dispatch": "COMPLETED",
           "story_file": "docs/stories/epic-23/STORY-23.W6.3-workflow-campanha-data-driven.md",
-          "last_updated": "2026-07-20T04:58:44Z",
+          "last_updated": "2026-07-20T04:58:45Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
           "po_verdict": "GO",
           "hill_phase": "done",
           "qg": "PASS",
           "qg_score": 95,
-          "commit_sha": "5b0eed168c2a5b088a30ffe6ed0f02a377c30efb"
+          "commit_sha": "130c3d22768eaed2707993c9e8b3fe1571207beb"
         },
         {
           "story_id": "23.W6.4",
