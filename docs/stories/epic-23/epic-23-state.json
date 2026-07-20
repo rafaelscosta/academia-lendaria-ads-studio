@@ -880,7 +880,7 @@
           "fan_in_w43": "163576c83e891931d378c797848b4d77e148bed0",
           "notes": "week selector/upsert/validation/decision lock/timezone/campaign cache/import; AUTH-1 local",
           "close_commit": "a9d9fa89521320125eb5ff1a54e0bc4e233dae99",
-          "ack_head": "a9d9fa89521320125eb5ff1a54e0bc4e233dae99"
+          "ack_head": "6078bd62a7cf8e5cd87250b9def13948ce7c4ed7"
         },
         {
           "story_id": "23.W4.5",
@@ -1480,7 +1480,7 @@
       "23.W3.3": "49214ecfb5a309d8bdbef0dfd4cc467b8a11b72a",
       "23.W3.4": "28096f972424f94a8adb2f9906283afc5616f495",
       "23.W4.3": "886906e22ed116d55cc61a4dcbb8abd6601ef7e6",
-      "23.W4.4": "a9d9fa89521320125eb5ff1a54e0bc4e233dae99"
+      "23.W4.4": "6078bd62a7cf8e5cd87250b9def13948ce7c4ed7"
     },
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "updated_at": "2026-07-20T03:04:03Z",

@@ -16,5 +16,6 @@
   "auth1": "no push/PR/remote merge/deploy",
   "hb_meta_ads_adr": "OPEN",
   "hb_apify": "OPEN",
-  "commit_sha": "a9d9fa89521320125eb5ff1a54e0bc4e233dae99"
+  "commit_sha": "6078bd62a7cf8e5cd87250b9def13948ce7c4ed7",
+  "ack_head": "6078bd62a7cf8e5cd87250b9def13948ce7c4ed7"
 }
