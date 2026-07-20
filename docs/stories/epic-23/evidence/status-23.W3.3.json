@@ -5,7 +5,7 @@
   "branch": "wave/23-3/story-23.W3.3",
   "status": "passed",
   "qg": "PASS",
-  "commit_sha": "pending-close-commit",
+  "commit_sha": "44b450492a70ac3e385bbe1cb2b8f5d96b52ba06",
   "blocked": false,
   "reason": null,
   "fan_in_base": "73192485a91921b7ace3bbefe0941327d76c64cb",
@@ -18,5 +18,6 @@
     "rollback_roundtrip": true,
     "evidence": "docs/stories/epic-23/evidence/23.W3.3-db-validation.md"
   },
-  "hb_apify": "OPEN"
+  "hb_apify": "OPEN",
+  "ack_head": "44b450492a70ac3e385bbe1cb2b8f5d96b52ba06"
 }

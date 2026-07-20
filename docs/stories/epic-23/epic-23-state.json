@@ -640,7 +640,7 @@
           "last_updated": "2026-07-20T02:05:54Z",
           "qg": "PASS",
           "closed_at": "2026-07-20T02:05:54Z",
-          "commit_sha": "pending-close-commit"
+          "commit_sha": "44b450492a70ac3e385bbe1cb2b8f5d96b52ba06"
         },
         {
           "story_id": "23.W3.4",
