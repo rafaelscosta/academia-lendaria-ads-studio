@@ -85,6 +85,8 @@ export function RealCreativeFactory(props: {
   const [catalog, setCatalog] = useState<CreativeCatalogSnapshot | null>(null);
   const [catalogBusy, setCatalogBusy] = useState(true);
   const [catalogRevision, setCatalogRevision] = useState(0);
+  /** STORY-23.W5.6 — persisted selection catalogHash diverges from live catalog. */
+  const [catalogDiverged, setCatalogDiverged] = useState(false);
   const [doctor, setDoctor] = useState<CreativeFactoryDoctorResult | null>(null);
   const [doctorBusy, setDoctorBusy] = useState(true);
   const [doctorRevision, setDoctorRevision] = useState(0);
@@ -157,7 +159,13 @@ export function RealCreativeFactory(props: {
         });
         const persisted = brands.find((pack) => pack.id === persistedSelection.brandPackId);
         if (persisted?.path) setBrandPackPath(persisted.path);
-        if (persistedSelection.catalogHash && persistedSelection.catalogHash !== nextCatalog.catalogHash) {
+        // STORY-23.W5.6 AC3 — catálogo divergente: feedback + bloqueia gerar com razão.
+        const diverged = Boolean(
+          persistedSelection.catalogHash
+          && persistedSelection.catalogHash !== nextCatalog.catalogHash,
+        );
+        setCatalogDiverged(diverged);
+        if (diverged) {
           setError('O catálogo mudou desde a última seleção. Revise os arquétipos e gere uma nova versão do lote.');
         }
       })
@@ -361,25 +369,70 @@ export function RealCreativeFactory(props: {
     setFormats((current) => current.includes(format) ? current.filter((item) => item !== format) : [...current, format]);
   }
 
+  // STORY-23.W5.6 AC1 — onSave fora do updater setState (updater puro).
   function toggleArchetype(archetype: CreativeCatalogEntity) {
     if (archetype.availability !== 'available' && !personaPackId) return;
-    setArchetypes((current) => {
-      const next = current.includes(archetype.id)
-        ? current.filter((item) => item !== archetype.id)
-        : [...current, archetype.id];
-      props.onSave({ creativeFactorySelection: selectionPatch({ archetypeIds: next }) });
-      return next;
-    });
+    const next = archetypes.includes(archetype.id)
+      ? archetypes.filter((item) => item !== archetype.id)
+      : [...archetypes, archetype.id];
+    setArchetypes(next);
+    // Revisão de arquétipos após divergência: re-persiste hash do catálogo vivo.
+    if (catalogDiverged && catalog) setCatalogDiverged(false);
+    props.onSave({ creativeFactorySelection: selectionPatch({ archetypeIds: next }) });
   }
+
+  /** STORY-23.W5.6 — razão única para desabilitar / feedback de no-ops do gerar. */
+  const generateBlockReason = useMemo((): string | null => {
+    if (catalogBusy) return 'Aguarde o carregamento do catálogo criativo.';
+    if (!catalog) return 'Catálogo criativo indisponível. Tente carregar novamente.';
+    if (catalogDiverged) {
+      return 'O catálogo mudou desde a última seleção. Revise os arquétipos antes de gerar.';
+    }
+    if (doctorBlocksGenerate) {
+      // Manter a palavra "doctor" no title (regressão W5.2).
+      return doctor?.instructions
+        ? `Corrija os blockers do doctor da Creative Factory: ${doctor.instructions}`
+        : 'Corrija os blockers do doctor da Creative Factory antes de gerar o lote.';
+    }
+    if (!brandPackId) return 'Selecione um brand pack externo.';
+    if (requiresPersonaConsent && !personaPackId) {
+      return 'Arquétipo com pessoa exige um Persona pack selecionado.';
+    }
+    if (requiresPersonaConsent && !likenessConsentReady) {
+      return 'Informe photoSha256 e consentReference para arquétipos com pessoa.';
+    }
+    if (formats.length === 0) return 'Selecione ao menos um formato.';
+    if (archetypes.length === 0) return 'Selecione ao menos um arquétipo do catálogo.';
+    if (props.plan.finalists.length < 2) {
+      return 'Selecione ao menos dois finalistas na curadoria antes de gerar o lote.';
+    }
+    if (!cta.trim()) return 'Informe o CTA do lote.';
+    return null;
+  }, [
+    catalogBusy,
+    catalog,
+    catalogDiverged,
+    doctorBlocksGenerate,
+    doctor?.instructions,
+    brandPackId,
+    requiresPersonaConsent,
+    personaPackId,
+    likenessConsentReady,
+    formats.length,
+    archetypes.length,
+    props.plan.finalists.length,
+    cta,
+  ]);
+  const generateDisabled = busy || Boolean(generateBlockReason);
 
   async function generate() {
     const requiresPersonaPack = selectedArchetypes.some((archetype) => archetype.needsPersona);
-    if (!catalog || !brandPackId || (requiresPersonaPack && !personaPackId) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()) return;
-    if (doctorBlocksGenerate) {
-      setError(doctor?.instructions
-        ?? 'Corrija os blockers do doctor da Creative Factory antes de gerar o lote.');
+    // STORY-23.W5.6 AC2/AC3 — no-ops deixam de ser silêncio: feedback explícito.
+    if (generateBlockReason) {
+      setError(generateBlockReason);
       return;
     }
+    if (!catalog || !brandPackId) return;
     // STORY-23.W5.3 — fail-closed no cliente: sem consentimento real não envia arrays vazios.
     if (requiresPersonaPack) {
       if (!personaPackId) {
@@ -641,9 +694,33 @@ export function RealCreativeFactory(props: {
         {steps.length > 0 ? <div className="cms-factory-progress">{steps.map((step) => <span key={step.id} className={`is-${step.status}`}><Icon name={step.status === 'done' ? 'check' : 'refresh'} size={13} /> {step.label}</span>)}</div> : null}
         {error ? <div className="cms-inline-error">{error}</div> : null}
         <div className="cms-factory-actions">
-          {factory?.status === 'failed' ? <Button onClick={() => void retry()} disabled={busy || doctorBlocksGenerate}><Icon name="refresh" size={13} /> Tentar novamente</Button> : <Button onClick={() => void generate()} disabled={busy || catalogBusy || doctorBlocksGenerate || !catalog || !brandPackId || (requiresPersonaConsent && (!personaPackId || !likenessConsentReady)) || formats.length === 0 || archetypes.length === 0 || props.plan.finalists.length < 2 || !cta.trim()} title={doctorBlocksGenerate ? 'Corrija os blockers do doctor da Creative Factory antes de gerar.' : requiresPersonaConsent && (!personaPackId || !likenessConsentReady) ? 'Informe photoSha256 e consentReference para arquétipos com pessoa.' : !brandPackId ? 'Selecione um brand pack externo.' : props.plan.finalists.length < 2 ? 'Selecione ao menos dois finalistas na curadoria.' : undefined}><Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}</Button>}
+          {factory?.status === 'failed' ? (
+            <Button onClick={() => void retry()} disabled={busy || doctorBlocksGenerate}>
+              <Icon name="refresh" size={13} /> Tentar novamente
+            </Button>
+          ) : (
+            <Button
+              onClick={() => void generate()}
+              disabled={generateDisabled}
+              title={generateBlockReason ?? undefined}
+              data-testid="creative-factory-generate"
+              aria-describedby={generateBlockReason ? 'creative-factory-generate-reason' : undefined}
+            >
+              <Icon name="spark" size={13} /> {busy ? 'Gerando...' : 'Gerar lote real'}
+            </Button>
+          )}
           {busy && factory?.jobId ? <Button variant="outline" onClick={() => void cancel()}>Cancelar</Button> : null}
         </div>
+        {generateBlockReason && !busy ? (
+          <p
+            id="creative-factory-generate-reason"
+            role="status"
+            className="cms-factory-gate-reason"
+            data-testid="creative-factory-generate-reason"
+          >
+            {generateBlockReason}
+          </p>
+        ) : null}
       </section>
     );
   }
