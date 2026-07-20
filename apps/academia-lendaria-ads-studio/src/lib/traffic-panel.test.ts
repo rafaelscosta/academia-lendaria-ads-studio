@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrafficPanelContext, trafficPanelYaml } from '@/lib/traffic-panel';
+import {
+  artifactPathBelongsToCampaign,
+  buildTrafficPanelContext,
+  trafficPanelYaml,
+} from '@/lib/traffic-panel';
 
 describe('traffic panel handoff', () => {
   it('normalizes the Zelador JSON artifact into the shared panel contract', () => {
@@ -52,5 +56,59 @@ describe('traffic panel handoff', () => {
     ]);
 
     expect(panel).toEqual({ zelador: { status_geral: 'OK' } });
+  });
+
+  it('scopes panel context by campaignId and does not cross-merge two campaigns (4.3)', () => {
+    const twoCampaignArtifacts = [
+      {
+        artifactType: 'trafficTrackingAudit',
+        path: 'generated/squad-trafego/campaign-a/tracking-audit.json',
+        content: 'zelador:\n  status_geral: OK\n  campanha: campaign-a\n',
+      },
+      {
+        artifactType: 'trafficCreativeBattery',
+        path: 'generated/squad-trafego/campaign-a/briefista.md',
+        content: 'briefista:\n  finalistas_curados: [finalista-a1, finalista-a2]\n',
+      },
+      {
+        artifactType: 'trafficTrackingAudit',
+        path: 'generated/squad-trafego/campaign-b/tracking-audit.json',
+        content: 'zelador:\n  status_geral: CRITICO\n  campanha: campaign-b\n',
+      },
+      {
+        artifactType: 'trafficCreativeBattery',
+        path: 'generated/squad-trafego/campaign-b/briefista.md',
+        content: 'briefista:\n  finalistas_curados: [finalista-b1]\n',
+      },
+      {
+        artifactType: 'trafficMetricReading',
+        path: 'generated/squad-trafego/campaign-b/2026-07-06/metric-reading.yaml',
+        content: 'leitor:\n  amostra_suficiente_para_cpa: true\n',
+      },
+    ];
+
+    const panelA = buildTrafficPanelContext(twoCampaignArtifacts, 'campaign-a');
+    const panelB = buildTrafficPanelContext(twoCampaignArtifacts, 'campaign-b');
+
+    expect(panelA).toEqual({
+      zelador: { status_geral: 'OK', campanha: 'campaign-a' },
+      briefista: { finalistas_curados: ['finalista-a1', 'finalista-a2'] },
+    });
+    expect(panelA).not.toHaveProperty('leitor');
+    expect(panelB).toEqual({
+      zelador: { status_geral: 'CRITICO', campanha: 'campaign-b' },
+      briefista: { finalistas_curados: ['finalista-b1'] },
+      leitor: { amostra_suficiente_para_cpa: true },
+    });
+    expect(panelB.zelador).not.toMatchObject({ campanha: 'campaign-a' });
+    expect(trafficPanelYaml(twoCampaignArtifacts, 'campaign-a')).toContain('campaign-a');
+    expect(trafficPanelYaml(twoCampaignArtifacts, 'campaign-a')).not.toContain('campaign-b');
+  });
+
+  it('matches campaign path segments the same way as monitor-alerts', () => {
+    expect(artifactPathBelongsToCampaign('generated/squad-trafego/campaign-1/tracking-audit.json', 'campaign-1')).toBe(true);
+    expect(artifactPathBelongsToCampaign('generated/squad-trafego/campaign-1/2026-07-06/diagnosis.md', 'campaign-1')).toBe(true);
+    expect(artifactPathBelongsToCampaign('generated/squad-trafego/campaign-2/tracking-audit.json', 'campaign-1')).toBe(false);
+    expect(artifactPathBelongsToCampaign(undefined, 'campaign-1')).toBe(false);
   });
 });

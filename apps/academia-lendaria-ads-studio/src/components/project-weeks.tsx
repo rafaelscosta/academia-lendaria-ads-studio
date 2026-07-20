@@ -121,7 +121,7 @@ export function ProjectWeeks({ projectId }: { projectId: string }) {
     setError(null);
     setRunning(true);
     try {
-      const trafficPanel = buildTrafficPanelContext(artifacts);
+      const trafficPanel = buildTrafficPanelContext(artifacts, selected.campaignId);
       const reader = trafficPanel.leitor && typeof trafficPanel.leitor === 'object' && !Array.isArray(trafficPanel.leitor)
         ? trafficPanel.leitor as Record<string, unknown>
         : {};

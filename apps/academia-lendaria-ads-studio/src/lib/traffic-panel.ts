@@ -53,11 +53,32 @@ function trackingPanelSection(value: Record<string, unknown>): Record<string, un
   };
 }
 
-/** Builds the squad's shared panel from confirmed artifacts without inventing data. */
-export function buildTrafficPanelContext(artifacts: TrafficPanelArtifactInput[]): Record<string, unknown> {
+/**
+ * Campaign scope for traffic artifacts — same pattern as monitor-alerts
+ * (`path.includes(\`/${campaignId}/\`)`). Prevents merging panel sections
+ * across campaigns that share a project.
+ */
+export function artifactPathBelongsToCampaign(
+  path: string | undefined,
+  campaignId: string,
+): boolean {
+  if (!path || !campaignId) return false;
+  return path.includes(`/${campaignId}/`);
+}
+
+/**
+ * Builds the squad's shared panel from confirmed artifacts without inventing data.
+ * When `campaignId` is provided, only artifacts whose path is scoped to that
+ * campaign contribute to the panel (finding 4.3).
+ */
+export function buildTrafficPanelContext(
+  artifacts: TrafficPanelArtifactInput[],
+  campaignId?: string | null,
+): Record<string, unknown> {
   let panel: Record<string, unknown> = {};
   for (const artifact of artifacts) {
     if (!artifact.content) continue;
+    if (campaignId && !artifactPathBelongsToCampaign(artifact.path, campaignId)) continue;
     const section = artifact.artifactType ? SECTION_BY_ARTIFACT[artifact.artifactType] : undefined;
     const isSharedPanel = artifact.artifactType === 'trafficPanel' || artifact.path === 'PAINEL-DA-SEMANA.yaml';
     if (!section && !isSharedPanel) continue;
@@ -74,6 +95,9 @@ export function buildTrafficPanelContext(artifacts: TrafficPanelArtifactInput[])
   return panel;
 }
 
-export function trafficPanelYaml(artifacts: TrafficPanelArtifactInput[]): string {
-  return stringify(buildTrafficPanelContext(artifacts));
+export function trafficPanelYaml(
+  artifacts: TrafficPanelArtifactInput[],
+  campaignId?: string | null,
+): string {
+  return stringify(buildTrafficPanelContext(artifacts, campaignId));
 }
