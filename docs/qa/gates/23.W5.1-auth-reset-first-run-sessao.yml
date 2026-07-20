@@ -1,0 +1,66 @@
+# Quality Gate — STORY-23.W5.1
+schema: 1
+story_id: "23.W5.1"
+story_title: "Auth: reset de senha, first-run e sessão"
+gate: PASS
+status_reason: "All 5 ACs verified with real unit tests (14 passed) and tsc -b exit 0. Findings 6.1–6.5 addressed in scope."
+reviewer: "@qa"
+reviewed_at: "2026-07-20T03:42:00Z"
+quality_score: 92
+expires_at: "2026-08-03T03:42:00Z"
+
+top_issues: []
+
+waiver:
+  active: false
+
+evidence:
+  tests_run:
+    - command: "npx vitest run src/components/login-form.test.tsx src/components/local-first-run.test.tsx src/hooks/use-auth.test.ts src/lib/demo-mode.production-guard.test.ts"
+      result: "4 files, 14 tests passed"
+      exit_code: 0
+    - command: "npx tsc -b"
+      result: "exit 0 (no errors on auth paths)"
+      exit_code: 0
+  commit_sha: "2157287608e78b79065a6f0a159e8290aa5652ec"
+
+ac_validation:
+  - id: AC1
+    text: "Link de reset + fluxo update password funcional em Supabase local (Inbucket)."
+    verdict: PASS
+    notes: "LoginForm forgot + resetPasswordForEmail + update_password mode on PASSWORD_RECOVERY; config.toml redirects for local ports."
+  - id: AC2
+    text: "Retry após bootstrap não mostra erro genérico — orienta login quando conta já existe."
+    verdict: PASS
+    notes: "isAlreadyConfiguredError + status use_login with first-run-use-login hint; regression test green."
+  - id: AC3
+    text: "Mensagens de login com próximo passo."
+    verdict: PASS
+    notes: "mapLoginError covers invalid credentials / unconfirmed / rate limit with next-step CTA."
+  - id: AC4
+    text: "SIGNED_OUT/expiração exibe aviso."
+    verdict: PASS
+    notes: "useAuth sessionNotice session_expired on SIGNED_OUT after hadSession; LoginForm shows warning Alert."
+  - id: AC5
+    text: "Demo password não vaza para build de produção hospedada."
+    verdict: PASS
+    notes: "demo-mode DEMO_AUTH_ENABLED false + DEMO_PASSWORD empty when PROD; login-form showDemoCredentials gated."
+
+findings: []
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: "Demo credentials stripped in production builds; no Meta API mutation."
+  reliability:
+    status: PASS
+    notes: "Fail-closed first-run closed bootstrap; session notice via sessionStorage."
+
+trace:
+  acs_covered: [1, 2, 3, 4, 5]
+  audit_findings: ["6.1", "6.2", "6.3", "6.4", "6.5"]
+  tests:
+    - login-form.test.tsx
+    - local-first-run.test.tsx
+    - use-auth.test.ts
+    - demo-mode.production-guard.test.ts
