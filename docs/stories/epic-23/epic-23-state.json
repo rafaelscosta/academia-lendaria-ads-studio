@@ -60,7 +60,7 @@
     "w5_po_validate_verdict": "GO",
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integrated_code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "w5_integrated_sha": "2e6fc81823e8b79071be174d5fcc94890bcff78b"
+    "w5_integrated_sha": "73d3ca9a844a8bf722d1ed6ace9ba7273e1500e1"
   },
   "human_blockers": [
     {
@@ -1625,7 +1625,7 @@
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integration_base": "c6a00de793b64d06fc5f9085310b569fd3d973fe",
     "w5_integration_product_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "w5_integration_sha": "2e6fc81823e8b79071be174d5fcc94890bcff78b"
+    "w5_integration_sha": "73d3ca9a844a8bf722d1ed6ace9ba7273e1500e1"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1716,6 +1716,6 @@
     "project_domain_ts": "NO_CHANGE — W5.5 ACs satisfied in creative-factory runner + real-creative-factory UI; project-domain.ts has no carousel contract",
     "promoted_at": "2026-07-20T04:31:30Z",
     "code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "integration_sha": "2e6fc81823e8b79071be174d5fcc94890bcff78b"
+    "integration_sha": "73d3ca9a844a8bf722d1ed6ace9ba7273e1500e1"
   }
 }
