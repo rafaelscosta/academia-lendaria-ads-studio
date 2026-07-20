@@ -29,7 +29,8 @@
   "commands_exit_0": 35,
   "commands_exit_nonzero_transient": 1,
   "auth1": "local_only",
-  "updated_at": "2026-07-20T05:42:53Z",
-  "commit_sha": "313aedc775bf495f4b2af2dcb5a1638de414f066",
-  "close_commit_sha": "313aedc775bf495f4b2af2dcb5a1638de414f066"
+  "updated_at": "2026-07-20T05:44:58Z",
+  "commit_sha": "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1",
+  "close_commit_sha": "281a5b11a04cfed53d7606a66cc783423a293360",
+  "branch_tip_note": "branch HEAD after pin stamps; close artifacts in 281a5b1"
 }
