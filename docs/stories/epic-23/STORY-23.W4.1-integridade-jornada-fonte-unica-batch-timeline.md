@@ -170,12 +170,16 @@ Grok 4.5 (supervised Sinkra wave execute · story 23.W4.1 · AUTH-1)
 ```yaml
 qa_results:
   story_id: "23.W4.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T03:01:00Z"
+  gate_file: "docs/qa/gates/23.W4.1-integridade-jornada-fonte-unica-batch-timeline.yml"
+  tests:
+    - "vitest journey/overview/activity/artifacts/readiness/status: 68 passed"
+    - "vitest traffic-panel (W4.3 preserve): 5 passed"
 ```
 
 ## Quality Gate Report
@@ -183,14 +187,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.1"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 92
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T03:01:00Z"
+  tools_executed:
+    - vitest W4.1 suites (68 pass)
+    - vitest traffic-panel (5 pass)
+    - git diff --check clean
+    - on-disk evidence matrix for 3.1–3.5, 3.7
 ```
 
 ## Change Log
@@ -199,8 +207,6 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
-| 2026-07-19 | @dev (Grok supervised) | Implement ACs 3.1–3.5, 3.7; fan-in W4.3 tip; tests 68 pass; status InProgress. |
-| 2026-07-20 | @qa (Grok supervised) | QG PASS score 92; all ACs verified; gate file written. |
-| 2026-07-20 | @po (Grok supervised) | Close: status→Done; HBs intact; sdc-complete local only (AUTH-1). |
+| 2026-07-20 | @dev (Grok supervised) | Implement ACs 3.1–3.5, 3.7; fan-in W4.3 tip; tests 68 pass. |
 | 2026-07-20 | @qa (Grok supervised) | QG PASS score 92; all ACs verified; gate file written. |
 | 2026-07-20 | @po (Grok supervised) | Close: status→Done; HBs intact; sdc-complete local only (AUTH-1). |
