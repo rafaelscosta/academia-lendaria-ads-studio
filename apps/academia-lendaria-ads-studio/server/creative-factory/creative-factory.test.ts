@@ -111,6 +111,7 @@ function input(brandPack = 'brand-alpha'): LocalSkillRunInput & { context: { cre
     variants: 1,
     personas: [],
     likeness_authorizations: [],
+    mechanisms: [],
     cta: 'Saiba mais',
     finalists: [{ id: 'finalist-1', hook: 'Um hook real', copy: 'Legenda completa.', format: 'feed' }],
   };
@@ -746,11 +747,6 @@ describe('campaign.yaml adapter — species + mechanisms (STORY-23.W5.4)', () =>
       runtimeRoot,
       doctor: readyDoctor,
       execute: async (execution) => {
-        campaignYaml = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
-          hooks: Array<Record<string, unknown>>;
-        };
-        const campaign = campaignYaml as { params?: { catalog_hash_expected?: string }; hooks: Array<Record<string, unknown>> };
-        // Infer catalog hash from params after re-parse with full shape
         const full = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
           params: { catalog_hash_expected: string };
           hooks: Array<Record<string, unknown>>;
