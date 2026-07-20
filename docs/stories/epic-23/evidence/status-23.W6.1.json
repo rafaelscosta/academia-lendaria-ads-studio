@@ -6,23 +6,16 @@
   "status": "passed",
   "qg": "PASS",
   "qg_score": 96,
-  "commit_sha": "11923c9af083be0fc96e26289c7e9070e73ef2ba",
+  "commit_sha": "b88b1617610451f919e12c2f2582619e4b8d7e87",
   "blocked": false,
   "reason": null,
   "fan_in_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
-  "updated_at": "2026-07-20T04:49:21Z",
+  "updated_at": "2026-07-20T04:50:01Z",
   "hbs_preserved": [
     "HB-APIFY-TOKEN-ROTATION=OPEN",
     "HB-WINDOWS-PILOT-PEDRO=OPEN",
     "HB-META-ADS-ADR=OPEN",
     "HB-REENTRY-EPIC22=BLOCKED_UNTIL_W7_2_GO"
   ],
-  "auth1": true,
-  "tests": {
-    "capability_unit": "7/7",
-    "related_server": "68/68",
-    "catalog_validate": "OK",
-    "contract_lock": "2/2",
-    "tsc": "0"
-  }
+  "auth1": true
 }
