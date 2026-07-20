@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation } from './fixtures/isolation.mjs';
 
 let baseURL = process.env.E2E_BASE_URL;
 let demoServer;
@@ -57,6 +58,11 @@ if (!baseURL) {
 async function ensureDemoUser() {
   const { stdout } = await execFileAsync('supabase', ['status', '-o', 'json'], { cwd: process.cwd(), maxBuffer: 2_000_000 });
   const local = JSON.parse(stdout);
+  assertE2eDbIsolation({
+    url: local.API_URL,
+    serviceRoleKey: local.SERVICE_ROLE_KEY,
+    source: 'story-8-w3-2-ensure-demo',
+  });
   const admin = createClient(local.API_URL, local.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const listed = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (listed.error) throw listed.error;

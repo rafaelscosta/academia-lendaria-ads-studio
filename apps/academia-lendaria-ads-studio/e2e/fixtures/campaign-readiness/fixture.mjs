@@ -3,6 +3,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation, registerFixtureTeardown } from '../isolation.mjs';
 
 /**
  * Fixture do piloto "Pedro" (STORY-20.W5.1 — E2E integrado do gate de
@@ -214,6 +215,11 @@ export async function createCampaignReadinessFixture() {
   const raw = execFileSync('supabase', statusArgs, { cwd: appRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const status = JSON.parse(raw);
   const config = { url: status.API_URL, anonKey: status.ANON_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
+  assertE2eDbIsolation({
+    url: config.url,
+    serviceRoleKey: config.serviceRoleKey,
+    source: 'campaign-readiness',
+  });
   const admin = createClient(config.url, config.serviceRoleKey, { auth: { persistSession: false } });
 
   await deleteFixtureRows(admin);
@@ -420,7 +426,7 @@ export async function createCampaignReadinessFixture() {
 
   const readyProjectRoot = await writeProjectFiles(readySlug, { 'copy.md': READY_COPY_CONTENT });
 
-  return {
+  const fixture = {
     ...CAMPAIGN_READINESS_PILOT,
     appRoot,
     repoRoot,
@@ -504,11 +510,22 @@ export async function createCampaignReadinessFixture() {
       });
       if (error) throw new Error(`Falha semeando plano da campanha ready: ${error.message}`);
     },
-    async cleanup() {
-      await deleteFixtureRows(admin);
-      await admin.auth.admin.deleteUser(userData.user.id);
-      await rm(resolve(repoRoot, 'projetos', warningSlug), { recursive: true, force: true });
-      await rm(resolve(repoRoot, 'projetos', readySlug), { recursive: true, force: true });
-    },
   };
+
+  const rawCleanup = async () => {
+    await deleteFixtureRows(admin);
+    try {
+      await admin.auth.admin.deleteUser(userData.user.id);
+    } catch {
+      // already removed on interrupt path
+    }
+    await rm(resolve(repoRoot, 'projetos', warningSlug), { recursive: true, force: true });
+    await rm(resolve(repoRoot, 'projetos', readySlug), { recursive: true, force: true });
+    await rm(resolve(repoRoot, 'projetos', emptySlug), { recursive: true, force: true }).catch(() => undefined);
+  };
+  const cleanup = registerFixtureTeardown('campaign-readiness', rawCleanup);
+  fixture.cleanup = async () => {
+    await cleanup();
+  };
+  return fixture;
 }

@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
+import { assertE2eDbIsolation } from './fixtures/isolation.mjs';
 import { chromium } from 'playwright';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
@@ -201,7 +202,13 @@ async function waitForCleanDatabase(containerName, timeout = 30_000) {
 async function localSupabaseConfig() {
   const raw = await run('supabase', ['status', '-o', 'json'], 30_000, appRoot);
   const status = JSON.parse(raw.stdout);
-  return { url: status.API_URL, anonKey: status.ANON_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
+  const config = { url: status.API_URL, anonKey: status.ANON_KEY, serviceRoleKey: status.SERVICE_ROLE_KEY };
+  assertE2eDbIsolation({
+    url: config.url,
+    serviceRoleKey: config.serviceRoleKey,
+    source: 'story-9-w2-real-project',
+  });
+  return config;
 }
 
 function attachDiagnostics(page) {

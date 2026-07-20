@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: InProgress
 story_id: "23.W4.2"
 title: "Isolamento de fixtures e2e do banco da UI"
 epic: 23
@@ -26,7 +26,7 @@ post_pilot: false
 
 # STORY-23.W4.2 — Isolamento de fixtures e2e do banco da UI
 
-> **Status:** Ready
+> **Status:** InProgress
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5
 > **Master plan:** AH-16 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Ready |
+| **Status** | InProgress |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -72,17 +72,17 @@ Impedir que fixtures e2e (Validação A3 etc.) poluam o Supabase usado pela UI r
 
 ## Acceptance Criteria
 
-1. [ ] Rodar e abortar mid-suite não deixa campanha fixture visível na UI de desenvolvimento padrão.
-2. [ ] Todas as fixtures que usam service_role têm teardown idempotente (incl. interrupt).
-3. [ ] Documentado como rodar e2e sem apontar ao DB do aluno.
-4. [ ] Playwright não assume silenciosamente o mesmo DB sem flag.
+1. [x] Rodar e abortar mid-suite não deixa campanha fixture visível na UI de desenvolvimento padrão.
+2. [x] Todas as fixtures que usam service_role têm teardown idempotente (incl. interrupt).
+3. [x] Documentado como rodar e2e sem apontar ao DB do aluno.
+4. [x] Playwright não assume silenciosamente o mesmo DB sem flag.
 
 ## Tasks
 
-- [ ] Inventariar fixtures service_role.
-- [ ] Introduzir isolation strategy.
-- [ ] Teardown hooks.
-- [ ] Docs.
+- [x] Inventariar fixtures service_role.
+- [x] Introduzir isolation strategy.
+- [x] Teardown hooks.
+- [x] Docs.
 
 ## Dev Notes
 
@@ -121,19 +121,44 @@ Paths elegíveis (executor confirma File List real no Dev Agent Record):
 
 ### Agent Model Used
 
-_Pendente — preencher na execução._
+Grok 4.5 (supervised sinkra-full-cycle / wave-execute W4 · AUTH-1)
 
 ### Debug Log References
 
-_Pendente._
+- Fan-in base `380000b8ab18d9c94e16638869330a907b17eeea` ancestral de HEAD (OK).
+- Dep `23.W1.5` Done no `epic-23-state.json`.
+- Finding 4.1: traffic-pilot campanha `Validação A3 · fixture isolada` via service_role.
+- Estratégia barata: opt-in `E2E_ISOLATED_DB` + loopback-only + teardown registry/SIGINT (sem 2º cluster).
 
 ### Completion Notes List
 
-_Pendente._
+- Módulo `e2e/fixtures/isolation.mjs`: gate fail-closed, inventário service_role, registry de teardown + hooks SIGINT/SIGTERM/beforeExit.
+- Fixtures service_role wired: traffic-pilot, campaign-readiness, document-pack, document-pack-v2; scripts inline 17.W4.3, 9.W2, 8.W3.2.
+- Playwright: sem webServer global; globalSetup recusa Supabase remoto no env; fixtures exigem `E2E_ISOLATED_DB=1`.
+- Docs: `e2e/README.md` (como rodar sem DB aluno + checklist abort).
+- Prova real: `node --test e2e/fixtures/isolation.test.mjs` 9/9 PASS; `E2E_ISOLATED_DB=1 node e2e/isolation-smoke.mjs` PASS com seed + abort simulado + campanha removida.
+- HB-META-ADS-ADR e demais HBs intocados; zero push/PR/merge/deploy/Meta write.
 
 ### File List
 
-_Pendente — listar arquivos realmente tocados._
+| Path | Operação |
+|---|---|
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/isolation.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/isolation.test.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/e2e/isolation-smoke.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/e2e/isolation-global-setup.mjs` | ADD |
+| `apps/academia-lendaria-ads-studio/e2e/README.md` | ADD |
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/traffic-pilot/fixture.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/campaign-readiness/fixture.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/document-pack/fixture.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/fixtures/document-pack-v2/fixture.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/story-17-w4-3-project-archival.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/story-9-w2-real-project.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/e2e/story-8-w3-2.mjs` | MODIFY |
+| `apps/academia-lendaria-ads-studio/playwright.config.ts` | MODIFY |
+| `apps/academia-lendaria-ads-studio/package.json` | MODIFY (script `test:e2e:isolation`) |
+| `docs/stories/epic-23/STORY-23.W4.2-isolamento-fixtures-e2e.md` | MODIFY |
+| `docs/stories/epic-23/epic-23-state.json` | MODIFY (nó 23.W4.2 only no close) |
 
 ## QA Results
 
@@ -169,3 +194,4 @@ quality_gate_report:
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
+| 2026-07-20 | @dev (Grok) | Implementação isolamento e2e (gate E2E_ISOLATED_DB, teardowns interrupt, smoke proof, docs); status InProgress. |
