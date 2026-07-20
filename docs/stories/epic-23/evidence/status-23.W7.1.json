@@ -41,8 +41,9 @@
   },
   "auth1": "local_only",
   "integrated": true,
-  "updated_at": "2026-07-20T05:52:00Z",
+  "updated_at": "2026-07-20T05:52:30Z",
   "commit_sha": "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1",
   "close_commit_sha": "313aedc775bf495f4b2af2dcb5a1638de414f066",
-  "integration_docs_tip": "549bebc06cbf5d546cf71c087879a8f12bad9ab5"
+  "integration_docs_tip": "06efe497f7320c9424f3f0751460cb4f0ce11a22",
+  "branch_head_at_stamp": "06efe497f7320c9424f3f0751460cb4f0ce11a22"
 }

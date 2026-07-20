@@ -102,11 +102,13 @@ Story-level full matrix (36 cmds) permanece em `W7.1-regression-logs/` e **não*
 |---|---|
 | Story tip integrated | `0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1` |
 | Merge commit (product integration tip) | `d560330527278905d6e930ab700e98dd5c2ff863` |
-| Docs close / branch tip |  |
+| Docs consolidation commit | `1062a35a37bf616bcdb3da579b5d0a3fc94744bb` |
+| Branch tip (pre-final-stamp parent of last pin) | see git HEAD after stamp commits |
 | Progress | **31/33** |
 | Wave W7 | **In Progress** (partial — W7.1 only) |
 | 23.W7.2 / 23.W7.3 | **open/blocked** (Draft) |
 | Working tree | clean after consolidation commits |
 | Remote ops | **NONE** (AUTH-1) |
 | HBs | all **intact** (OPEN / BLOCKED_UNTIL_W7_2_GO) |
-| Completed at UTC | 2026-07-20T05:50:30Z |
+| Completed at UTC | 2026-07-20T05:52:30Z |
+
