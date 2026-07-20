@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W5.3"
 title: "Likeness/person_authority: coletar e enviar consentimento real"
 epic: 23
@@ -26,7 +26,7 @@ post_pilot: false
 
 # STORY-23.W5.3 — Likeness/person_authority: coletar e enviar consentimento real
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W5.2
 > **Master plan:** AH-22 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +46,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -157,12 +157,17 @@ Grok 4.5 (Mode 8 · sinkra-full-cycle · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W5.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@qa"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T03:53:30Z"
+  gate_file: "docs/qa/gates/23.W5.3-likeness-consentimento-real.yml"
+  summary: >
+    AC1–AC4 verificados: UI coleta e envia photoSha256/consentReference;
+    fail-closed sem consent (UI+server); contrato runner 38-42 preenchido;
+    28/28 testes; typecheck limpo. HBs intactos. AUTH-1.
 ```
 
 ## Quality Gate Report
@@ -170,14 +175,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W5.3"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 95
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@qa"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T03:53:30Z"
+  tools_executed:
+    - "vitest creative-factory + real-creative-factory (28/28 PASS)"
+    - "tsc tsconfig.json + tsconfig.server.json (exit 0)"
+    - "git diff --check (clean)"
+    - "on-disk AC evidence review"
+  gate_file: "docs/qa/gates/23.W5.3-likeness-consentimento-real.yml"
 ```
 
 ## Change Log
@@ -187,3 +197,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Pax / Grok) | Validated for Wave W5 — Draft → Ready (GO real; preflight only; AUTH-1). |
 | 2026-07-20 | @dev (Grok 4.5) | Fan-in W5.2 `52a2592`; form consent + wire payload + fail-closed server; testes 28/28; Ready → InProgress. |
+| 2026-07-20 | @qa (Grok 4.5) | QG PASS (95). Gate file escrito. status permanece InProgress até close. |
+| 2026-07-20 | @po (Grok 4.5) | Close: status → Done; epic-23-state nó 23.W5.3 Done; CHK-8 skip (deploy none); HBs intactos; AUTH-1. |

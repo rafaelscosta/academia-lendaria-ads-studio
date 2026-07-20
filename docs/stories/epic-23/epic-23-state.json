@@ -1083,7 +1083,7 @@
           "story_id": "23.W5.3",
           "title": "Likeness/person_authority: coletar e enviar consentimento real",
           "master_plan_ref": "AH-22",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1106,11 +1106,16 @@
             "docs/stories/epic-23/**"
           ],
           "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "IN_PROGRESS",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.3-likeness-consentimento-real.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T03:52:51Z"
+          "last_updated": "2026-07-20T03:54:00Z",
+          "completed_at": "2026-07-20T03:54:00Z",
+          "implementation_sha": "0ef41a8c1a7f98270fc7b00025a10a6cb4a776d5",
+          "qg_verdict": "PASS",
+          "qg_score": 95,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.4",

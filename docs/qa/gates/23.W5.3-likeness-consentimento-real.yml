@@ -1,0 +1,70 @@
+# Quality Gate — STORY-23.W5.3
+schema_version: "1.0"
+story_id: "23.W5.3"
+title: "Likeness/person_authority: coletar e enviar consentimento real"
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T03:53:30Z"
+verdict: PASS
+score: 95
+commit_sha: "0ef41a8c1a7f98270fc7b00025a10a6cb4a776d5"
+qg_iterations: 1
+ds_gate: N/A
+
+acceptance_criteria:
+  - id: AC1
+    text: "Selecionar persona pack com arquétipo person não falha por arrays vazios quando consentimento válido é fornecido"
+    status: PASS
+    evidence:
+      - "UI generate() envia personas + likeness_authorizations com photoSha256/consentReference"
+      - "server test: aceita person_authority com likeness_authorizations válidos (execute=true)"
+      - "UI test: envia personas e likeness_authorizations reais com consentimento válido"
+  - id: AC2
+    text: "Sem consentimento, fail-closed permanece com mensagem clara"
+    status: PASS
+    evidence:
+      - "assertLikenessAuthorizations: empty personas / missing auth / invalid sha / short consent"
+      - "UI disables Gerar lote when requiresPersonaConsent && !likenessConsentReady"
+      - "server tests: recusa empty personas; recusa sem authorization"
+      - "UI test: bloqueia person_authority sem consentimento"
+  - id: AC3
+    text: "Campos do contrato runner.ts:38-42 preenchidos pela UI"
+    status: PASS
+    evidence:
+      - "likenessAuthorizationSchema: persona, photoSha256, consentReference"
+      - "UI form fields aria-label photoSha256 + consentReference + hashLikenessPhoto"
+      - "payload matchObject in UI test"
+  - id: AC4
+    text: "Testes UI+server"
+    status: PASS
+    evidence:
+      - "vitest 28/28 PASS (creative-factory.test.ts + real-creative-factory.test.tsx)"
+
+required_tests:
+  - name: "Runner rejects empty likeness + accepts valid"
+    command: "npx vitest run server/creative-factory/creative-factory.test.ts"
+    result: PASS
+  - name: "UI submits fields + blocks without consent"
+    command: "npx vitest run src/components/creative-factory/real-creative-factory.test.tsx"
+    result: PASS
+  - name: "Combined suite"
+    command: "npx vitest run server/creative-factory/creative-factory.test.ts src/components/creative-factory/real-creative-factory.test.tsx"
+    result: "28/28 PASS"
+  - name: "typecheck app+server"
+    command: "tsc -p tsconfig.json --noEmit; tsc -p tsconfig.server.json --noEmit"
+    result: PASS
+  - name: "git diff --check"
+    result: PASS
+
+findings: []
+concerns: []
+human_blockers_intact: true
+auth1_no_remote_mutation: true
+status_mutation_by_review: false
+fan_in:
+  base: "55ba597522a0880e8d48eb9f373a155f9e770e9a"
+  w52: "52a25924bec6855be6039a15a098ef5dd7be10fc"
+notes: |
+  Finding 5.5 closed in scope: UI no longer sends empty personas/likeness
+  for person archetypes when consent is collected. Server fail-closed
+  preserved and clarified. Photo bytes never versioned — only SHA-256.
+  HBs intact. deploy_type none. AUTH-1 local only.

@@ -1,0 +1,11 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T03:54:00Z"
+story_id: "23.W5.3"
+status: "Done"
+chk8: SKIP
+chk11: PASS
+chk13: PASS
+qg: PASS
+deploy_type: none
+notes: "Close local AUTH-1; HBs intact; fan-in W5.2 52a2592"
