@@ -60,7 +60,7 @@
     "w5_po_validate_verdict": "GO",
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integrated_code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "w5_integrated_sha": "0739138d3781ba362e13f9bd07283a809de615ac"
+    "w5_integrated_sha": "d336bdffc1f124e943f7037e4062d479d70781a2"
   },
   "human_blockers": [
     {
@@ -1258,7 +1258,8 @@
       "integration_branch": "wave/23-5/integration",
       "integration_base": "c6a00de793b64d06fc5f9085310b569fd3d973fe",
       "integration_code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-      "completed_at": "2026-07-20T05:30:00Z"
+      "completed_at": "2026-07-20T05:30:00Z",
+      "integration_sha": "d336bdffc1f124e943f7037e4062d479d70781a2"
     },
     {
       "wave_id": "W6",
@@ -1617,14 +1618,14 @@
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T05:30:00Z",
+    "updated_at": "2026-07-20T04:31:30Z",
     "note": "W1+W2+W3+W4+W5 local Done (25/33); W6–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
     "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
     "w4_integration_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894",
     "w5_integration_branch": "wave/23-5/integration",
     "w5_integration_base": "c6a00de793b64d06fc5f9085310b569fd3d973fe",
     "w5_integration_product_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "w5_integration_sha": "0739138d3781ba362e13f9bd07283a809de615ac"
+    "w5_integration_sha": "d336bdffc1f124e943f7037e4062d479d70781a2"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1713,8 +1714,8 @@
     "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
     "auth1": "no push/PR/remote merge/deploy",
     "project_domain_ts": "NO_CHANGE — W5.5 ACs satisfied in creative-factory runner + real-creative-factory UI; project-domain.ts has no carousel contract",
-    "promoted_at": "2026-07-20T05:30:00Z",
+    "promoted_at": "2026-07-20T04:31:30Z",
     "code_tip": "0739138d3781ba362e13f9bd07283a809de615ac",
-    "integration_sha": "0739138d3781ba362e13f9bd07283a809de615ac"
+    "integration_sha": "d336bdffc1f124e943f7037e4062d479d70781a2"
   }
 }
