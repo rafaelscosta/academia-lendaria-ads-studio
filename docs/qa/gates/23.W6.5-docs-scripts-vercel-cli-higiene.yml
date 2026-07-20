@@ -70,3 +70,4 @@ fan_in:
   base: "db01a5b018a0c7347e1f8d0ffb37bd9d5ab444d6"
   w6_3: "c2182d72dc6f6e45ec57ea116d7b4c7d5d785fd8"
   w6_4: "7b972b042681cbb839fcac91372113dd11e7afd5"
+close_commit_sha: "3ed7ecd3ed7052f7022a443442db81c3a2ebba38"

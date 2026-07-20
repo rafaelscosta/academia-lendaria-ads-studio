@@ -1489,7 +1489,7 @@
           "last_updated": "2026-07-20T05:07:59Z",
           "po_validated_at": "2026-07-20T04:35:32Z",
           "po_verdict": "GO",
-          "close_commit_sha": "5ead07a21415b54e1f11a47a54b6cb793b2b8e9d",
+          "close_commit_sha": "3ed7ecd3ed7052f7022a443442db81c3a2ebba38",
           "qg_verdict": "PASS",
           "qg_score": 94,
           "branch": "wave/23-6/story-23.W6.5"
