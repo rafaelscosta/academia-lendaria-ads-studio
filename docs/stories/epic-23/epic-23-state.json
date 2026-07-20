@@ -1670,7 +1670,7 @@
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T05:16:00Z",
+    "updated_at": "2026-07-20T05:16:01Z",
     "note": "W1+W2+W3+W4+W5+W6 local Done (30/33); W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
     "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
     "w4_integration_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894",
@@ -1685,7 +1685,7 @@
     "w6_integration_branch": "wave/23-6/integration",
     "w6_integration_base": "c39d2baa9721158afebcaaf7dcfba8a28437e88d",
     "w6_integration_product_tip": "a9d35844788694d8598eb7d7f85844b32ff42b57",
-    "w6_integration_sha": "d917d822fbace297505633bc2a3410295b834b77"
+    "w6_integration_sha": "6b5f5e78db7f1d50b295b05f685e445e2990892b"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1814,7 +1814,7 @@
     "launcher_dry_run": "PASS",
     "launcher_dry_run_at": "2026-07-20T04:39:01Z",
     "worktrees_provisioned": true,
-    "last_updated": "2026-07-20T05:16:00Z",
+    "last_updated": "2026-07-20T05:16:01Z",
     "integration_branch": "wave/23-6/integration",
     "story_tips": {
       "23.W6.1": "537fc85b53a3c1605ac5ecfc58ce63dfd62f5990",
@@ -1830,6 +1830,6 @@
     "capabilities_policy_workflow_verifier_hygiene": "PRESERVED",
     "promoted_at": "2026-07-20T05:16:00Z",
     "code_tip": "a9d35844788694d8598eb7d7f85844b32ff42b57",
-    "integration_sha": "d917d822fbace297505633bc2a3410295b834b77"
+    "integration_sha": "6b5f5e78db7f1d50b295b05f685e445e2990892b"
   }
 }
