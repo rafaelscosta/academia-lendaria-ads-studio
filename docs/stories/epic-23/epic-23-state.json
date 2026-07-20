@@ -50,7 +50,8 @@
     "w3_integrated_sha": "09df73a1a2ac10a6b804b0ef7b249be32c1dfb7d",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_integration_branch": "wave/23-4/integration",
-    "w4_integrated_code_tip": "15aa8695e32ce446a548f159b5158b3af6af7839"
+    "w4_integrated_code_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
+    "w4_integrated_sha": "6607104df4d1c45ba252a3476f8ef8da0c23ac9a"
   },
   "human_blockers": [
     {
@@ -1536,9 +1537,10 @@
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T03:21:04Z",
+    "updated_at": "2026-07-20T03:21:06Z",
     "note": "W1+W2+W3+W4 local Done (19/33); W5–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
-    "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839"
+    "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
+    "w4_integration_sha": "6607104df4d1c45ba252a3476f8ef8da0c23ac9a"
   },
   "milestone_w1_w2": {
     "status": "PROMOTED_LOCAL",
@@ -1599,6 +1601,7 @@
     "hb_reentry_epic22": "BLOCKED_UNTIL_W7_2_GO",
     "auth1": "no push/PR/remote merge/deploy",
     "promoted_at": "2026-07-20T03:21:04Z",
-    "code_tip": "15aa8695e32ce446a548f159b5158b3af6af7839"
+    "code_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
+    "integration_sha": "6607104df4d1c45ba252a3476f8ef8da0c23ac9a"
   }
 }
