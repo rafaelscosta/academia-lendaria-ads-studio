@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W3.2"
 title: "Intake tolerante e adoção de pasta existente"
 epic: 23
@@ -23,12 +23,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["1.6", "1.7"]
 post_pilot: false
-hill_phase: executing
+hill_phase: done
 ---
 
 # STORY-23.W3.2 — Intake tolerante e adoção de pasta existente
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 7h
 > **Depends on:** 23.W3.1
 > **Master plan:** AH-12 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 7h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -196,3 +196,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok supervised) | Validate GO: depends_on 23.W3.1 Done; ACs testáveis; Draft→Ready; fan-in base+W3.1 tip. |
 | 2026-07-20 | @dev (Grok) | Soft-skip intake + adopt provisioning + UI; testes 37/37; status InProgress. |
 | 2026-07-20 | @qa (Grok) | QG PASS score 94; ACs 1–4 verificados; findings none; L2 status InProgress OK. |
+| 2026-07-20 | @po (Grok) | Close: status Done; QG PASS; deploy skipped; HB-APIFY OPEN; AUTH-1 local only. |

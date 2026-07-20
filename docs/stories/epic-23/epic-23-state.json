@@ -574,7 +574,7 @@
           "story_id": "23.W3.2",
           "title": "Intake tolerante e adoção de pasta existente",
           "master_plan_ref": "AH-12",
-          "status": "InProgress",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -601,7 +601,10 @@
           "wave_dispatch_gate": "NOT_STARTED",
           "real_dispatch": "NOT_STARTED",
           "story_file": "docs/stories/epic-23/STORY-23.W3.2-intake-tolerante-e-adocao-pasta.md",
-          "last_updated": "2026-07-20T01:25:02Z"
+          "last_updated": "2026-07-20T01:25:44Z",
+          "hill_phase": "done",
+          "commit_sha": null,
+          "qg": "PASS"
         },
         {
           "story_id": "23.W3.3",
