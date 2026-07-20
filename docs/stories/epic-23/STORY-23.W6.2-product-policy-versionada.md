@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W6.2"
 title: "Camada de product policy versionada"
 epic: 23
@@ -28,7 +28,7 @@ post_pilot: false
 
 # STORY-23.W6.2 — Camada de product policy versionada
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 6h
 > **Depends on:** 23.W1.1
 > **Master plan:** AH-27 (AUDIT-HARDENING / Epic 23)
@@ -48,7 +48,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @architect |
@@ -157,12 +157,16 @@ Grok 4.5 (sinkra-wave-execute · Mode 8 · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W6.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@architect"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T04:46:00Z"
+  gate_file: "docs/qa/gates/23.W6.2-product-policy-versionada.yml"
+  tests:
+    - "npm test -- product-policy + campaign-plan + traffic-workflow → 13 passed"
+    - "tsc -p tsconfig.app.json --noEmit → exit 0"
 ```
 
 ## Quality Gate Report
@@ -170,14 +174,19 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W6.2"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 94
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@architect"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T04:46:00Z"
+  tools_executed:
+    - "vitest product-policy/campaign-plan/traffic-workflow (13 passed)"
+    - "tsc app (exit 0)"
+    - "git diff --check (clean)"
+    - "scope/hardcode/HB/AUTH-1 inspection"
+  gate_file: "docs/qa/gates/23.W6.2-product-policy-versionada.yml"
 ```
 
 ## Change Log
@@ -187,3 +196,5 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |
 | 2026-07-20 | @dev (Grok) | Product policy YAML+schema+loader; literals replaced; unit tests 13/13; status InProgress. |
+| 2026-07-20 | @architect (Grok) | QG PASS (94): ACs 1–3 verified; gate file written; no scope/HB violations. |
+| 2026-07-20 | @po (Grok) | Close: status→Done; epic-23-state node Done; deploy skipped; HBs intact; AUTH-1. |
