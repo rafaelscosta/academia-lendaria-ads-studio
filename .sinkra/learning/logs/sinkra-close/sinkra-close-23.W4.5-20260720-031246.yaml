@@ -1,0 +1,22 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T03:12:46Z"
+story_id: "23.W4.5"
+verdict: completed
+chk:
+  CHK-0: PASS
+  CHK-8: SKIP
+  CHK-9: SKIP
+  CHK-10: SKIP
+  CHK-11: PASS
+  CHK-12: PASS
+  CHK-13: PASS
+notes: |
+  deploy_type none → CHK-8 SKIP.
+  hill_phase → done; status → Done.
+  Deliverables: ad-publisher, campaign-publication, publication-step, traffic-workspace + tests.
+  HBs preserved OPEN / BLOCKED_UNTIL_W7_2_GO (HB-META-ADS-ADR OPEN).
+  AUTH-1: no push/PR/remote merge/deploy.
+  Fan-in W4.4 5142f2d ff-only preserved (includes W4.3).
+  Meta Marketing API write remains fail-closed; 4.9 out of scope.
+outcome: completed

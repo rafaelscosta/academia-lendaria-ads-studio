@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W4.5"
 title: "Meta Ads: copy e estado manual fail-closed (sem mutação)"
 epic: 23
@@ -22,11 +22,12 @@ touched_paths:
   - "docs/stories/epic-23/**"
 audit_findings: ["4.8"]
 post_pilot: false
+hill_phase: done
 ---
 
 # STORY-23.W4.5 — Meta Ads: copy e estado manual fail-closed (sem mutação)
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 3h
 > **Depends on:** 23.W4.4
 > **Master plan:** AH-19 (AUDIT-HARDENING / Epic 23)
@@ -46,7 +47,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 3h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -189,3 +190,4 @@ quality_gate_report:
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Fan-in W4.4@5142f2d; implement copy/estado Meta fail-closed + testes (21 pass); status InProgress. |
 | 2026-07-20 | @po (Grok QG) | Quality gate PASS (96); gate file 23.W4.5-*.yml; L2 status InProgress; HB-META-ADS-ADR OPEN. |
+| 2026-07-20 | @po (Grok) | Close: status→Done, hill_phase→done; epic-state + EPIC table; CHK-8 SKIP; CHK-13 deliverables; AUTH-1; HB-META-ADS-ADR OPEN. |
