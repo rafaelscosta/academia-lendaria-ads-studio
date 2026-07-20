@@ -1,5 +1,5 @@
 ---
-status: InProgress
+status: Done
 story_id: "23.W4.1"
 title: "Integridade da Jornada: fonte única, pending/batch e timeline"
 epic: 23
@@ -29,7 +29,7 @@ post_pilot: false
 
 # STORY-23.W4.1 — Integridade da Jornada: fonte única, pending/batch e timeline
 
-> **Status:** InProgress
+> **Status:** Done
 > **Estimated effort:** 8h
 > **Depends on:** 23.W1.5, 23.W3.3
 > **Master plan:** AH-15 (AUDIT-HARDENING / Epic 23)
@@ -49,7 +49,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | InProgress |
+| **Status** | Done |
 | **Effort** | 8h |
 | **Executor** | @dev |
 | **Quality Gate** | @qa |
@@ -200,3 +200,7 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-19 | @dev (Grok supervised) | Implement ACs 3.1–3.5, 3.7; fan-in W4.3 tip; tests 68 pass; status InProgress. |
+| 2026-07-20 | @qa (Grok supervised) | QG PASS score 92; all ACs verified; gate file written. |
+| 2026-07-20 | @po (Grok supervised) | Close: status→Done; HBs intact; sdc-complete local only (AUTH-1). |
+| 2026-07-20 | @qa (Grok supervised) | QG PASS score 92; all ACs verified; gate file written. |
+| 2026-07-20 | @po (Grok supervised) | Close: status→Done; HBs intact; sdc-complete local only (AUTH-1). |
