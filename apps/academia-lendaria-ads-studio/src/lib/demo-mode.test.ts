@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createDemoCampaign,
+  DEMO_MODE_LIMITATION,
   getDemoCampaign,
+  getDemoModeLimitationBannerText,
   updateDemoCampaignName,
 } from '@/lib/demo-mode';
 
@@ -26,5 +28,15 @@ describe('demo campaign metadata', () => {
       step_current: 1,
     });
     expect(getDemoCampaign('missing')?.name).toBe('Produto');
+  });
+});
+
+describe('demo mode limitation honesty (STORY-23.W3.4)', () => {
+  it('exposes copy that intake is off and demo is not cohort proof', () => {
+    const text = getDemoModeLimitationBannerText();
+    expect(DEMO_MODE_LIMITATION.title).toBe('Modo demo local');
+    expect(text).toMatch(/VITE_DEMO_AUTH/);
+    expect(text).toMatch(/Intake real de pastas/);
+    expect(text).toMatch(/não prova o fluxo de turma/i);
   });
 });

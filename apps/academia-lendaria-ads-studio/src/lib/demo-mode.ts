@@ -17,6 +17,25 @@ export const DEMO_EMAIL = 'demo@academialendaria.local';
 export const DEMO_PASSWORD = 'adsfactory';
 export const DEMO_SPOKE_ID = 'demo-spoke-academia-lendaria';
 
+/**
+ * STORY-23.W3.4 / finding 1.10 — copy canônica dos limites do modo demo.
+ * VITE_DEMO_AUTH desliga intake real de pastas e não prova fluxo de turma.
+ */
+export const DEMO_MODE_LIMITATION = {
+  title: 'Modo demo local',
+  summary:
+    'VITE_DEMO_AUTH está ativo: o Studio roda com autenticação e dados locais de demonstração.',
+  intakeDisabled:
+    'Intake real de pastas (Trazer materiais / pasta de projetos no disco) fica desligado neste modo.',
+  notCohortProof:
+    'Este modo não prova o fluxo de turma nem substitui o caminho persistente com Supabase local.',
+} as const;
+
+/** Texto curto do banner de limitação (UI). */
+export function getDemoModeLimitationBannerText(): string {
+  return `${DEMO_MODE_LIMITATION.summary} ${DEMO_MODE_LIMITATION.intakeDisabled} ${DEMO_MODE_LIMITATION.notCohortProof}`;
+}
+
 const AUTH_KEY = 'al-ads-studio.demo-auth';
 const CAMPAIGNS_KEY = 'al-ads-studio.demo-campaigns';
 const ECONOMICS_KEY = 'al-ads-studio.demo-unit-economics';
