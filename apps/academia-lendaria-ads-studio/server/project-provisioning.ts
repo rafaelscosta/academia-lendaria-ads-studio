@@ -8,6 +8,8 @@ export type ProjectProvisioningErrorCode =
   | 'invalid-response'
   | 'persistence-failed'
   | 'root-provision-failed'
+  /** Pasta já existe — confirmação explícita de adoção necessária (23.W3.2 / audit 1.6). */
+  | 'root-adopt-available'
 
 export class ProjectProvisioningError extends Error {
   readonly code: ProjectProvisioningErrorCode
@@ -31,6 +33,12 @@ export interface ProjectProvisioningInput {
   name: string
   briefData: Record<string, unknown>
   fieldSources: Record<string, unknown>
+  /**
+   * Quando true, reutiliza a pasta física já existente com o mesmo slug
+   * em vez de tratar como root-ownership-conflict (STORY-23.W3.2).
+   * Exige confirmação explícita do operador na UI.
+   */
+  adoptExisting?: boolean
 }
 
 export interface ProvisionedProject {
@@ -120,6 +128,7 @@ function requestHash(input: ProjectProvisioningInput): string {
     name: input.name,
     briefData: input.briefData,
     fieldSources: input.fieldSources,
+    adoptExisting: Boolean(input.adoptExisting),
   }
   return createHash('sha256').update(JSON.stringify(canonicalize(durableRequest))).digest('hex')
 }
@@ -187,16 +196,25 @@ export function createProjectProvisioningService(input: {
         idempotencyKey: request.idempotencyKey,
         requestHash: hash,
       }))
+      let adoptingExistingRoot = Boolean(request.adoptExisting)
       if (!prior.exists && input.inspectRoot) {
         await observePhase('root', observe, async () => {
           try {
-            if (await input.inspectRoot!(request.slug)) {
-              throw Object.assign(
-                new Error('Já existe uma raiz física sem ownership desta requisição. Use o intake explícito.'),
-                { code: 'root-ownership-conflict' },
+            const rootExists = await input.inspectRoot!(request.slug)
+            if (rootExists && !request.adoptExisting) {
+              // Soft offer: folder exists → operator must confirm adopt (audit 1.6).
+              throw new ProjectProvisioningError(
+                'root-adopt-available',
+                `Já existe a pasta "${request.slug}". Confirme a adoção para reutilizar a pasta existente.`,
+                { code: 'root-adopt-available', slug: request.slug },
               )
             }
+            if (rootExists && request.adoptExisting) {
+              adoptingExistingRoot = true
+            }
           } catch (error) {
+            if (error instanceof ProjectProvisioningError) throw error
+            // Real structural ownership / filesystem conflict remains blocked.
             throw new ProjectProvisioningError(
               'root-provision-failed',
               'Não foi possível validar uma raiz física segura para o projeto.',
@@ -210,11 +228,13 @@ export function createProjectProvisioningService(input: {
       assertResultMatches({ result: prepared, request, phase: 'prepare' })
       try {
         const root = await observePhase('root', observe, () => input.provisionRoot(prepared.project.slug))
-        if (root && !root.created && !prepared.replayed) {
+        // Adopt path: existing directory is intentional — { created: false } is success.
+        if (root && !root.created && !prepared.replayed && !adoptingExistingRoot) {
           await input.store.abort({ actorId: userId, idempotencyKey: request.idempotencyKey, requestHash: hash })
           throw Object.assign(new Error('A raiz apareceu durante o provisionamento.'), { code: 'root-ownership-conflict' })
         }
       } catch (error) {
+        if (error instanceof ProjectProvisioningError) throw error
         throw new ProjectProvisioningError(
           'root-provision-failed',
           'Não foi possível criar uma raiz física segura para o projeto.',

@@ -109,6 +109,15 @@ export interface ProjectIntakeUnknownArtifact {
   reason: 'no-glob-match'
 }
 
+/** Soft-skip reasons for files that do not abort the whole folder preview (23.W3.2 / audit 1.7). */
+export type ProjectIntakeSkipReason = 'allowlist-violation' | 'symlink-rejected' | 'secret-rejected'
+
+export interface ProjectIntakeSkippedFile {
+  path: string
+  reason: ProjectIntakeSkipReason
+  message: string
+}
+
 export interface ProjectIntakeManifest {
   schemaVersion: typeof PROJECT_INTAKE_MANIFEST_VERSION
   allowlistVersion: typeof PROJECT_INTAKE_ALLOWLIST_VERSION
@@ -136,6 +145,8 @@ export interface ProjectIntakePreview {
   conflicts: Array<{ path: string; existingHash: string; incomingHash: string }>
   /** Paths that did not match public/artifact globs — reported instead of silent invent (23.W1.2). */
   unknownArtifacts: ProjectIntakeUnknownArtifact[]
+  /** Soft-skipped files (docx/symlink/secret/etc.) — preview of valid files continues (23.W3.2). */
+  skipped: ProjectIntakeSkippedFile[]
   privacy: EvidencePrivacyMetadata
 }
 
@@ -296,10 +307,25 @@ async function resolveConfinedPath(root: string, relativePath: string): Promise<
   return real
 }
 
+function pushSkipped(
+  skipped: ProjectIntakeSkippedFile[],
+  path: string,
+  reason: ProjectIntakeSkipReason,
+  message: string,
+): void {
+  skipped.push({ path, reason, message })
+}
+
+/**
+ * Walks the source tree collecting allowlisted files.
+ * Soft-skips invalid items (allowlist/symlink/secret) so a mixed folder still
+ * yields a preview of the valid files (STORY-23.W3.2 / audit 1.7).
+ */
 async function collectFiles(
   root: string,
   current: string,
   output: ProjectIntakeManifest['entries'],
+  skipped: ProjectIntakeSkippedFile[],
   globs: ArtifactGlobMap,
 ): Promise<void> {
   const entries = await readdir(current, { withFileTypes: true })
@@ -307,25 +333,49 @@ async function collectFiles(
     const absolutePath = join(current, entry.name)
     const relativePath = normalizeRelativePath(toPosixPath(relative(root, absolutePath)))
     if (entry.isSymbolicLink()) {
-      throw new ProjectIntakeError('symlink-rejected', `Symlink não permitido no intake: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'symlink-rejected',
+        `Symlink ignorado no intake: ${relativePath}`,
+      )
+      continue
     }
     if (entry.isDirectory()) {
       if (entry.name.startsWith('.') || FORBIDDEN_DIRECTORY_NAMES.has(entry.name)) {
         continue
       }
-      await collectFiles(root, absolutePath, output, globs)
+      await collectFiles(root, absolutePath, output, skipped, globs)
       continue
     }
     if (!entry.isFile()) continue
     if (FORBIDDEN_FILE_NAMES.some((pattern) => pattern.test(basename(relativePath)))) {
-      throw new ProjectIntakeError('secret-rejected', `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'secret-rejected',
+        `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`,
+      )
+      continue
     }
     if (!isAllowlisted(relativePath)) {
-      throw new ProjectIntakeError('allowlist-violation', `Arquivo fora da allowlist: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'allowlist-violation',
+        `Arquivo fora da allowlist: ${relativePath}`,
+      )
+      continue
     }
     const content = await readFile(absolutePath)
     if (looksLikeKnownSecret(relativePath, content)) {
-      throw new ProjectIntakeError('secret-rejected', `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`)
+      pushSkipped(
+        skipped,
+        relativePath,
+        'secret-rejected',
+        `Arquivo rejeitado por conter segredo conhecido: ${relativePath}`,
+      )
+      continue
     }
     const safePath = redactEvidence(relativePath, { category: 'input' }).value
     output.push({
@@ -365,8 +415,10 @@ export function createProjectIntakeService({
     const sourceSlug = ensureSourceSlug(input.sourceSlug)
     const sourceDirectory = await resolveConfinedPath(root, sourceSlug)
     const manifestEntries: ProjectIntakeManifest['entries'] = []
-    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries, globs)
+    const skipped: ProjectIntakeSkippedFile[] = []
+    await collectFiles(sourceDirectory, sourceDirectory, manifestEntries, skipped, globs)
     manifestEntries.sort((left, right) => left.path.localeCompare(right.path))
+    skipped.sort((left, right) => left.path.localeCompare(right.path))
 
     const artifacts = await store.listArtifacts(project.id)
     const artifactsByPath = pickNewestByPath(artifacts)
@@ -405,6 +457,7 @@ export function createProjectIntakeService({
             format: file.format,
             hash: file.hash,
           })),
+          skipped: skipped.map((item) => ({ path: item.path, reason: item.reason })),
         }),
       ),
     } satisfies ProjectIntakeManifest
@@ -416,6 +469,7 @@ export function createProjectIntakeService({
       files,
       conflicts,
       unknownArtifacts,
+      skipped,
     }, { category: 'input' })
     return { ...privacy.value, privacy: privacy.metadata }
   }

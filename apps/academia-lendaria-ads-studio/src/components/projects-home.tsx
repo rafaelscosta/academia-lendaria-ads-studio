@@ -7,6 +7,8 @@ import { DEMO_AUTH_ENABLED, signOutDemo } from '@/lib/demo-mode';
 import { supabase } from '@/lib/supabase';
 import { useProjectWorkspaceActions } from '@/components/project-hydration-boundary';
 import type { MarketingProject } from '@/lib/project-domain';
+import { slugifyProjectName } from '@/lib/project-domain';
+import { ProjectProvisioningClientError } from '@/lib/project-provisioning';
 
 interface IntakeSource {
   slug: string;
@@ -41,6 +43,12 @@ interface IntakePreviewFile {
   existingHash: string | null;
 }
 
+interface IntakeSkippedFile {
+  path: string;
+  reason: 'allowlist-violation' | 'symlink-rejected' | 'secret-rejected' | string;
+  message: string;
+}
+
 interface IntakePreview {
   projectId: string;
   projectSlug: string;
@@ -53,6 +61,8 @@ interface IntakePreview {
   };
   files: IntakePreviewFile[];
   conflicts: Array<{ path: string; existingHash: string; incomingHash: string }>;
+  /** Soft-skipped files (docx/symlink/secret) — STORY-23.W3.2 */
+  skipped?: IntakeSkippedFile[];
 }
 
 interface IntakeConfirmation {
@@ -173,6 +183,8 @@ export function ProjectsHome() {
   const [intakeRetry, setIntakeRetry] = useState<IntakeRetry>('sources');
   const [intakeSuccess, setIntakeSuccess] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  /** Confirmação explícita de adoção de pasta existente (23.W3.2 / audit 1.6). */
+  const [pendingAdopt, setPendingAdopt] = useState<{ name: string; slug: string; path?: string } | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<MarketingProject | null>(null);
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
@@ -335,6 +347,46 @@ export function ProjectsHome() {
     navigate({ to: '/projects/$projectId/overview', params: { projectId } });
   }
 
+  function matchingDiskCandidate(projectName: string) {
+    const slug = slugifyProjectName(projectName);
+    return diskCandidates.find((candidate) => candidate.slug === slug) ?? null;
+  }
+
+  async function createProjectWithOptionalAdopt(projectName: string, adoptExisting: boolean) {
+    setSubmitting(true);
+    setCreateError(null);
+    try {
+      const projectId = await createPersistentProject(projectName, adoptExisting ? { adoptExisting: true } : undefined);
+      setPendingAdopt(null);
+      setName('');
+      setCreating(false);
+      openProject(projectId);
+    } catch (error) {
+      if (
+        !adoptExisting
+        && error instanceof ProjectProvisioningClientError
+        && error.code === 'root-adopt-available'
+      ) {
+        const slug = slugifyProjectName(projectName);
+        const candidate = matchingDiskCandidate(projectName);
+        setPendingAdopt({
+          name: projectName,
+          slug,
+          path: candidate?.path,
+        });
+        setCreateError(null);
+        return;
+      }
+      setCreateError(
+        error instanceof ProjectProvisioningClientError && error.code === 'root-adopt-available'
+          ? `Já existe a pasta "${slugifyProjectName(projectName)}". Confirme a adoção para reutilizar essa pasta.`
+          : 'Não foi possível criar o projeto agora. Seus dados continuam aqui; tente novamente.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submitProject(event: React.FormEvent) {
     event.preventDefault();
     const trimmedName = name.trim();
@@ -347,17 +399,26 @@ export function ProjectsHome() {
       return;
     }
 
+    // Se já há pasta no disco com o mesmo slug, peça confirmação explícita de adoção.
+    const candidate = matchingDiskCandidate(trimmedName);
+    if (candidate && !pendingAdopt) {
+      setPendingAdopt({ name: trimmedName, slug: candidate.slug, path: candidate.path });
+      return;
+    }
+
     // Modo real: persiste no repository ANTES de navegar (AC1/AC5) — a tela
     // de destino já encontra o projeto no cache ao montar.
-    setSubmitting(true);
-    try {
-      const projectId = await createPersistentProject(trimmedName);
-      openProject(projectId);
-    } catch {
-      setCreateError('Não foi possível criar o projeto agora. Seus dados continuam aqui; tente novamente.');
-    } finally {
-      setSubmitting(false);
-    }
+    await createProjectWithOptionalAdopt(trimmedName, Boolean(pendingAdopt));
+  }
+
+  async function confirmAdoptExisting() {
+    if (!pendingAdopt || submitting) return;
+    await createProjectWithOptionalAdopt(pendingAdopt.name, true);
+  }
+
+  function cancelAdoptExisting() {
+    setPendingAdopt(null);
+    setCreateError(null);
   }
 
   async function signOut() {
@@ -565,14 +626,34 @@ export function ProjectsHome() {
                 id="new-project-name"
                 className="al-input"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setPendingAdopt(null);
+                }}
                 placeholder="Ex.: Nova oferta 2026"
                 autoFocus
               />
-              <Button type="submit" disabled={!name.trim() || !activeSpokeId || submitting}>
+              <Button type="submit" disabled={!name.trim() || !activeSpokeId || submitting || Boolean(pendingAdopt)}>
                 {submitting ? 'Criando...' : 'Criar e abrir'}
               </Button>
             </div>
+            {pendingAdopt ? (
+              <div className="cms-inline-recovery" role="status" data-testid="project-adopt-confirm">
+                <span>
+                  Já existe a pasta <code>{pendingAdopt.slug}</code>
+                  {pendingAdopt.path ? <> em <code>{pendingAdopt.path}</code></> : null}.
+                  {' '}Confirme a adoção para criar o projeto reutilizando essa pasta (os arquivos não serão apagados).
+                </span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Button type="button" onClick={() => void confirmAdoptExisting()} disabled={submitting}>
+                    {submitting ? 'Adotando...' : 'Adotar pasta e criar'}
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={cancelAdoptExisting} disabled={submitting}>
+                    Cancelar adoção
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             {createError ? (
               <div className="cms-inline-recovery" role="alert">
                 <span>{createError}</span>
@@ -697,6 +778,11 @@ export function ProjectsHome() {
                   <span>{intakePreview.manifest.fileCount} material(is) encontrado(s)</span>
                   <span>Seus arquivos originais não serão alterados.</span>
                   {intakePreview.conflicts.length > 0 ? <span>{intakePreview.conflicts.length} material(is) será(ão) atualizado(s) com a versão escolhida.</span> : null}
+                  {(intakePreview.skipped?.length ?? 0) > 0 ? (
+                    <span data-testid="intake-skipped-count">
+                      {intakePreview.skipped!.length} arquivo(s) ignorado(s) (fora da allowlist, symlink ou privado).
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="cms-material-review__list" aria-label="Materiais encontrados">
@@ -707,6 +793,17 @@ export function ProjectsHome() {
                     </article>
                   ))}
                 </div>
+
+                {(intakePreview.skipped?.length ?? 0) > 0 ? (
+                  <div className="cms-material-review__list" aria-label="Arquivos ignorados" data-testid="intake-skipped-list">
+                    {intakePreview.skipped!.map((item) => (
+                      <article key={`skipped:${item.path}:${item.reason}`}>
+                        <strong>{item.path}</strong>
+                        <span>{item.message || `Ignorado: ${item.reason}`}</span>
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </section>

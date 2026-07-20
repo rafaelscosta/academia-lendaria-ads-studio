@@ -24,6 +24,8 @@ function provisioningStatus(error: ProjectProvisioningError): number {
   if (error.code === 'unauthenticated') return 401
   if (error.code === 'forbidden') return 403
   if (error.code === 'conflict') return 409
+  // Soft adopt offer: folder exists — client may confirm and retry (23.W3.2).
+  if (error.code === 'root-adopt-available') return 409
   if (error.code === 'root-provision-failed') {
     const causeCode = error.cause && typeof error.cause === 'object' && 'code' in error.cause
       ? String(error.cause.code)
@@ -74,6 +76,8 @@ export function registerProjectRoutes(app: FastifyInstance, input: {
     name: z.string().trim().min(1).max(200),
     briefData: briefDataSchema,
     fieldSources: z.record(fieldSourceSchema),
+    /** Confirma adoção de pasta física existente com o mesmo slug (23.W3.2). */
+    adoptExisting: z.boolean().optional(),
   }).strict().superRefine((value, context) => {
     if (value.briefData.project.slug !== value.slug) {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ['briefData', 'project', 'slug'], message: 'Slug do brief diverge do projeto.' })

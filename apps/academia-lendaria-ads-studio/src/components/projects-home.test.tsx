@@ -401,4 +401,81 @@ describe('ProjectsHome filesystem intake', () => {
     expect(screen.getByLabelText('Nome do projeto')).toHaveValue('Minha campanha');
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
   });
+
+  it('lists soft-skipped files with path and reason in intake preview (STORY-23.W3.2)', async () => {
+    stubFetch([
+      {
+        match: '/api/local/project-intake/sources',
+        response: jsonResponse([{ slug: 'academia-lendaria', root: 'projetos/academia-lendaria' }]),
+      },
+      {
+        match: '/api/local/project-intake/preview',
+        response: jsonResponse({
+          projectId: DEMO_PROJECT_ID,
+          projectSlug: 'maquina-de-receita-com-ia',
+          manifest: {
+            hash: 'manifest-mixed',
+            sourcePath: 'projetos/academia-lendaria',
+            fileCount: 1,
+            allowlist: ['**/*.md'],
+            allowlistVersion: 'filesystem-project-intake-allowlist.v1',
+          },
+          files: [
+            {
+              path: 'offerbook.md',
+              artifactType: 'offerbook',
+              format: 'markdown',
+              hash: 'abc123',
+              sizeBytes: 42,
+              conflict: 'new',
+              existingHash: null,
+            },
+          ],
+          conflicts: [],
+          skipped: [
+            {
+              path: 'offerbook-cliente.docx',
+              reason: 'allowlist-violation',
+              message: 'Arquivo fora da allowlist: offerbook-cliente.docx',
+            },
+            {
+              path: 'link.md',
+              reason: 'symlink-rejected',
+              message: 'Symlink ignorado no intake: link.md',
+            },
+          ],
+        }),
+      },
+    ]);
+
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+    await user.click(screen.getByRole('button', { name: /trazer materiais/i }));
+    await screen.findByRole('option', { name: 'Academia Lendaria' });
+    await user.click(screen.getByRole('button', { name: /revisar materiais/i }));
+
+    expect(await screen.findByText('offerbook.md')).toBeInTheDocument();
+    expect(screen.getByTestId('intake-skipped-count')).toHaveTextContent('2 arquivo(s) ignorado(s)');
+    expect(screen.getByTestId('intake-skipped-list')).toHaveTextContent('offerbook-cliente.docx');
+    expect(screen.getByTestId('intake-skipped-list')).toHaveTextContent('Arquivo fora da allowlist: offerbook-cliente.docx');
+    expect(screen.getByTestId('intake-skipped-list')).toHaveTextContent('link.md');
+  });
+
+  it('offers explicit adopt confirmation when project name matches disk folder (STORY-23.W3.2)', async () => {
+    useSpokeStore.getState().setActiveSpoke('demo-workspace');
+    createProjectMock.mockResolvedValueOnce('project-adopted');
+    const user = userEvent.setup();
+    render(<ProjectsHome />);
+
+    await user.click(screen.getByRole('button', { name: 'Novo projeto' }));
+    await user.type(screen.getByLabelText('Nome do projeto'), 'Pasta Disco');
+    await user.click(screen.getByRole('button', { name: 'Criar e abrir' }));
+
+    expect(await screen.findByTestId('project-adopt-confirm')).toHaveTextContent('pasta-disco');
+    expect(createProjectMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Adotar pasta e criar' }));
+    await waitFor(() => expect(createProjectMock).toHaveBeenCalledWith('Pasta Disco', { adoptExisting: true }));
+    expect(navigateMock).toHaveBeenCalled();
+  });
 });

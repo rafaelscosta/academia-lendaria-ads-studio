@@ -112,7 +112,7 @@ export interface ProjectWorkspaceController {
   hydrate: () => Promise<void>;
   /** Revalida conteúdo pesado no repository quando um projeto é aberto. */
   loadProjectDetail: (projectId: string) => Promise<void>;
-  createProject: (name: string) => Promise<string>;
+  createProject: (name: string, options?: { adoptExisting?: boolean }) => Promise<string>;
   /** Arquiva sem apagar histórico nem tocar na raiz física do projeto. */
   archiveProject: (projectId: string) => Promise<void>;
   importProjectBrief: (input: unknown) => Promise<string>;
@@ -592,7 +592,7 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     }
   }
 
-  async function createProject(name: string): Promise<string> {
+  async function createProject(name: string, options?: { adoptExisting?: boolean }): Promise<string> {
     if (demoEnabled) return store.getState().createProject(workspaceId, name);
 
     const normalizedName = name.trim();
@@ -600,7 +600,14 @@ export function createProjectWorkspaceController(deps: ProjectWorkspaceDeps): Pr
     const now = new Date().toISOString();
     const briefData = emptyBriefData(slug, normalizedName, now);
     if (projectProvisioner) {
-      const provisioned = await projectProvisioner({ workspaceId, slug, name: normalizedName, briefData, fieldSources: {} });
+      const provisioned = await projectProvisioner({
+        workspaceId,
+        slug,
+        name: normalizedName,
+        briefData,
+        fieldSources: {},
+        ...(options?.adoptExisting ? { adoptExisting: true } : {}),
+      });
       invalidateProjectDetail(provisioned.project.id);
       store.getState().applyCreatedProject(provisioned.project, provisioned.brief);
       return provisioned.project.id;
@@ -1192,7 +1199,7 @@ export interface UseProjectWorkspaceResult {
   /** Força o flush do autosave do briefing antes de uma leitura autoritativa. */
   flush: (projectId: string) => Promise<void>;
   /** Cria um projeto persistente (repository) fora do demo; local no demo. */
-  createProject: (name: string) => Promise<string>;
+  createProject: (name: string, options?: { adoptExisting?: boolean }) => Promise<string>;
   /** Arquiva o projeto; dados e filesystem permanecem preservados. */
   archiveProject: (projectId: string) => Promise<void>;
   importProjectBrief: (input: unknown) => Promise<string>;
@@ -1241,9 +1248,9 @@ export function useProjectWorkspace(workspaceId: string | null): UseProjectWorks
     return controllerRef.current.flush(projectId);
   }, []);
 
-  const createProject = useCallback(async (name: string): Promise<string> => {
+  const createProject = useCallback(async (name: string, options?: { adoptExisting?: boolean }): Promise<string> => {
     if (!controllerRef.current) throw new Error('Workspace ainda não hidratado.');
-    return controllerRef.current.createProject(name);
+    return controllerRef.current.createProject(name, options);
   }, []);
 
   const archiveProject = useCallback(async (projectId: string): Promise<void> => {

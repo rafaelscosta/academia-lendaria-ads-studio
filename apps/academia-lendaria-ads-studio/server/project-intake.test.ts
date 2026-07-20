@@ -189,25 +189,37 @@ describe('project intake service', () => {
     } satisfies Partial<ProjectIntakeError>)
   })
 
-  it('rejects symlinks inside the source tree', async () => {
+  it('soft-skips symlinks and still previews valid siblings (STORY-23.W3.2)', async () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'fora.md'), '# fora')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook\n')
     await symlink(join(projectsRoot, 'fora.md'), join(projectsRoot, 'academia-lendaria', 'atalho.md'))
 
     const service = intakeService(fakeStore().store, projectsRoot)
-    await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
-      code: 'symlink-rejected',
-    } satisfies Partial<ProjectIntakeError>)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+    expect(preview.files).toEqual([
+      expect.objectContaining({ path: 'offerbook.md', artifactType: 'offerbook' }),
+    ])
+    expect(preview.skipped).toEqual([
+      expect.objectContaining({
+        path: 'atalho.md',
+        reason: 'symlink-rejected',
+        message: expect.stringContaining('atalho.md'),
+      }),
+    ])
   })
 
-  it('rejects known secrets before import', async () => {
+  it('soft-skips known secret filenames and continues with valid files', async () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', '.env'), 'OPENAI_API_KEY=secret')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook\n')
 
     const service = intakeService(fakeStore().store, projectsRoot)
-    await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
-      code: 'secret-rejected',
-    } satisfies Partial<ProjectIntakeError>)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+    expect(preview.files.map((file) => file.path)).toEqual(['offerbook.md'])
+    // .env starts with '.' — also excluded by allowlist segment rules; either skip reason is fine
+    // as long as the valid file is not aborted.
+    expect(preview.files.some((file) => file.path === '.env')).toBe(false)
   })
 
   it.each([
@@ -215,24 +227,80 @@ describe('project intake service', () => {
     ['META_ACCESS_TOKEN=EAAB012345678901234567890123456789', 'yaml'],
     [`{"token":"${'sb_secret_' + '012345678901234567890123456789'}"}`, 'json'],
     [`APIFY_API_TOKEN=${'apify_api_' + '012345678901234567890123456789'}`, 'markdown'],
-  ])('rejects an embedded %s secret in an allowlisted %s file', async (secret, extension) => {
+  ])('soft-skips an embedded secret in allowlisted %s file without aborting siblings', async (secret, extension) => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
-    await writeFile(join(projectsRoot, 'academia-lendaria', `notes.${extension === 'markdown' ? 'md' : extension}`), secret)
+    const secretName = `notes.${extension === 'markdown' ? 'md' : extension}`
+    await writeFile(join(projectsRoot, 'academia-lendaria', secretName), secret)
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook\n')
 
     const service = intakeService(fakeStore().store, projectsRoot)
-    await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
-      code: 'secret-rejected',
-    } satisfies Partial<ProjectIntakeError>)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+    expect(preview.files).toEqual([
+      expect.objectContaining({ path: 'offerbook.md' }),
+    ])
+    expect(preview.skipped).toEqual([
+      expect.objectContaining({
+        path: secretName,
+        reason: 'secret-rejected',
+        message: expect.stringContaining(secretName),
+      }),
+    ])
   })
 
-  it('rejects files outside the allowlist', async () => {
+  it('soft-skips files outside the allowlist without aborting the folder', async () => {
     await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
     await writeFile(join(projectsRoot, 'academia-lendaria', 'script.sh'), 'echo unsafe')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook\n')
 
     const service = intakeService(fakeStore().store, projectsRoot)
-    await expect(service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })).rejects.toMatchObject({
-      code: 'allowlist-violation',
-    } satisfies Partial<ProjectIntakeError>)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+    expect(preview.files).toEqual([
+      expect.objectContaining({ path: 'offerbook.md' }),
+    ])
+    expect(preview.skipped).toEqual([
+      expect.objectContaining({
+        path: 'script.sh',
+        reason: 'allowlist-violation',
+        message: expect.stringContaining('script.sh'),
+      }),
+    ])
+  })
+
+  it('soft-skips mixed allowlist folder: .docx + symlink + secret keep valid preview (STORY-23.W3.2)', async () => {
+    await mkdir(join(projectsRoot, 'academia-lendaria'), { recursive: true })
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook.md'), '# Offerbook válido\n')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'offerbook-cliente.docx'), 'PK fake docx')
+    await writeFile(join(projectsRoot, 'academia-lendaria', 'notes.md'), 'OPENAI_API_KEY=secret-value-here')
+    await writeFile(join(projectsRoot, 'fora.md'), '# fora')
+    await symlink(join(projectsRoot, 'fora.md'), join(projectsRoot, 'academia-lendaria', 'link.md'))
+
+    const service = intakeService(fakeStore().store, projectsRoot)
+    const preview = await service.preview({ projectId: PROJECT.id, sourceSlug: 'academia-lendaria' })
+
+    expect(preview.files).toEqual([
+      expect.objectContaining({ path: 'offerbook.md', artifactType: 'offerbook', conflict: 'new' }),
+    ])
+    expect(preview.skipped).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: 'offerbook-cliente.docx',
+          reason: 'allowlist-violation',
+          message: expect.stringContaining('offerbook-cliente.docx'),
+        }),
+        expect.objectContaining({
+          path: 'notes.md',
+          reason: 'secret-rejected',
+          message: expect.stringContaining('notes.md'),
+        }),
+        expect.objectContaining({
+          path: 'link.md',
+          reason: 'symlink-rejected',
+          message: expect.stringContaining('link.md'),
+        }),
+      ]),
+    )
+    expect(preview.skipped).toHaveLength(3)
+    expect(preview.manifest.fileCount).toBe(1)
   })
 
   it('persists confirmed metadata without duplicating the same project/path/hash', async () => {
