@@ -152,12 +152,14 @@ Grok 4.5 (sinkra-full-cycle · supervised · no subagents)
 ```yaml
 qa_results:
   story_id: "23.W4.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
+  all_acs_verified: true
   reviewed_by: "@po"
-  reviewed_at: null
+  reviewed_at: "2026-07-20T03:10:30Z"
+  gate_file: "docs/qa/gates/23.W4.5-meta-ads-copy-estado-manual-fail-closed.yml"
+  notes: "Copy/estado fail-closed verified; zero Meta Marketing API write; HB-META-ADS-ADR OPEN; 4.9 out of scope."
 ```
 
 ## Quality Gate Report
@@ -165,14 +167,18 @@ qa_results:
 ```yaml
 quality_gate_report:
   story_id: "23.W4.5"
-  verdict: PENDING
-  score: null
+  verdict: PASS
+  score: 96
   findings: []
-  all_acs_verified: false
-  dev_agent_record_complete: false
+  all_acs_verified: true
+  dev_agent_record_complete: true
   reviewed_by: "@po"
-  reviewed_at: null
-  tools_executed: []
+  reviewed_at: "2026-07-20T03:10:30Z"
+  tools_executed:
+    - "npm test -- campaign-publication ad-publisher campaign-publication-step campaign-operation-steps (18 pass)"
+    - "npm run typecheck (PASS)"
+    - "static no-meta-write audit on ad-publisher.ts"
+  l2_status: "InProgress (not Done — close pending)"
 ```
 
 ## Change Log
@@ -182,3 +188,4 @@ quality_gate_report:
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
 | 2026-07-20 | @po (Grok) | PO validate GO (10/10) — Draft→Ready; wave W4 preflight; base `380000b`; HB-META-ADS-ADR OPEN. |
 | 2026-07-20 | @dev (Grok) | Fan-in W4.4@5142f2d; implement copy/estado Meta fail-closed + testes (21 pass); status InProgress. |
+| 2026-07-20 | @po (Grok QG) | Quality gate PASS (96); gate file 23.W4.5-*.yml; L2 status InProgress; HB-META-ADS-ADR OPEN. |
