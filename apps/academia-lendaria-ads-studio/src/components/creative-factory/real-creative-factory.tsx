@@ -29,6 +29,17 @@ import {
 } from '@/lib/skill-runtime';
 
 type CreativeFormat = 'feed' | 'story' | 'square';
+/** STORY-23.W5.5 — piece output mode (single-image default; carousel 3–10 slides). */
+type CreativeOutputMode = 'single' | 'carousel';
+const CAROUSEL_SLIDE_MIN = 3;
+const CAROUSEL_SLIDE_MAX = 10;
+const CAROUSEL_SLIDE_DEFAULT = 5;
+
+function clampSlideCount(value: number): number {
+  if (!Number.isFinite(value)) return CAROUSEL_SLIDE_DEFAULT;
+  return Math.min(CAROUSEL_SLIDE_MAX, Math.max(CAROUSEL_SLIDE_MIN, Math.trunc(value)));
+}
+
 type PersistedFactorySelection = {
   brandPackId?: string;
   brandPackPath?: string;
@@ -37,6 +48,10 @@ type PersistedFactorySelection = {
   archetypeIds?: string[];
   /** STORY-23.W5.4 — selected catalog mechanism IDs (empty = full catalog pool). */
   mechanismIds?: string[];
+  /** STORY-23.W5.5 — single (default) or carousel. */
+  outputMode?: CreativeOutputMode;
+  /** STORY-23.W5.5 — slide count when outputMode=carousel (3–10). */
+  slideCount?: number;
   catalogHash?: string;
   extensionPacks?: Array<{ id: string; version: string; path?: string }>;
 };
@@ -90,6 +105,11 @@ export function RealCreativeFactory(props: {
   const [formats, setFormats] = useState<CreativeFormat[]>(['feed', 'story']);
   const [archetypes, setArchetypes] = useState<string[]>(persistedSelection.archetypeIds ?? []);
   const [mechanisms, setMechanisms] = useState<string[]>(persistedSelection.mechanismIds ?? []);
+  // STORY-23.W5.5 — carousel mode + slide count (single-image is the default).
+  const [outputMode, setOutputMode] = useState<CreativeOutputMode>(persistedSelection.outputMode ?? 'single');
+  const [slideCount, setSlideCount] = useState(
+    clampSlideCount(persistedSelection.slideCount ?? CAROUSEL_SLIDE_DEFAULT),
+  );
   const [variants, setVariants] = useState(1);
   const [brandPackId, setBrandPackId] = useState(persistedSelection.brandPackId ?? '');
   const [brandPackPath, setBrandPackPath] = useState(persistedSelection.brandPackPath ?? '');
@@ -161,12 +181,16 @@ export function RealCreativeFactory(props: {
     setPersonaPackId(persistedSelection.personaPackId ?? '');
     if (persistedSelection.archetypeIds) setArchetypes(persistedSelection.archetypeIds);
     if (persistedSelection.mechanismIds) setMechanisms(persistedSelection.mechanismIds);
+    if (persistedSelection.outputMode) setOutputMode(persistedSelection.outputMode);
+    if (persistedSelection.slideCount != null) setSlideCount(clampSlideCount(persistedSelection.slideCount));
   }, [
     persistedSelection.brandPackId,
     persistedSelection.brandPackPath,
     persistedSelection.personaPackId,
     persistedSelection.archetypeIds,
     persistedSelection.mechanismIds,
+    persistedSelection.outputMode,
+    persistedSelection.slideCount,
   ]);
 
   useEffect(() => {
@@ -305,6 +329,10 @@ export function RealCreativeFactory(props: {
 
   function selectionPatch(overrides: Partial<PersistedFactorySelection> = {}): SavedFactorySelection {
     const has = (key: keyof PersistedFactorySelection) => Object.prototype.hasOwnProperty.call(overrides, key);
+    const nextMode = has('outputMode') ? (overrides.outputMode ?? 'single') : outputMode;
+    const nextSlideCount = has('slideCount')
+      ? clampSlideCount(overrides.slideCount ?? CAROUSEL_SLIDE_DEFAULT)
+      : slideCount;
     return {
       brandPackId: overrides.brandPackId ?? brandPackId,
       brandPackPath: has('brandPackPath') ? overrides.brandPackPath : brandPackPath || undefined,
@@ -312,9 +340,32 @@ export function RealCreativeFactory(props: {
       outputRoot,
       archetypeIds: overrides.archetypeIds ?? archetypes,
       mechanismIds: has('mechanismIds') ? overrides.mechanismIds : (mechanisms.length > 0 ? mechanisms : undefined),
+      // STORY-23.W5.5 — only persist carousel fields when mode is carousel (single remains implicit default).
+      ...(nextMode === 'carousel'
+        ? { outputMode: 'carousel' as const, slideCount: nextSlideCount }
+        : { outputMode: 'single' as const }),
       catalogHash: catalog?.catalogHash,
       extensionPacks: catalog?.packs,
     };
+  }
+
+  // STORY-23.W5.5 AC1 — UI toggle carrossel 3–10 slides (onSave fora do updater).
+  function selectOutputMode(mode: CreativeOutputMode) {
+    setOutputMode(mode);
+    props.onSave({
+      creativeFactorySelection: selectionPatch({
+        outputMode: mode,
+        slideCount: mode === 'carousel' ? slideCount : undefined,
+      }),
+    });
+  }
+
+  function changeSlideCount(raw: number) {
+    const next = clampSlideCount(raw);
+    setSlideCount(next);
+    if (outputMode === 'carousel') {
+      props.onSave({ creativeFactorySelection: selectionPatch({ slideCount: next }) });
+    }
   }
 
   function selectBrandPack(id: string) {
@@ -583,6 +634,9 @@ export function RealCreativeFactory(props: {
             likeness_authorizations,
             // STORY-23.W5.4 AC2 — explicit catalog mechanisms (empty = server uses full catalog pool).
             mechanisms,
+            // STORY-23.W5.5 — mode carousel + slide_count (single-image default omits carousel keys on hooks).
+            mode: outputMode,
+            ...(outputMode === 'carousel' ? { slide_count: clampSlideCount(slideCount) } : {}),
             cta: cta.trim(),
             ...(linkDescription.trim() ? { link_description: linkDescription.trim() } : {}),
             // STORY-23.W5.4 AC1 — finalists with optional species-rich fields.
@@ -759,6 +813,58 @@ export function RealCreativeFactory(props: {
             ) : null}
           </div>
           <fieldset><legend>Formatos</legend><div>{(['feed', 'story', 'square'] as const).map((format) => <label key={format}><input type="checkbox" checked={formats.includes(format)} onChange={() => toggleFormat(format)} /> <span>{format}</span></label>)}</div></fieldset>
+          <fieldset data-testid="creative-factory-output-mode">
+            <legend>Modo de peça</legend>
+            <p className="cms-field-hint">
+              Imagem única é o padrão. Carrossel emite mode:carousel + slides[] (3–10) no campaign.yaml consumível pelo motor.
+            </p>
+            <div>
+              <label>
+                <input
+                  type="radio"
+                  name="creative-factory-output-mode"
+                  checked={outputMode === 'single'}
+                  onChange={() => selectOutputMode('single')}
+                  data-testid="creative-factory-mode-single"
+                />
+                {' '}
+                <span>Imagem única (default)</span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="creative-factory-output-mode"
+                  checked={outputMode === 'carousel'}
+                  onChange={() => selectOutputMode('carousel')}
+                  data-testid="creative-factory-mode-carousel"
+                />
+                {' '}
+                <span>Carrossel (3–10 slides)</span>
+              </label>
+            </div>
+            {outputMode === 'carousel' ? (
+              <>
+                <label>
+                  <span>Quantidade de slides</span>
+                  <input
+                    className="al-input"
+                    type="number"
+                    min={CAROUSEL_SLIDE_MIN}
+                    max={CAROUSEL_SLIDE_MAX}
+                    step={1}
+                    value={slideCount}
+                    aria-label="Quantidade de slides do carrossel"
+                    data-testid="creative-factory-slide-count"
+                    onChange={(event) => changeSlideCount(Number(event.target.value))}
+                  />
+                </label>
+                <small>
+                  O motor de carrossel usa formatos feed/square (story é filtrado no adapter).
+                  Primeiro slide = hook, último = CTA.
+                </small>
+              </>
+            ) : null}
+          </fieldset>
           <fieldset><legend>Arquétipos do catálogo</legend><div>{archetypeOptions.map((archetype) => {
             const blocked = archetype.needsPersona && !personaPackId;
             return <label key={archetype.id} title={blocked ? archetype.blockedReason : `${archetype.packId}@${archetype.packVersion}`}><input type="checkbox" disabled={blocked} checked={archetypes.includes(archetype.id)} onChange={() => toggleArchetype(archetype)} /> <span>{archetype.label} <small>{archetype.packId}@{archetype.packVersion}{blocked ? ' · requer autorização' : ''}</small></span></label>;

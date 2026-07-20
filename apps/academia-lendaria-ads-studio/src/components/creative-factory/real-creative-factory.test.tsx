@@ -603,10 +603,12 @@ Marca aprovada.` })]}
     fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
 
     await waitFor(() => expect(startSkillRun).toHaveBeenCalled());
-    const payload = vi.mocked(startSkillRun).mock.calls.at(-1)?.[1] as {
+    const payload = vi.mocked(startSkillRun).mock.calls.at(-1)?.[1] as unknown as {
       context: { creativeFactory: {
         mechanisms: string[];
         finalists: Array<Record<string, unknown>>;
+        mode?: string;
+        slide_count?: number;
       } };
     };
     expect(payload.context.creativeFactory.mechanisms).toEqual(['before_after']);
@@ -615,8 +617,91 @@ Marca aprovada.` })]}
       native_text: 'Texto UGC finalista 1',
       tweet: { text: 'tweet species' },
     });
-    // Single-image default — sem carousel no payload
+    // Single-image default — sem carousel no payload (mode single ou omitido de hooks)
     expect(JSON.stringify(payload.context.creativeFactory.finalists)).not.toMatch(/carousel|slides/i);
+    expect(payload.context.creativeFactory.mode).not.toBe('carousel');
+    expect(payload.context.creativeFactory).not.toHaveProperty('slide_count');
+  });
+
+  it('toggle carrossel 3–10 e envia mode+slide_count no generate (STORY-23.W5.5)', async () => {
+    const onSave = vi.fn();
+    vi.mocked(startSkillRun).mockResolvedValue({
+      jobId: 'job-w55',
+      status: 'queued',
+      skillId: 'ads-creative-factory',
+    } as never);
+
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={onSave}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByTestId('creative-factory-output-mode')).toBeInTheDocument());
+    expect(screen.getByTestId('creative-factory-mode-single')).toBeChecked();
+    expect(screen.queryByTestId('creative-factory-slide-count')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('creative-factory-mode-carousel'));
+    expect(onSave).toHaveBeenCalledWith({
+      creativeFactorySelection: expect.objectContaining({
+        outputMode: 'carousel',
+        slideCount: 5,
+      }),
+    });
+    await waitFor(() => expect(screen.getByTestId('creative-factory-slide-count')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByTestId('creative-factory-slide-count'), { target: { value: '7' } });
+    expect(onSave).toHaveBeenCalledWith({
+      creativeFactorySelection: expect.objectContaining({
+        outputMode: 'carousel',
+        slideCount: 7,
+      }),
+    });
+
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
+
+    await waitFor(() => expect(startSkillRun).toHaveBeenCalled());
+    const payload = vi.mocked(startSkillRun).mock.calls.at(-1)?.[1] as unknown as {
+      context: { creativeFactory: { mode?: string; slide_count?: number } };
+    };
+    expect(payload.context.creativeFactory.mode).toBe('carousel');
+    expect(payload.context.creativeFactory.slide_count).toBe(7);
+  });
+
+  it('single-image default no generate quando carrossel não selecionado (STORY-23.W5.5 AC3)', async () => {
+    vi.mocked(startSkillRun).mockResolvedValue({
+      jobId: 'job-w55-single',
+      status: 'queued',
+      skillId: 'ads-creative-factory',
+    } as never);
+
+    render(<RealCreativeFactory
+      projectId="project-1"
+      workspaceId="workspace-1"
+      campaignId="campaign-1"
+      brief={{ project: { slug: 'marca-fixture' } }}
+      artifacts={[]}
+      plan={plan}
+      onSave={vi.fn()}
+      onPromoted={vi.fn()}
+    />);
+
+    await waitFor(() => expect(screen.getByTestId('creative-factory-mode-single')).toBeChecked());
+    fireEvent.change(screen.getByLabelText('Brand pack'), { target: { value: 'academia-lendaria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar lote real' }));
+
+    await waitFor(() => expect(startSkillRun).toHaveBeenCalled());
+    const payload = vi.mocked(startSkillRun).mock.calls.at(-1)?.[1] as unknown as {
+      context: { creativeFactory: { mode?: string; slide_count?: number } };
+    };
+    expect(payload.context.creativeFactory.mode).toBe('single');
+    expect(payload.context.creativeFactory).not.toHaveProperty('slide_count');
   });
 
   it('mostra campos compare quando arquétipo didactic está selecionado (STORY-23.W5.4 MVP UI)', async () => {

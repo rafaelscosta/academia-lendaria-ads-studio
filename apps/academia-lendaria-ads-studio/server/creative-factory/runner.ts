@@ -102,6 +102,26 @@ export const creativeFinalistSchema = z.object({
 
 export type CreativeFinalist = z.infer<typeof creativeFinalistSchema>;
 
+/** Output piece mode: single-image (default) or carousel with slides[] (STORY-23.W5.5). */
+export const creativeOutputModeSchema = z.enum(['single', 'carousel']);
+export type CreativeOutputMode = z.infer<typeof creativeOutputModeSchema>;
+
+export const CAROUSEL_SLIDE_MIN = 3;
+export const CAROUSEL_SLIDE_MAX = 10;
+export const CAROUSEL_SLIDE_DEFAULT = 5;
+/** Formats accepted by the carousel motor (story is filtered out). */
+export const CAROUSEL_ALLOWED_FORMATS = ['feed', 'square'] as const;
+
+export const campaignCarouselSlideSchema = z.object({
+  role: z.enum(['hook', 'body', 'cta']),
+  headline: z.string().trim().min(1).max(240),
+  sub: z.string().trim().max(500).optional(),
+  cta: z.string().trim().max(80).optional(),
+  source_slide: z.number().int().min(1).max(10).optional(),
+}).strict();
+
+export type CampaignCarouselSlide = z.infer<typeof campaignCarouselSlideSchema>;
+
 export const creativeFactoryContextSchema = z.object({
   ...creativeFactoryExecutionContractSchema.shape,
   campaign_id: z.string().min(1).max(120),
@@ -113,6 +133,13 @@ export const creativeFactoryContextSchema = z.object({
   likeness_authorizations: z.array(likenessAuthorizationSchema).max(12).default([]),
   /** Selected mechanism IDs from the catalog (STORY-23.W5.4 AC2). Empty → use full catalog pool / fallback. */
   mechanisms: z.array(mechanismIdSchema).max(24).default([]),
+  /**
+   * STORY-23.W5.5 — piece mode. Default single-image (no mode/slides on hooks).
+   * When `carousel`, adapter emits mode:carousel + slides[] (3–10) consumable by factory.py.
+   */
+  mode: creativeOutputModeSchema.optional(),
+  /** Slide count for carousel mode only (clamped 3–10). Ignored for single. */
+  slide_count: z.number().int().min(CAROUSEL_SLIDE_MIN).max(CAROUSEL_SLIDE_MAX).optional(),
   cta: z.string().trim().min(1).max(80),
   link_description: z.string().trim().max(180).optional(),
   finalists: z.array(creativeFinalistSchema).min(1).max(6),
@@ -121,7 +148,7 @@ export const creativeFactoryContextSchema = z.object({
 export type CreativeFactoryContext = z.infer<typeof creativeFactoryContextSchema>;
 export type CreativeFormat = z.infer<typeof creativeFormatSchema>;
 
-/** Campaign.yaml hook produced by the panel adapter (single-image default; no carousel). */
+/** Campaign.yaml hook produced by the panel adapter (single-image default; carousel optional). */
 export type CampaignYamlHook = {
   id: string;
   mechanism: string;
@@ -137,6 +164,9 @@ export type CampaignYamlHook = {
   compare?: z.infer<typeof creativeFinalistCompareSchema>;
   chat?: z.infer<typeof creativeFinalistChatSchema>;
   tweet?: z.infer<typeof creativeFinalistTweetSchema>;
+  /** Present only when context.mode === 'carousel' (STORY-23.W5.5). */
+  mode?: 'carousel';
+  slides?: CampaignCarouselSlide[];
 };
 
 /**
@@ -162,9 +192,74 @@ function emphasisFromHeadline(headline: string): string {
   return headline.trim().split(/\s+/).at(-1)?.replace(/[^\p{L}\p{N}]/gu, '') ?? '';
 }
 
+/** Clamp slide count to motor contract 3–10 (STORY-23.W5.5). */
+export function clampCarouselSlideCount(value?: number): number {
+  if (value == null || !Number.isFinite(value)) return CAROUSEL_SLIDE_DEFAULT;
+  return Math.min(CAROUSEL_SLIDE_MAX, Math.max(CAROUSEL_SLIDE_MIN, Math.trunc(value)));
+}
+
 /**
- * Adapter finalist → campaign.yaml hook, including species-rich fields (STORY-23.W5.4 AC1).
- * Never emits mode:carousel / slides[] (AC3 — single-image default preserved for W5.5).
+ * Derive 3–10 slides for a carousel hook consumable by factory.py / carousel.py.
+ * First role=hook, last role=cta, middle body — matches motor validate_carousel_hook.
+ */
+export function buildCarouselSlides(options: {
+  finalist: CreativeFinalist;
+  cta: string;
+  slideCount?: number;
+}): CampaignCarouselSlide[] {
+  const count = clampCarouselSlideCount(options.slideCount);
+  const { finalist, cta } = options;
+  const copyLines = finalist.copy
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const bodyPool = copyLines.length > 0
+    ? copyLines
+    : [finalist.copy.slice(0, 220) || finalist.hook];
+
+  const slides: CampaignCarouselSlide[] = [{
+    role: 'hook',
+    headline: finalist.hook,
+    source_slide: 1,
+  }];
+
+  const bodyCount = count - 2;
+  for (let i = 0; i < bodyCount; i += 1) {
+    const line = bodyPool[i % bodyPool.length]!;
+    slides.push({
+      role: 'body',
+      headline: line.slice(0, 120) || finalist.hook,
+      sub: line.slice(0, 220),
+      source_slide: i + 2,
+    });
+  }
+
+  slides.push({
+    role: 'cta',
+    headline: finalist.hook,
+    cta,
+    source_slide: count,
+  });
+
+  return slides;
+}
+
+/** Filter formats to those the carousel motor accepts (feed/square). */
+export function resolveCampaignFormats(options: {
+  formats: CreativeFormat[];
+  mode?: CreativeOutputMode | null;
+}): CreativeFormat[] {
+  const requested = [...new Set(options.formats)];
+  if ((options.mode ?? 'single') !== 'carousel') return requested;
+  const filtered = requested.filter((format): format is 'feed' | 'square' =>
+    (CAROUSEL_ALLOWED_FORMATS as readonly string[]).includes(format));
+  return filtered.length > 0 ? filtered : ['feed'];
+}
+
+/**
+ * Adapter finalist → campaign.yaml hook, including species-rich fields (STORY-23.W5.4 AC1)
+ * and optional carousel mode/slides (STORY-23.W5.5 AC1–AC2).
+ * Single-image remains the default: without mode=carousel, no mode/slides keys are emitted.
  */
 export function adaptFinalistToCampaignHook(options: {
   finalist: CreativeFinalist;
@@ -174,6 +269,9 @@ export function adaptFinalistToCampaignHook(options: {
   mechanismPool: string[];
   /** Renderer modes of the selected archetypes — drives default species fields. */
   rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+  /** STORY-23.W5.5 — when carousel, emit mode + slides[] for the motor. */
+  mode?: CreativeOutputMode;
+  slideCount?: number;
 }): CampaignYamlHook {
   const { finalist, index, cta, linkDescription, mechanismPool } = options;
   const pool = mechanismPool.length > 0 ? mechanismPool : [...FALLBACK_MECHANISM_IDS];
@@ -217,6 +315,16 @@ export function adaptFinalistToCampaignHook(options: {
   if (finalist.chat) hook.chat = finalist.chat;
   if (finalist.tweet) hook.tweet = finalist.tweet;
 
+  // STORY-23.W5.5 — carousel only when explicitly requested
+  if (options.mode === 'carousel') {
+    hook.mode = 'carousel';
+    hook.slides = buildCarouselSlides({
+      finalist,
+      cta,
+      slideCount: options.slideCount,
+    });
+  }
+
   return hook;
 }
 
@@ -228,6 +336,8 @@ export function buildCampaignHooks(options: {
   selectedMechanismIds?: string[];
   catalogMechanismIds?: string[];
   rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+  mode?: CreativeOutputMode;
+  slideCount?: number;
 }): CampaignYamlHook[] {
   const mechanismPool = resolveMechanismPool({
     catalogMechanismIds: options.catalogMechanismIds,
@@ -240,6 +350,8 @@ export function buildCampaignHooks(options: {
     linkDescription: options.linkDescription,
     mechanismPool,
     rendererModes: options.rendererModes,
+    mode: options.mode,
+    slideCount: options.slideCount,
   }));
 }
 
@@ -979,12 +1091,15 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     await mkdir(assetRoot, { recursive: true });
 
     // STORY-23.W5.4 — mechanisms from catalog (selectable) + species-rich hook fields.
+    // STORY-23.W5.5 — optional carousel mode/slides[] (single-image default).
     const catalogMechanismIds = catalog.entities
       .filter((entity) => entity.entityType === 'mechanisms')
       .map((entity) => entity.id);
     const rendererModes = selectedArchetypes
       .map((archetype) => archetype.rendererMode)
       .filter((mode): mode is NonNullable<typeof mode> => Boolean(mode));
+    const outputMode = context.mode ?? 'single';
+    const formats = resolveCampaignFormats({ formats: context.formats, mode: outputMode });
     const hooks = buildCampaignHooks({
       finalists: context.finalists,
       cta: context.cta,
@@ -992,6 +1107,8 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
       selectedMechanismIds: context.mechanisms,
       catalogMechanismIds,
       rendererModes,
+      mode: outputMode,
+      slideCount: context.slide_count,
     });
     const campaign = {
       campaign: campaignSlug,
@@ -1000,13 +1117,14 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
       params: {
         primary_axis: 'archetype',
         variants_per_hook: context.variants * context.archetypes.length,
-        base_format: context.formats[0],
-        formats: [...new Set(context.formats)],
+        base_format: formats[0],
+        formats,
         archetypes: [...new Set(context.archetypes)],
         personas: persona?.versioned ? [persona.contractPath] : context.personas,
         catalog_hash_expected: catalog.catalogHash,
         concurrency: Math.min(3, context.archetypes.length),
         promote_anchors: false,
+        ...(outputMode === 'carousel' ? { mode: 'carousel' as const } : {}),
       },
       hooks,
     };

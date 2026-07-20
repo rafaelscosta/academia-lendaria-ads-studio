@@ -7,10 +7,13 @@ import { parse as parseYaml } from 'yaml';
 import {
   adaptFinalistToCampaignHook,
   buildCampaignHooks,
+  buildCarouselSlides,
   buildCreativeFactoryDoctorArgs,
+  clampCarouselSlideCount,
   CreativeFactoryLocalRunner,
   FALLBACK_MECHANISM_IDS,
   listAvailableCreativePacks,
+  resolveCampaignFormats,
   resolveMechanismPool,
   type CreativeFactoryContext,
   type CreativeFactoryDoctorFn,
@@ -780,5 +783,131 @@ describe('campaign.yaml adapter — species + mechanisms (STORY-23.W5.4)', () =>
     expect(hook.tweet).toMatchObject({ text: 'tweet rico' });
     expect(hook).not.toHaveProperty('mode');
     expect(hook).not.toHaveProperty('slides');
+  });
+});
+
+describe('campaign.yaml adapter — carousel mode (STORY-23.W5.5)', () => {
+  const baseFinalist = {
+    id: 'finalist-carousel',
+    hook: 'Capa do carrossel',
+    copy: 'Ideia corpo um.\nIdeia corpo dois.\nIdeia corpo tres.',
+    format: 'feed' as const,
+  };
+
+  it('clampCarouselSlideCount limita a 3–10 e default 5', () => {
+    expect(clampCarouselSlideCount(undefined)).toBe(5);
+    expect(clampCarouselSlideCount(2)).toBe(3);
+    expect(clampCarouselSlideCount(11)).toBe(10);
+    expect(clampCarouselSlideCount(7)).toBe(7);
+  });
+
+  it('buildCarouselSlides: 3–10 slides, primeiro hook e último cta (fixture motor)', () => {
+    const three = buildCarouselSlides({ finalist: baseFinalist, cta: 'Quero', slideCount: 3 });
+    expect(three).toHaveLength(3);
+    expect(three[0]).toMatchObject({ role: 'hook', headline: 'Capa do carrossel', source_slide: 1 });
+    expect(three[1]!.role).toBe('body');
+    expect(three[2]).toMatchObject({ role: 'cta', cta: 'Quero', source_slide: 3 });
+
+    const ten = buildCarouselSlides({ finalist: baseFinalist, cta: 'CTA', slideCount: 10 });
+    expect(ten).toHaveLength(10);
+    expect(ten[0]!.role).toBe('hook');
+    expect(ten.slice(1, -1).every((slide) => slide.role === 'body')).toBe(true);
+    expect(ten[9]).toMatchObject({ role: 'cta', cta: 'CTA', source_slide: 10 });
+  });
+
+  it('adaptFinalist emite mode:carousel + slides[] consumíveis (AC1/AC2)', () => {
+    const hook = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'Participar',
+      mechanismPool: ['listicle_number'],
+      mode: 'carousel',
+      slideCount: 4,
+    });
+    expect(hook.mode).toBe('carousel');
+    expect(hook.slides).toHaveLength(4);
+    expect(hook.slides![0]!.role).toBe('hook');
+    expect(hook.slides!.at(-1)).toMatchObject({ role: 'cta', cta: 'Participar' });
+    expect(hook.caption).toContain('Ideia corpo');
+  });
+
+  it('buildCampaignHooks repassa mode/slideCount a todos os finalistas', () => {
+    const hooks = buildCampaignHooks({
+      finalists: [baseFinalist, { ...baseFinalist, id: 'f2', hook: 'Outro' }],
+      cta: 'CTA',
+      mode: 'carousel',
+      slideCount: 5,
+      catalogMechanismIds: ['before_after'],
+    });
+    expect(hooks).toHaveLength(2);
+    for (const hook of hooks) {
+      expect(hook.mode).toBe('carousel');
+      expect(hook.slides).toHaveLength(5);
+      expect(hook.slides![0]!.role).toBe('hook');
+      expect(hook.slides!.at(-1)!.role).toBe('cta');
+    }
+  });
+
+  it('single-image default: sem mode/slides quando mode omitido ou single (AC3)', () => {
+    const omitted = buildCampaignHooks({
+      finalists: [baseFinalist],
+      cta: 'CTA',
+      catalogMechanismIds: ['before_after'],
+    });
+    const explicit = buildCampaignHooks({
+      finalists: [baseFinalist],
+      cta: 'CTA',
+      mode: 'single',
+      slideCount: 8,
+      catalogMechanismIds: ['before_after'],
+    });
+    for (const hook of [...omitted, ...explicit]) {
+      expect(hook).not.toHaveProperty('mode');
+      expect(hook).not.toHaveProperty('slides');
+    }
+  });
+
+  it('resolveCampaignFormats filtra story no carrossel; single preserva', () => {
+    expect(resolveCampaignFormats({ formats: ['feed', 'story', 'square'], mode: 'carousel' }))
+      .toEqual(['feed', 'square']);
+    expect(resolveCampaignFormats({ formats: ['story'], mode: 'carousel' })).toEqual(['feed']);
+    expect(resolveCampaignFormats({ formats: ['feed', 'story'], mode: 'single' }))
+      .toEqual(['feed', 'story']);
+  });
+
+  it('runner grava campaign.yaml carousel com params.mode e slides[] (integração)', async () => {
+    let campaignYaml: {
+      params: Record<string, unknown>;
+      hooks: Array<Record<string, unknown>>;
+    } | null = null;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        const full = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string } & Record<string, unknown>;
+          hooks: Array<Record<string, unknown>>;
+        };
+        campaignYaml = full;
+        await stageBatch(String(execution.env.ACF_OUT_DIR), full.params.catalog_hash_expected);
+      },
+    });
+    const carouselInput = input();
+    carouselInput.context.creativeFactory.mode = 'carousel';
+    carouselInput.context.creativeFactory.slide_count = 4;
+    carouselInput.context.creativeFactory.formats = ['feed', 'story'];
+    carouselInput.context.creativeFactory.finalists = [baseFinalist];
+    await runner.run('ads-creative-factory', carouselInput, { jobId: '0123456789abcdef', attempt: 1 });
+    expect(campaignYaml).not.toBeNull();
+    expect(campaignYaml!.params.mode).toBe('carousel');
+    expect(campaignYaml!.params.formats).toEqual(['feed']);
+    const hook = campaignYaml!.hooks[0]!;
+    expect(hook.mode).toBe('carousel');
+    expect(Array.isArray(hook.slides)).toBe(true);
+    expect((hook.slides as unknown[]).length).toBe(4);
+    const slides = hook.slides as Array<{ role: string; cta?: string }>;
+    expect(slides[0]!.role).toBe('hook');
+    expect(slides.at(-1)).toMatchObject({ role: 'cta', cta: 'Saiba mais' });
   });
 });
