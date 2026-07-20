@@ -1,4 +1,5 @@
 import { getPath, type CampaignPlanRevision, type ProjectBriefRevision } from '@/lib/project-domain';
+import { getProductPolicy, meetsFinalistCount, meetsMinDailyBudget } from '@/lib/product-policy';
 
 export const TRACKING_CHECKS = [
   { id: 'bmActive', label: 'Business Manager ativo', critical: true },
@@ -33,9 +34,9 @@ export function trackingStatus(checks: CampaignPlanRevision['tracking']['checks'
  * file_scope desta story — leem `plan.budget.daily` sem checagem de nulidade),
  * mas o valor inicial é `{ daily: 0, periodDays: 1 }`: um sentinela
  * inequivocamente "não preenchido", nunca um número plausível como 30/dia que
- * poderia passar por dado real. `canStructureCampaign` já exige
- * `budget.daily >= 20`, então esse sentinela mantém a etapa corretamente
- * bloqueada até um humano digitar a verba real (W2/W4 UX).
+ * poderia passar por dado real. `canStructureCampaign` exige
+ * `budget.daily >= product-policy.budget.minDailyReais`, então esse sentinela
+ * mantém a etapa corretamente bloqueada até um humano digitar a verba real.
  */
 export function createInitialCampaignPlan(
   projectId: string,
@@ -99,9 +100,9 @@ export function updateTrackingCheck(
 }
 
 export function canStructureCampaign(plan: CampaignPlanRevision): boolean {
+  const policy = getProductPolicy();
   return plan.tracking.status !== 'CRITICO'
     && plan.tracking.status !== 'PENDING'
-    && plan.finalists.length >= 2
-    && plan.finalists.length <= 3
-    && plan.budget.daily >= 20;
+    && meetsFinalistCount(plan.finalists.length, policy)
+    && meetsMinDailyBudget(plan.budget.daily, policy);
 }

@@ -1,4 +1,5 @@
 import { buildTrafficPanelContext, type TrafficPanelArtifactInput } from '@/lib/traffic-panel';
+import { getProductPolicy, meetsFinalistCount } from '@/lib/product-policy';
 
 function section(panel: Record<string, unknown>, key: string): Record<string, unknown> {
   const value = panel[key];
@@ -17,9 +18,10 @@ export function trafficWorkflowBlockReason(skillId: string, artifacts: TrafficPa
   if (!['OK', 'PARCIAL'].includes(trackingStatus)) {
     return 'O Estruturador só pode rodar depois que o Zelador confirmar o tracking no Painel da Semana.';
   }
+  const policy = getProductPolicy();
   const finalists = section(panel, 'briefista').finalistas_curados;
-  if (!Array.isArray(finalists) || finalists.length < 2 || finalists.length > 3) {
-    return 'Faça a curadoria humana de 2 a 3 finalistas no resultado do Briefista antes de estruturar a campanha.';
+  if (!Array.isArray(finalists) || !meetsFinalistCount(finalists.length, policy)) {
+    return policy.messages.finalistsWorkflowBlock;
   }
   return null;
 }

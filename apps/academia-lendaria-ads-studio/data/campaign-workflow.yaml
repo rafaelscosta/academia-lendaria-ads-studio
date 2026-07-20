@@ -1,0 +1,50 @@
+# Campaign workflow stages (Epic 23 · W6.3 · finding 7.4)
+#
+# SINGLE SOURCE of traffic-campaign workspace stages + legacy step bridge.
+# How to evolve without editing unions in 3 files:
+#   1. Add/reorder stages HERE (and schema only if the shape changes).
+#   2. Consumers import via src/lib/campaign-workflow.ts — never re-hardcode
+#      STAGES / UNIFIED_STAGES arrays in workspace or routes.
+#   3. Run: npm test -- src/lib/campaign-workflow.test.ts
+#
+schemaVersion: 1
+id: campaign-traffic-workspace
+stages:
+  - id: foundations
+    label: Fundamentos
+    icon: database
+  - id: tracking
+    label: Zelador
+    icon: shield-check
+  - id: briefista
+    label: Briefista
+    icon: spark
+  - id: curation
+    label: Curadoria
+    icon: check-circle
+  - id: structure
+    label: Estrutura
+    icon: network
+  - id: creatives
+    label: Criativos
+    icon: image
+  - id: submission
+    label: Subida manual
+    icon: upload
+  - id: metrics
+    label: Leitura
+    icon: stats-up-square
+  - id: diagnosis
+    label: Alavanca
+    icon: flash
+# Ordered legacy wizard steps (1-based index) → unified stage ids.
+# Intentionally omits `creatives` (CF lives only in the unified workspace).
+legacySteps:
+  - foundations
+  - tracking
+  - briefista
+  - curation
+  - structure
+  - submission
+  - metrics
+  - diagnosis

@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Ready
 story_id: "23.W6.5"
 title: "Docs, scripts, vercel, CLI polish e higiene residual"
 epic: 23
@@ -33,7 +33,7 @@ post_pilot: false
 
 # STORY-23.W6.5 — Docs, scripts, vercel, CLI polish e higiene residual
 
-> **Status:** Draft
+> **Status:** Ready
 > **Estimated effort:** 6h
 > **Depends on:** 23.W6.4
 > **Master plan:** AH-30 (AUDIT-HARDENING / Epic 23)
@@ -53,7 +53,7 @@ quality_gate_tools: []
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Ready |
 | **Effort** | 6h |
 | **Executor** | @dev |
 | **Quality Gate** | @po |
@@ -189,3 +189,4 @@ quality_gate_report:
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-07-18 | @po (Pax / Grok) | Story materializada a partir da auditoria + triagem; status Draft. |
+| 2026-07-20 | @po (Grok) | Validated for Wave W6 — Draft→Ready (10/10); base `db01a5b`; AUTH-1; no launch. |

@@ -34,13 +34,15 @@ export interface MediaSnapshotItem {
 
 export interface MediaIntakeSnapshot {
   schemaVersion: '1.0.0'
-  skillId: 'conteudo-funil' | 'criativos-funil'
+  /** Catalog skill id that declared `media_intake` capability (not a fixed union). */
+  skillId: string
   items: MediaSnapshotItem[]
   contentHash: string
 }
 
 export async function collectMediaIntake(input: {
-  skillId: 'conteudo-funil' | 'criativos-funil'
+  /** Any skill with catalog capability `media_intake`. */
+  skillId: string
   request: unknown
   runtimeRoot: string
   signal?: AbortSignal
