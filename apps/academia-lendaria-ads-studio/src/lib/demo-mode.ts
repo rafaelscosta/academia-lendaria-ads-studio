@@ -11,10 +11,17 @@ import type { UnitEconomicsForm } from '@/stores/unit-economics-store';
 import { DEMO_PROJECT_ID } from '@/stores/project-store';
 
 const viteEnv = import.meta.env as ImportMetaEnv | undefined;
-export const DEMO_AUTH_ENABLED = viteEnv?.MODE !== 'test' && viteEnv?.VITE_DEMO_AUTH === 'true';
+/**
+ * Finding 6.4 / STORY-23.W5.1 — demo auth never enables on production builds
+ * (hosted). Local/dev still honors VITE_DEMO_AUTH=true.
+ */
+const isProductionBuild = viteEnv?.PROD === true || viteEnv?.MODE === 'production';
+export const DEMO_AUTH_ENABLED =
+  !isProductionBuild && viteEnv?.MODE !== 'test' && viteEnv?.VITE_DEMO_AUTH === 'true';
 export const TRAFFIC_SIMULATION_ENABLED = viteEnv?.VITE_TRAFFIC_SIMULATION === 'true';
 export const DEMO_EMAIL = 'demo@academialendaria.local';
-export const DEMO_PASSWORD = 'adsfactory';
+/** Empty string in production bundles so credentials cannot leak (finding 6.4). */
+export const DEMO_PASSWORD = isProductionBuild ? '' : 'adsfactory';
 export const DEMO_SPOKE_ID = 'demo-spoke-academia-lendaria';
 
 /**
