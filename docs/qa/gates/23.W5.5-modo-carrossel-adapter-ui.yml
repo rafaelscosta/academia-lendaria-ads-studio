@@ -1,0 +1,72 @@
+# Quality Gate — STORY-23.W5.5
+schema: 1
+story_id: "23.W5.5"
+title: "Expor modo carrossel no adapter e UI"
+wave: "W5"
+epic: 23
+verdict: PASS
+score: 95
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T04:22:00Z"
+reviewer_model: "Grok 4.5"
+all_acs_verified: true
+qg_iterations: 1
+ds_gate: N/A
+findings: []
+
+acceptance_criteria:
+  - id: AC1
+    text: "UI pode solicitar carrossel 3–10 slides"
+    status: PASS
+    evidence: >
+      real-creative-factory.tsx: toggle outputMode single|carousel + input
+      slideCount 3–10 (clamp); onSave persiste outputMode/slideCount;
+      generate envia mode:carousel + slide_count; testes UI PASS.
+  - id: AC2
+    text: "Adapter emite campaign.yaml modo carousel consumível pelo motor"
+    status: PASS
+    evidence: >
+      buildCarouselSlides (primeiro hook, último cta, 3–10);
+      adaptFinalistToCampaignHook/buildCampaignHooks emitem mode+slides;
+      runner grava hooks + params.mode=carousel; formats feed/square;
+      fixture unit + integração runner PASS.
+  - id: AC3
+    text: "Single-image permanece default"
+    status: PASS
+    evidence: >
+      mode omitido ou single → hooks sem mode/slides; UI default single
+      sem slide_count no payload; regressão W5.4 preservada.
+
+tests:
+  - command: "npm test -- server/creative-factory/creative-factory.test.ts src/components/creative-factory/real-creative-factory.test.tsx"
+    result: "50/50 PASS"
+    exit_code: 0
+  - command: "tsc -b"
+    result: "clean"
+    exit_code: 0
+  - command: "git diff --check"
+    result: "clean"
+
+scope:
+  file_scope: shared
+  touched_paths_respected: true
+  paths:
+    - apps/academia-lendaria-ads-studio/server/creative-factory/runner.ts
+    - apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.tsx
+    - apps/academia-lendaria-ads-studio/server/creative-factory/creative-factory.test.ts
+    - apps/academia-lendaria-ads-studio/src/components/creative-factory/real-creative-factory.test.tsx
+    - docs/stories/epic-23/**
+
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+auth1: true
+deploy_type: none
+post_pilot: true
+notes: >
+  QG loop iteration 1 — PASS sem findings. L2 status gate: story não mutada
+  para Done por review (Done apenas no close). Fan-in tip fd3b120
+  (W5.2+W5.3+W5.6+W5.4). post_pilot=true não fecha HB-WINDOWS.

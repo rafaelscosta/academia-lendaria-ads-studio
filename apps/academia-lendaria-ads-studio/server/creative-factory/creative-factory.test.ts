@@ -4,7 +4,21 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { CreativeFactoryLocalRunner, listAvailableCreativePacks, type CreativeFactoryContext } from './runner.js';
+import {
+  adaptFinalistToCampaignHook,
+  buildCampaignHooks,
+  buildCarouselSlides,
+  buildCreativeFactoryDoctorArgs,
+  clampCarouselSlideCount,
+  CreativeFactoryLocalRunner,
+  FALLBACK_MECHANISM_IDS,
+  listAvailableCreativePacks,
+  resolveCampaignFormats,
+  resolveMechanismPool,
+  type CreativeFactoryContext,
+  type CreativeFactoryDoctorFn,
+  type CreativeFactoryDoctorResult,
+} from './runner.js';
 import { buildApp } from '../app.js';
 import { createInMemorySkillRunJobStore } from '../jobs/store.js';
 import { LOCAL_RUNNER_TOKEN_HEADER } from '../local-runner-security.js';
@@ -34,6 +48,44 @@ afterEach(async () => {
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
 
+const readyDoctor: CreativeFactoryDoctorFn = async (options) => {
+  // STORY-23.W5.2 — production path must request full doctor (packOnly false/undefined).
+  expect(options.packOnly).toBeFalsy();
+  return {
+    schemaVersion: '1.0.0',
+    status: 'ready',
+    checks: [
+      { id: 'python', label: 'Python', required: true, status: 'ready', detail: '3.12', action: null },
+      { id: 'imagemagick', label: 'ImageMagick', required: true, status: 'ready', detail: 'magick', action: null },
+      { id: 'codex', label: 'Codex CLI local', required: true, status: 'ready', detail: 'codex', action: null },
+    ],
+    requiredBlockers: 0,
+    instructions: 'Ambiente pronto.',
+    packOnly: false,
+    apiKeyRequired: false,
+  };
+};
+
+function blockedDoctor(result?: Partial<CreativeFactoryDoctorResult>): CreativeFactoryDoctorFn {
+  return async () => ({
+    schemaVersion: '1.0.0',
+    status: 'blocked',
+    checks: [{
+      id: 'imagemagick',
+      label: 'ImageMagick',
+      required: true,
+      status: 'blocked',
+      detail: 'magick não encontrado no PATH',
+      action: 'Instale ImageMagick e confirme que magick está no PATH.',
+    }],
+    requiredBlockers: 1,
+    instructions: 'Corrija os checks blocked.',
+    packOnly: false,
+    apiKeyRequired: false,
+    ...result,
+  });
+}
+
 function extensionManifest() {
   return {
     schema_version: '1.0.0', pack_type: 'creative-extension', id: 'acme-extension',
@@ -62,6 +114,7 @@ function input(brandPack = 'brand-alpha'): LocalSkillRunInput & { context: { cre
     variants: 1,
     personas: [],
     likeness_authorizations: [],
+    mechanisms: [],
     cta: 'Saiba mais',
     finalists: [{ id: 'finalist-1', hook: 'Um hook real', copy: 'Legenda completa.', format: 'feed' }],
   };
@@ -89,6 +142,45 @@ async function stageBatch(outputDir: string, catalogHash: string) {
   }));
 }
 
+describe('Creative Factory doctor flags (STORY-23.W5.2)', () => {
+  it('buildCreativeFactoryDoctorArgs omite --pack-only no doctor full', () => {
+    const full = buildCreativeFactoryDoctorArgs({ doctorScript: '/tmp/doctor.py' });
+    expect(full).toEqual(['/tmp/doctor.py', '--json']);
+    expect(full).not.toContain('--pack-only');
+  });
+
+  it('buildCreativeFactoryDoctorArgs inclui --pack-only só quando pedido', () => {
+    const packOnly = buildCreativeFactoryDoctorArgs({
+      doctorScript: '/tmp/doctor.py',
+      packOnly: true,
+      pack: '/tmp/pack.json',
+      type: 'brand',
+    });
+    expect(packOnly).toContain('--pack-only');
+    expect(packOnly).toContain('--pack');
+    expect(packOnly).toContain('--type');
+  });
+
+  it('bloqueia geração quando doctor full falha e não executa factory', async () => {
+    let executed = false;
+    let doctorCalls = 0;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: async (options) => {
+        doctorCalls += 1;
+        expect(options.packOnly).toBe(false);
+        return blockedDoctor()(options);
+      },
+      execute: async () => { executed = true; },
+    });
+    await expect(runner.run('ads-creative-factory', input(), { jobId: '0123456789abcdef' }))
+      .rejects.toThrow(/ImageMagick|doctor bloqueou/i);
+    expect(executed).toBe(false);
+    expect(doctorCalls).toBe(1);
+  });
+});
+
 describe('CreativeFactoryLocalRunner', () => {
   it('lista packs externos e fixtures sem expor paths absolutos', async () => {
     const brands = await listAvailableCreativePacks(REPO_ROOT, 'brand');
@@ -110,6 +202,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { variants_per_hook: number; catalog_hash_expected: string } };
         expect(campaign.params.variants_per_hook).toBe(3);
@@ -156,6 +249,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
     const personInput = input();
@@ -163,8 +257,57 @@ describe('CreativeFactoryLocalRunner', () => {
     personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
     personInput.context.creativeFactory.personas = ['persona-alpha'];
     await expect(runner.run('ads-creative-factory', personInput, { jobId: '0123456789abcdef' }))
-      .rejects.toThrow('exige foto e autorização explícita');
+      .rejects.toThrow(/photoSha256|autorização explícita|consentimento/i);
     expect(executed).toBe(false);
+  });
+
+  it('recusa person_authority com personas vazias (fail-closed sem consentimento) (STORY-23.W5.3)', async () => {
+    let executed = false;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async () => { executed = true; },
+    });
+    const personInput = input();
+    personInput.context.creativeFactory.archetypes = ['person_authority'];
+    personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
+    personInput.context.creativeFactory.personas = [];
+    personInput.context.creativeFactory.likeness_authorizations = [];
+    await expect(runner.run('ads-creative-factory', personInput, { jobId: '0123456789abcdef' }))
+      .rejects.toThrow(/Sem consentimento de likeness|persona autorizada/i);
+    expect(executed).toBe(false);
+  });
+
+  it('aceita person_authority com likeness_authorizations válidos e não falha por arrays vazios (STORY-23.W5.3)', async () => {
+    let executed = false;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        executed = true;
+        const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string };
+        };
+        await stageBatch(String(execution.env.ACF_OUT_DIR), campaign.params.catalog_hash_expected);
+      },
+    });
+    const personInput = input();
+    personInput.context.creativeFactory.archetypes = ['person_authority'];
+    personInput.context.creativeFactory.persona_pack = { id: 'persona-alpha' };
+    personInput.context.creativeFactory.personas = ['persona-alpha'];
+    personInput.context.creativeFactory.likeness_authorizations = [{
+      persona: 'persona-alpha',
+      photoSha256: 'ab'.repeat(32),
+      consentReference: 'termo-consentimento-2026-07-20',
+    }];
+    const result = await runner.run('ads-creative-factory', personInput, {
+      jobId: '0123456789abcdef',
+      attempt: 1,
+    });
+    expect(executed).toBe(true);
+    expect(result.proposal.artifacts[0]?.content).toBeTruthy();
   });
 
   it('usa somente o brand pack explícito e o confina por batch', async () => {
@@ -173,6 +316,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         capturedEnv = execution.env;
         capturedCampaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { brand_id?: string; params?: { catalog_hash_expected?: string } };
@@ -203,6 +347,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const makeRunner = () => new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async (execution) => {
         captured.push(await readFile(String(execution.env.ACF_BRAND_PACK), 'utf8'));
         const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as { params: { catalog_hash_expected: string } };
@@ -228,6 +373,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
 
@@ -242,6 +388,7 @@ describe('CreativeFactoryLocalRunner', () => {
     const runner = new CreativeFactoryLocalRunner({
       repoRoot: REPO_ROOT,
       runtimeRoot,
+      doctor: readyDoctor,
       execute: async () => { executed = true; },
     });
     const unsafe = input();
@@ -268,6 +415,7 @@ describe('CreativeFactoryLocalRunner', () => {
       const runner = new CreativeFactoryLocalRunner({
         repoRoot: REPO_ROOT,
         runtimeRoot,
+        doctor: readyDoctor,
         execute: async (execution) => {
           const campaign = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
             extension_packs: string[]; params: { catalog_hash_expected: string };
@@ -465,5 +613,301 @@ describe('Creative Factory HTTP boundary', () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+describe('campaign.yaml adapter — species + mechanisms (STORY-23.W5.4)', () => {
+  const baseFinalist = {
+    id: 'finalist-ugc',
+    hook: 'Hook nativo',
+    copy: 'Legenda longa do criativo para UGC e didático.',
+    format: 'feed' as const,
+  };
+
+  it('resolveMechanismPool: seleção ∩ catálogo vence; catálogo vence fallback index%6', () => {
+    expect(resolveMechanismPool({
+      catalogMechanismIds: ['benchmark_proof', 'before_after'],
+      selectedMechanismIds: ['before_after', 'missing'],
+    })).toEqual(['before_after']);
+    expect(resolveMechanismPool({
+      catalogMechanismIds: ['benchmark_proof', 'emergence'],
+    })).toEqual(['benchmark_proof', 'emergence']);
+    expect(resolveMechanismPool({})).toEqual([...FALLBACK_MECHANISM_IDS]);
+  });
+
+  it('propaga native_text (ugc) e compare (didactic) no hook do campaign.yaml', () => {
+    const ugc = adaptFinalistToCampaignHook({
+      finalist: { ...baseFinalist, native_text: 'Texto nativo story' },
+      index: 0,
+      cta: 'Saiba mais',
+      mechanismPool: ['visual_metaphor_object'],
+      rendererModes: ['ugc'],
+    });
+    expect(ugc.native_text).toBe('Texto nativo story');
+    expect(ugc).not.toHaveProperty('mode');
+    expect(ugc).not.toHaveProperty('slides');
+
+    const didactic = adaptFinalistToCampaignHook({
+      finalist: {
+        ...baseFinalist,
+        id: 'finalist-didactic',
+        compare: {
+          title_left: 'Antes',
+          title_right: 'Depois',
+          left: ['Caos'],
+          right: ['Clareza'],
+        },
+      },
+      index: 0,
+      cta: 'Quero',
+      mechanismPool: ['comparative_split'],
+      rendererModes: ['didactic'],
+    });
+    expect(didactic.compare).toMatchObject({
+      title_left: 'Antes',
+      title_right: 'Depois',
+      left: ['Caos'],
+      right: ['Clareza'],
+    });
+  });
+
+  it('propaga chat e tweet quando presentes no finalista rico', () => {
+    const hook = adaptFinalistToCampaignHook({
+      finalist: {
+        ...baseFinalist,
+        chat: { handle: '@marca', messages: [{ role: 'peer', text: 'oi' }] },
+        tweet: { handle: '@marca', text: 'tweet de prova' },
+      },
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['bold_question'],
+    });
+    expect(hook.chat).toEqual({ handle: '@marca', messages: [{ role: 'peer', text: 'oi' }] });
+    expect(hook.tweet).toEqual({ handle: '@marca', text: 'tweet de prova' });
+  });
+
+  it('usa visual_mechanism_id explícito; senão rotaciona o pool selecionado (não só index%6 fixo)', () => {
+    const pool = ['benchmark_proof', 'emergence', 'severed_dependency'];
+    const hooks = buildCampaignHooks({
+      finalists: [
+        { ...baseFinalist, id: 'a', visual_mechanism_id: 'emergence' },
+        { ...baseFinalist, id: 'b' },
+        { ...baseFinalist, id: 'c' },
+      ],
+      cta: 'CTA',
+      selectedMechanismIds: pool,
+      catalogMechanismIds: pool,
+    });
+    expect(hooks[0]!.mechanism).toBe('emergence');
+    expect(hooks[0]!.visual_mechanism_id).toBe('emergence');
+    expect(hooks[1]!.mechanism).toBe('emergence'); // index 1 % 3 → emergence (pool order)
+    expect(hooks[2]!.mechanism).toBe('severed_dependency');
+    // Pool selecionado ≠ FALLBACK legado de 6 ids
+    for (const hook of hooks) {
+      expect(pool).toContain(hook.mechanism);
+    }
+  });
+
+  it('defaults de espécie quando rendererModes incluem ugc/didactic e finalista sem campos', () => {
+    const ugcDefault = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['listicle_number'],
+      rendererModes: ['ugc'],
+    });
+    expect(ugcDefault.native_text).toContain('Hook nativo');
+    const didacticDefault = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'CTA',
+      mechanismPool: ['comparative_split'],
+      rendererModes: ['didactic'],
+    });
+    expect(didacticDefault.compare?.title_right).toBe('Hook nativo');
+    expect(didacticDefault.compare?.left).toEqual(['Abordagem antiga']);
+  });
+
+  it('preserva single-image default: hooks sem mode carousel nem slides (AC3)', () => {
+    const hooks = buildCampaignHooks({
+      finalists: [baseFinalist, { ...baseFinalist, id: 'f2' }],
+      cta: 'CTA',
+      catalogMechanismIds: ['typographic_offer', 'before_after'],
+    });
+    for (const hook of hooks) {
+      expect(hook).not.toHaveProperty('mode');
+      expect(hook).not.toHaveProperty('slides');
+      expect(JSON.stringify(hook)).not.toMatch(/carousel/i);
+    }
+  });
+
+  it('runner grava campaign.yaml com mecanismos do catálogo e campos de espécie (integração)', async () => {
+    let campaignYaml: {
+      hooks: Array<Record<string, unknown>>;
+    } | null = null;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        const full = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string };
+          hooks: Array<Record<string, unknown>>;
+        };
+        campaignYaml = full;
+        await stageBatch(String(execution.env.ACF_OUT_DIR), full.params.catalog_hash_expected);
+      },
+    });
+    const rich = input();
+    rich.context.creativeFactory.mechanisms = ['benchmark_proof', 'before_after'];
+    rich.context.creativeFactory.archetypes = ['ugc_native', 'didactic_compare'];
+    rich.context.creativeFactory.finalists = [{
+      id: 'finalist-1',
+      hook: 'Hook rico',
+      copy: 'Copy rica',
+      format: 'feed',
+      native_text: 'UGC nativo explícito',
+      compare: { title_left: 'Sem', title_right: 'Com', left: ['A'], right: ['B'] },
+      chat: { messages: [{ role: 'peer', text: 'mensagem' }] },
+      tweet: { text: 'tweet rico' },
+      visual_mechanism_id: 'before_after',
+    }];
+    await runner.run('ads-creative-factory', rich, { jobId: '0123456789abcdef', attempt: 1 });
+    expect(campaignYaml).not.toBeNull();
+    const hook = campaignYaml!.hooks[0]!;
+    expect(hook.mechanism).toBe('before_after');
+    expect(hook.visual_mechanism_id).toBe('before_after');
+    expect(hook.native_text).toBe('UGC nativo explícito');
+    expect(hook.compare).toMatchObject({ title_left: 'Sem', title_right: 'Com' });
+    expect(hook.chat).toMatchObject({ messages: [{ role: 'peer', text: 'mensagem' }] });
+    expect(hook.tweet).toMatchObject({ text: 'tweet rico' });
+    expect(hook).not.toHaveProperty('mode');
+    expect(hook).not.toHaveProperty('slides');
+  });
+});
+
+describe('campaign.yaml adapter — carousel mode (STORY-23.W5.5)', () => {
+  const baseFinalist = {
+    id: 'finalist-carousel',
+    hook: 'Capa do carrossel',
+    copy: 'Ideia corpo um.\nIdeia corpo dois.\nIdeia corpo tres.',
+    format: 'feed' as const,
+  };
+
+  it('clampCarouselSlideCount limita a 3–10 e default 5', () => {
+    expect(clampCarouselSlideCount(undefined)).toBe(5);
+    expect(clampCarouselSlideCount(2)).toBe(3);
+    expect(clampCarouselSlideCount(11)).toBe(10);
+    expect(clampCarouselSlideCount(7)).toBe(7);
+  });
+
+  it('buildCarouselSlides: 3–10 slides, primeiro hook e último cta (fixture motor)', () => {
+    const three = buildCarouselSlides({ finalist: baseFinalist, cta: 'Quero', slideCount: 3 });
+    expect(three).toHaveLength(3);
+    expect(three[0]).toMatchObject({ role: 'hook', headline: 'Capa do carrossel', source_slide: 1 });
+    expect(three[1]!.role).toBe('body');
+    expect(three[2]).toMatchObject({ role: 'cta', cta: 'Quero', source_slide: 3 });
+
+    const ten = buildCarouselSlides({ finalist: baseFinalist, cta: 'CTA', slideCount: 10 });
+    expect(ten).toHaveLength(10);
+    expect(ten[0]!.role).toBe('hook');
+    expect(ten.slice(1, -1).every((slide) => slide.role === 'body')).toBe(true);
+    expect(ten[9]).toMatchObject({ role: 'cta', cta: 'CTA', source_slide: 10 });
+  });
+
+  it('adaptFinalist emite mode:carousel + slides[] consumíveis (AC1/AC2)', () => {
+    const hook = adaptFinalistToCampaignHook({
+      finalist: baseFinalist,
+      index: 0,
+      cta: 'Participar',
+      mechanismPool: ['listicle_number'],
+      mode: 'carousel',
+      slideCount: 4,
+    });
+    expect(hook.mode).toBe('carousel');
+    expect(hook.slides).toHaveLength(4);
+    expect(hook.slides![0]!.role).toBe('hook');
+    expect(hook.slides!.at(-1)).toMatchObject({ role: 'cta', cta: 'Participar' });
+    expect(hook.caption).toContain('Ideia corpo');
+  });
+
+  it('buildCampaignHooks repassa mode/slideCount a todos os finalistas', () => {
+    const hooks = buildCampaignHooks({
+      finalists: [baseFinalist, { ...baseFinalist, id: 'f2', hook: 'Outro' }],
+      cta: 'CTA',
+      mode: 'carousel',
+      slideCount: 5,
+      catalogMechanismIds: ['before_after'],
+    });
+    expect(hooks).toHaveLength(2);
+    for (const hook of hooks) {
+      expect(hook.mode).toBe('carousel');
+      expect(hook.slides).toHaveLength(5);
+      expect(hook.slides![0]!.role).toBe('hook');
+      expect(hook.slides!.at(-1)!.role).toBe('cta');
+    }
+  });
+
+  it('single-image default: sem mode/slides quando mode omitido ou single (AC3)', () => {
+    const omitted = buildCampaignHooks({
+      finalists: [baseFinalist],
+      cta: 'CTA',
+      catalogMechanismIds: ['before_after'],
+    });
+    const explicit = buildCampaignHooks({
+      finalists: [baseFinalist],
+      cta: 'CTA',
+      mode: 'single',
+      slideCount: 8,
+      catalogMechanismIds: ['before_after'],
+    });
+    for (const hook of [...omitted, ...explicit]) {
+      expect(hook).not.toHaveProperty('mode');
+      expect(hook).not.toHaveProperty('slides');
+    }
+  });
+
+  it('resolveCampaignFormats filtra story no carrossel; single preserva', () => {
+    expect(resolveCampaignFormats({ formats: ['feed', 'story', 'square'], mode: 'carousel' }))
+      .toEqual(['feed', 'square']);
+    expect(resolveCampaignFormats({ formats: ['story'], mode: 'carousel' })).toEqual(['feed']);
+    expect(resolveCampaignFormats({ formats: ['feed', 'story'], mode: 'single' }))
+      .toEqual(['feed', 'story']);
+  });
+
+  it('runner grava campaign.yaml carousel com params.mode e slides[] (integração)', async () => {
+    let campaignYaml: {
+      params: Record<string, unknown>;
+      hooks: Array<Record<string, unknown>>;
+    } | null = null;
+    const runner = new CreativeFactoryLocalRunner({
+      repoRoot: REPO_ROOT,
+      runtimeRoot,
+      doctor: readyDoctor,
+      execute: async (execution) => {
+        const full = parseYaml(await readFile(execution.args.at(-1)!, 'utf8')) as {
+          params: { catalog_hash_expected: string } & Record<string, unknown>;
+          hooks: Array<Record<string, unknown>>;
+        };
+        campaignYaml = full;
+        await stageBatch(String(execution.env.ACF_OUT_DIR), full.params.catalog_hash_expected);
+      },
+    });
+    const carouselInput = input();
+    carouselInput.context.creativeFactory.mode = 'carousel';
+    carouselInput.context.creativeFactory.slide_count = 4;
+    carouselInput.context.creativeFactory.formats = ['feed', 'story'];
+    carouselInput.context.creativeFactory.finalists = [baseFinalist];
+    await runner.run('ads-creative-factory', carouselInput, { jobId: '0123456789abcdef', attempt: 1 });
+    expect(campaignYaml).not.toBeNull();
+    expect(campaignYaml!.params.mode).toBe('carousel');
+    expect(campaignYaml!.params.formats).toEqual(['feed']);
+    const hook = campaignYaml!.hooks[0]!;
+    expect(hook.mode).toBe('carousel');
+    expect(Array.isArray(hook.slides)).toBe(true);
+    expect((hook.slides as unknown[]).length).toBe(4);
+    const slides = hook.slides as Array<{ role: string; cta?: string }>;
+    expect(slides[0]!.role).toBe('hook');
+    expect(slides.at(-1)).toMatchObject({ role: 'cta', cta: 'Saiba mais' });
   });
 });

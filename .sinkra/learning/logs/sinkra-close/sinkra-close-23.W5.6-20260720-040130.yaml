@@ -1,0 +1,16 @@
+schema_version: "1.0"
+skill_id: "sinkra-close"
+timestamp: "2026-07-20T04:01:30Z"
+story_id: "23.W5.6"
+verdict: PASS
+chk:
+  CHK-0: PASS  # phase5 lockfile present
+  CHK-8: SKIP  # deploy_type none
+  CHK-9: PASS  # advisory
+  CHK-10: PASS # advisory
+  CHK-11: PASS # status Done (hill_phase N/A on this story)
+  CHK-12: PASS # advisory epic-state node updated
+  CHK-13: PASS # deliverables exist + tracked after close commit
+notes: >
+  Close local only (AUTH-1). HBs intact OPEN/BLOCKED_UNTIL_W7_2_GO.
+  Fan-in W5.2+W5.3 tip 4fdfe5f applied before implement.

@@ -1041,7 +1041,7 @@
           "story_id": "23.W5.2",
           "title": "Creative Factory doctor completo e deps declaradas",
           "master_plan_ref": "AH-21",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1068,17 +1068,22 @@
             "docs/stories/epic-23/**"
           ],
           "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.2-creative-factory-doctor-deps.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T03:43:05Z",
+          "completed_at": "2026-07-20T03:43:05Z",
+          "implementation_sha": "292d20f3c6386df44bd0819b968fa4221392a11b",
+          "qg_verdict": "PASS",
+          "qg_score": 96,
+          "close_agent": "@po (Grok 4.5 sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.3",
           "title": "Likeness/person_authority: coletar e enviar consentimento real",
           "master_plan_ref": "AH-22",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1101,17 +1106,22 @@
             "docs/stories/epic-23/**"
           ],
           "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.3-likeness-consentimento-real.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T03:54:00Z",
+          "completed_at": "2026-07-20T03:54:00Z",
+          "implementation_sha": "0ef41a8c1a7f98270fc7b00025a10a6cb4a776d5",
+          "qg_verdict": "PASS",
+          "qg_score": 95,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.4",
           "title": "Campos ricos por espécie e mecanismos do catálogo",
           "master_plan_ref": "AH-23",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1134,18 +1144,23 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "CLOSED_LOCAL",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.4-campos-ricos-e-mecanismos-catalogo.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T04:13:00Z",
+          "completed_at": "2026-07-20T04:13:00Z",
+          "implementation_sha": "7ab5c63e9ad9f8b2ebc2f301d93e636387d7fc7a",
+          "qg_verdict": "PASS",
+          "qg_score": 95,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.5",
           "title": "Expor modo carrossel no adapter e UI",
           "master_plan_ref": "AH-24",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1167,18 +1182,23 @@
             "apps/academia-lendaria-ads-studio/src/components/real-creative-factory.tsx",
             "docs/stories/epic-23/**"
           ],
-          "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "wave_dispatch_gate": "CLOSED_LOCAL",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.5-modo-carrossel-adapter-ui.md",
           "po_validated": true,
-          "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "po_validated_at": "2026-07-20T04:17:00Z",
+          "last_updated": "2026-07-20T04:24:00Z",
+          "completed_at": "2026-07-20T04:23:00Z",
+          "implementation_sha": "89ce35088d18b2ec2a3f1bc823dcce7e1f33b6ba",
+          "qg_verdict": "PASS",
+          "qg_score": 95,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)"
         },
         {
           "story_id": "23.W5.6",
           "title": "CF onSave puro e feedback de gates na UI",
           "master_plan_ref": "AH-25",
-          "status": "Ready",
+          "status": "Done",
           "task_mode": "EXECUTAR",
           "deploy_type": "none",
           "repo_target": "rafaelscosta/academia-lendaria-ads-studio",
@@ -1201,11 +1221,18 @@
             "docs/stories/epic-23/**"
           ],
           "wave_dispatch_gate": "READY_PREFLIGHT",
-          "real_dispatch": "NOT_STARTED",
+          "real_dispatch": "COMPLETED_LOCAL",
           "story_file": "docs/stories/epic-23/STORY-23.W5.6-cf-onsave-e-feedback-gates.md",
           "po_validated": true,
           "po_validated_at": "2026-07-20T04:00:00Z",
-          "last_updated": "2026-07-20T04:00:00Z"
+          "last_updated": "2026-07-20T04:01:30Z",
+          "completed_at": "2026-07-20T04:01:30Z",
+          "implementation_sha": "f1fc1899b4c5f1d66c120e9b38852a11058d349b",
+          "qg_verdict": "PASS",
+          "qg_score": 96,
+          "close_agent": "@po (Grok 4.5 · sinkra-full-cycle)",
+          "fan_in_base": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+          "fan_in_w52_w53": "4fdfe5f82c39735316c5d5dbbce6dcacf2a06a9d"
         }
       ],
       "po_validated_at": "2026-07-20T04:00:00Z",
@@ -1533,9 +1560,9 @@
     }
   ],
   "progress": {
-    "stories_done": 19,
+    "stories_done": 24,
     "stories_total": 33,
-    "ratio": "19/33",
+    "ratio": "24/33",
     "waves_done": [
       "W1",
       "W2",
@@ -1566,7 +1593,7 @@
     "w1_w2_integrated_sha": "379f2317833061fff152fabeab08e8ae9acdf5e5",
     "w4_base_sha": "fd194e926428e9058b11fa79e658ac81b661fdca",
     "w4_po_verdict": "GO",
-    "updated_at": "2026-07-20T03:22:36Z",
+    "updated_at": "2026-07-20T04:23:00Z",
     "note": "W1+W2+W3+W4 local Done (19/33); W5–W7 Draft; HB-APIFY OPEN; HB-META-ADS-ADR OPEN; HB-WINDOWS OPEN; HB-REENTRY blocked",
     "w4_integration_product_tip": "15aa8695e32ce446a548f159b5158b3af6af7839",
     "w4_integration_sha": "4b4c569590b721151a78101bbe1e1dbfcc7db894"

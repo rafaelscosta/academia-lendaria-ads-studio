@@ -41,6 +41,87 @@ export const likenessAuthorizationSchema = z.object({
   consentReference: z.string().trim().min(8).max(500),
 }).strict();
 
+/** Legacy fixed pool — used only when the catalog has no mechanisms (rollback path). */
+export const FALLBACK_MECHANISM_IDS = [
+  'visual_metaphor_object',
+  'listicle_number',
+  'authority_founder',
+  'system_network',
+  'bold_question',
+  'comparative_split',
+] as const;
+
+const mechanismIdSchema = z.string()
+  .regex(/^(?:[a-z0-9][a-z0-9._-]{1,95}|[a-z0-9][a-z0-9-]{1,31}\.[a-z0-9][a-z0-9._-]{1,63})$/);
+
+/** Didactic species fields (renderer_mode=didactic). */
+export const creativeFinalistCompareSchema = z.object({
+  eyebrow: z.string().trim().max(120).optional(),
+  title_left: z.string().trim().max(120).optional(),
+  title_mid: z.string().trim().max(120).optional(),
+  title_right: z.string().trim().max(120).optional(),
+  left: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+  right: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
+  cta: z.string().trim().max(80).optional(),
+}).strict();
+
+/** Chat species passthrough (audit 5.6 wording; optional until a chat renderer lands). */
+export const creativeFinalistChatSchema = z.object({
+  handle: z.string().trim().max(80).optional(),
+  messages: z.array(z.object({
+    role: z.string().trim().min(1).max(40),
+    text: z.string().trim().min(1).max(500),
+  }).strict()).min(1).max(20),
+}).strict();
+
+/** Tweet species passthrough (audit 5.6 wording). */
+export const creativeFinalistTweetSchema = z.object({
+  handle: z.string().trim().max(80).optional(),
+  text: z.string().trim().min(1).max(280),
+}).strict();
+
+/** Finalist contract with optional rich species fields (STORY-23.W5.4). */
+export const creativeFinalistSchema = z.object({
+  id: z.string().min(1).max(120),
+  hook: z.string().trim().min(1).max(240),
+  copy: z.string().trim().min(1).max(10_000),
+  format: z.enum(['feed', 'reels-9x16']),
+  /** Preferred: explicit visual mechanism from catalog. */
+  visual_mechanism_id: mechanismIdSchema.optional(),
+  /** Legacy alias accepted by factory.py (_normalize_hook_mechanisms). */
+  mechanism: mechanismIdSchema.optional(),
+  /** UGC species (renderer_mode=ugc). */
+  native_text: z.string().trim().min(1).max(500).optional(),
+  /** Didactic species (renderer_mode=didactic). */
+  compare: creativeFinalistCompareSchema.optional(),
+  /** Chat species fields — propagated to campaign.yaml when present. */
+  chat: creativeFinalistChatSchema.optional(),
+  /** Tweet species fields — propagated to campaign.yaml when present. */
+  tweet: creativeFinalistTweetSchema.optional(),
+}).strict();
+
+export type CreativeFinalist = z.infer<typeof creativeFinalistSchema>;
+
+/** Output piece mode: single-image (default) or carousel with slides[] (STORY-23.W5.5). */
+export const creativeOutputModeSchema = z.enum(['single', 'carousel']);
+export type CreativeOutputMode = z.infer<typeof creativeOutputModeSchema>;
+
+export const CAROUSEL_SLIDE_MIN = 3;
+export const CAROUSEL_SLIDE_MAX = 10;
+export const CAROUSEL_SLIDE_DEFAULT = 5;
+/** Formats accepted by the carousel motor (story is filtered out). */
+export const CAROUSEL_ALLOWED_FORMATS = ['feed', 'square'] as const;
+
+export const campaignCarouselSlideSchema = z.object({
+  role: z.enum(['hook', 'body', 'cta']),
+  headline: z.string().trim().min(1).max(240),
+  sub: z.string().trim().max(500).optional(),
+  cta: z.string().trim().max(80).optional(),
+  source_slide: z.number().int().min(1).max(10).optional(),
+}).strict();
+
+export type CampaignCarouselSlide = z.infer<typeof campaignCarouselSlideSchema>;
+
 export const creativeFactoryContextSchema = z.object({
   ...creativeFactoryExecutionContractSchema.shape,
   campaign_id: z.string().min(1).max(120),
@@ -50,18 +131,229 @@ export const creativeFactoryContextSchema = z.object({
   variants: z.number().int().min(1).max(3).default(1),
   personas: z.array(creativePersonaSchema).max(12).default([]),
   likeness_authorizations: z.array(likenessAuthorizationSchema).max(12).default([]),
+  /** Selected mechanism IDs from the catalog (STORY-23.W5.4 AC2). Empty → use full catalog pool / fallback. */
+  mechanisms: z.array(mechanismIdSchema).max(24).default([]),
+  /**
+   * STORY-23.W5.5 — piece mode. Default single-image (no mode/slides on hooks).
+   * When `carousel`, adapter emits mode:carousel + slides[] (3–10) consumable by factory.py.
+   */
+  mode: creativeOutputModeSchema.optional(),
+  /** Slide count for carousel mode only (clamped 3–10). Ignored for single. */
+  slide_count: z.number().int().min(CAROUSEL_SLIDE_MIN).max(CAROUSEL_SLIDE_MAX).optional(),
   cta: z.string().trim().min(1).max(80),
   link_description: z.string().trim().max(180).optional(),
-  finalists: z.array(z.object({
-    id: z.string().min(1).max(120),
-    hook: z.string().trim().min(1).max(240),
-    copy: z.string().trim().min(1).max(10_000),
-    format: z.enum(['feed', 'reels-9x16']),
-  })).min(1).max(6),
+  finalists: z.array(creativeFinalistSchema).min(1).max(6),
 }).strict();
 
 export type CreativeFactoryContext = z.infer<typeof creativeFactoryContextSchema>;
 export type CreativeFormat = z.infer<typeof creativeFormatSchema>;
+
+/** Campaign.yaml hook produced by the panel adapter (single-image default; carousel optional). */
+export type CampaignYamlHook = {
+  id: string;
+  mechanism: string;
+  visual_mechanism_id: string;
+  eyebrow: string;
+  headline: string;
+  emphasis_word: string;
+  sub: string;
+  cta: string;
+  caption: string;
+  link_description: string;
+  native_text?: string;
+  compare?: z.infer<typeof creativeFinalistCompareSchema>;
+  chat?: z.infer<typeof creativeFinalistChatSchema>;
+  tweet?: z.infer<typeof creativeFinalistTweetSchema>;
+  /** Present only when context.mode === 'carousel' (STORY-23.W5.5). */
+  mode?: 'carousel';
+  slides?: CampaignCarouselSlide[];
+};
+
+/**
+ * Resolve the mechanism rotation pool (STORY-23.W5.4 AC2).
+ * Preference: explicit selection ∩ catalog → catalog mechanisms → legacy index%6 pool.
+ */
+export function resolveMechanismPool(options: {
+  catalogMechanismIds?: string[];
+  selectedMechanismIds?: string[];
+}): string[] {
+  const catalog = (options.catalogMechanismIds ?? []).filter(Boolean);
+  const selected = (options.selectedMechanismIds ?? []).filter(Boolean);
+  if (selected.length > 0) {
+    if (catalog.length === 0) return [...new Set(selected)];
+    const known = selected.filter((id) => catalog.includes(id));
+    return known.length > 0 ? [...new Set(known)] : [...new Set(selected)];
+  }
+  if (catalog.length > 0) return [...new Set(catalog)];
+  return [...FALLBACK_MECHANISM_IDS];
+}
+
+function emphasisFromHeadline(headline: string): string {
+  return headline.trim().split(/\s+/).at(-1)?.replace(/[^\p{L}\p{N}]/gu, '') ?? '';
+}
+
+/** Clamp slide count to motor contract 3–10 (STORY-23.W5.5). */
+export function clampCarouselSlideCount(value?: number): number {
+  if (value == null || !Number.isFinite(value)) return CAROUSEL_SLIDE_DEFAULT;
+  return Math.min(CAROUSEL_SLIDE_MAX, Math.max(CAROUSEL_SLIDE_MIN, Math.trunc(value)));
+}
+
+/**
+ * Derive 3–10 slides for a carousel hook consumable by factory.py / carousel.py.
+ * First role=hook, last role=cta, middle body — matches motor validate_carousel_hook.
+ */
+export function buildCarouselSlides(options: {
+  finalist: CreativeFinalist;
+  cta: string;
+  slideCount?: number;
+}): CampaignCarouselSlide[] {
+  const count = clampCarouselSlideCount(options.slideCount);
+  const { finalist, cta } = options;
+  const copyLines = finalist.copy
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const bodyPool = copyLines.length > 0
+    ? copyLines
+    : [finalist.copy.slice(0, 220) || finalist.hook];
+
+  const slides: CampaignCarouselSlide[] = [{
+    role: 'hook',
+    headline: finalist.hook,
+    source_slide: 1,
+  }];
+
+  const bodyCount = count - 2;
+  for (let i = 0; i < bodyCount; i += 1) {
+    const line = bodyPool[i % bodyPool.length]!;
+    slides.push({
+      role: 'body',
+      headline: line.slice(0, 120) || finalist.hook,
+      sub: line.slice(0, 220),
+      source_slide: i + 2,
+    });
+  }
+
+  slides.push({
+    role: 'cta',
+    headline: finalist.hook,
+    cta,
+    source_slide: count,
+  });
+
+  return slides;
+}
+
+/** Filter formats to those the carousel motor accepts (feed/square). */
+export function resolveCampaignFormats(options: {
+  formats: CreativeFormat[];
+  mode?: CreativeOutputMode | null;
+}): CreativeFormat[] {
+  const requested = [...new Set(options.formats)];
+  if ((options.mode ?? 'single') !== 'carousel') return requested;
+  const filtered = requested.filter((format): format is 'feed' | 'square' =>
+    (CAROUSEL_ALLOWED_FORMATS as readonly string[]).includes(format));
+  return filtered.length > 0 ? filtered : ['feed'];
+}
+
+/**
+ * Adapter finalist → campaign.yaml hook, including species-rich fields (STORY-23.W5.4 AC1)
+ * and optional carousel mode/slides (STORY-23.W5.5 AC1–AC2).
+ * Single-image remains the default: without mode=carousel, no mode/slides keys are emitted.
+ */
+export function adaptFinalistToCampaignHook(options: {
+  finalist: CreativeFinalist;
+  index: number;
+  cta: string;
+  linkDescription?: string;
+  mechanismPool: string[];
+  /** Renderer modes of the selected archetypes — drives default species fields. */
+  rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+  /** STORY-23.W5.5 — when carousel, emit mode + slides[] for the motor. */
+  mode?: CreativeOutputMode;
+  slideCount?: number;
+}): CampaignYamlHook {
+  const { finalist, index, cta, linkDescription, mechanismPool } = options;
+  const pool = mechanismPool.length > 0 ? mechanismPool : [...FALLBACK_MECHANISM_IDS];
+  const mechanism = finalist.visual_mechanism_id
+    ?? finalist.mechanism
+    ?? pool[index % pool.length]!;
+  const modes = new Set(options.rendererModes ?? []);
+  const hook: CampaignYamlHook = {
+    id: safeSegment(finalist.id, `finalist-${index + 1}`),
+    mechanism,
+    visual_mechanism_id: mechanism,
+    eyebrow: 'ANÚNCIO · CURADORIA HUMANA',
+    headline: finalist.hook,
+    emphasis_word: emphasisFromHeadline(finalist.hook),
+    sub: finalist.copy.slice(0, 220),
+    cta,
+    caption: finalist.copy,
+    link_description: linkDescription ?? cta,
+  };
+
+  // UGC species
+  if (finalist.native_text) {
+    hook.native_text = finalist.native_text;
+  } else if (modes.has('ugc')) {
+    hook.native_text = `${finalist.hook} ${finalist.copy}`.trim().slice(0, 500);
+  }
+
+  // Didactic species
+  if (finalist.compare) {
+    hook.compare = finalist.compare;
+  } else if (modes.has('didactic')) {
+    hook.compare = {
+      title_right: finalist.hook,
+      left: ['Abordagem antiga'],
+      right: [finalist.copy.slice(0, 120) || finalist.hook],
+      cta,
+    };
+  }
+
+  // Chat / tweet species passthrough when present on the finalist
+  if (finalist.chat) hook.chat = finalist.chat;
+  if (finalist.tweet) hook.tweet = finalist.tweet;
+
+  // STORY-23.W5.5 — carousel only when explicitly requested
+  if (options.mode === 'carousel') {
+    hook.mode = 'carousel';
+    hook.slides = buildCarouselSlides({
+      finalist,
+      cta,
+      slideCount: options.slideCount,
+    });
+  }
+
+  return hook;
+}
+
+/** Build the full hooks[] array for campaign.yaml from context + catalog. */
+export function buildCampaignHooks(options: {
+  finalists: CreativeFinalist[];
+  cta: string;
+  linkDescription?: string;
+  selectedMechanismIds?: string[];
+  catalogMechanismIds?: string[];
+  rendererModes?: Array<'hybrid' | 'person' | 'mockup' | 'ugc' | 'didactic' | string>;
+  mode?: CreativeOutputMode;
+  slideCount?: number;
+}): CampaignYamlHook[] {
+  const mechanismPool = resolveMechanismPool({
+    catalogMechanismIds: options.catalogMechanismIds,
+    selectedMechanismIds: options.selectedMechanismIds,
+  });
+  return options.finalists.map((finalist, index) => adaptFinalistToCampaignHook({
+    finalist,
+    index,
+    cta: options.cta,
+    linkDescription: options.linkDescription,
+    mechanismPool,
+    rendererModes: options.rendererModes,
+    mode: options.mode,
+    slideCount: options.slideCount,
+  }));
+}
 
 export interface CreativeFactoryAsset {
   id: string;
@@ -149,11 +441,32 @@ function assertLikenessAuthorizations(
 ): void {
   const requiresPerson = archetypes.some((archetype) => archetype.needsPersona);
   if (!requiresPerson) return;
-  if (!context.persona_pack) throw new Error('Arquétipo com pessoa exige persona_pack explícito. Selecione um pack de persona e tente novamente.');
-  if (context.personas.length === 0) throw new Error('Arquétipo com pessoa exige ao menos uma persona autorizada.');
+  if (!context.persona_pack) {
+    throw new Error('Arquétipo com pessoa exige persona_pack explícito. Selecione um pack de persona e tente novamente.');
+  }
+  if (context.personas.length === 0) {
+    throw new Error(
+      'Sem consentimento de likeness: arquétipo com pessoa exige ao menos uma persona autorizada com photoSha256 e consentReference.',
+    );
+  }
   for (const persona of context.personas) {
     const authorization = context.likeness_authorizations.find((candidate) => candidate.persona === persona);
-    if (!authorization) throw new Error(`Persona ${persona} exige foto e autorização explícita.`);
+    if (!authorization) {
+      throw new Error(
+        `Persona ${persona} exige foto (photoSha256) e autorização explícita (consentReference). Sem consentimento, a geração fica bloqueada.`,
+      );
+    }
+    // Fail-closed defensivo: contrato runner.ts:38-42 (também validado pelo zod no parse).
+    if (!/^[a-f0-9]{64}$/.test(authorization.photoSha256)) {
+      throw new Error(
+        `Persona ${persona}: photoSha256 inválido. Informe o SHA-256 (64 hex) da foto autorizada.`,
+      );
+    }
+    if (authorization.consentReference.trim().length < 8) {
+      throw new Error(
+        `Persona ${persona}: consentReference inválido. Informe a referência de consentimento (mín. 8 caracteres).`,
+      );
+    }
   }
 }
 
@@ -264,6 +577,152 @@ function defaultProcessExecutor(): ProcessExecutor {
 
 const execFileAsync = promisify(execFile);
 const PACK_ID = /^[a-z0-9][a-z0-9._-]{1,63}$/;
+
+/** STORY-23.W5.2 — full doctor (env + deps), not pack-only. */
+export interface CreativeFactoryDoctorCheck {
+  id: string;
+  label: string;
+  required: boolean;
+  status: string;
+  detail: string;
+  action: string | null;
+}
+
+export interface CreativeFactoryDoctorResult {
+  schemaVersion: '1.0.0';
+  status: 'ready' | 'blocked';
+  checks: CreativeFactoryDoctorCheck[];
+  requiredBlockers: number;
+  instructions: string;
+  packOnly: boolean;
+  apiKeyRequired: boolean;
+}
+
+export type RunCreativeFactoryDoctorOptions = {
+  repoRoot: string;
+  pythonPath?: string;
+  /** Default false = full environment doctor. true = pack contract only. */
+  packOnly?: boolean;
+  pack?: string;
+  type?: 'brand' | 'persona' | 'creative-extension';
+  extensionPacks?: string[];
+  timeoutMs?: number;
+};
+
+export type CreativeFactoryDoctorFn = (
+  options: RunCreativeFactoryDoctorOptions,
+) => Promise<CreativeFactoryDoctorResult>;
+
+/**
+ * Builds argv for doctor.py. Full doctor (default) MUST omit --pack-only so
+ * ImageMagick/Codex/Python module checks run (finding 5.3).
+ */
+export function buildCreativeFactoryDoctorArgs(options: {
+  doctorScript: string;
+  packOnly?: boolean;
+  pack?: string;
+  type?: string;
+  extensionPacks?: string[];
+}): string[] {
+  const args = [options.doctorScript, '--json'];
+  if (options.packOnly) args.push('--pack-only');
+  if (options.pack) args.push('--pack', options.pack);
+  if (options.type) args.push('--type', options.type);
+  for (const extension of options.extensionPacks ?? []) {
+    args.push('--extension-pack', extension);
+  }
+  return args;
+}
+
+function normalizeDoctorCheck(raw: unknown): CreativeFactoryDoctorCheck | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const check = raw as Record<string, unknown>;
+  const id = typeof check.id === 'string' ? check.id : '';
+  const label = typeof check.label === 'string' ? check.label : id || 'check';
+  if (!id && !label) return null;
+  return {
+    id: id || label.toLowerCase().replace(/\s+/g, '-').slice(0, 64),
+    label,
+    required: check.required !== false,
+    status: typeof check.status === 'string' ? check.status : 'blocked',
+    detail: typeof check.detail === 'string' ? check.detail.slice(0, 500) : '',
+    action: typeof check.action === 'string' ? check.action.slice(0, 500) : null,
+  };
+}
+
+export function normalizeCreativeFactoryDoctorResult(
+  raw: Record<string, unknown>,
+  packOnly: boolean,
+): CreativeFactoryDoctorResult {
+  const checks = (Array.isArray(raw.checks) ? raw.checks : [])
+    .map(normalizeDoctorCheck)
+    .filter((check): check is CreativeFactoryDoctorCheck => Boolean(check));
+  const requiredBlockers = checks.filter((check) => check.required && check.status !== 'ready').length;
+  const status: 'ready' | 'blocked' = raw.status === 'ready' && requiredBlockers === 0 ? 'ready' : 'blocked';
+  return {
+    schemaVersion: '1.0.0',
+    status: requiredBlockers > 0 ? 'blocked' : status,
+    checks,
+    requiredBlockers,
+    instructions: typeof raw.instructions === 'string'
+      ? raw.instructions.slice(0, 1_000)
+      : (requiredBlockers > 0
+        ? 'Corrija os checks blocked antes de gerar o lote.'
+        : 'Ambiente da Creative Factory pronto.'),
+    packOnly,
+    apiKeyRequired: raw.api_key_required === true,
+  };
+}
+
+export function formatCreativeFactoryDoctorBlockers(result: CreativeFactoryDoctorResult): string {
+  const blockers = result.checks.filter((check) => check.required && check.status !== 'ready');
+  if (blockers.length === 0) {
+    return result.instructions || 'Creative Factory doctor bloqueou a geração.';
+  }
+  return [
+    'Creative Factory doctor bloqueou a geração:',
+    ...blockers.map((check) => {
+      const action = check.action ? ` → ${check.action}` : '';
+      return `- ${check.label}: ${check.detail}${action}`;
+    }),
+  ].join('\n');
+}
+
+/** Runs doctor.py. Default is FULL doctor (no --pack-only). */
+export async function runCreativeFactoryDoctor(
+  options: RunCreativeFactoryDoctorOptions,
+): Promise<CreativeFactoryDoctorResult> {
+  const doctorScript = resolve(options.repoRoot, '.claude/skills/ads-creative-factory/scripts/doctor.py');
+  const pythonPath = options.pythonPath ?? 'python3';
+  const packOnly = options.packOnly === true;
+  const args = buildCreativeFactoryDoctorArgs({
+    doctorScript,
+    packOnly,
+    pack: options.pack,
+    type: options.type,
+    extensionPacks: options.extensionPacks,
+  });
+  try {
+    const { stdout } = await execFileAsync(pythonPath, args, {
+      cwd: options.repoRoot,
+      timeout: options.timeoutMs ?? 20_000,
+      maxBuffer: 256_000,
+    });
+    return normalizeCreativeFactoryDoctorResult(JSON.parse(stdout) as Record<string, unknown>, packOnly);
+  } catch (error) {
+    const err = error as { stdout?: string | Buffer; message?: string };
+    const stdout = typeof err.stdout === 'string' ? err.stdout : err.stdout?.toString('utf8');
+    if (stdout?.trim()) {
+      try {
+        return normalizeCreativeFactoryDoctorResult(JSON.parse(stdout) as Record<string, unknown>, packOnly);
+      } catch {
+        // fall through
+      }
+    }
+    const detail = (err.message ?? String(error)).slice(-1_000);
+    throw new Error(`Doctor da Creative Factory falhou: ${detail}`);
+  }
+}
 
 function allowedPackRoots(repoRoot: string): string[] {
   const configured = (process.env.CREATIVE_FACTORY_PACK_ROOTS ?? '')
@@ -550,6 +1009,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
   private readonly timeoutMs: number;
   private readonly killGraceMs: number;
   private readonly execute: ProcessExecutor;
+  private readonly doctor: CreativeFactoryDoctorFn;
 
   constructor(options: {
     repoRoot: string;
@@ -558,6 +1018,8 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     timeoutMs?: number;
     killGraceMs?: number;
     execute?: ProcessExecutor;
+    /** Injectable for tests; production default is full doctor (no --pack-only). */
+    doctor?: CreativeFactoryDoctorFn;
   }) {
     this.repoRoot = options.repoRoot;
     this.runtimeRoot = options.runtimeRoot ?? resolve(tmpdir(), `marketing-studio-creative-${sha256(options.repoRoot).slice(0, 12)}`);
@@ -565,6 +1027,7 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     this.timeoutMs = options.timeoutMs ?? 30 * 60 * 1000;
     this.killGraceMs = options.killGraceMs ?? 8_000;
     this.execute = options.execute ?? defaultProcessExecutor();
+    this.doctor = options.doctor ?? runCreativeFactoryDoctor;
   }
 
   async run(skillId: string, input: LocalSkillRunInput, options: LocalSkillRunOptions = {}): Promise<LocalSkillRunResult> {
@@ -580,6 +1043,22 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     const assetRoot = resolve(batchRoot, 'assets');
     const campaignSlug = `batch-${safeSegment(batchId, 'creative')}`;
     const campaignPath = resolve(batchRoot, 'campaign.yaml');
+
+    // STORY-23.W5.2 AC1/AC2: full doctor (env deps) before any batch work.
+    options.onStep?.({ id: 'doctor', label: 'Diagnosticar dependências', status: 'running' });
+    const doctorResult = await this.doctor({
+      repoRoot: this.repoRoot,
+      pythonPath: this.pythonPath,
+      packOnly: false,
+    });
+    if (doctorResult.packOnly) {
+      throw new Error('Creative Factory exige doctor completo (sem --pack-only) antes de gerar o lote.');
+    }
+    if (doctorResult.status === 'blocked' || doctorResult.requiredBlockers > 0) {
+      throw new Error(formatCreativeFactoryDoctorBlockers(doctorResult));
+    }
+    options.onStep?.({ id: 'doctor', label: 'Diagnosticar dependências', status: 'done' });
+
     await rm(batchRoot, { recursive: true, force: true });
     const brand = await stageExplicitPack(this.repoRoot, context.brand_pack, 'brand', batchRoot, this.pythonPath);
     const persona = context.persona_pack
@@ -611,7 +1090,26 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
     assertLikenessAuthorizations(context, selectedArchetypes);
     await mkdir(assetRoot, { recursive: true });
 
-    const mechanisms = ['visual_metaphor_object', 'listicle_number', 'authority_founder', 'system_network', 'bold_question', 'comparative_split'];
+    // STORY-23.W5.4 — mechanisms from catalog (selectable) + species-rich hook fields.
+    // STORY-23.W5.5 — optional carousel mode/slides[] (single-image default).
+    const catalogMechanismIds = catalog.entities
+      .filter((entity) => entity.entityType === 'mechanisms')
+      .map((entity) => entity.id);
+    const rendererModes = selectedArchetypes
+      .map((archetype) => archetype.rendererMode)
+      .filter((mode): mode is NonNullable<typeof mode> => Boolean(mode));
+    const outputMode = context.mode ?? 'single';
+    const formats = resolveCampaignFormats({ formats: context.formats, mode: outputMode });
+    const hooks = buildCampaignHooks({
+      finalists: context.finalists,
+      cta: context.cta,
+      linkDescription: context.link_description,
+      selectedMechanismIds: context.mechanisms,
+      catalogMechanismIds,
+      rendererModes,
+      mode: outputMode,
+      slideCount: context.slide_count,
+    });
     const campaign = {
       campaign: campaignSlug,
       brand_id: brand.id,
@@ -619,25 +1117,16 @@ export class CreativeFactoryLocalRunner implements LocalSkillRunner {
       params: {
         primary_axis: 'archetype',
         variants_per_hook: context.variants * context.archetypes.length,
-        base_format: context.formats[0],
-        formats: [...new Set(context.formats)],
+        base_format: formats[0],
+        formats,
         archetypes: [...new Set(context.archetypes)],
         personas: persona?.versioned ? [persona.contractPath] : context.personas,
         catalog_hash_expected: catalog.catalogHash,
         concurrency: Math.min(3, context.archetypes.length),
         promote_anchors: false,
+        ...(outputMode === 'carousel' ? { mode: 'carousel' as const } : {}),
       },
-      hooks: context.finalists.map((finalist, index) => ({
-        id: safeSegment(finalist.id, `finalist-${index + 1}`),
-        mechanism: mechanisms[index % mechanisms.length],
-        eyebrow: 'ANÚNCIO · CURADORIA HUMANA',
-        headline: finalist.hook,
-        emphasis_word: finalist.hook.trim().split(/\s+/).at(-1)?.replace(/[^\p{L}\p{N}]/gu, '') ?? '',
-        sub: finalist.copy.slice(0, 220),
-        cta: context.cta,
-        caption: finalist.copy,
-        link_description: context.link_description ?? context.cta,
-      })),
+      hooks,
     };
     await writeFile(campaignPath, stringifyYaml(campaign), 'utf8');
 

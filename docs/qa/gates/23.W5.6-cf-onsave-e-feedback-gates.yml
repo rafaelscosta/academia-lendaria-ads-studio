@@ -1,0 +1,62 @@
+# Quality Gate — STORY-23.W5.6
+schema: 1
+story_id: "23.W5.6"
+title: "CF onSave puro e feedback de gates na UI"
+wave: "W5"
+epic: 23
+verdict: PASS
+score: 96
+reviewed_by: "@qa"
+reviewed_at: "2026-07-20T04:01:00Z"
+reviewer_model: "Grok 4.5"
+all_acs_verified: true
+findings: []
+
+acceptance_criteria:
+  - id: AC1
+    text: "onSave não é chamado de dentro de setState updater"
+    status: PASS
+    evidence: >
+      toggleArchetype calcula next a partir de archetypes (estado atual),
+      chama setArchetypes(next) e só então props.onSave(...). Nenhum onSave
+      permanece dentro de callback de setState updater no path de arquétipos.
+  - id: AC2
+    text: "generate com <2 finalistas mostra mensagem (não silêncio)"
+    status: PASS
+    evidence: >
+      generateBlockReason retorna mensagem de dois finalistas; botão disabled
+      com title + data-testid creative-factory-generate-reason; generate()
+      setError(generateBlockReason) em vez de return silencioso. Testes
+      AC2 + empty finalists PASS.
+  - id: AC3
+    text: "Catálogo divergente desabilita gerar com razão"
+    status: PASS
+    evidence: >
+      catalogDiverged=true quando persisted catalogHash != live hash;
+      generateDisabled + reason "catálogo mudou..."; teste AC3 PASS.
+
+tests:
+  - command: "npm test -- src/components/creative-factory/real-creative-factory.test.tsx"
+    result: "11/11 PASS"
+    exit_code: 0
+  - command: "npx tsc -b"
+    result: "exit 0"
+  - command: "git diff --check"
+    result: "clean"
+
+scope:
+  file_scope: exclusive
+  touched_paths_respected: true
+  out_of_scope_likeness: preserved (W5.3 intact)
+
+human_blockers:
+  HB-APIFY-TOKEN-ROTATION: OPEN
+  HB-WINDOWS-PILOT-PEDRO: OPEN
+  HB-META-ADS-ADR: OPEN
+  HB-REENTRY-EPIC22: BLOCKED_UNTIL_W7_2_GO
+
+auth1: true
+deploy_type: none
+notes: >
+  QG loop iteration 1 — PASS sem findings. L2 status gate: story permanece
+  InProgress (não mutado para Done por review). Fan-in W5.2+W5.3 tip 4fdfe5f.

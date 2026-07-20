@@ -1,0 +1,20 @@
+{
+  "story_id": "23.W5.5",
+  "wave": "W5",
+  "epic": 23,
+  "branch": "wave/23-5/story-23.W5.5",
+  "status": "passed",
+  "qg": "PASS",
+  "qg_score": 95,
+  "commit_sha": "b205a6acd43d09be6900c4040ec6166e98448ef9",
+  "blocked": false,
+  "reason": null,
+  "fan_in_base": "55ba597522a0880e8d48eb9f373a155f9e770e9a",
+  "fan_in_tip": "fd3b120fa41b01e26c2543a75cd616ded11dd962",
+  "implementation_sha": "89ce35088d18b2ec2a3f1bc823dcce7e1f33b6ba",
+  "updated_at": "2026-07-20T04:25:00Z",
+  "deploy": "skipped",
+  "human_blockers_intact": true,
+  "auth1": true,
+  "post_pilot": true
+}
