@@ -41,8 +41,8 @@
   },
   "auth1": "local_only",
   "integrated": true,
-  "updated_at": "2026-07-20T05:51:30Z",
+  "updated_at": "2026-07-20T05:52:00Z",
   "commit_sha": "0cf4416d8aac75d14e42d54bb91ed0b9ed578dd1",
   "close_commit_sha": "313aedc775bf495f4b2af2dcb5a1638de414f066",
-  "integration_docs_tip": "1062a35a37bf616bcdb3da579b5d0a3fc94744bb"
+  "integration_docs_tip": "c773a43612bdfa2b13f5acc7fd72514e10a0f85f"
 }
